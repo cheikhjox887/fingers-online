@@ -117,7 +117,7 @@ function publicState(room) {
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, connected: p.connected };
+      return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, connected: p.connected, inCall: !!p.inCall };
     }),
     done: room.index >= room.deck.length,
     mode: 'points',
@@ -133,6 +133,12 @@ function publicState(room) {
     })(),
     chat: (room.chat || []).slice(-60)
   };
+}
+function sendTo(room, pid, obj) {
+  const payload = 'data: ' + JSON.stringify(obj) + '\n\n';
+  room.clients.forEach(function (res) {
+    if (res.pid === pid) { try { res.write(payload); } catch (e) {} }
+  });
 }
 function broadcast(room) {
   room.lastActive = Date.now();
@@ -284,6 +290,7 @@ const server = http.createServer(function (req, res) {
     res.write('retry: 2000\n\n');
     me.conns = (me.conns || 0) + 1;
     me.connected = true;
+    res.pid = pid;
     room.clients.add(res);
     res.write('data: ' + JSON.stringify(publicState(room)) + '\n\n');
     broadcast(room);
@@ -407,6 +414,24 @@ const server = http.createServer(function (req, res) {
       room.stats = {};
       room.players.forEach(function (p) { p.answer = null; p.have = 0; p.not = 0; });
       broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/rtc') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const kind = String(b.kind || '');
+      if (kind === 'join') { me.inCall = true; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
+      if (kind === 'leave') { me.inCall = false; broadcast(room); return json(res, 200, { ok: true }); }
+      if (kind !== 'offer' && kind !== 'answer' && kind !== 'ice') return json(res, 400, { error: 'bad kind' });
+      const to = String(b.to || '');
+      const target = room.players.find(function (x) { return x.id === to; });
+      if (!target) return json(res, 404, { error: 'no such player' });
+      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data } });
       return json(res, 200, { ok: true });
     });
   }
