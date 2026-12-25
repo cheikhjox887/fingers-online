@@ -22,7 +22,8 @@ function loadRooms() {
       r.advanceAt = 0;
       if (!r.decks) r.decks = DECKS.slice();
       if (!r.custom) r.custom = [];
-      if (!r.mode) r.mode = 'fingers';
+      if (!r.mode) r.mode = 'points';
+      if (!r.stats) r.stats = {};
       if (typeof r.answeredCards !== 'number') r.answeredCards = 0;
       if (typeof r.skippedCards !== 'number') r.skippedCards = 0;
       r.players.forEach(function (p) { if (typeof p.have !== 'number') p.have = 0; if (typeof p.not !== 'number') p.not = 0; });
@@ -42,7 +43,7 @@ function saveRooms() {
       rooms.forEach(function (r, code) {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
-          index: r.index, chat: r.chat || [], mode: r.mode, answeredCards: r.answeredCards, skippedCards: r.skippedCards,
+          index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0 };
           })
@@ -60,26 +61,47 @@ function code4() {
   for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
   return rooms.has(c) ? code4() : c;
 }
-function buildDeck(list) {
-  const use = Array.isArray(list) && list.length ? list : DECKS;
-  const all = [];
-  use.forEach(function (d) {
-    (QUESTIONS[d] ? QUESTIONS[d].q : []).forEach(function (q) { all.push({ text: q, tier: d }); });
-  });
-  for (let i = all.length - 1; i > 0; i--) {
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    const t = all[i]; all[i] = all[j]; all[j] = t;
+    const t = a[i]; a[i] = a[j]; a[j] = t;
   }
+  return a;
+}
+function buildDeck(list) {
+  const want = Array.isArray(list) && list.length ? list : DECKS;
+  const all = [];
+  DECKS.forEach(function (d) {
+    if (want.indexOf(d) === -1) return;
+    const cards = (QUESTIONS[d] ? QUESTIONS[d].q : []).map(function (q) { return { text: q, tier: d }; });
+    shuffle(cards).forEach(function (c) { all.push(c); });
+  });
   return all;
 }
+function tierOf(room, i) {
+  const c = room.deck[i];
+  return c ? (c.tier || 'party') : null;
+}
+function bump(room, tier, kind, playerId) {
+  if (!tier) return;
+  if (!room.stats) room.stats = {};
+  if (!room.stats[tier]) room.stats[tier] = { answered: 0, skipped: 0, players: {} };
+  const s = room.stats[tier];
+  if (kind === 'answered') s.answered += 1;
+  else if (kind === 'skipped') s.skipped += 1;
+  else if (playerId) {
+    if (!s.players[playerId]) s.players[playerId] = { have: 0, not: 0 };
+    if (kind === 'have') s.players[playerId].have += 1;
+    if (kind === 'not') s.players[playerId].not += 1;
+  }
+}
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'fingers', answeredCards: 0, skippedCards: 0 };
+  return { code: code, host: hostId, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
 function insertCustom(room, text, by) {
   const card = { text: text, tier: 'yours', by: by };
-  room.custom.push(card);
-  const at = Math.min(room.index + 1, room.deck.length);
-  room.deck.splice(at, 0, card);
+  room.custom.push({ text: text, by: by });
+  room.deck.push(card);
   return card;
 }
 function publicState(room) {
@@ -98,9 +120,17 @@ function publicState(room) {
       return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, connected: p.connected };
     }),
     done: room.index >= room.deck.length,
-    mode: room.mode || 'fingers',
+    mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
+    stats: room.stats || {},
+    prevTier: room.index > 0 ? tierOf(room, room.index - 1) : null,
+    deckChanged: room.index > 0 && (room.index >= room.deck.length || tierOf(room, room.index) !== tierOf(room, room.index - 1)),
+    plan: (function () {
+      const out = [];
+      room.deck.forEach(function (c) { const t = c.tier || 'party'; const last = out[out.length - 1]; if (last && last.tier === t) last.count += 1; else out.push({ tier: t, count: 1 }); });
+      return out;
+    })(),
     chat: (room.chat || []).slice(-60)
   };
 }
@@ -123,6 +153,7 @@ function maybeAdvance(room) {
   setTimeout(function () {
     room.advanceAt = 0;
     if (room.index < room.deck.length) {
+      bump(room, tierOf(room, room.index), 'answered');
       room.index += 1;
       room.answeredCards = (room.answeredCards || 0) + 1;
     }
@@ -276,6 +307,7 @@ const server = http.createServer(function (req, res) {
       if (b.answer !== 'have' && b.answer !== 'not') return json(res, 400, { error: 'bad answer' });
       me.answer = b.answer;
       if (b.answer === 'have') me.have = (me.have || 0) + 1; else me.not = (me.not || 0) + 1;
+      bump(room, tierOf(room, room.index), b.answer, me.id);
       broadcast(room);
       return json(res, 200, { ok: true });
     });
@@ -286,6 +318,7 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.index < room.deck.length) {
+        bump(room, tierOf(room, room.index), 'skipped');
         room.index += 1;
         room.skippedCards = (room.skippedCards || 0) + 1;
       }
@@ -305,10 +338,9 @@ const server = http.createServer(function (req, res) {
       if (!want.length) return json(res, 400, { error: 'pick at least one deck' });
       room.decks = DECKS.filter(function (d) { return want.indexOf(d) > -1; });
       room.deck = buildDeck(room.decks);
-      (room.custom || []).forEach(function (c, i) {
-        room.deck.splice(Math.min(1 + i, room.deck.length), 0, c);
-      });
+      (room.custom || []).forEach(function (c) { room.deck.push({ text: c.text, tier: 'yours', by: c.by }); });
       room.index = 0;
+      room.stats = {};
       room.players.forEach(function (x) { x.answer = null; });
       broadcast(room);
       return json(res, 200, { ok: true, decks: room.decks, total: room.deck.length });
@@ -327,7 +359,7 @@ const server = http.createServer(function (req, res) {
       if ((room.custom || []).length >= 40) return json(res, 400, { error: 'enough questions for now' });
       insertCustom(room, text, me.name);
       broadcast(room);
-      return json(res, 200, { ok: true, total: room.deck.length });
+      return json(res, 200, { ok: true, total: room.deck.length, position: room.deck.length });
     });
   }
 
@@ -338,6 +370,7 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.index < room.deck.length) {
+        bump(room, tierOf(room, room.index), 'skipped');
         room.index += 1;
         room.skippedCards = (room.skippedCards || 0) + 1;
       }
@@ -367,10 +400,11 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       room.deck = buildDeck(room.decks || DECKS);
-      (room.custom || []).forEach(function (c, i) { room.deck.splice(Math.min(1 + i, room.deck.length), 0, c); });
+      (room.custom || []).forEach(function (c) { room.deck.push({ text: c.text, tier: 'yours', by: c.by }); });
       room.index = 0;
       room.answeredCards = 0;
       room.skippedCards = 0;
+      room.stats = {};
       room.players.forEach(function (p) { p.answer = null; p.have = 0; p.not = 0; });
       broadcast(room);
       return json(res, 200, { ok: true });
@@ -399,8 +433,10 @@ const server = http.createServer(function (req, res) {
   fs.readFile(full, function (err, data) {
     if (err) { res.writeHead(404); return res.end('not found'); }
     const ext = path.extname(full);
-    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-    res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+    const headers = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': 'no-cache' };
+    if (file === '/sw.js') { headers['service-worker-allowed'] = '/'; headers['cache-control'] = 'no-store'; }
+    res.writeHead(200, headers);
     res.end(data);
   });
 });
