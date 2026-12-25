@@ -6,6 +6,13 @@
 <title>Fingers · play online</title>
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fingers">
+<meta name="application-name" content="Fingers">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/appleicon.png">
 <style>
 :root{--bg:#08070f;--ink:#f6f4ff;--muted:#9a93b8;--line:rgba(255,255,255,.1);--panel:rgba(255,255,255,.05)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -91,8 +98,6 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-left:6px">Mode</div>
-      <div id="modeRow" style="display:flex;gap:6px"></div>
     </div>
     <div class="players" id="players"></div>
 
@@ -130,7 +135,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn primary" id="cqBtn" style="padding:10px 16px;font-size:14px">Add</button>
       </div>
       <p class="err" id="cqErr" style="margin:8px 0 0"></p>
-      <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">It lands in this room's deck and comes up next. Your name stays on it.</p>
+      <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">It joins this room's deck, after the deck you are playing now. Your name stays on it.</p>
     </div>
 
     <div class="card" style="padding:0;overflow:hidden">
@@ -156,12 +161,15 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="grow" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Results</div>
       <button class="btn ghost" id="resClose" style="padding:8px 12px;font-size:12px">Close</button>
     </div>
-    <h2 style="margin:10px 0 4px;font-size:26px">That is the deck</h2>
+    <h2 id="resTitle" style="margin:10px 0 4px;font-size:26px">Results</h2>
     <p class="sub" id="resSub" style="margin:0 0 14px"></p>
     <div class="card" id="resCards" style="padding:16px"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn primary grow" id="shareBtn">Share as image</button>
+      <button class="btn primary grow" id="resNext">Next deck</button>
       <button class="btn ghost" id="againBtn">Play again</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn ghost grow" id="shareBtn">Share as image</button>
     </div>
     <canvas id="resCanvas" width="1080" height="1350" style="width:100%;margin-top:16px;border-radius:16px;display:block"></canvas>
   </div>
@@ -228,9 +236,13 @@ function render(st) {
   $('roomCode').textContent = st.code;
   $('tier').textContent = st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase();
   renderMix(st.decks || []);
-  renderMode(st.mode || 'fingers');
   if (st.done) {
-    buildResults(st);
+    var fkey = 'final:' + (st.answeredCards || 0) + ':' + (st.skippedCards || 0);
+    if (S.ackKey !== fkey) { buildFinal(st); S.ackKey = fkey; }
+    if (!S.resClosed) $('resultView').classList.remove('hidden');
+  } else if (st.deckChanged && st.prevTier) {
+    var dkey = 'deck:' + st.prevTier + ':' + st.index;
+    if (S.ackKey !== dkey) { buildDeckResult(st, st.prevTier); S.ackKey = dkey; }
     if (!S.resClosed) $('resultView').classList.remove('hidden');
   } else {
     $('resultView').classList.add('hidden');
@@ -263,68 +275,107 @@ function render(st) {
   $('turnNote').textContent = st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?');
 }
 
-var MODES = [['fingers', 'Fingers'], ['points', 'Points']];
-var modeBuilt = false;
-function renderMode(mode) {
-  var row = $('modeRow');
-  if (!modeBuilt) {
-    row.innerHTML = '';
-    MODES.forEach(function (m) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn ghost'; b.dataset.mode = m[0];
-      b.textContent = m[1];
-      b.style.cssText = 'padding:8px 12px;font-size:12px';
-      b.onclick = function () { post('/api/mode', { code: S.code, playerId: S.playerId, mode: m[0] }); };
-      row.appendChild(b);
-    });
-    modeBuilt = true;
-  }
-  [].forEach.call(row.children, function (b) {
-    var on = b.dataset.mode === mode;
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.style.opacity = on ? '1' : '.45';
-    b.style.borderColor = on ? 'rgba(124,77,255,.75)' : 'rgba(255,255,255,.1)';
-  });
-}
+var DECKNAME = { warmup: 'Warm-up', party: 'Party', spicy: 'Spicy', deep: 'Deep', yours: 'Your questions' };
+function deckName(t) { return DECKNAME[t] || 'Deck'; }
 
 function tally(st) {
   var players = (st.players || []).map(function (p) {
     return { name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0, id: p.id };
   });
-  var mode = st.mode || 'fingers';
   var sorted = players.slice().sort(function (a, b) {
-    return mode === 'fingers' ? (a.have - b.have) || (b.not - a.not) : (b.have - a.have) || (b.not - a.not);
+    return (b.have - a.have) || (b.not - a.not);
   });
   var top = sorted[0] || null;
-  var tie = sorted.length > 1 && top && sorted[1] && (mode === 'fingers' ? sorted[1].have === top.have : sorted[1].have === top.have);
-  return { players: players, sorted: sorted, mode: mode, winner: tie ? null : top, tie: tie };
+  var tie = sorted.length > 1 && top && sorted[1] && sorted[1].have === top.have;
+  return { players: players, sorted: sorted, winner: tie ? null : top, tie: tie };
 }
 
-function buildResults(st) {
-  var t = tally(st);
-  var total = (st.answeredCards || 0) + (st.skippedCards || 0);
-  $('resSub').textContent = 'Room ' + st.code + ' · ' + (t.mode === 'fingers' ? 'Fingers' : 'Points') + ' mode';
-  var head = '<div style="display:flex;gap:10px;text-align:center">' +
-    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + (st.answeredCards || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Answered</div></div>' +
-    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + (st.skippedCards || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Skipped</div></div>' +
-    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + total + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Played</div></div>' +
+function statsFor(st, tier) {
+  var d = (st.stats || {})[tier] || { answered: 0, skipped: 0, players: {} };
+  var rows = (st.players || []).map(function (p) {
+    var r = (d.players || {})[p.id] || { have: 0, not: 0 };
+    return { id: p.id, name: p.name, avatar: p.avatar, have: r.have || 0, not: r.not || 0 };
+  });
+  rows.sort(function (a, b) { return (b.have - a.have) || (b.not - a.not); });
+  var top = rows[0] || null;
+  var tie = rows.length > 1 && top && rows[1] && rows[1].have === top.have;
+  return { answered: d.answered || 0, skipped: d.skipped || 0, rows: rows, winner: tie ? null : top, tie: tie };
+}
+
+function statsBlock(answered, skipped) {
+  return '<div style="display:flex;gap:10px;text-align:center">' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + answered + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Answered</div></div>' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + skipped + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Skipped</div></div>' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + (answered + skipped) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Played</div></div>' +
     '</div>';
-  var win = t.tie ? 'It is a tie.' : (t.winner ? (t.mode === 'fingers' ? (t.winner.name + ' wins · fewest confessions') : (t.winner.name + ' wins · most confessions')) : '');
-  var rows = t.sorted.map(function (p, i) {
-    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)">' +
+}
+
+function playerRows(rows, highlightId) {
+  return rows.map(function (p) {
+    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)' + (p.id === highlightId ? ';background:rgba(124,77,255,.10)' : '') + '">' +
       '<div style="font-size:18px">' + (p.avatar || '🙂') + '</div>' +
       '<div style="flex:1;font-weight:700">' + p.name + '</div>' +
       '<div style="font-size:13px;color:#c9bfff;font-weight:700">I have ' + p.have + '</div>' +
       '<div style="font-size:13px;color:#8f88ab;font-weight:700;margin-left:10px">not ' + p.not + '</div>' +
       '</div>';
   }).join('');
-  $('resCards').innerHTML = head +
-    '<div style="margin-top:14px;font-size:15px;font-weight:800">' + win + '</div>' +
-    '<div style="margin-top:6px">' + rows + '</div>';
-  drawResultCard(st, t);
 }
 
-function drawResultCard(st, t) {
+function showResults(st) {
+  S.resClosed = false;
+  $('resultView').classList.remove('hidden');
+  $('resultView').scrollTop = 0;
+}
+
+function buildDeckResult(st, tier) {
+  var d = statsFor(st, tier);
+  var nextTier = (st.plan || []).map(function (x) { return x.tier; });
+  var idx = nextTier.indexOf(tier);
+  var following = idx > -1 && idx + 1 < nextTier.length ? deckName(nextTier[idx + 1]) : null;
+  $('resTitle').textContent = deckName(tier) + ' is done';
+  $('resSub').textContent = 'Room ' + st.code + ' · this deck only';
+  var win = d.tie ? 'Tie on this deck.' : (d.winner ? d.winner.name + ' leads · most confessions' : '');
+  $('resCards').innerHTML = statsBlock(d.answered, d.skipped) +
+    '<div style="margin-top:14px;font-size:15px;font-weight:800">' + win + '</div>' +
+    '<div style="margin-top:6px">' + playerRows(d.rows, d.winner ? d.winner.id : null) + '</div>';
+  $('resNext').classList.remove('hidden');
+  $('resNext').textContent = following ? 'Next: ' + following : 'Next deck';
+  $('againBtn').classList.add('hidden');
+  drawResultCard({ title: deckName(tier) + ' is done', sub: 'Room ' + st.code + ' · this deck only', answered: d.answered, skipped: d.skipped, rows: d.rows, winner: d.winner, tie: d.tie, breakdown: null });
+}
+
+function buildFinal(st) {
+  var t = tally(st);
+  var plan = st.plan || [];
+  $('resTitle').textContent = 'Final results';
+  $('resSub').textContent = 'Room ' + st.code + ' · ' + plan.length + ' deck' + (plan.length === 1 ? '' : 's') + ' · Points mode';
+  var win = t.tie ? 'It is a tie.' : (t.winner ? t.winner.name + ' wins · most confessions' : '');
+  var breakdown = plan.map(function (x) {
+    var d = statsFor(st, x.tier);
+    var leader = d.winner ? d.winner.name + ' · ' + d.winner.have : 'tie';
+    return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:13px">' +
+      '<div style="flex:1;font-weight:800">' + deckName(x.tier) + '</div>' +
+      '<div style="color:#9a93b8">' + d.answered + ' answered</div>' +
+      '<div style="color:#9a93b8;margin-left:8px">' + d.skipped + ' skipped</div>' +
+      '<div style="color:#c9bfff;font-weight:700;margin-left:8px">' + leader + '</div>' +
+      '</div>';
+  }).join('');
+  $('resCards').innerHTML = statsBlock(st.answeredCards || 0, st.skippedCards || 0) +
+    '<div style="margin-top:14px;font-size:15px;font-weight:800">' + win + '</div>' +
+    '<div style="margin-top:6px">' + playerRows(t.sorted, t.winner ? t.winner.id : null) + '</div>' +
+    '<div style="margin-top:14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800">Deck by deck</div>' +
+    breakdown;
+  $('resNext').classList.add('hidden');
+  $('againBtn').classList.remove('hidden');
+  drawResultCard({
+    title: 'Final results', sub: 'Room ' + st.code + ' · Points mode',
+    answered: st.answeredCards || 0, skipped: st.skippedCards || 0,
+    rows: t.sorted, winner: t.winner, tie: t.tie,
+    breakdown: plan.map(function (x) { var d = statsFor(st, x.tier); return { name: deckName(x.tier), answered: d.answered, skipped: d.skipped, leader: d.winner ? d.winner.name + ' ' + d.winner.have : 'tie' }; })
+  });
+}
+
+function drawResultCard(o) {
   var c = $('resCanvas');
   var x = c.getContext('2d');
   var W = c.width, H = c.height;
@@ -334,42 +385,56 @@ function drawResultCard(st, t) {
   x.fillStyle = '#7c4dff'; x.fillRect(0, 0, W, 10);
   x.textBaseline = 'top';
   x.fillStyle = '#9a93b8'; x.font = 'bold 30px -apple-system,system-ui,sans-serif';
-  x.fillText('FINGERS  ·  ROOM ' + st.code, 70, 80);
-  x.fillStyle = '#f6f4ff'; x.font = 'bold 76px -apple-system,system-ui,sans-serif';
-  x.fillText('The results', 70, 130);
-  x.fillStyle = '#9a93b8'; x.font = '34px -apple-system,system-ui,sans-serif';
-  x.fillText(t.mode === 'fingers' ? 'Fingers mode · fewest confessions wins' : 'Points mode · most confessions wins', 70, 230);
+  x.fillText('FINGERS', 70, 80);
+  x.fillStyle = '#f6f4ff'; x.font = 'bold 72px -apple-system,system-ui,sans-serif';
+  x.fillText(o.title, 70, 130);
+  x.fillStyle = '#9a93b8'; x.font = '32px -apple-system,system-ui,sans-serif';
+  x.fillText(o.sub, 70, 225);
 
-  var stats = [[st.answeredCards || 0, 'ANSWERED'], [st.skippedCards || 0, 'SKIPPED'], [(st.answeredCards || 0) + (st.skippedCards || 0), 'CARDS PLAYED']];
+  var stats = [[o.answered, 'ANSWERED'], [o.skipped, 'SKIPPED'], [o.answered + o.skipped, 'PLAYED']];
   stats.forEach(function (s, i) {
     var bx = 70 + i * 320;
     x.fillStyle = 'rgba(255,255,255,.05)';
-    x.fillRect(bx, 310, 290, 170);
-    x.fillStyle = '#f6f4ff'; x.font = 'bold 74px -apple-system,system-ui,sans-serif';
-    x.fillText(String(s[0]), bx + 26, 335);
-    x.fillStyle = '#9a93b8'; x.font = 'bold 24px -apple-system,system-ui,sans-serif';
-    x.fillText(s[1], bx + 28, 425);
+    x.fillRect(bx, 300, 290, 160);
+    x.fillStyle = '#f6f4ff'; x.font = 'bold 70px -apple-system,system-ui,sans-serif';
+    x.fillText(String(s[0]), bx + 26, 322);
+    x.fillStyle = '#9a93b8'; x.font = 'bold 22px -apple-system,system-ui,sans-serif';
+    x.fillText(s[1], bx + 28, 408);
   });
 
-  var y = 540;
-  t.sorted.forEach(function (p) {
-    x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(70, y, 940, 110);
-    x.fillStyle = '#f6f4ff'; x.font = '44px -apple-system,system-ui,sans-serif';
-    x.fillText(p.avatar || '🙂', 100, y + 28);
-    x.font = 'bold 42px -apple-system,system-ui,sans-serif';
-    x.fillText(p.name, 170, y + 32);
-    x.fillStyle = '#c9bfff'; x.font = 'bold 36px -apple-system,system-ui,sans-serif';
-    x.fillText('I HAVE ' + p.have, 640, y + 36);
+  var y = 510;
+  o.rows.slice(0, 6).forEach(function (p) {
+    x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(70, y, 940, 100);
+    x.fillStyle = '#f6f4ff'; x.font = '40px -apple-system,system-ui,sans-serif';
+    x.fillText(p.avatar || '🙂', 100, y + 26);
+    x.font = 'bold 40px -apple-system,system-ui,sans-serif';
+    x.fillText(p.name, 168, y + 30);
+    x.fillStyle = '#c9bfff'; x.font = 'bold 34px -apple-system,system-ui,sans-serif';
+    x.fillText('HAVE ' + p.have, 660, y + 34);
     x.fillStyle = '#8f88ab';
-    x.fillText('NOT ' + p.not, 850, y + 36);
-    y += 130;
+    x.fillText('NOT ' + p.not, 870, y + 34);
+    y += 118;
   });
 
-  x.fillStyle = '#b39dff'; x.font = 'bold 44px -apple-system,system-ui,sans-serif';
-  var winText = t.tie ? 'It is a tie.' : (t.winner ? t.winner.name + ' wins' : '');
-  x.fillText(winText, 70, Math.min(y + 20, H - 150));
-  x.fillStyle = '#6f6890'; x.font = '26px -apple-system,system-ui,sans-serif';
-  x.fillText('fingers-online.onrender.com', 70, H - 70);
+  if (o.breakdown && o.breakdown.length) {
+    y += 12;
+    x.fillStyle = '#9a93b8'; x.font = 'bold 24px -apple-system,system-ui,sans-serif';
+    x.fillText('DECK BY DECK', 70, y);
+    y += 40;
+    o.breakdown.forEach(function (b) {
+      x.fillStyle = '#f6f4ff'; x.font = 'bold 30px -apple-system,system-ui,sans-serif';
+      x.fillText(b.name, 70, y);
+      x.fillStyle = '#9a93b8'; x.font = '26px -apple-system,system-ui,sans-serif';
+      x.fillText(b.answered + ' answered · ' + b.skipped + ' skipped · ' + b.leader, 300, y + 2);
+      y += 44;
+    });
+  }
+
+  x.fillStyle = '#b39dff'; x.font = 'bold 42px -apple-system,system-ui,sans-serif';
+  var winText = o.tie ? 'It is a tie.' : (o.winner ? o.winner.name + ' wins' : '');
+  x.fillText(winText, 70, Math.min(y + 24, H - 120));
+  x.fillStyle = '#6f6890'; x.font = '24px -apple-system,system-ui,sans-serif';
+  x.fillText('fingers-online.onrender.com', 70, H - 60);
 }
 
 function shareResult() {
@@ -390,7 +455,8 @@ function shareResult() {
 }
 
 $('shareBtn').onclick = shareResult;
-$('againBtn').onclick = function () { S.resClosed = false; post('/api/restart', { code: S.code, playerId: S.playerId }); };
+$('resNext').onclick = function () { S.resClosed = true; $('resultView').classList.add('hidden'); };
+$('againBtn').onclick = function () { S.resClosed = false; S.ackKey = null; post('/api/restart', { code: S.code, playerId: S.playerId }); };
 $('resClose').onclick = function () { S.resClosed = true; $('resultView').classList.add('hidden'); };
 
 var DECKLIST = [['warmup', 'Warm-up'], ['party', 'Party'], ['spicy', 'Spicy'], ['deep', 'Deep']];
@@ -430,8 +496,8 @@ function addCustom() {
   post('/api/custom', { code: S.code, playerId: S.playerId, text: v }).then(function (r) {
     if (!r.ok) { $('cqErr').textContent = r.body.error || 'Could not add it.'; return; }
     $('cqInput').value = '';
-    $('cqNote').textContent = 'Added. It is the next card.';
-    setTimeout(function () { $('cqNote').textContent = "It lands in this room's deck and comes up next. Your name stays on it."; }, 4000);
+    $('cqNote').textContent = 'Added. It plays after the current deck.';
+    setTimeout(function () { $('cqNote').textContent = "It joins this room's deck, after the deck you are playing now. Your name stays on it."; }, 4000);
   });
 }
 $('cqBtn').onclick = addCustom;
@@ -568,6 +634,17 @@ $('homeBtn').onclick = function () {
 };
 
 window.addEventListener('pagehide', saveSnap);
+
+if ('serviceWorker' in navigator) {
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('/sw.js').then(function (reg) {
+    reg.update();
+    setInterval(function () { reg.update(); }, 60 * 60 * 1000);
+  }).catch(function () {});
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadController && !window.__swReloaded) { window.__swReloaded = true; location.reload(); }
+  });
+}
 
 pickAvatars();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
