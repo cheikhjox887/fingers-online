@@ -90,6 +90,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-left:6px">Mode</div>
+      <div id="modeRow" style="display:flex;gap:6px"></div>
     </div>
     <div class="players" id="players"></div>
     <div class="qcard" id="qcard" data-tier="party">
@@ -104,7 +106,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn no" id="noBtn">I have not</button>
       <button class="btn yes" id="yesBtn">I have</button>
     </div>
-    <button class="btn ghost" id="nextBtn">Next card</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn ghost grow" id="nextBtn">Next card</button>
+      <button class="btn ghost" id="skipBtn">Skip</button>
+    </div>
 
     <div class="card" style="padding:14px">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:8px">Add your own question</div>
@@ -130,6 +135,23 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
 
     <p class="note">Every answer shows on every phone. The card moves on when everyone has answered.</p>
+  </div>
+</div>
+
+<div id="resultView" class="hidden" style="position:fixed;inset:0;z-index:55;background:#08070f;overflow-y:auto;padding:20px 16px 40px">
+  <div style="max-width:430px;margin:0 auto">
+    <div style="display:flex;align-items:center">
+      <div class="grow" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Results</div>
+      <button class="btn ghost" id="resClose" style="padding:8px 12px;font-size:12px">Close</button>
+    </div>
+    <h2 style="margin:10px 0 4px;font-size:26px">That is the deck</h2>
+    <p class="sub" id="resSub" style="margin:0 0 14px"></p>
+    <div class="card" id="resCards" style="padding:16px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn primary grow" id="shareBtn">Share as image</button>
+      <button class="btn ghost" id="againBtn">Play again</button>
+    </div>
+    <canvas id="resCanvas" width="1080" height="1350" style="width:100%;margin-top:16px;border-radius:16px;display:block"></canvas>
   </div>
 </div>
 
@@ -184,6 +206,14 @@ function render(st) {
   $('roomCode').textContent = st.code;
   $('tier').textContent = st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase();
   renderMix(st.decks || []);
+  renderMode(st.mode || 'fingers');
+  if (st.done) {
+    buildResults(st);
+    if (!S.resClosed) $('resultView').classList.remove('hidden');
+  } else {
+    $('resultView').classList.add('hidden');
+    S.resClosed = false;
+  }
   $('count').textContent = Math.min(st.index + 1, st.total) + ' / ' + st.total;
   $('qcard').dataset.tier = st.tier || 'party';
   $('qtext').textContent = st.done ? 'That is the whole deck.' : st.question;
@@ -210,6 +240,136 @@ function render(st) {
   var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
   $('turnNote').textContent = st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?');
 }
+
+var MODES = [['fingers', 'Fingers'], ['points', 'Points']];
+var modeBuilt = false;
+function renderMode(mode) {
+  var row = $('modeRow');
+  if (!modeBuilt) {
+    row.innerHTML = '';
+    MODES.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost'; b.dataset.mode = m[0];
+      b.textContent = m[1];
+      b.style.cssText = 'padding:8px 12px;font-size:12px';
+      b.onclick = function () { post('/api/mode', { code: S.code, playerId: S.playerId, mode: m[0] }); };
+      row.appendChild(b);
+    });
+    modeBuilt = true;
+  }
+  [].forEach.call(row.children, function (b) {
+    var on = b.dataset.mode === mode;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.style.opacity = on ? '1' : '.45';
+    b.style.borderColor = on ? 'rgba(124,77,255,.75)' : 'rgba(255,255,255,.1)';
+  });
+}
+
+function tally(st) {
+  var players = (st.players || []).map(function (p) {
+    return { name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0, id: p.id };
+  });
+  var mode = st.mode || 'fingers';
+  var sorted = players.slice().sort(function (a, b) {
+    return mode === 'fingers' ? (a.have - b.have) || (b.not - a.not) : (b.have - a.have) || (b.not - a.not);
+  });
+  var top = sorted[0] || null;
+  var tie = sorted.length > 1 && top && sorted[1] && (mode === 'fingers' ? sorted[1].have === top.have : sorted[1].have === top.have);
+  return { players: players, sorted: sorted, mode: mode, winner: tie ? null : top, tie: tie };
+}
+
+function buildResults(st) {
+  var t = tally(st);
+  var total = (st.answeredCards || 0) + (st.skippedCards || 0);
+  $('resSub').textContent = 'Room ' + st.code + ' · ' + (t.mode === 'fingers' ? 'Fingers' : 'Points') + ' mode';
+  var head = '<div style="display:flex;gap:10px;text-align:center">' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + (st.answeredCards || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Answered</div></div>' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + (st.skippedCards || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Skipped</div></div>' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:800">' + total + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Played</div></div>' +
+    '</div>';
+  var win = t.tie ? 'It is a tie.' : (t.winner ? (t.mode === 'fingers' ? (t.winner.name + ' wins · fewest confessions') : (t.winner.name + ' wins · most confessions')) : '');
+  var rows = t.sorted.map(function (p, i) {
+    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)">' +
+      '<div style="font-size:18px">' + (p.avatar || '🙂') + '</div>' +
+      '<div style="flex:1;font-weight:700">' + p.name + '</div>' +
+      '<div style="font-size:13px;color:#c9bfff;font-weight:700">I have ' + p.have + '</div>' +
+      '<div style="font-size:13px;color:#8f88ab;font-weight:700;margin-left:10px">not ' + p.not + '</div>' +
+      '</div>';
+  }).join('');
+  $('resCards').innerHTML = head +
+    '<div style="margin-top:14px;font-size:15px;font-weight:800">' + win + '</div>' +
+    '<div style="margin-top:6px">' + rows + '</div>';
+  drawResultCard(st, t);
+}
+
+function drawResultCard(st, t) {
+  var c = $('resCanvas');
+  var x = c.getContext('2d');
+  var W = c.width, H = c.height;
+  var g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#12102a'); g.addColorStop(1, '#08070f');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#7c4dff'; x.fillRect(0, 0, W, 10);
+  x.textBaseline = 'top';
+  x.fillStyle = '#9a93b8'; x.font = 'bold 30px -apple-system,system-ui,sans-serif';
+  x.fillText('FINGERS  ·  ROOM ' + st.code, 70, 80);
+  x.fillStyle = '#f6f4ff'; x.font = 'bold 76px -apple-system,system-ui,sans-serif';
+  x.fillText('The results', 70, 130);
+  x.fillStyle = '#9a93b8'; x.font = '34px -apple-system,system-ui,sans-serif';
+  x.fillText(t.mode === 'fingers' ? 'Fingers mode · fewest confessions wins' : 'Points mode · most confessions wins', 70, 230);
+
+  var stats = [[st.answeredCards || 0, 'ANSWERED'], [st.skippedCards || 0, 'SKIPPED'], [(st.answeredCards || 0) + (st.skippedCards || 0), 'CARDS PLAYED']];
+  stats.forEach(function (s, i) {
+    var bx = 70 + i * 320;
+    x.fillStyle = 'rgba(255,255,255,.05)';
+    x.fillRect(bx, 310, 290, 170);
+    x.fillStyle = '#f6f4ff'; x.font = 'bold 74px -apple-system,system-ui,sans-serif';
+    x.fillText(String(s[0]), bx + 26, 335);
+    x.fillStyle = '#9a93b8'; x.font = 'bold 24px -apple-system,system-ui,sans-serif';
+    x.fillText(s[1], bx + 28, 425);
+  });
+
+  var y = 540;
+  t.sorted.forEach(function (p) {
+    x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(70, y, 940, 110);
+    x.fillStyle = '#f6f4ff'; x.font = '44px -apple-system,system-ui,sans-serif';
+    x.fillText(p.avatar || '🙂', 100, y + 28);
+    x.font = 'bold 42px -apple-system,system-ui,sans-serif';
+    x.fillText(p.name, 170, y + 32);
+    x.fillStyle = '#c9bfff'; x.font = 'bold 36px -apple-system,system-ui,sans-serif';
+    x.fillText('I HAVE ' + p.have, 640, y + 36);
+    x.fillStyle = '#8f88ab';
+    x.fillText('NOT ' + p.not, 850, y + 36);
+    y += 130;
+  });
+
+  x.fillStyle = '#b39dff'; x.font = 'bold 44px -apple-system,system-ui,sans-serif';
+  var winText = t.tie ? 'It is a tie.' : (t.winner ? t.winner.name + ' wins' : '');
+  x.fillText(winText, 70, Math.min(y + 20, H - 150));
+  x.fillStyle = '#6f6890'; x.font = '26px -apple-system,system-ui,sans-serif';
+  x.fillText('fingers-online.onrender.com', 70, H - 70);
+}
+
+function shareResult() {
+  var c = $('resCanvas');
+  c.toBlob(function (blob) {
+    if (!blob) return;
+    var file = new File([blob], 'fingers-' + (S.code || 'room') + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Fingers results' }).catch(function () {});
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }, 'image/png');
+}
+
+$('shareBtn').onclick = shareResult;
+$('againBtn').onclick = function () { S.resClosed = false; post('/api/restart', { code: S.code, playerId: S.playerId }); };
+$('resClose').onclick = function () { S.resClosed = true; $('resultView').classList.add('hidden'); };
 
 var DECKLIST = [['warmup', 'Warm-up'], ['party', 'Party'], ['spicy', 'Spicy'], ['deep', 'Deep']];
 var mixBuilt = false;
@@ -342,7 +502,11 @@ function answer(a) {
 }
 $('yesBtn').onclick = function () { answer('have'); };
 $('noBtn').onclick = function () { answer('not'); };
-$('nextBtn').onclick = function () { post('/api/next', { code: S.code, playerId: S.playerId }); };
+$('nextBtn').onclick = function () {
+  if (S.state && S.state.done) { S.resClosed = false; $('resultView').classList.remove('hidden'); return; }
+  post('/api/next', { code: S.code, playerId: S.playerId });
+};
+$('skipBtn').onclick = function () { post('/api/skip', { code: S.code, playerId: S.playerId }); };
 $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
   var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
