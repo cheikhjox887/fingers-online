@@ -84,15 +84,18 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none">
       <input id="galleryInput" type="file" accept="image/*" style="display:none">
       <p class="note" id="selfieNote" style="margin:0">It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.</p>
+      <label>Room PIN (optional)</label>
+      <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
       <button class="btn primary" id="createBtn">Create a room</button>
     </div>
     <div style="height:12px"></div>
     <div class="card">
-      <label>Join with a code</label>
+      <label>Join with an invite</label>
       <div class="row">
-        <input id="code" class="grow" placeholder="ABCD" maxlength="4" style="text-transform:uppercase;letter-spacing:.2em;text-align:center">
+        <input id="code" class="grow" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="btn ghost" id="joinBtn">Join</button>
       </div>
+      <input id="joinPin" placeholder="PIN if the room has one" maxlength="8" inputmode="numeric" autocomplete="off">
       <p class="err" id="err"></p>
     </div>
   </div>
@@ -309,7 +312,8 @@ function render(st) {
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
   $('roomView').classList.remove('hidden');
-  $('roomCode').textContent = st.code;
+  $('roomCode').textContent = String(st.code).slice(0, 6) + '…';
+  $('roomCode').title = st.code;
   $('tier').textContent = st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase();
   renderMix(st.decks || []);
   if (st.done) {
@@ -657,7 +661,7 @@ $('createBtn').onclick = function () {
   var n = $('name').value.trim();
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
   $('err').textContent = '';
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo }).then(function (r) {
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: $('pin').value.trim() }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
@@ -668,12 +672,23 @@ $('createBtn').onclick = function () {
 
 $('joinBtn').onclick = function () {
   var n = $('name').value.trim();
-  var c = $('code').value.trim().toUpperCase();
+  var raw = $('code').value.trim();
+  var c = raw.toUpperCase();
+  var m = raw.match(/[?&]room=([A-Za-z0-9]+)/);
+  if (m) c = m[1].toUpperCase();
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
-  if (c.length !== 4) { $('err').textContent = 'The code is 4 letters.'; return; }
+  if (c.length < 4) { $('err').textContent = 'Paste the invite link or the room id.'; return; }
   $('err').textContent = '';
-  post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo }).then(function (r) {
-    if (!r.ok) { $('err').textContent = r.body.error || 'Could not join.'; return; }
+  post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo, pin: $('joinPin').value.trim() }).then(function (r) {
+    if (!r.ok) {
+      if (r.body && r.body.needsPin) {
+        $('err').textContent = r.body.error === 'wrong pin' ? 'Wrong PIN for that room.' : 'That room needs a PIN.';
+        $('joinPin').focus();
+        return;
+      }
+      $('err').textContent = r.body.error || 'Could not join.';
+      return;
+    }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
     remember();
