@@ -187,6 +187,56 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'GET' && p === '/api/full') {
+    const room = rooms.get(String(u.searchParams.get('code') || '').toUpperCase());
+    if (!room) return json(res, 404, { error: 'no room' });
+    return json(res, 200, {
+      code: room.code,
+      deck: room.deck,
+      index: room.index,
+      players: room.players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0 }; }),
+      chat: room.chat || [],
+      mode: room.mode || 'fingers',
+      answeredCards: room.answeredCards || 0,
+      skippedCards: room.skippedCards || 0,
+      decks: room.decks || DECKS.slice(),
+      custom: room.custom || []
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/restore') {
+    return readBody(req, function (b) {
+      const code = String(b.code || '').toUpperCase();
+      if (!code || code.length !== 4) return json(res, 400, { error: 'bad code' });
+      if (rooms.has(code)) return json(res, 200, { ok: true, existed: true });
+      const snap = b.snapshot || {};
+      if (!Array.isArray(snap.deck) || !snap.deck.length || !Array.isArray(snap.players) || !snap.players.length) {
+        return json(res, 400, { error: 'bad snapshot' });
+      }
+      const room = {
+        code: code,
+        host: snap.players[0].id,
+        deck: snap.deck.slice(0, 400).map(function (c) { return { text: String(c.text || '').slice(0, 200), tier: String(c.tier || 'party'), by: c.by || undefined }; }),
+        decks: Array.isArray(snap.decks) && snap.decks.length ? snap.decks.filter(function (d) { return DECKS.indexOf(d) > -1; }) : DECKS.slice(),
+        custom: Array.isArray(snap.custom) ? snap.custom.slice(0, 40) : [],
+        index: Math.max(0, Math.min(Number(snap.index) || 0, snap.deck.length)),
+        players: snap.players.slice(0, 12).map(function (p) {
+          return { id: String(p.id), name: cleanName(p.name) || 'Player', avatar: cleanAvatar(p.avatar), answer: null, score: 0, have: Number(p.have) || 0, not: Number(p.not) || 0, connected: false, conns: 0 };
+        }),
+        clients: new Set(),
+        advanceAt: 0,
+        chat: Array.isArray(snap.chat) ? snap.chat.slice(-200) : [],
+        mode: snap.mode === 'points' ? 'points' : 'fingers',
+        answeredCards: Number(snap.answeredCards) || 0,
+        skippedCards: Number(snap.skippedCards) || 0
+      };
+      rooms.set(code, room);
+      saveRooms();
+      console.log('restored room ' + code + ' from a client snapshot');
+      return json(res, 200, { ok: true, existed: false });
+    });
+  }
+
   if (req.method === 'GET' && p === '/api/events') {
     const code = String(u.searchParams.get('code') || '').toUpperCase();
     const pid = u.searchParams.get('playerId') || '';
