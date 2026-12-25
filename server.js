@@ -24,6 +24,7 @@ function loadRooms() {
       if (!r.custom) r.custom = [];
       if (!r.mode) r.mode = 'points';
       if (!r.stats) r.stats = {};
+      if (r.pinHash === undefined) r.pinHash = null;
       if (typeof r.answeredCards !== 'number') r.answeredCards = 0;
       if (typeof r.skippedCards !== 'number') r.skippedCards = 0;
       r.players.forEach(function (p) { if (typeof p.have !== 'number') p.have = 0; if (typeof p.not !== 'number') p.not = 0; });
@@ -43,6 +44,7 @@ function saveRooms() {
       rooms.forEach(function (r, code) {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
+          pinHash: r.pinHash || null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0 };
@@ -55,11 +57,16 @@ function saveRooms() {
 }
 loadRooms();
 
-function code4() {
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function newCode() {
+  const bytes = crypto.randomBytes(20);
   let c = '';
-  for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
-  return rooms.has(c) ? code4() : c;
+  for (let i = 0; i < 20; i++) c += ID_ALPHABET[bytes[i] % ID_ALPHABET.length];
+  return rooms.has(c) ? newCode() : c;
+}
+function pinHash(pin) {
+  if (!pin) return null;
+  return crypto.createHash('sha256').update(String(pin).trim()).digest('hex');
 }
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -114,6 +121,7 @@ function publicState(room) {
     tier: card ? card.tier : '',
     by: card && card.by ? card.by : null,
     question: card ? card.text : '',
+    hasPin: !!room.pinHash,
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
     players: room.players.map(function (p) {
@@ -208,8 +216,9 @@ const server = http.createServer(function (req, res) {
   if (req.method === 'POST' && p === '/api/create') {
     return readBody(req, function (b) {
       const id = crypto.randomUUID();
-      const code = code4();
+      const code = newCode();
       const room = newRoom(code, id);
+      room.pinHash = pinHash(b.pin);
       room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
       rooms.set(code, room);
       saveRooms();
@@ -222,6 +231,10 @@ const server = http.createServer(function (req, res) {
       const code = String(b.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room with that code' });
+      if (room.pinHash) {
+        if (!b.pin) return json(res, 401, { error: 'pin', needsPin: true });
+        if (pinHash(b.pin) !== room.pinHash) return json(res, 403, { error: 'wrong pin', needsPin: true });
+      }
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       const id = crypto.randomUUID();
       room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
@@ -242,7 +255,8 @@ const server = http.createServer(function (req, res) {
       mode: room.mode || 'fingers',
       answeredCards: room.answeredCards || 0,
       skippedCards: room.skippedCards || 0,
-      decks: room.decks || DECKS.slice(),
+      hasPin: !!room.pinHash,
+    decks: room.decks || DECKS.slice(),
       custom: room.custom || []
     });
   }
@@ -269,6 +283,7 @@ const server = http.createServer(function (req, res) {
         clients: new Set(),
         advanceAt: 0,
         chat: Array.isArray(snap.chat) ? snap.chat.slice(-200) : [],
+        pinHash: snap.pinHash || null,
         mode: snap.mode === 'points' ? 'points' : 'fingers',
         answeredCards: Number(snap.answeredCards) || 0,
         skippedCards: Number(snap.skippedCards) || 0
