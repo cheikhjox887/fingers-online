@@ -84,6 +84,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room</div>
         <div id="roomCode" style="font-size:22px;font-weight:800;letter-spacing:.18em"></div>
       </div>
+      <button class="btn ghost" id="callBtn" style="padding:12px 14px;font-size:13px">📹 Call</button>
       <button class="btn ghost" id="copyBtn" style="padding:12px 14px;font-size:13px">Copy invite</button>
     </div>
     <div class="players" id="players"></div>
@@ -102,6 +103,15 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <button class="btn ghost" id="nextBtn">Next card</button>
     <p class="note">Every answer shows on every phone. The card moves on when everyone has answered.</p>
   </div>
+</div>
+
+<div id="callView" class="hidden" style="position:fixed;inset:0;z-index:60;background:#05040a;display:flex;flex-direction:column">
+  <div style="display:flex;gap:8px;padding:10px;background:#0b0714;align-items:center">
+    <button class="btn ghost" id="callClose" style="padding:10px 12px;font-size:13px">← Back to game</button>
+    <div style="flex:1;font-size:12px;color:#9a93b8" id="callLabel"></div>
+    <a id="callTab" href="#" target="_blank" rel="noopener" class="btn ghost" style="padding:10px 12px;font-size:13px;text-decoration:none">Open in a tab</a>
+  </div>
+  <iframe id="callFrame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="flex:1;border:0;width:100%;background:#000"></iframe>
 </div>
 
 <script>
@@ -176,7 +186,7 @@ $('createBtn').onclick = function () {
   $('err').textContent = '';
   post('/api/create', { name: n, avatar: S.avatar }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
-    S.code = r.body.code; S.playerId = r.body.playerId;
+    S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
     connect();
   });
@@ -190,7 +200,7 @@ $('joinBtn').onclick = function () {
   $('err').textContent = '';
   post('/api/join', { code: c, name: n, avatar: S.avatar }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not join.'; return; }
-    S.code = r.body.code; S.playerId = r.body.playerId;
+    S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
     connect();
   });
@@ -211,6 +221,26 @@ $('copyBtn').onclick = function () {
   if (navigator.share) { navigator.share({ title: 'Fingers', text: text, url: link }).catch(function () {}); return; }
   if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').textContent = 'Copied'; setTimeout(function () { $('copyBtn').textContent = 'Copy invite'; }, 1600); }); }
 };
+
+function callUrl() {
+  var name = 'fingers-' + (S.code || 'lobby');
+  return 'https://meet.jit.si/' + name +
+    '#config.prejoinPageEnabled=false&config.startWithAudioMuted=false&config.disableDeepLinking=true&userInfo.displayName=' +
+    encodeURIComponent(S.name || 'Player');
+}
+function openCall() {
+  var url = callUrl();
+  $('callLabel').textContent = 'call room ' + (S.code || '');
+  $('callTab').href = url;
+  $('callFrame').src = url;
+  $('callView').classList.remove('hidden');
+}
+function closeCall() {
+  $('callView').classList.add('hidden');
+  $('callFrame').src = 'about:blank';
+}
+$('callBtn').onclick = openCall;
+$('callClose').onclick = closeCall;
 
 pickAvatars();
 var pre = new URLSearchParams(location.search).get('room');
