@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>Fingers · play online</title>
+<title>Fingers — Never Have I Ever, online with friends</title>
+<meta name="description" content="Play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
+<link rel="canonical" href="https://fingers-online.onrender.com/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fingers">
+<meta property="og:title" content="Fingers — Never Have I Ever, online with friends">
+<meta property="og:description" content="A private room, 610 cards in four decks, everyone on their own phone, every answer on every tile, and a video call inside the game.">
+<meta property="og:url" content="https://fingers-online.onrender.com/">
+<meta property="og:image" content="https://fingers-online.onrender.com/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fingers, the never have I ever game, with the hand logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fingers — Never Have I Ever, online with friends">
+<meta name="twitter:description" content="A private room, 610 cards in four decks, everyone on their own phone, every answer on every tile, and a video call inside the game.">
+<meta name="twitter:image" content="https://fingers-online.onrender.com/share.png">
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -66,7 +82,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
   <div id="joinView">
     <h1>Fingers</h1>
     <p class="sub">The never have I ever game, online. Everyone on their own phone, every answer on every screen.</p>
-    <div style="height:18px"></div>
+    <p class="sub" style="margin-top:10px">Make a private room, send the invite, and each player answers on their own phone. Every answer lands on that player's tile on every screen, the deck moves on when everyone has answered, and there is a video call inside the room if you want faces with it. 610 cards across four decks: Warm-up, Party, Spicy and Deep.</p>
+    <div style="height:14px"></div>
+    <button class="btn ghost" id="soloBtn" style="padding:12px 14px;font-size:14px">Play alone right now</button>
+    <div style="height:12px"></div>
     <div class="card">
       <label>Your name</label>
       <input id="name" placeholder="Your name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -656,6 +675,17 @@ $('chatInput').addEventListener('focus', function () { $('chatUnread').classList
 function remember() {
   try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, name: S.name, avatar: S.avatar })); } catch (e) {}
 }
+
+$('soloBtn').onclick = function () {
+  $('err').textContent = '';
+  post('/api/create', { name: 'You', avatar: '🦊', photo: S.photo }).then(function (r) {
+    if (!r.ok) { $('err').textContent = r.body.error || 'Could not start.'; return; }
+    S.code = r.body.code; S.playerId = r.body.playerId; S.name = 'You';
+    history.replaceState(null, '', '?room=' + S.code);
+    remember();
+    connect();
+  });
+};
 
 $('createBtn').onclick = function () {
   var n = $('name').value.trim();
