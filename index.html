@@ -83,7 +83,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       </div>
       <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none">
       <input id="galleryInput" type="file" accept="image/*" style="display:none">
-      <p class="note" id="selfieNote" style="margin:0">It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.</p>
+      <p class="note" id="selfieNote" style="margin:0">It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.</p>
       <label>Room PIN (optional)</label>
       <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
       <button class="btn primary" id="createBtn">Create a room</button>
@@ -269,7 +269,7 @@ function showSelfie() {
     ? '<img src="' + S.photo + '" alt="" style="width:100%;height:100%;object-fit:cover">'
     : '<img src="/handicon.png" alt="" style="width:100%;height:100%;object-fit:contain;background:linear-gradient(160deg,#7c4dff,#ec4899);padding:6px">';
   $('selfieClear').classList.toggle('hidden', !S.photo);
-  $('selfieNote').textContent = S.photo ? 'Looking good. It shows on your tile, in the chat and in the results.' : 'It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.';
+  $('selfieNote').textContent = S.photo ? 'Looking good. It shows on your tile, in the chat and in the results.' : 'It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.';
 }
 function post(url, body) {
   return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
