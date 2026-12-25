@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
+const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const PORT = process.env.PORT || 3000;
 
@@ -273,9 +274,9 @@ const server = http.createServer(function (req, res) {
       const room = {
         code: code,
         host: snap.players[0].id,
-        deck: snap.deck.slice(0, 400).map(function (c) { return { text: String(c.text || '').slice(0, 200), tier: String(c.tier || 'party'), by: c.by || undefined }; }),
+        deck: snap.deck.slice(0, 4000).map(function (c) { return { text: String(c.text || '').slice(0, 200), tier: String(c.tier || 'party'), by: c.by || undefined }; }),
         decks: Array.isArray(snap.decks) && snap.decks.length ? snap.decks.filter(function (d) { return DECKS.indexOf(d) > -1; }) : DECKS.slice(),
-        custom: Array.isArray(snap.custom) ? snap.custom.slice(0, 40) : [],
+        custom: Array.isArray(snap.custom) ? snap.custom.slice(0, 2000) : [],
         index: Math.max(0, Math.min(Number(snap.index) || 0, snap.deck.length)),
         players: snap.players.slice(0, 12).map(function (p) {
           return { id: String(p.id), name: cleanName(p.name) || 'Player', avatar: cleanAvatar(p.avatar), photo: cleanPhoto(p.photo), answer: null, score: 0, have: Number(p.have) || 0, not: Number(p.not) || 0, connected: false, conns: 0 };
@@ -384,7 +385,6 @@ const server = http.createServer(function (req, res) {
       let text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
       text = text.replace(/^never\s+have\s+i\s+ever,?\s*/i, '');
       if (text.length < 6) return json(res, 400, { error: 'a bit longer, please' });
-      if ((room.custom || []).length >= 40) return json(res, 400, { error: 'enough questions for now' });
       insertCustom(room, text, me.name);
       broadcast(room);
       return json(res, 200, { ok: true, total: room.deck.length, position: room.deck.length });
@@ -486,6 +486,8 @@ const server = http.createServer(function (req, res) {
       return json(res, 200, { ok: true });
     });
   }
+
+  if (p === '/api/version') return json(res, 200, { build: BUILD });
 
   // static
   let file = p === '/' ? '/index.html' : p;
