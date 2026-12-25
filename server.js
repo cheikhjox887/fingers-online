@@ -40,7 +40,13 @@ function saveRooms() {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const out = {};
       rooms.forEach(function (r, code) {
-        out[code] = { code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [], index: r.index, players: r.players, chat: r.chat || [], mode: r.mode, answeredCards: r.answeredCards, skippedCards: r.skippedCards };
+        out[code] = {
+          code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
+          index: r.index, chat: r.chat || [], mode: r.mode, answeredCards: r.answeredCards, skippedCards: r.skippedCards,
+          players: r.players.map(function (p) {
+            return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0 };
+          })
+        };
       });
       fs.writeFileSync(STORE, JSON.stringify(out));
     } catch (e) { console.log('save failed', e.message); }
@@ -195,6 +201,7 @@ const server = http.createServer(function (req, res) {
       'x-accel-buffering': 'no'
     });
     res.write('retry: 2000\n\n');
+    me.conns = (me.conns || 0) + 1;
     me.connected = true;
     room.clients.add(res);
     res.write('data: ' + JSON.stringify(publicState(room)) + '\n\n');
@@ -203,7 +210,8 @@ const server = http.createServer(function (req, res) {
     req.on('close', function () {
       clearInterval(ping);
       room.clients.delete(res);
-      me.connected = false;
+      me.conns = Math.max(0, (me.conns || 1) - 1);
+      me.connected = me.conns > 0;
       broadcast(room);
     });
     return;
