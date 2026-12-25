@@ -87,6 +87,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn ghost" id="callBtn" style="padding:12px 14px;font-size:13px">📹 Call</button>
       <button class="btn ghost" id="copyBtn" style="padding:12px 14px;font-size:13px">Copy invite</button>
     </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
+      <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
     <div class="players" id="players"></div>
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
@@ -101,6 +105,16 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn yes" id="yesBtn">I have</button>
     </div>
     <button class="btn ghost" id="nextBtn">Next card</button>
+
+    <div class="card" style="padding:14px">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:8px">Add your own question</div>
+      <div style="display:flex;gap:8px">
+        <input id="cqInput" class="grow" placeholder="Never have I ever…" maxlength="160" autocomplete="off" style="margin:0">
+        <button class="btn primary" id="cqBtn" style="padding:10px 16px;font-size:14px">Add</button>
+      </div>
+      <p class="err" id="cqErr" style="margin:8px 0 0"></p>
+      <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">It lands in this room's deck and comes up next. Your name stays on it.</p>
+    </div>
 
     <div class="card" style="padding:0;overflow:hidden">
       <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)">
@@ -168,7 +182,8 @@ function render(st) {
   $('joinView').classList.add('hidden');
   $('roomView').classList.remove('hidden');
   $('roomCode').textContent = st.code;
-  $('tier').textContent = (st.tier || '').toUpperCase();
+  $('tier').textContent = st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase();
+  renderMix(st.decks || []);
   $('count').textContent = Math.min(st.index + 1, st.total) + ' / ' + st.total;
   $('qcard').dataset.tier = st.tier || 'party';
   $('qtext').textContent = st.done ? 'That is the whole deck.' : st.question;
@@ -195,6 +210,50 @@ function render(st) {
   var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
   $('turnNote').textContent = st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?');
 }
+
+var DECKLIST = [['warmup', 'Warm-up'], ['party', 'Party'], ['spicy', 'Spicy'], ['deep', 'Deep']];
+var mixBuilt = false;
+function renderMix(active) {
+  var row = $('mixRow');
+  if (!mixBuilt) {
+    row.innerHTML = '';
+    DECKLIST.forEach(function (d) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost'; b.dataset.deck = d[0];
+      b.textContent = d[1];
+      b.style.cssText = 'padding:8px 12px;font-size:12px';
+      b.onclick = function () { toggleDeck(d[0]); };
+      row.appendChild(b);
+    });
+    mixBuilt = true;
+  }
+  [].forEach.call(row.children, function (b) {
+    var on = active.indexOf(b.dataset.deck) > -1;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.style.opacity = on ? '1' : '.45';
+    b.style.borderColor = on ? 'rgba(124,77,255,.75)' : 'rgba(255,255,255,.1)';
+  });
+}
+function toggleDeck(deck) {
+  if (!S.state) return;
+  var cur = (S.state.decks || []).slice();
+  var i = cur.indexOf(deck);
+  if (i > -1) { if (cur.length === 1) return; cur.splice(i, 1); } else { cur.push(deck); }
+  post('/api/decks', { code: S.code, playerId: S.playerId, decks: cur });
+}
+function addCustom() {
+  var v = $('cqInput').value.trim();
+  if (!v || !S.code) return;
+  $('cqErr').textContent = '';
+  post('/api/custom', { code: S.code, playerId: S.playerId, text: v }).then(function (r) {
+    if (!r.ok) { $('cqErr').textContent = r.body.error || 'Could not add it.'; return; }
+    $('cqInput').value = '';
+    $('cqNote').textContent = 'Added. It is the next card.';
+    setTimeout(function () { $('cqNote').textContent = "It lands in this room's deck and comes up next. Your name stays on it."; }, 4000);
+  });
+}
+$('cqBtn').onclick = addCustom;
+$('cqInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addCustom(); });
 
 var chatSeen = 0;
 function renderChat(list) {
