@@ -100,6 +100,14 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameTod" aria-pressed="false" style="padding:14px 10px;font-size:14px;line-height:1.2">Truth or Dare</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
+      <div id="deckPick" class="hidden" style="margin-top:12px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Deck</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn ghost visbtn grow" id="deckStd" aria-pressed="true" style="padding:10px 12px;font-size:13px">Standard</button>
+          <button class="btn ghost visbtn grow" id="deck18" aria-pressed="false" style="padding:10px 12px;font-size:13px">18+</button>
+        </div>
+        <p class="note" id="deckNote" style="margin:8px 0 0">Standard deck: adult-friendly, nothing explicit.</p>
+      </div>
     </div>
     <div style="height:12px"></div>
     <div class="card">
@@ -165,12 +173,20 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="grow">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room</div>
         <div id="roomCode" style="font-size:22px;font-weight:800;letter-spacing:.18em"></div>
-        <div id="roomGame" style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9ff5c7;margin-top:2px"></div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+          <div id="roomGame" style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9ff5c7"></div>
+          <div id="roomMature" class="hidden" style="font-size:10px;font-weight:800;letter-spacing:.08em;background:#ff3b6b;color:#fff;border-radius:6px;padding:2px 6px">18+</div>
+        </div>
       </div>
       <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
       <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
       <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
       <button class="btn ghost" id="copyBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Invite</button>
+    </div>
+    <div id="roomDeckRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Deck</div>
+      <button class="btn ghost visbtn" id="roomStd" aria-pressed="true" style="padding:8px 12px;font-size:12px">Standard</button>
+      <button class="btn ghost visbtn" id="room18" aria-pressed="false" style="padding:8px 12px;font-size:12px">18+</button>
     </div>
     <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
@@ -424,6 +440,12 @@ function render(st) {
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
   var isTod = st.game === 'tod';
   $('roomGame').textContent = gameLabel(st.game);
+  $('roomMature').classList.toggle('hidden', !st.mature);
+  $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
+  if (st.game === 'tod' && st.host === S.playerId) {
+    $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
+    $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
+  }
   $('mixWrap').classList.toggle('hidden', isTod);
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
   $('cqKind').classList.toggle('hidden', !isTod);
@@ -796,12 +818,12 @@ $('createBtn').onclick = function () {
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
   var isPublic = CREATE_PUBLIC;
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME }).then(function (r) {
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, mature: GAME === 'tod' ? MATURE : false }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
     remember();
-    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME);
+    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false);
     connect();
   });
 };
@@ -828,7 +850,7 @@ $('joinBtn').onclick = function () {
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
     remember();
-    rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie');
+    rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature);
     connect();
   });
 };
@@ -1064,7 +1086,27 @@ function setGame(g) {
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : 'Everyone answers each card. Points for confessions.';
+  $('deckPick').classList.toggle('hidden', GAME !== 'tod');
+  if (GAME !== 'tod') setDeck(false, true);
 }
+var MATURE = false;
+function setDeck(m, silent) {
+  if (m && !silent && !confirm('18+ deck: adult in tone. Nothing explicit, but not for a mixed or under-18 room. Everyone in the room should be 18 or over. Continue?')) return;
+  MATURE = !!m;
+  $('deckStd').setAttribute('aria-pressed', MATURE ? 'false' : 'true');
+  $('deck18').setAttribute('aria-pressed', MATURE ? 'true' : 'false');
+  $('deckNote').textContent = MATURE
+    ? '18+ deck: adult in tone, nothing explicit. The room shows an 18+ badge.'
+    : 'Standard deck: adult-friendly, nothing explicit.';
+}
+$('deckStd').onclick = function () { setDeck(false); };
+$('deck18').onclick = function () { setDeck(true); };
+$('roomStd').onclick = function () { if (S.code) post('/api/piles', { code: S.code, playerId: S.playerId, mature: false }); };
+$('room18').onclick = function () {
+  if (!S.code) return;
+  if (!confirm('Switch this room to the 18+ deck? Adult in tone, nothing explicit. Everyone here should be 18 or over.')) return;
+  post('/api/piles', { code: S.code, playerId: S.playerId, mature: true });
+};
 $('gameNhie').onclick = function () { setGame('nhie'); };
 $('gameTod').onclick = function () { setGame('tod'); };
 function setCqKind(k) {
@@ -1093,9 +1135,9 @@ $('pubBtn').onclick = function () { setVis(true); };
 var MYROOMS = 'fingers-rooms';
 function myRooms() { try { return JSON.parse(localStorage.getItem(MYROOMS) || '[]'); } catch (e) { return []; } }
 function saveMyRooms(l) { try { localStorage.setItem(MYROOMS, JSON.stringify(l.slice(0, 20))); } catch (e) {} }
-function rememberRoom(code, name, role, game) {
+function rememberRoom(code, name, role, game, mature) {
   var list = myRooms().filter(function (r) { return r.code !== code; });
-  list.unshift({ code: code, name: name || 'Room', role: role || 'joined', game: game || 'nhie', me: S.name, playerId: S.playerId, ts: Date.now() });
+  list.unshift({ code: code, name: name || 'Room', role: role || 'joined', game: game || 'nhie', mature: !!mature, me: S.name, playerId: S.playerId, ts: Date.now() });
   saveMyRooms(list);
 }
 function dropRoom(code) { saveMyRooms(myRooms().filter(function (r) { return r.code !== code; })); }
@@ -1166,7 +1208,7 @@ function refreshHomeLists() {
     cnt.style.cssText = 'font-size:12px;color:#a9a2c0;white-space:nowrap;font-weight:700';
     cnt.textContent = '…';
     cnt.dataset.code = r.code;
-    var row = listRow(r.name || 'Room', gameLabel(r.game) + ' · ' + (r.role === 'host' ? 'you made it' : 'you joined'), cnt, 'Open', function () { openMyRoom(r); });
+    var row = listRow(r.name || 'Room', gameLabel(r.game) + (r.mature ? ' · 18+' : '') + ' · ' + (r.role === 'host' ? 'you made it' : 'you joined'), cnt, 'Open', function () { openMyRoom(r); });
     box.appendChild(row);
   });
   post('/api/rooms-info', { codes: list.map(function (r) { return r.code; }) }).then(function (res) {
@@ -1197,8 +1239,11 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? 'Truth or Dare' : deckLabel(r.decks)) + (r.started ? ' · playing' : ' · waiting');
-      box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () { joinCode(r.code); }));
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : deckLabel(r.decks)) + (r.started ? ' · playing' : ' · waiting');
+      box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
+        if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
+        joinCode(r.code);
+      }));
     });
   }).catch(function () {});
 }
@@ -1227,6 +1272,7 @@ $('closeBtn').onclick = function () {
 };
 setVis(false);
 setGame('nhie');
+setDeck(false, true);
 setCqKind('truth');
 refreshHomeLists();
 loadPublic();
