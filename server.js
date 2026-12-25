@@ -8,6 +8,39 @@ const DECKS = ['warmup', 'party', 'spicy'];
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const STORE = path.join(DATA_DIR, 'rooms.json');
+let saveTimer = null;
+
+function loadRooms() {
+  try {
+    const raw = fs.readFileSync(STORE, 'utf8');
+    const saved = JSON.parse(raw);
+    Object.keys(saved).forEach(function (code) {
+      const r = saved[code];
+      r.clients = new Set();
+      r.advanceAt = 0;
+      r.players.forEach(function (p) { p.connected = false; });
+      rooms.set(code, r);
+    });
+    console.log('restored ' + rooms.size + ' rooms');
+  } catch (e) { console.log('no saved rooms'); }
+}
+function saveRooms() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(function () {
+    saveTimer = null;
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      const out = {};
+      rooms.forEach(function (r, code) {
+        out[code] = { code: r.code, host: r.host, deck: r.deck, index: r.index, players: r.players, chat: r.chat || [] };
+      });
+      fs.writeFileSync(STORE, JSON.stringify(out));
+    } catch (e) { console.log('save failed', e.message); }
+  }, 400);
+}
+loadRooms();
 
 function code4() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -27,7 +60,7 @@ function buildDeck() {
   return all;
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, deck: buildDeck(), index: 0, players: [], clients: new Set(), advanceAt: 0 };
+  return { code: code, host: hostId, deck: buildDeck(), index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [] };
 }
 function publicState(room) {
   const card = room.deck[room.index] || null;
@@ -41,10 +74,13 @@ function publicState(room) {
     players: room.players.map(function (p) {
       return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, connected: p.connected };
     }),
-    done: room.index >= room.deck.length
+    done: room.index >= room.deck.length,
+    chat: (room.chat || []).slice(-60)
   };
 }
 function broadcast(room) {
+  room.lastActive = Date.now();
+  saveRooms();
   const payload = 'data: ' + JSON.stringify(publicState(room)) + '\n\n';
   room.clients.forEach(function (res) {
     try { res.write(payload); } catch (e) {}
@@ -83,6 +119,16 @@ function cleanAvatar(v) {
   return ok.indexOf(v) > -1 ? v : ok[Math.floor(Math.random() * ok.length)];
 }
 
+// drop rooms nobody has touched for 12h
+setInterval(function () {
+  const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+  let changed = false;
+  rooms.forEach(function (r, code) {
+    if (!r.clients.size && (r.lastActive || 0) < cutoff) { rooms.delete(code); changed = true; }
+  });
+  if (changed) saveRooms();
+}, 60 * 60 * 1000);
+
 const server = http.createServer(function (req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -94,6 +140,7 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), answer: null, score: 0, connected: false });
       rooms.set(code, room);
+      saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
     });
   }
@@ -158,6 +205,22 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       room.index += 1;
       room.players.forEach(function (x) { x.answer = null; });
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/chat') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+      if (!text) return json(res, 400, { error: 'empty' });
+      if (!room.chat) room.chat = [];
+      room.chat.push({ id: crypto.randomUUID(), name: me.name, avatar: me.avatar, text: text, ts: Date.now() });
+      if (room.chat.length > 200) room.chat = room.chat.slice(-200);
       broadcast(room);
       return json(res, 200, { ok: true });
     });
