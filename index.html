@@ -84,16 +84,28 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room</div>
         <div id="roomCode" style="font-size:22px;font-weight:800;letter-spacing:.18em"></div>
       </div>
-      <button class="btn ghost" id="callBtn" style="padding:12px 14px;font-size:13px">📹 Call</button>
-      <button class="btn ghost" id="copyBtn" style="padding:12px 14px;font-size:13px">Copy invite</button>
+      <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
+      <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
+      <button class="btn ghost" id="copyBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Invite</button>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-left:6px">Mode</div>
       <div id="modeRow" style="display:flex;gap:6px"></div>
     </div>
     <div class="players" id="players"></div>
+
+    <div id="callDock" class="hidden" style="border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;background:#05040a">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b0714">
+        <div id="callState" style="flex:1;font-size:12px;color:#9a93b8"></div>
+        <button class="btn ghost" id="callHide" style="padding:6px 10px;font-size:12px">Hide</button>
+      </div>
+      <iframe id="callFrame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="display:block;width:100%;height:clamp(140px,26vh,220px);border:0;background:#000"></iframe>
+      <div style="padding:8px 10px;font-size:11px;color:#6f6890">
+        If the call stays black, <a id="callTab" href="#" target="_blank" rel="noopener" style="color:#b39dff">open it in its own tab</a>.
+      </div>
+    </div>
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -153,15 +165,6 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
     <canvas id="resCanvas" width="1080" height="1350" style="width:100%;margin-top:16px;border-radius:16px;display:block"></canvas>
   </div>
-</div>
-
-<div id="callView" class="hidden" style="position:fixed;inset:0;z-index:60;background:#05040a;display:flex;flex-direction:column">
-  <div style="display:flex;gap:8px;padding:10px;background:#0b0714;align-items:center">
-    <button class="btn ghost" id="callClose" style="padding:10px 12px;font-size:13px">← Back to game</button>
-    <div style="flex:1;font-size:12px;color:#9a93b8" id="callLabel"></div>
-    <a id="callTab" href="#" target="_blank" rel="noopener" class="btn ghost" style="padding:10px 12px;font-size:13px;text-decoration:none">Open in a tab</a>
-  </div>
-  <iframe id="callFrame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="flex:1;border:0;width:100%;background:#000"></iframe>
 </div>
 
 <script>
@@ -530,28 +533,39 @@ $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
   var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
   if (navigator.share) { navigator.share({ title: 'Fingers', text: text, url: link }).catch(function () {}); return; }
-  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').textContent = 'Copied'; setTimeout(function () { $('copyBtn').textContent = 'Copy invite'; }, 1600); }); }
+  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').textContent = 'Copied'; setTimeout(function () { $('copyBtn').textContent = 'Invite'; }, 1600); }); }
 };
 
 function callUrl() {
   var name = 'fingers-' + (S.code || 'lobby');
   return 'https://meet.jit.si/' + name +
-    '#config.prejoinPageEnabled=false&config.startWithAudioMuted=false&config.disableDeepLinking=true&userInfo.displayName=' +
+    '#config.prejoinPageEnabled=false&config.enableWelcomePage=false&config.startWithAudioMuted=false&config.disableDeepLinking=true&interfaceConfig.MOBILE_APP_PROMO=false&interfaceConfig.SHOW_JITSI_WATERMARK=false&userInfo.displayName=' +
     encodeURIComponent(S.name || 'Player');
 }
 function openCall() {
   var url = callUrl();
-  $('callLabel').textContent = 'call room ' + (S.code || '');
+  $('callState').textContent = 'call room ' + (S.code || '');
   $('callTab').href = url;
   $('callFrame').src = url;
-  $('callView').classList.remove('hidden');
+  $('callDock').classList.remove('hidden');
+  $('mixWrap').style.display = 'none';
+  $('callBtn').textContent = '📹 Call on';
 }
 function closeCall() {
-  $('callView').classList.add('hidden');
+  $('callDock').classList.add('hidden');
   $('callFrame').src = 'about:blank';
+  $('mixWrap').style.display = 'flex';
+  $('callBtn').textContent = '📹 Call';
 }
-$('callBtn').onclick = openCall;
-$('callClose').onclick = closeCall;
+$('callBtn').onclick = function () {
+  if ($('callDock').classList.contains('hidden')) openCall(); else closeCall();
+};
+$('callHide').onclick = closeCall;
+$('homeBtn').onclick = function () {
+  if (S.es) S.es.close();
+  try { localStorage.removeItem('fingers'); } catch (e) {}
+  location.href = '/';
+};
 
 window.addEventListener('pagehide', saveSnap);
 
