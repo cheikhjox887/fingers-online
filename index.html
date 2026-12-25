@@ -69,7 +69,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div style="height:18px"></div>
     <div class="card">
       <label>Your name</label>
-      <input id="name" placeholder="Joey" maxlength="16" autocomplete="off">
+      <input id="name" placeholder="Your name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false">
       <label>Your avatar</label>
       <div class="avatars" id="avatars"></div>
       <button class="btn primary" id="createBtn">Create a room</button>
@@ -101,15 +101,12 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
     <div class="players" id="players"></div>
 
-    <div id="callDock" class="hidden" style="border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;background:#05040a">
-      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b0714">
-        <div id="callState" style="flex:1;font-size:12px;color:#9a93b8"></div>
-        <button class="btn ghost" id="callHide" style="padding:6px 10px;font-size:12px">Hide</button>
-      </div>
-      <iframe id="callFrame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="display:block;width:100%;height:clamp(140px,26vh,220px);border:0;background:#000"></iframe>
-      <div style="padding:8px 10px;font-size:11px;color:#6f6890">
-        If the call stays black, <a id="callTab" href="#" target="_blank" rel="noopener" style="color:#b39dff">open it in its own tab</a>.
-      </div>
+    <div id="callStrip" class="hidden" style="display:flex;gap:8px;overflow-x:auto;padding:2px 0"></div>
+    <div id="callBar" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn ghost" id="micBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">🎤 Mic on</button>
+      <button class="btn ghost" id="camBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">📷 Camera on</button>
+      <button class="btn ghost" id="hangBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">Leave call</button>
+      <div id="callStatus" style="font-size:12px;color:#9a93b8"></div>
     </div>
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
@@ -216,7 +213,11 @@ function connect() {
     var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));
     S.es = es;
     es.onmessage = function (ev) {
-      try { render(JSON.parse(ev.data)); } catch (e) {}
+      try {
+        var msg = JSON.parse(ev.data);
+        if (msg.rtc) { handleRtc(msg.rtc); return; }
+        render(msg);
+      } catch (e) {}
     };
   };
   fetch('/api/full?code=' + encodeURIComponent(S.code)).then(function (r) {
@@ -268,6 +269,28 @@ function render(st) {
     d.querySelector('.an').textContent = p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away');
     box.appendChild(d);
   });
+
+  if (CALL.on) {
+    (st.players || []).forEach(function (p) {
+      if (p.id === S.playerId || !p.inCall || CALL.peers[p.id]) return;
+      if (S.playerId < p.id) { connectPeer(p.id, true); return; }
+      setTimeout(function () {
+        var still = (S.state && S.state.players || []).filter(function (x) { return x.id === p.id && x.inCall; }).length;
+        if (CALL.on && still && !CALL.peers[p.id]) connectPeer(p.id, true);
+      }, 2600);
+    });
+    Object.keys(CALL.peers).forEach(function (pid) {
+      var p = (st.players || []).filter(function (x) { return x.id === pid; })[0];
+      if (!p || !p.inCall) {
+        try { CALL.peers[pid].close(); } catch (e) {}
+        delete CALL.peers[pid];
+        var t = document.getElementById('tile-' + pid);
+        if (t) t.remove();
+      }
+    });
+    var others = (st.players || []).filter(function (p) { return p.inCall && p.id !== S.playerId; }).length;
+    callStatus(others ? (others === 1 ? '1 other on the call' : others + ' others on the call') : 'Waiting for the others…');
+  }
 
   renderChat(st.chat || []);
 
@@ -602,32 +625,149 @@ $('copyBtn').onclick = function () {
   if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').textContent = 'Copied'; setTimeout(function () { $('copyBtn').textContent = 'Invite'; }, 1600); }); }
 };
 
-function callUrl() {
-  var name = 'fingers-' + (S.code || 'lobby');
-  return 'https://meet.jit.si/' + name +
-    '#config.prejoinPageEnabled=false&config.enableWelcomePage=false&config.startWithAudioMuted=false&config.disableDeepLinking=true&interfaceConfig.MOBILE_APP_PROMO=false&interfaceConfig.SHOW_JITSI_WATERMARK=false&userInfo.displayName=' +
-    encodeURIComponent(S.name || 'Player');
+var CALL = { on: false, local: null, peers: {}, muted: false, camOff: false };
+function callStatus(t) { $('callStatus').textContent = t; }
+
+function rtcConfig() {
+  return { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 }
-function openCall() {
-  var url = callUrl();
-  $('callState').textContent = 'call room ' + (S.code || '');
-  $('callTab').href = url;
-  $('callFrame').src = url;
-  $('callDock').classList.remove('hidden');
-  $('mixWrap').style.display = 'none';
-  $('callBtn').textContent = '📹 Call on';
+
+function addTile(pid, label, stream, isLocal) {
+  var id = 'tile-' + pid;
+  var wrap = document.getElementById(id);
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = id;
+    wrap.style.cssText = 'position:relative;flex:0 0 auto;width:96px;height:72px;border-radius:12px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
+    var v = document.createElement('video');
+    v.autoplay = true; v.muted = !!isLocal; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000';
+    var lab = document.createElement('div');
+    lab.textContent = label;
+    lab.style.cssText = 'position:absolute;left:4px;bottom:3px;font-size:10px;font-weight:800;background:rgba(0,0,0,.5);padding:1px 5px;border-radius:6px';
+    wrap.appendChild(v); wrap.appendChild(lab);
+    $('callStrip').appendChild(wrap);
+  }
+  var video = wrap.querySelector('video');
+  if (stream && video.srcObject !== stream) video.srcObject = stream;
+  var p = video.play();
+  if (p && p.catch) p.catch(function () {});
+  return wrap;
 }
-function closeCall() {
-  $('callDock').classList.add('hidden');
-  $('callFrame').src = 'about:blank';
-  $('mixWrap').style.display = 'flex';
+
+function nameOf(pid) {
+  var p = (S.state && S.state.players || []).filter(function (x) { return x.id === pid; })[0];
+  return p ? p.name : 'Player';
+}
+
+function connectPeer(pid, initiator) {
+  if (CALL.peers[pid]) return CALL.peers[pid];
+  if (!CALL.local) return null;
+  var pc = new RTCPeerConnection(rtcConfig());
+  CALL.peers[pid] = pc;
+  CALL.local.getTracks().forEach(function (t) { pc.addTrack(t, CALL.local); });
+  pc.onicecandidate = function (e) {
+    if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: pid, data: e.candidate });
+  };
+  pc.ontrack = function (e) {
+    addTile(pid, nameOf(pid), e.streams[0], false);
+    callStatus('Connected');
+  };
+  pc.onconnectionstatechange = function () {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      try { pc.close(); } catch (e) {}
+      delete CALL.peers[pid];
+      var t = document.getElementById('tile-' + pid);
+      if (t) t.remove();
+      callStatus('Connection dropped. Reconnecting…');
+    }
+  };
+  if (initiator) {
+    pc.onnegotiationneeded = function () {
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+        post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription });
+      }).catch(function () {});
+    };
+  }
+  return pc;
+}
+
+function handleRtc(m) {
+  if (!CALL.on) return;
+  var pc = CALL.peers[m.from] || connectPeer(m.from, false);
+  if (!pc) return;
+  if (m.kind === 'offer') {
+    pc.setRemoteDescription(m.data).then(function () { return pc.createAnswer(); }).then(function (a) {
+      return pc.setLocalDescription(a);
+    }).then(function () {
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'answer', to: m.from, data: pc.localDescription });
+    }).catch(function () {});
+  } else if (m.kind === 'answer') {
+    pc.setRemoteDescription(m.data).catch(function () {});
+  } else if (m.kind === 'ice') {
+    pc.addIceCandidate(m.data).catch(function () {});
+  }
+}
+
+function startCall() {
+  if (CALL.on) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    callStatus('This browser cannot do calls. Try Safari or Chrome.');
+    return;
+  }
+  $('callStrip').classList.remove('hidden');
+  $('callBar').classList.remove('hidden');
+  callStatus('Asking for camera and mic…');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true }).then(function (stream) {
+    CALL.local = stream;
+    CALL.on = true;
+    CALL.muted = false;
+    CALL.camOff = false;
+    $('callBtn').textContent = '📹 On call';
+    $('micBtn').textContent = '🎤 Mic on';
+    $('camBtn').textContent = '📷 Camera on';
+    addTile(S.playerId, 'You', stream, true);
+    callStatus('Waiting for the others…');
+    post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' });
+    (S.state && S.state.players || []).forEach(function (p) {
+      if (p.id !== S.playerId && p.inCall && S.playerId < p.id) connectPeer(p.id, true);
+    });
+  }).catch(function (e) {
+    var msg = (e && e.name === 'NotAllowedError') ? 'Camera and mic are blocked. Allow them for this site, then tap Call again.' : 'Could not start the camera. Try again.';
+    callStatus(msg);
+  });
+}
+
+function endCall() {
+  Object.keys(CALL.peers).forEach(function (k) { try { CALL.peers[k].close(); } catch (e) {} });
+  CALL.peers = {};
+  if (CALL.local) CALL.local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+  CALL.local = null;
+  CALL.on = false;
+  $('callStrip').innerHTML = '';
+  $('callStrip').classList.add('hidden');
+  $('callBar').classList.add('hidden');
   $('callBtn').textContent = '📹 Call';
+  post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'leave' });
 }
-$('callBtn').onclick = function () {
-  if ($('callDock').classList.contains('hidden')) openCall(); else closeCall();
+
+$('callBtn').onclick = function () { if (CALL.on) endCall(); else startCall(); };
+$('hangBtn').onclick = endCall;
+$('micBtn').onclick = function () {
+  if (!CALL.local) return;
+  CALL.muted = !CALL.muted;
+  CALL.local.getAudioTracks().forEach(function (t) { t.enabled = !CALL.muted; });
+  $('micBtn').textContent = CALL.muted ? '🔇 Mic off' : '🎤 Mic on';
 };
-$('callHide').onclick = closeCall;
+$('camBtn').onclick = function () {
+  if (!CALL.local) return;
+  CALL.camOff = !CALL.camOff;
+  CALL.local.getVideoTracks().forEach(function (t) { t.enabled = !CALL.camOff; });
+  $('camBtn').textContent = CALL.camOff ? '📷 Camera off' : '📷 Camera on';
+};
+
 $('homeBtn').onclick = function () {
+  if (CALL.on) endCall();
   if (S.es) S.es.close();
   try { localStorage.removeItem('fingers'); } catch (e) {}
   location.href = '/';
