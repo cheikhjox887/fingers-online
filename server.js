@@ -4,7 +4,9 @@ const path = require('path');
 const crypto = require('crypto');
 
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
-const TOD = JSON.parse(fs.readFileSync(path.join(__dirname, 'truthordare.json'), 'utf8'));
+let TOD = { truths: [], dares: [] };
+try { TOD = JSON.parse(fs.readFileSync(path.join(__dirname, 'truthordare.json'), 'utf8')); }
+catch (e) { TOD = (QUESTIONS.tod || { truths: [], dares: [] }); }
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const PORT = process.env.PORT || 3000;
