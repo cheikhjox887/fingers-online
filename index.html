@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>Fingers — Never Have I Ever, online with friends</title>
 <meta name="description" content="Play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
-<meta name="google-site-verification" content="K-mspQ3atgJNKhMk_AIwMJdo0Pq4OA7J--J5F-d84DE">
+<meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
 <link rel="canonical" href="https://fingers-online.onrender.com/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
@@ -76,6 +76,13 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .vote .btn[disabled]{opacity:.45}
 .note{font-size:12px;color:#6f688c;text-align:center;margin:0}
 .err{color:#fda4af;font-size:13px;min-height:16px}
+
+#updBar{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:80;pointer-events:none}
+#updBar.show{display:flex}
+#updInner{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:520px;width:100%;background:#17141f;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#f4f1ff;font-size:14px;line-height:1.25}
+#updInner .ut{flex:1}
+#updInner .us{display:block;font-size:11px;color:#a9a2c0;margin-top:2px}
+#updBtn{border:0;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;background:#ffd166;color:#211b12;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -967,6 +974,33 @@ try {
     connect();
   }
 } catch (e) {}
+
+// ---- new build notice -------------------------------------------------
+var BUILD = null;
+function showUpd() {
+  var el = document.getElementById('updBar');
+  if (el) el.classList.add('show');
+}
+function checkVersion() {
+  fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.build) return;
+    if (!BUILD) { BUILD = d.build; return; }
+    if (d.build !== BUILD) showUpd();
+  }).catch(function () {});
+}
+window.__checkVersion = checkVersion;
+window.__showUpd = showUpd;
+document.getElementById('updBtn').addEventListener('click', function () { location.reload(); });
+checkVersion();
+setInterval(checkVersion, 90 * 1000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
 </script>
+
+<div id="updBar" role="status" aria-live="polite">
+  <div id="updInner">
+    <span class="ut">New update — refresh to get it<span class="us">You can finish this round first.</span></span>
+    <button id="updBtn" type="button">Refresh</button>
+  </div>
+</div>
 </body>
 </html>
