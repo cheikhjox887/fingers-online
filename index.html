@@ -77,6 +77,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .note{font-size:12px;color:#6f688c;text-align:center;margin:0}
 .err{color:#fda4af;font-size:13px;min-height:16px}
 
+.btn.visbtn[aria-pressed="true"]{background:rgba(124,77,255,.22);box-shadow:inset 0 0 0 2px #7c4dff}
 #updBar{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:80;pointer-events:none}
 #updBar.show{display:flex}
 #updInner{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:520px;width:100%;background:#17141f;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#f4f1ff;font-size:14px;line-height:1.25}
@@ -90,9 +91,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
   <div id="joinView">
     <h1>Fingers</h1>
     <p class="sub">The never have I ever game, online. Everyone on their own phone, every answer on every screen.</p>
-    <p class="sub" style="margin-top:10px">Make a private room, send the invite, and each player answers on their own phone. Every answer lands on that player's tile on every screen, the deck moves on when everyone has answered, and there is a video call inside the room if you want faces with it. 610 cards across four decks: Warm-up, Party, Spicy and Deep.</p>
-    <div style="height:14px"></div>
-    <button class="btn ghost" id="soloBtn" style="padding:12px 14px;font-size:14px">Play alone right now</button>
+    <p class="sub" style="margin-top:10px">Make a room, private or open to anyone, and send the invite. Each player answers on their own phone, every answer lands on that player's tile on every screen, the deck moves on when everyone has answered, and there is a video call inside the room if you want faces with it. 610 cards across four decks: Warm-up, Party, Spicy and Deep. A room opens its first card as soon as a second player is in.</p>
     <div style="height:12px"></div>
     <div class="card">
       <label>Your name</label>
@@ -111,8 +110,18 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none">
       <input id="galleryInput" type="file" accept="image/*" style="display:none">
       <p class="note" id="selfieNote" style="margin:0">It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.</p>
-      <label>Room PIN (optional)</label>
-      <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
+      <label>Room name</label>
+      <input id="roomName" placeholder="e.g. Friday night" maxlength="24" autocomplete="off">
+      <label>Who can join</label>
+      <div class="row" style="gap:8px">
+        <button class="btn ghost visbtn grow" id="privBtn" aria-pressed="true" style="padding:10px 12px;font-size:13px">Private</button>
+        <button class="btn ghost visbtn grow" id="pubBtn" aria-pressed="false" style="padding:10px 12px;font-size:13px">Public</button>
+      </div>
+      <p class="note" id="visNote" style="margin:8px 0 10px">Private: only people with the invite link can join. You can add a PIN.</p>
+      <div id="pinWrap">
+        <label>Room PIN (optional)</label>
+        <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
+      </div>
       <button class="btn primary" id="createBtn">Create a room</button>
     </div>
     <div style="height:12px"></div>
@@ -125,14 +134,30 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <input id="joinPin" placeholder="PIN if the room has one" maxlength="8" inputmode="numeric" autocomplete="off">
       <p class="err" id="err"></p>
     </div>
+    <div style="height:12px"></div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">⭐ My rooms</div>
+        <div style="flex:1"></div>
+        <button class="btn ghost" id="clearRooms" style="padding:6px 10px;font-size:11px">Clear</button>
+      </div>
+      <div id="myRooms" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+    </div>
+    <div style="height:12px"></div>
+    <div class="card">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7ef0b0;font-weight:800">Public rooms</div>
+      <p class="note" style="margin:6px 0 0">Open rooms anyone can walk into.</p>
+      <div id="pubRooms" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+    </div>
   </div>
 
   <div id="roomView" class="hidden" style="display:flex;flex-direction:column;gap:12px;flex:1">
-    <div class="row" style="align-items:center">
+    <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
       <div class="grow">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room</div>
         <div id="roomCode" style="font-size:22px;font-weight:800;letter-spacing:.18em"></div>
       </div>
+      <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
       <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
       <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
       <button class="btn ghost" id="copyBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Invite</button>
@@ -151,6 +176,17 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn ghost" id="hangBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">Leave call</button>
       <div id="callStatus" style="font-size:12px;color:#9a93b8"></div>
     </div>
+    <div class="card hidden" id="waitCard" style="padding:18px;text-align:center">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Waiting for players</div>
+      <div id="waitTitle" style="font-size:21px;font-weight:800;margin:8px 0 4px">Room is open</div>
+      <p class="note" style="margin:0">The first card opens as soon as a second player is in.</p>
+      <div id="waitLink" style="margin-top:12px;font-size:12px;color:#c9bfff;word-break:break-all;line-height:1.4"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn primary grow" id="waitCopy">Copy invite link</button>
+        <button class="btn ghost" id="waitHome">Home</button>
+      </div>
+      <div id="waitPin" class="hidden" style="margin-top:12px;font-size:13px;color:#ddd8ee">PIN: <b id="waitPinVal"></b></div>
+    </div>
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -159,11 +195,11 @@ input:focus{border-color:rgba(167,139,250,.75)}
       </div>
       <div style="font-size:12px;opacity:.8" id="turnNote"></div>
     </div>
-    <div class="vote">
+    <div class="vote" id="voteRow">
       <button class="btn no" id="noBtn">I have not</button>
       <button class="btn yes" id="yesBtn">I have</button>
     </div>
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;gap:8px" id="nextRow">
       <button class="btn ghost grow" id="nextBtn">Next card</button>
       <button class="btn ghost" id="skipBtn">Skip</button>
     </div>
@@ -216,7 +252,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 </div>
 
 <script>
-var S = { code: '', playerId: '', name: '', avatar: '', photo: null, es: null, state: null };
+var S = { code: '', playerId: '', name: '', avatar: '', photo: null, es: null, state: null, pin: '' };
 var AVS = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
 var $ = function (id) { return document.getElementById(id); };
 
@@ -320,6 +356,7 @@ function connect() {
     es.onmessage = function (ev) {
       try {
         var msg = JSON.parse(ev.data);
+        if (msg.closed) { dropRoom(S.code); leaveToHome(); return; }
         if (msg.rtc) { handleRtc(msg.rtc); return; }
         render(msg);
       } catch (e) {}
@@ -339,7 +376,7 @@ function render(st) {
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
   $('roomView').classList.remove('hidden');
-  $('roomCode').textContent = String(st.code).slice(0, 6) + '…';
+  $('roomCode').textContent = String(st.code).length > 8 ? String(st.code).slice(0, 6) + '…' : String(st.code);
   $('roomCode').title = st.code;
   $('tier').textContent = st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase();
   renderMix(st.decks || []);
@@ -354,6 +391,20 @@ function render(st) {
   } else {
     $('resultView').classList.add('hidden');
     S.resClosed = false;
+  }
+  var started = st.started !== false;
+  $('waitCard').classList.toggle('hidden', started);
+  $('qcard').classList.toggle('hidden', !started);
+  $('voteRow').classList.toggle('hidden', !started);
+  $('nextRow').classList.toggle('hidden', !started);
+  $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
+  if (!started) {
+    var link = location.origin + '/?room=' + st.code;
+    S.inviteLink = link;
+    $('waitTitle').textContent = st.name || 'Room is open';
+    $('waitLink').textContent = link;
+    $('waitPin').classList.toggle('hidden', !st.hasPin);
+    $('waitPinVal').textContent = S.pin || 'the PIN you set';
   }
   $('count').textContent = Math.min(st.index + 1, st.total) + ' / ' + st.total;
   $('qcard').dataset.tier = st.tier || 'party';
@@ -684,26 +735,18 @@ function remember() {
   try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, name: S.name, avatar: S.avatar })); } catch (e) {}
 }
 
-$('soloBtn').onclick = function () {
-  $('err').textContent = '';
-  post('/api/create', { name: 'You', avatar: '🦊', photo: S.photo }).then(function (r) {
-    if (!r.ok) { $('err').textContent = r.body.error || 'Could not start.'; return; }
-    S.code = r.body.code; S.playerId = r.body.playerId; S.name = 'You';
-    history.replaceState(null, '', '?room=' + S.code);
-    remember();
-    connect();
-  });
-};
-
 $('createBtn').onclick = function () {
   var n = $('name').value.trim();
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
   $('err').textContent = '';
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: $('pin').value.trim() }).then(function (r) {
+  var roomName = $('roomName').value.trim();
+  var isPublic = CREATE_PUBLIC;
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
-    S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
+    S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
     remember();
+    rememberRoom(S.code, roomName || (n + "'s room"), 'host');
     connect();
   });
 };
@@ -730,6 +773,7 @@ $('joinBtn').onclick = function () {
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
     remember();
+    rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined');
     connect();
   });
 };
@@ -950,6 +994,162 @@ $('homeBtn').onclick = function () {
 };
 
 window.addEventListener('pagehide', saveSnap);
+
+
+// ---- rooms around you -------------------------------------------------
+var CREATE_PUBLIC = false;
+function setVis(pub) {
+  CREATE_PUBLIC = pub;
+  $('pubBtn').setAttribute('aria-pressed', pub ? 'true' : 'false');
+  $('privBtn').setAttribute('aria-pressed', pub ? 'false' : 'true');
+  $('pinWrap').classList.toggle('hidden', pub);
+  $('visNote').textContent = pub
+    ? 'Public: the room shows in the public list on the front page and anyone can walk in. No PIN.'
+    : 'Private: only people with the invite link can join. You can add a PIN.';
+}
+$('privBtn').onclick = function () { setVis(false); };
+$('pubBtn').onclick = function () { setVis(true); };
+
+var MYROOMS = 'fingers-rooms';
+function myRooms() { try { return JSON.parse(localStorage.getItem(MYROOMS) || '[]'); } catch (e) { return []; } }
+function saveMyRooms(l) { try { localStorage.setItem(MYROOMS, JSON.stringify(l.slice(0, 20))); } catch (e) {} }
+function rememberRoom(code, name, role) {
+  var list = myRooms().filter(function (r) { return r.code !== code; });
+  list.unshift({ code: code, name: name || 'Room', role: role || 'joined', me: S.name, playerId: S.playerId, ts: Date.now() });
+  saveMyRooms(list);
+}
+function dropRoom(code) { saveMyRooms(myRooms().filter(function (r) { return r.code !== code; })); }
+function leaveToHome() {
+  if (S.es) { try { S.es.close(); } catch (e) {} }
+  try { localStorage.removeItem('fingers'); } catch (e) {}
+  location.href = '/';
+}
+function deckLabel(decks) {
+  if (!decks || !decks.length) return 'Mix';
+  if (decks.length >= 4) return 'All decks';
+  if (decks.length === 1) return deckName(decks[0]);
+  return decks.map(deckName).join(' + ');
+}
+function joinCode(code) {
+  $('code').value = code;
+  if (!$('name').value.trim()) { $('err').textContent = 'Type your name first, then tap Join.'; $('name').focus(); return; }
+  $('err').textContent = '';
+  $('joinBtn').click();
+}
+function openMyRoom(r) {
+  if (!r.playerId) { joinCode(r.code); return; }
+  post('/api/rejoin', { code: r.code, playerId: r.playerId }).then(function (res) {
+    if (res.ok && res.body && res.body.ok) {
+      S.code = r.code; S.playerId = r.playerId; S.name = r.me || 'Player';
+      history.replaceState(null, '', '?room=' + S.code);
+      remember(); connect();
+      return;
+    }
+    dropRoom(r.code); refreshHomeLists(); joinCode(r.code);
+  }).catch(function () { joinCode(r.code); });
+}
+function listRow(title, meta, right, btnText, onOpen) {
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05)';
+  var left = document.createElement('div');
+  left.style.cssText = 'flex:1;min-width:0';
+  var t = document.createElement('div');
+  t.style.cssText = 'font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  t.textContent = title;
+  var m = document.createElement('div');
+  m.style.cssText = 'font-size:12px;color:#a9a2c0';
+  m.textContent = meta;
+  left.appendChild(t); left.appendChild(m);
+  var b = document.createElement('button');
+  b.className = 'btn ghost';
+  b.style.cssText = 'padding:8px 12px;font-size:12px';
+  b.textContent = btnText;
+  b.onclick = onOpen;
+  row.appendChild(left); row.appendChild(right); row.appendChild(b);
+  return row;
+}
+function refreshHomeLists() {
+  if (S.code) return;
+  var list = myRooms();
+  var box = $('myRooms');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!list.length) {
+    var e = document.createElement('div');
+    e.style.cssText = 'font-size:12px;color:var(--muted)';
+    e.textContent = 'Rooms you create or join land here, so you can come back without the link.';
+    box.appendChild(e);
+    return;
+  }
+  list.forEach(function (r) {
+    var cnt = document.createElement('div');
+    cnt.style.cssText = 'font-size:12px;color:#a9a2c0;white-space:nowrap;font-weight:700';
+    cnt.textContent = '…';
+    cnt.dataset.code = r.code;
+    var row = listRow(r.name || 'Room', (r.role === 'host' ? 'You made it' : 'You joined') + ' · ' + String(r.code).slice(0, 6) + '…', cnt, 'Open', function () { openMyRoom(r); });
+    box.appendChild(row);
+  });
+  post('/api/rooms-info', { codes: list.map(function (r) { return r.code; }) }).then(function (res) {
+    if (!res.ok) return;
+    (res.body.rooms || []).forEach(function (info) {
+      var el = box.querySelector('[data-code="' + info.code + '"]');
+      if (!el) return;
+      el.textContent = info.alive ? (info.players === 1 ? '1 in' : info.players + ' in') : 'closed';
+      if (!info.alive) el.style.color = '#7b7495';
+    });
+  }).catch(function () {});
+}
+function loadPublic() {
+  if (S.code) return;
+  fetch('/api/public').then(function (r) { return r.json(); }).then(function (j) {
+    var box = $('pubRooms');
+    if (!box) return;
+    var list = (j.rooms || []);
+    box.innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('div');
+      e.style.cssText = 'font-size:12px;color:var(--muted)';
+      e.textContent = 'No public rooms open right now. Create one and pick Public.';
+      box.appendChild(e);
+      return;
+    }
+    list.forEach(function (r) {
+      var cnt = document.createElement('div');
+      cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
+      cnt.textContent = '● ' + r.players;
+      box.appendChild(listRow(r.name || 'Room', deckLabel(r.decks) + (r.started ? ' · playing' : ' · waiting'), cnt, 'Join', function () { joinCode(r.code); }));
+    });
+  }).catch(function () {});
+}
+$('clearRooms').onclick = function () {
+  if (!confirm('Clear your room list on this device?')) return;
+  saveMyRooms([]);
+  refreshHomeLists();
+};
+$('waitCopy').onclick = function () {
+  var link = S.inviteLink || (location.origin + '/?room=' + S.code);
+  var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function () {
+      $('waitCopy').textContent = 'Copied';
+      setTimeout(function () { $('waitCopy').textContent = 'Copy invite link'; }, 1600);
+    }).catch(function () {});
+  } else { window.prompt('Copy this link', link); }
+};
+$('waitHome').onclick = function () { leaveToHome(); };
+$('closeBtn').onclick = function () {
+  if (!confirm('Close this room for everyone? It disappears from the public list.')) return;
+  post('/api/close', { code: S.code, playerId: S.playerId }).then(function () {
+    dropRoom(S.code);
+    leaveToHome();
+  });
+};
+setVis(false);
+refreshHomeLists();
+loadPublic();
+setInterval(loadPublic, 20000);
+setInterval(refreshHomeLists, 20000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { loadPublic(); refreshHomeLists(); } });
 
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
