@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
-const DECKS = ['warmup', 'party', 'spicy'];
+const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
@@ -20,6 +20,8 @@ function loadRooms() {
       const r = saved[code];
       r.clients = new Set();
       r.advanceAt = 0;
+      if (!r.decks) r.decks = DECKS.slice();
+      if (!r.custom) r.custom = [];
       r.players.forEach(function (p) { p.connected = false; });
       rooms.set(code, r);
     });
@@ -34,7 +36,7 @@ function saveRooms() {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const out = {};
       rooms.forEach(function (r, code) {
-        out[code] = { code: r.code, host: r.host, deck: r.deck, index: r.index, players: r.players, chat: r.chat || [] };
+        out[code] = { code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [], index: r.index, players: r.players, chat: r.chat || [] };
       });
       fs.writeFileSync(STORE, JSON.stringify(out));
     } catch (e) { console.log('save failed', e.message); }
@@ -48,9 +50,10 @@ function code4() {
   for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
   return rooms.has(c) ? code4() : c;
 }
-function buildDeck() {
+function buildDeck(list) {
+  const use = Array.isArray(list) && list.length ? list : DECKS;
   const all = [];
-  DECKS.forEach(function (d) {
+  use.forEach(function (d) {
     (QUESTIONS[d] ? QUESTIONS[d].q : []).forEach(function (q) { all.push({ text: q, tier: d }); });
   });
   for (let i = all.length - 1; i > 0; i--) {
@@ -60,7 +63,14 @@ function buildDeck() {
   return all;
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, deck: buildDeck(), index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [] };
+  return { code: code, host: hostId, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [] };
+}
+function insertCustom(room, text, by) {
+  const card = { text: text, tier: 'yours', by: by };
+  room.custom.push(card);
+  const at = Math.min(room.index + 1, room.deck.length);
+  room.deck.splice(at, 0, card);
+  return card;
 }
 function publicState(room) {
   const card = room.deck[room.index] || null;
@@ -70,7 +80,10 @@ function publicState(room) {
     index: room.index,
     total: room.deck.length,
     tier: card ? card.tier : '',
+    by: card && card.by ? card.by : null,
     question: card ? card.text : '',
+    decks: room.decks || DECKS.slice(),
+    customCount: (room.custom || []).length,
     players: room.players.map(function (p) {
       return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, connected: p.connected };
     }),
@@ -207,6 +220,42 @@ const server = http.createServer(function (req, res) {
       room.players.forEach(function (x) { x.answer = null; });
       broadcast(room);
       return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/decks') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const want = (Array.isArray(b.decks) ? b.decks : []).filter(function (d) { return DECKS.indexOf(d) > -1; });
+      if (!want.length) return json(res, 400, { error: 'pick at least one deck' });
+      room.decks = DECKS.filter(function (d) { return want.indexOf(d) > -1; });
+      room.deck = buildDeck(room.decks);
+      (room.custom || []).forEach(function (c, i) {
+        room.deck.splice(Math.min(1 + i, room.deck.length), 0, c);
+      });
+      room.index = 0;
+      room.players.forEach(function (x) { x.answer = null; });
+      broadcast(room);
+      return json(res, 200, { ok: true, decks: room.decks, total: room.deck.length });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/custom') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      let text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      text = text.replace(/^never\s+have\s+i\s+ever,?\s*/i, '');
+      if (text.length < 6) return json(res, 400, { error: 'a bit longer, please' });
+      if ((room.custom || []).length >= 40) return json(res, 400, { error: 'enough questions for now' });
+      insertCustom(room, text, me.name);
+      broadcast(room);
+      return json(res, 200, { ok: true, total: room.deck.length });
     });
   }
 
