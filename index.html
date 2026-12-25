@@ -76,9 +76,13 @@ input:focus{border-color:rgba(167,139,250,.75)}
           <img src="/hand192.png" alt="" style="width:100%;height:100%;object-fit:contain;background:linear-gradient(160deg,#7c4dff,#ec4899);padding:6px">
         </div>
         <button class="btn ghost" id="selfieBtn" style="padding:10px 12px;font-size:13px">Take a selfie</button>
-        <button class="btn ghost hidden" id="selfieClear" style="padding:10px 12px;font-size:13px">Use the hand</button>
+        <button class="btn ghost" id="galleryBtn" style="padding:10px 12px;font-size:13px">From photos</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost hidden" id="selfieClear" style="padding:8px 12px;font-size:12px">Use the hand</button>
       </div>
       <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none">
+      <input id="galleryInput" type="file" accept="image/*" style="display:none">
       <p class="note" id="selfieNote" style="margin:0">It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.</p>
       <button class="btn primary" id="createBtn">Create a room</button>
     </div>
@@ -690,13 +694,11 @@ $('nextBtn').onclick = function () {
   post('/api/next', { code: S.code, playerId: S.playerId });
 };
 $('skipBtn').onclick = function () { post('/api/skip', { code: S.code, playerId: S.playerId }); };
-$('selfieBtn').onclick = function () { $('selfieInput').click(); };
-$('selfieInput').addEventListener('change', function (e) {
-  var f = e.target.files && e.target.files[0];
+function usePhotoFile(f) {
   if (!f) return;
   var reader = new FileReader();
   reader.onload = function () {
-    stylise(reader.result, 128).then(function (out) {
+    stylise(reader.result, 160).then(function (out) {
       if (!out) return;
       S.photo = out;
       try { localStorage.setItem('fingers-photo', out); } catch (err) {}
@@ -704,7 +706,11 @@ $('selfieInput').addEventListener('change', function (e) {
     });
   };
   reader.readAsDataURL(f);
-});
+}
+$('selfieBtn').onclick = function () { $('selfieInput').click(); };
+$('galleryBtn').onclick = function () { $('galleryInput').click(); };
+$('selfieInput').addEventListener('change', function (e) { usePhotoFile(e.target.files && e.target.files[0]); });
+$('galleryInput').addEventListener('change', function (e) { usePhotoFile(e.target.files && e.target.files[0]); });
 $('selfieClear').onclick = function () {
   S.photo = null;
   try { localStorage.removeItem('fingers-photo'); } catch (e) {}
