@@ -200,7 +200,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
-        <div class="eyebrow">Never have I ever</div>
+        <div class="eyebrow" id="eyebrow">Never have I ever</div>
         <p class="q" id="qtext">Waiting for the first card…</p>
       </div>
       <div style="font-size:12px;opacity:.8" id="turnNote"></div>
@@ -398,6 +398,8 @@ function render(st) {
   $('roomCode').textContent = String(st.code).length > 8 ? String(st.code).slice(0, 6) + '…' : String(st.code);
   $('roomCode').title = st.code;
   var todNow = st.game === 'tod';
+  $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
+  $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
     ? (st.current ? (st.current.kind === 'dare' ? 'DARE' : 'TRUTH') : 'TRUTH OR DARE')
     : (st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase());
