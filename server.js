@@ -22,6 +22,10 @@ function loadRooms() {
       r.advanceAt = 0;
       if (!r.decks) r.decks = DECKS.slice();
       if (!r.custom) r.custom = [];
+      if (!r.mode) r.mode = 'fingers';
+      if (typeof r.answeredCards !== 'number') r.answeredCards = 0;
+      if (typeof r.skippedCards !== 'number') r.skippedCards = 0;
+      r.players.forEach(function (p) { if (typeof p.have !== 'number') p.have = 0; if (typeof p.not !== 'number') p.not = 0; });
       r.players.forEach(function (p) { p.connected = false; });
       rooms.set(code, r);
     });
@@ -36,7 +40,7 @@ function saveRooms() {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const out = {};
       rooms.forEach(function (r, code) {
-        out[code] = { code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [], index: r.index, players: r.players, chat: r.chat || [] };
+        out[code] = { code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [], index: r.index, players: r.players, chat: r.chat || [], mode: r.mode, answeredCards: r.answeredCards, skippedCards: r.skippedCards };
       });
       fs.writeFileSync(STORE, JSON.stringify(out));
     } catch (e) { console.log('save failed', e.message); }
@@ -63,7 +67,7 @@ function buildDeck(list) {
   return all;
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [] };
+  return { code: code, host: hostId, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'fingers', answeredCards: 0, skippedCards: 0 };
 }
 function insertCustom(room, text, by) {
   const card = { text: text, tier: 'yours', by: by };
@@ -85,9 +89,12 @@ function publicState(room) {
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, connected: p.connected };
+      return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, connected: p.connected };
     }),
     done: room.index >= room.deck.length,
+    mode: room.mode || 'fingers',
+    answeredCards: room.answeredCards || 0,
+    skippedCards: room.skippedCards || 0,
     chat: (room.chat || []).slice(-60)
   };
 }
@@ -109,7 +116,10 @@ function maybeAdvance(room) {
   room.advanceAt = Date.now() + 1400;
   setTimeout(function () {
     room.advanceAt = 0;
-    room.index += 1;
+    if (room.index < room.deck.length) {
+      room.index += 1;
+      room.answeredCards = (room.answeredCards || 0) + 1;
+    }
     room.players.forEach(function (p) { p.answer = null; });
     broadcast(room);
   }, 1400);
@@ -151,7 +161,7 @@ const server = http.createServer(function (req, res) {
       const id = crypto.randomUUID();
       const code = code4();
       const room = newRoom(code, id);
-      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), answer: null, score: 0, connected: false });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), answer: null, score: 0, have: 0, not: 0, connected: false });
       rooms.set(code, room);
       saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
@@ -165,7 +175,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room with that code' });
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       const id = crypto.randomUUID();
-      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), answer: null, score: 0, connected: false });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), answer: null, score: 0, have: 0, not: 0, connected: false });
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id });
     });
@@ -207,6 +217,7 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (b.answer !== 'have' && b.answer !== 'not') return json(res, 400, { error: 'bad answer' });
       me.answer = b.answer;
+      if (b.answer === 'have') me.have = (me.have || 0) + 1; else me.not = (me.not || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true });
     });
@@ -216,7 +227,10 @@ const server = http.createServer(function (req, res) {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
-      room.index += 1;
+      if (room.index < room.deck.length) {
+        room.index += 1;
+        room.skippedCards = (room.skippedCards || 0) + 1;
+      }
       room.players.forEach(function (x) { x.answer = null; });
       broadcast(room);
       return json(res, 200, { ok: true });
@@ -256,6 +270,52 @@ const server = http.createServer(function (req, res) {
       insertCustom(room, text, me.name);
       broadcast(room);
       return json(res, 200, { ok: true, total: room.deck.length });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/skip') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.index < room.deck.length) {
+        room.index += 1;
+        room.skippedCards = (room.skippedCards || 0) + 1;
+      }
+      room.players.forEach(function (x) { x.answer = null; });
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/mode') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (b.mode !== 'fingers' && b.mode !== 'points') return json(res, 400, { error: 'bad mode' });
+      room.mode = b.mode;
+      broadcast(room);
+      return json(res, 200, { ok: true, mode: room.mode });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/restart') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      room.deck = buildDeck(room.decks || DECKS);
+      (room.custom || []).forEach(function (c, i) { room.deck.splice(Math.min(1 + i, room.deck.length), 0, c); });
+      room.index = 0;
+      room.answeredCards = 0;
+      room.skippedCards = 0;
+      room.players.forEach(function (p) { p.answer = null; p.have = 0; p.not = 0; });
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 
