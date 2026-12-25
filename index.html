@@ -190,17 +190,36 @@ function post(url, body) {
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); });
 }
 
+var lastSnap = 0;
+function saveSnap() {
+  if (!S.code) return;
+  fetch('/api/full?code=' + encodeURIComponent(S.code)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return;
+    try { localStorage.setItem('fingers-snap-' + S.code, JSON.stringify(j)); } catch (e) {}
+  }).catch(function () {});
+}
+
 function connect() {
   if (S.es) S.es.close();
-  var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));
-  S.es = es;
-  es.onmessage = function (ev) {
-    try { render(JSON.parse(ev.data)); } catch (e) {}
+  var start = function () {
+    var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));
+    S.es = es;
+    es.onmessage = function (ev) {
+      try { render(JSON.parse(ev.data)); } catch (e) {}
+    };
   };
+  fetch('/api/full?code=' + encodeURIComponent(S.code)).then(function (r) {
+    if (r.ok) { start(); return; }
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem('fingers-snap-' + S.code) || 'null'); } catch (e) {}
+    if (!snap) { start(); return; }
+    post('/api/restore', { code: S.code, playerId: S.playerId, snapshot: snap }).then(function () { start(); });
+  }).catch(function () { start(); });
 }
 
 function render(st) {
   S.state = st;
+  if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
   $('roomView').classList.remove('hidden');
   $('roomCode').textContent = st.code;
@@ -533,6 +552,8 @@ function closeCall() {
 }
 $('callBtn').onclick = openCall;
 $('callClose').onclick = closeCall;
+
+window.addEventListener('pagehide', saveSnap);
 
 pickAvatars();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
