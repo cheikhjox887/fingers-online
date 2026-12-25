@@ -73,7 +73,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <label>Your face</label>
       <div style="display:flex;gap:10px;align-items:center">
         <div id="selfiePreview" style="width:56px;height:56px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0b0714;flex:0 0 auto">
-          <img src="/icon192.png" alt="" style="width:100%;height:100%;object-fit:cover">
+          <img src="/hand192.png" alt="" style="width:100%;height:100%;object-fit:contain;background:linear-gradient(160deg,#7c4dff,#ec4899);padding:6px">
         </div>
         <button class="btn ghost" id="selfieBtn" style="padding:10px 12px;font-size:13px">Take a selfie</button>
         <button class="btn ghost hidden" id="selfieClear" style="padding:10px 12px;font-size:13px">Use the hand</button>
@@ -202,16 +202,31 @@ function pickAvatars() {
   S.avatar = AVS[0];
 }
 
-function warmStyle(have) {
-  var n = Math.min(Number(have) || 0, 8);
-  return 'filter:saturate(' + (0.6 + n * 0.11).toFixed(2) + ') sepia(' + (n * 0.08).toFixed(2) + ') hue-rotate(' + (n * 4) + 'deg);';
+function mixHex(a, b, t) {
+  var pa = [parseInt(a.slice(1,3),16), parseInt(a.slice(3,5),16), parseInt(a.slice(5,7),16)];
+  var pb = [parseInt(b.slice(1,3),16), parseInt(b.slice(3,5),16), parseInt(b.slice(5,7),16)];
+  var out = '#';
+  for (var i = 0; i < 3; i++) {
+    var v = Math.round(pa[i] + (pb[i] - pa[i]) * t);
+    out += ('0' + v.toString(16)).slice(-2);
+  }
+  return out;
 }
-function avatarImg(p, size) {
-  var src = (p && p.photo) ? p.photo : '/icon192.png';
-  return '<img src="' + src + '" alt="" style="width:100%;height:100%;object-fit:cover;' + warmStyle(p && p.have) + '">';
+function ringColor(have) {
+  var n = Math.min(Number(have) || 0, 8) / 8;
+  return mixHex('#7c4dff', '#f59e0b', n);
 }
+function avatarImg(p) {
+  var ring = ringColor(p && p.have);
+  if (p && p.photo) {
+    var warm = 'filter:saturate(' + (1 + Math.min(Number(p.have) || 0, 8) * 0.03).toFixed(2) + ');';
+    return '<div style="width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 2px ' + ring + '"><img src="' + p.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;' + warm + '"></div>';
+  }
+  return '<div style="width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 2px ' + ring + ';background:linear-gradient(160deg,#7c4dff,#ec4899);display:flex;align-items:center;justify-content:center"><img src="/hand192.png" alt="hand" style="width:62%;height:62%;object-fit:contain;display:block"></div>';
+}
+
 function stylise(src, size) {
-  size = size || 128;
+  size = size || 160;
   return new Promise(function (resolve) {
     var img = new Image();
     img.onload = function () {
@@ -219,34 +234,32 @@ function stylise(src, size) {
       c.width = size; c.height = size;
       var x = c.getContext('2d');
       var side = Math.min(img.width, img.height);
+      // gentle, flattering: a touch of contrast, a touch of warmth, nothing that reads as a filter
+      x.filter = 'contrast(1.05) saturate(1.04) brightness(1.04)';
       x.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-      var d = x.getImageData(0, 0, size, size);
-      var px = d.data;
-      var levels = 5;
-      for (var i = 0; i < px.length; i += 4) {
-        var lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
-        var q = Math.round(lum * (levels - 1)) / (levels - 1);
-        px[i] = Math.round(20 + q * (238 - 20));
-        px[i + 1] = Math.round(10 + q * (70 - 10));
-        px[i + 2] = Math.round(38 + q * (150 - 38));
-        px[i + 3] = 255;
-      }
-      x.putImageData(d, 0, 0);
-      var grad = x.createRadialGradient(size / 2, size / 2, size * 0.26, size / 2, size / 2, size * 0.74);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.5)');
-      x.fillStyle = grad;
+      x.filter = 'none';
+      x.globalCompositeOperation = 'overlay';
+      x.fillStyle = 'rgba(255, 198, 152, 0.12)';
       x.fillRect(0, 0, size, size);
-      resolve(c.toDataURL('image/jpeg', 0.62));
+      x.globalCompositeOperation = 'destination-in';
+      x.beginPath();
+      x.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      x.fill();
+      x.globalCompositeOperation = 'source-over';
+      resolve(c.toDataURL('image/jpeg', 0.86));
     };
     img.onerror = function () { resolve(null); };
     img.src = src;
   });
 }
+
 function showSelfie() {
   var box = $('selfiePreview');
   if (!box) return;
-  box.innerHTML = '<img src="' + (S.photo || '/icon192.png') + '" alt="" style="width:100%;height:100%;object-fit:cover">';
+  box.style.borderRadius = '50%';
+  box.innerHTML = S.photo
+    ? '<img src="' + S.photo + '" alt="" style="width:100%;height:100%;object-fit:cover">'
+    : '<img src="/hand192.png" alt="" style="width:100%;height:100%;object-fit:contain;background:linear-gradient(160deg,#7c4dff,#ec4899);padding:6px">';
   $('selfieClear').classList.toggle('hidden', !S.photo);
   $('selfieNote').textContent = S.photo ? 'Looking good. It shows on your tile, in the chat and in the results.' : 'It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.';
 }
@@ -320,7 +333,7 @@ function render(st) {
   st.players.forEach(function (p) {
     var d = document.createElement('div');
     d.className = 'p' + (p.answer === 'have' ? ' have' : p.answer === 'not' ? ' not' : '') + (p.connected ? '' : ' off');
-    d.innerHTML = '<div class="av2" style="overflow:hidden;border-radius:12px"></div><div class="nm"></div><div class="an"></div>';
+    d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>';
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     d.querySelector('.an').textContent = p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away');
