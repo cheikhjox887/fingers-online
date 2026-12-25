@@ -7,6 +7,7 @@ const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.jso
 let TOD = { truths: [], dares: [] };
 try { TOD = JSON.parse(fs.readFileSync(path.join(__dirname, 'truthordare.json'), 'utf8')); }
 catch (e) { TOD = (QUESTIONS.tod || { truths: [], dares: [] }); }
+const TOD18 = QUESTIONS.tod18 || { truths: [], dares: [] };
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const PORT = process.env.PORT || 3000;
@@ -35,6 +36,7 @@ function loadRooms() {
       if (r.game !== 'tod') r.game = 'nhie';
       if (r.game === 'tod' && !r.piles) r.piles = { truth: (TOD.truths || []).slice(), dare: (TOD.dares || []).slice() };
       if (r.game === 'tod' && r.current === undefined) r.current = null;
+      if (typeof r.mature !== 'boolean') r.mature = false;
       r.players.forEach(function (p) { if (typeof p.truths !== 'number') p.truths = 0; if (typeof p.dares !== 'number') p.dares = 0; });
       if (typeof r.answeredCards !== 'number') r.answeredCards = 0;
       if (typeof r.skippedCards !== 'number') r.skippedCards = 0;
@@ -56,7 +58,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, started: !!r.started,
-          game: r.game || 'nhie', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null,
+          game: r.game || 'nhie', mature: !!r.mature, piles: r.piles || null, turnId: r.turnId || null, current: r.current || null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -122,7 +124,7 @@ function bump(room, tier, kind, playerId) {
   }
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', piles: null, turnId: null, current: null, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
+  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, piles: null, turnId: null, current: null, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
 function insertCustom(room, text, by) {
   const card = { text: text, tier: 'yours', by: by };
@@ -150,6 +152,7 @@ function publicState(room) {
     name: room.name || 'Room',
     public: !!room.public,
     game: isTod ? 'tod' : 'nhie',
+    mature: !!room.mature,
     turn: isTod ? turnPlayer(room) : null,
     current: cur,
     started: started,
@@ -265,8 +268,10 @@ const server = http.createServer(function (req, res) {
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
       room.game = b.game === 'tod' ? 'tod' : 'nhie';
+      room.mature = room.game === 'tod' ? !!b.mature : false;
       if (room.game === 'tod') {
-        room.piles = { truth: shuffle((TOD.truths || []).slice()), dare: shuffle((TOD.dares || []).slice()) };
+        const src = room.mature ? TOD18 : TOD;
+        room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
         room.deck = [];
       }
       room.pinHash = isPublic ? null : pinHash(b.pin);
@@ -305,6 +310,7 @@ const server = http.createServer(function (req, res) {
       chat: room.chat || [],
       mode: room.mode || 'fingers',
       game: room.game || 'nhie',
+      mature: !!room.mature,
       piles: room.piles || null,
       answeredCards: room.answeredCards || 0,
       skippedCards: room.skippedCards || 0,
@@ -338,6 +344,7 @@ const server = http.createServer(function (req, res) {
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
         game: snap.game === 'tod' ? 'tod' : 'nhie',
+        mature: false,
         piles: snap.game === 'tod' ? (snap.piles || { truth: (TOD.truths||[]).slice(), dare: (TOD.dares||[]).slice() }) : null,
         turnId: null,
         current: null,
@@ -423,6 +430,22 @@ const server = http.createServer(function (req, res) {
       room.players.forEach(function (x) { x.answer = null; });
       broadcast(room);
       return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/piles') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'tod') return json(res, 400, { error: 'not a truth or dare room' });
+      if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the deck' });
+      const mature = !!b.mature;
+      const src = mature ? TOD18 : TOD;
+      room.mature = mature;
+      room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
+      room.current = null;
+      broadcast(room);
+      return json(res, 200, { ok: true, mature: mature });
     });
   }
 
@@ -603,7 +626,7 @@ const server = http.createServer(function (req, res) {
       if (!r.public) return;
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
-      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie' });
+      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });
@@ -615,7 +638,7 @@ const server = http.createServer(function (req, res) {
       const out = codes.map(function (c) {
         const r = rooms.get(String(c || '').toUpperCase());
         if (!r) return { code: c, alive: false };
-        return { code: r.code, alive: true, name: r.name || 'Room', public: !!r.public, game: r.game || 'nhie', players: r.players.filter(function (x) { return x.connected; }).length, started: !!r.started };
+        return { code: r.code, alive: true, name: r.name || 'Room', public: !!r.public, game: r.game || 'nhie', mature: !!r.mature, players: r.players.filter(function (x) { return x.connected; }).length, started: !!r.started };
       });
       return json(res, 200, { rooms: out });
     });
