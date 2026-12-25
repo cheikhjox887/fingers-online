@@ -70,8 +70,16 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div class="card">
       <label>Your name</label>
       <input id="name" placeholder="Your name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false">
-      <label>Your avatar</label>
-      <div class="avatars" id="avatars"></div>
+      <label>Your face</label>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div id="selfiePreview" style="width:56px;height:56px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0b0714;flex:0 0 auto">
+          <img src="/icon192.png" alt="" style="width:100%;height:100%;object-fit:cover">
+        </div>
+        <button class="btn ghost" id="selfieBtn" style="padding:10px 12px;font-size:13px">Take a selfie</button>
+        <button class="btn ghost hidden" id="selfieClear" style="padding:10px 12px;font-size:13px">Use the hand</button>
+      </div>
+      <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none">
+      <p class="note" id="selfieNote" style="margin:0">It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.</p>
       <button class="btn primary" id="createBtn">Create a room</button>
     </div>
     <div style="height:12px"></div>
@@ -102,6 +110,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div class="players" id="players"></div>
 
     <div id="callStrip" class="hidden" style="display:flex;gap:8px;overflow-x:auto;padding:2px 0"></div>
+    <button class="btn ghost hidden" id="zoomBack" style="position:fixed;left:50%;transform:translateX(-50%);top:calc(62vh + 16px);z-index:71;padding:10px 16px;font-size:13px">Shrink back</button>
     <div id="callBar" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn ghost" id="micBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">🎤 Mic on</button>
       <button class="btn ghost" id="camBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">📷 Camera on</button>
@@ -173,7 +182,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 </div>
 
 <script>
-var S = { code: '', playerId: '', name: '', avatar: '', es: null, state: null };
+var S = { code: '', playerId: '', name: '', avatar: '', photo: null, es: null, state: null };
 var AVS = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
 var $ = function (id) { return document.getElementById(id); };
 
@@ -193,6 +202,54 @@ function pickAvatars() {
   S.avatar = AVS[0];
 }
 
+function warmStyle(have) {
+  var n = Math.min(Number(have) || 0, 8);
+  return 'filter:saturate(' + (0.6 + n * 0.11).toFixed(2) + ') sepia(' + (n * 0.08).toFixed(2) + ') hue-rotate(' + (n * 4) + 'deg);';
+}
+function avatarImg(p, size) {
+  var src = (p && p.photo) ? p.photo : '/icon192.png';
+  return '<img src="' + src + '" alt="" style="width:100%;height:100%;object-fit:cover;' + warmStyle(p && p.have) + '">';
+}
+function stylise(src, size) {
+  size = size || 128;
+  return new Promise(function (resolve) {
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      var x = c.getContext('2d');
+      var side = Math.min(img.width, img.height);
+      x.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      var d = x.getImageData(0, 0, size, size);
+      var px = d.data;
+      var levels = 5;
+      for (var i = 0; i < px.length; i += 4) {
+        var lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+        var q = Math.round(lum * (levels - 1)) / (levels - 1);
+        px[i] = Math.round(20 + q * (238 - 20));
+        px[i + 1] = Math.round(10 + q * (70 - 10));
+        px[i + 2] = Math.round(38 + q * (150 - 38));
+        px[i + 3] = 255;
+      }
+      x.putImageData(d, 0, 0);
+      var grad = x.createRadialGradient(size / 2, size / 2, size * 0.26, size / 2, size / 2, size * 0.74);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+      x.fillStyle = grad;
+      x.fillRect(0, 0, size, size);
+      resolve(c.toDataURL('image/jpeg', 0.62));
+    };
+    img.onerror = function () { resolve(null); };
+    img.src = src;
+  });
+}
+function showSelfie() {
+  var box = $('selfiePreview');
+  if (!box) return;
+  box.innerHTML = '<img src="' + (S.photo || '/icon192.png') + '" alt="" style="width:100%;height:100%;object-fit:cover">';
+  $('selfieClear').classList.toggle('hidden', !S.photo);
+  $('selfieNote').textContent = S.photo ? 'Looking good. It shows on your tile, in the chat and in the results.' : 'It is turned into a poster portrait in the deck colours. Skip it and you keep the hand mark.';
+}
 function post(url, body) {
   return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); });
@@ -263,8 +320,8 @@ function render(st) {
   st.players.forEach(function (p) {
     var d = document.createElement('div');
     d.className = 'p' + (p.answer === 'have' ? ' have' : p.answer === 'not' ? ' not' : '') + (p.connected ? '' : ' off');
-    d.innerHTML = '<div class="av2"></div><div class="nm"></div><div class="an"></div>';
-    d.querySelector('.av2').textContent = p.avatar;
+    d.innerHTML = '<div class="av2" style="overflow:hidden;border-radius:12px"></div><div class="nm"></div><div class="an"></div>';
+    d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     d.querySelector('.an').textContent = p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away');
     box.appendChild(d);
@@ -336,7 +393,7 @@ function statsBlock(answered, skipped) {
 function playerRows(rows, highlightId) {
   return rows.map(function (p) {
     return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)' + (p.id === highlightId ? ';background:rgba(124,77,255,.10)' : '') + '">' +
-      '<div style="font-size:18px">' + (p.avatar || '🙂') + '</div>' +
+      '<div style="width:26px;height:26px;border-radius:9px;overflow:hidden;flex:0 0 auto">' + avatarImg(p) + '</div>' +
       '<div style="flex:1;font-weight:700">' + p.name + '</div>' +
       '<div style="font-size:13px;color:#c9bfff;font-weight:700">I have ' + p.have + '</div>' +
       '<div style="font-size:13px;color:#8f88ab;font-weight:700;margin-left:10px">not ' + p.not + '</div>' +
@@ -541,8 +598,9 @@ function renderChat(list) {
     var row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35';
     var av = document.createElement('div');
-    av.textContent = m.avatar || '🙂';
-    av.style.cssText = 'font-size:15px;flex:0 0 auto';
+    var who = (S.state && S.state.players || []).filter(function (p) { return p.id === m.pid || p.name === m.name; })[0];
+    av.innerHTML = '<div style="width:22px;height:22px;border-radius:7px;overflow:hidden">' + avatarImg(who || { name: m.name }) + '</div>';
+    av.style.cssText = 'flex:0 0 auto';
     var body = document.createElement('div');
     var who = document.createElement('span');
     who.textContent = (m.name || 'Player') + '  ';
@@ -581,7 +639,7 @@ $('createBtn').onclick = function () {
   var n = $('name').value.trim();
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
   $('err').textContent = '';
-  post('/api/create', { name: n, avatar: S.avatar }).then(function (r) {
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
@@ -596,7 +654,7 @@ $('joinBtn').onclick = function () {
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
   if (c.length !== 4) { $('err').textContent = 'The code is 4 letters.'; return; }
   $('err').textContent = '';
-  post('/api/join', { code: c, name: n, avatar: S.avatar }).then(function (r) {
+  post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not join.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     history.replaceState(null, '', '?room=' + S.code);
@@ -618,6 +676,27 @@ $('nextBtn').onclick = function () {
   post('/api/next', { code: S.code, playerId: S.playerId });
 };
 $('skipBtn').onclick = function () { post('/api/skip', { code: S.code, playerId: S.playerId }); };
+$('selfieBtn').onclick = function () { $('selfieInput').click(); };
+$('selfieInput').addEventListener('change', function (e) {
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    stylise(reader.result, 128).then(function (out) {
+      if (!out) return;
+      S.photo = out;
+      try { localStorage.setItem('fingers-photo', out); } catch (err) {}
+      showSelfie();
+    });
+  };
+  reader.readAsDataURL(f);
+});
+$('selfieClear').onclick = function () {
+  S.photo = null;
+  try { localStorage.removeItem('fingers-photo'); } catch (e) {}
+  showSelfie();
+};
+
 $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
   var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
@@ -646,6 +725,7 @@ function addTile(pid, label, stream, isLocal) {
     lab.textContent = label;
     lab.style.cssText = 'position:absolute;left:4px;bottom:3px;font-size:10px;font-weight:800;background:rgba(0,0,0,.5);padding:1px 5px;border-radius:6px';
     wrap.appendChild(v); wrap.appendChild(lab);
+    wrap.onclick = function () { toggleZoom(pid); };
     $('callStrip').appendChild(wrap);
   }
   var video = wrap.querySelector('video');
@@ -654,6 +734,29 @@ function addTile(pid, label, stream, isLocal) {
   if (p && p.catch) p.catch(function () {});
   return wrap;
 }
+
+var TILE_CSS = 'position:relative;flex:0 0 auto;width:96px;height:72px;border-radius:12px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
+function toggleZoom(pid) {
+  var wrap = document.getElementById('tile-' + pid);
+  if (!wrap) return;
+  var zoomed = document.querySelectorAll('.zoomed-tile');
+  [].forEach.call(zoomed, function (w) { unzoom(w); });
+  if (wrap.classList.contains('zoomed-tile')) return;
+  wrap.classList.add('zoomed-tile');
+  wrap.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));height:60vh;z-index:70;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 70px rgba(0,0,0,.65)';
+  document.body.appendChild(wrap);
+  $('zoomBack').classList.remove('hidden');
+}
+function unzoom(wrap) {
+  wrap.classList.remove('zoomed-tile');
+  wrap.style.cssText = TILE_CSS;
+  $('callStrip').appendChild(wrap);
+  if (!document.querySelectorAll('.zoomed-tile').length) $('zoomBack').classList.add('hidden');
+}
+$('zoomBack').onclick = function () {
+  var z = document.querySelector('.zoomed-tile');
+  if (z) unzoom(z);
+};
 
 function nameOf(pid) {
   var p = (S.state && S.state.players || []).filter(function (x) { return x.id === pid; })[0];
@@ -786,9 +889,10 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-pickAvatars();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 if (pre) $('code').value = pre;
+try { S.photo = localStorage.getItem('fingers-photo') || null; } catch (e) {}
+showSelfie();
 try {
   var saved = JSON.parse(localStorage.getItem('fingers') || 'null');
   if (saved && saved.code && (!pre || pre === saved.code)) {
