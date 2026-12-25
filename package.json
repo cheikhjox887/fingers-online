@@ -1,0 +1,9 @@
+{
+  "name": "fingers-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fingers: never have I ever, played online with friends",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

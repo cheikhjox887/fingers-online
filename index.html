@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Fingers · play online</title>
+<meta name="theme-color" content="#08070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#08070f;--ink:#f6f4ff;--muted:#9a93b8;--line:rgba(255,255,255,.1);--panel:rgba(255,255,255,.05)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(48% 38% at 18% 8%,rgba(124,58,237,.38),transparent 70%),radial-gradient(42% 34% at 86% 16%,rgba(236,72,153,.3),transparent 70%),radial-gradient(50% 40% at 50% 96%,rgba(14,165,233,.22),transparent 72%);filter:blur(8px)}
+.wrap{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+h1{font-size:30px;margin:0;letter-spacing:-.03em;font-weight:800}
+.sub{color:var(--muted);font-size:14px;margin:6px 0 0;line-height:1.45}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px 16px;font-size:16px;font-family:inherit;outline:none}
+input:focus{border-color:rgba(167,139,250,.75)}
+.btn{border:0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;color:#0b0714;background:#fff}
+.btn.primary{background:linear-gradient(120deg,#a855f7,#ec4899);color:#fff;box-shadow:0 12px 30px rgba(168,85,247,.35)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:scale(.985)}
+.avatars{display:flex;flex-wrap:wrap;gap:8px}
+.av{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:22px;display:grid;place-items:center;cursor:pointer}
+.av[aria-pressed="true"]{border-color:transparent;background:linear-gradient(140deg,#7c3aed,#ec4899)}
+.row{display:flex;gap:10px}
+.grow{flex:1}
+.code{font-size:26px;letter-spacing:.22em;font-weight:800;text-align:center;background:rgba(255,255,255,.06);border:1px dashed var(--line);border-radius:14px;padding:12px}
+.players{display:flex;gap:8px;overflow-x:auto;padding:2px 0}
+.p{flex:0 0 auto;min-width:84px;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:16px;padding:10px;text-align:center;font-size:12px}
+.p .av2{font-size:22px}
+.p .nm{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px;margin:2px auto}
+.p .an{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.p.have{border-color:rgba(34,197,94,.7);background:rgba(34,197,94,.16)}
+.p.not{border-color:rgba(148,163,184,.5)}
+.p.off{opacity:.45}
+.qcard{border-radius:28px;padding:22px;min-height:min(38vh,320px);display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:linear-gradient(150deg,#be123c,#7c3aed);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.qcard[data-tier="warmup"]{background:linear-gradient(150deg,#0e7490,#10b981)}
+.qcard[data-tier="party"]{background:linear-gradient(150deg,#b45309,#e11d48)}
+.qcard[data-tier="spicy"]{background:linear-gradient(150deg,#be123c,#7c3aed)}
+.top{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;opacity:.9}
+.eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.85;font-weight:800;margin-bottom:10px}
+.q{font-size:clamp(22px,6.6vw,30px);line-height:1.18;margin:0;font-weight:800;letter-spacing:-.02em}
+.vote{display:flex;gap:10px}
+.vote .btn{flex:1;padding:16px 8px;font-size:14px;letter-spacing:.03em}
+.vote .no{background:rgba(255,255,255,.07);color:#efeaff;border:1px solid var(--line)}
+.vote .yes{background:linear-gradient(120deg,#22c55e,#10b981);color:#04120b}
+.vote .btn[disabled]{opacity:.45}
+.note{font-size:12px;color:#6f688c;text-align:center;margin:0}
+.err{color:#fda4af;font-size:13px;min-height:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="joinView">
+    <h1>Fingers</h1>
+    <p class="sub">The never have I ever game, online. Everyone on their own phone, every answer on every screen.</p>
+    <div style="height:18px"></div>
+    <div class="card">
+      <label>Your name</label>
+      <input id="name" placeholder="Joey" maxlength="16" autocomplete="off">
+      <label>Your avatar</label>
+      <div class="avatars" id="avatars"></div>
+      <button class="btn primary" id="createBtn">Create a room</button>
+    </div>
+    <div style="height:12px"></div>
+    <div class="card">
+      <label>Join with a code</label>
+      <div class="row">
+        <input id="code" class="grow" placeholder="ABCD" maxlength="4" style="text-transform:uppercase;letter-spacing:.2em;text-align:center">
+        <button class="btn ghost" id="joinBtn">Join</button>
+      </div>
+      <p class="err" id="err"></p>
+    </div>
+  </div>
+
+  <div id="roomView" class="hidden" style="display:flex;flex-direction:column;gap:12px;flex:1">
+    <div class="row" style="align-items:center">
+      <div class="grow">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room</div>
+        <div id="roomCode" style="font-size:22px;font-weight:800;letter-spacing:.18em"></div>
+      </div>
+      <button class="btn ghost" id="copyBtn" style="padding:12px 14px;font-size:13px">Copy invite</button>
+    </div>
+    <div class="players" id="players"></div>
+    <div class="qcard" id="qcard" data-tier="party">
+      <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
+      <div>
+        <div class="eyebrow">Never have I ever</div>
+        <p class="q" id="qtext">Waiting for the first card…</p>
+      </div>
+      <div style="font-size:12px;opacity:.8" id="turnNote"></div>
+    </div>
+    <div class="vote">
+      <button class="btn no" id="noBtn">I have not</button>
+      <button class="btn yes" id="yesBtn">I have</button>
+    </div>
+    <button class="btn ghost" id="nextBtn">Next card</button>
+    <p class="note">Every answer shows on every phone. The card moves on when everyone has answered.</p>
+  </div>
+</div>
+
+<script>
+var S = { code: '', playerId: '', name: '', avatar: '', es: null, state: null };
+var AVS = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
+var $ = function (id) { return document.getElementById(id); };
+
+function pickAvatars() {
+  var box = $('avatars');
+  AVS.forEach(function (a, i) {
+    var b = document.createElement('button');
+    b.className = 'av'; b.type = 'button'; b.textContent = a;
+    b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+    b.onclick = function () {
+      S.avatar = a;
+      [].forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', 'true');
+    };
+    box.appendChild(b);
+  });
+  S.avatar = AVS[0];
+}
+
+function post(url, body) {
+  return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); });
+}
+
+function connect() {
+  if (S.es) S.es.close();
+  var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));
+  S.es = es;
+  es.onmessage = function (ev) {
+    try { render(JSON.parse(ev.data)); } catch (e) {}
+  };
+}
+
+function render(st) {
+  S.state = st;
+  $('joinView').classList.add('hidden');
+  $('roomView').classList.remove('hidden');
+  $('roomCode').textContent = st.code;
+  $('tier').textContent = (st.tier || '').toUpperCase();
+  $('count').textContent = Math.min(st.index + 1, st.total) + ' / ' + st.total;
+  $('qcard').dataset.tier = st.tier || 'party';
+  $('qtext').textContent = st.done ? 'That is the whole deck.' : st.question;
+
+  var me = st.players.filter(function (p) { return p.id === S.playerId; })[0];
+  var answered = me && me.answer;
+  $('yesBtn').disabled = !!answered || st.done;
+  $('noBtn').disabled = !!answered || st.done;
+
+  var box = $('players');
+  box.innerHTML = '';
+  st.players.forEach(function (p) {
+    var d = document.createElement('div');
+    d.className = 'p' + (p.answer === 'have' ? ' have' : p.answer === 'not' ? ' not' : '') + (p.connected ? '' : ' off');
+    d.innerHTML = '<div class="av2"></div><div class="nm"></div><div class="an"></div>';
+    d.querySelector('.av2').textContent = p.avatar;
+    d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
+    d.querySelector('.an').textContent = p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away');
+    box.appendChild(d);
+  });
+
+  var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
+  $('turnNote').textContent = st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?');
+}
+
+$('createBtn').onclick = function () {
+  var n = $('name').value.trim();
+  if (!n) { $('err').textContent = 'Type a name first.'; return; }
+  $('err').textContent = '';
+  post('/api/create', { name: n, avatar: S.avatar }).then(function (r) {
+    if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
+    S.code = r.body.code; S.playerId = r.body.playerId;
+    history.replaceState(null, '', '?room=' + S.code);
+    connect();
+  });
+};
+
+$('joinBtn').onclick = function () {
+  var n = $('name').value.trim();
+  var c = $('code').value.trim().toUpperCase();
+  if (!n) { $('err').textContent = 'Type a name first.'; return; }
+  if (c.length !== 4) { $('err').textContent = 'The code is 4 letters.'; return; }
+  $('err').textContent = '';
+  post('/api/join', { code: c, name: n, avatar: S.avatar }).then(function (r) {
+    if (!r.ok) { $('err').textContent = r.body.error || 'Could not join.'; return; }
+    S.code = r.body.code; S.playerId = r.body.playerId;
+    history.replaceState(null, '', '?room=' + S.code);
+    connect();
+  });
+};
+
+function answer(a) {
+  if (!S.code) return;
+  post('/api/answer', { code: S.code, playerId: S.playerId, answer: a }).then(function () {
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+}
+$('yesBtn').onclick = function () { answer('have'); };
+$('noBtn').onclick = function () { answer('not'); };
+$('nextBtn').onclick = function () { post('/api/next', { code: S.code, playerId: S.playerId }); };
+$('copyBtn').onclick = function () {
+  var link = location.origin + '/?room=' + S.code;
+  var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
+  if (navigator.share) { navigator.share({ title: 'Fingers', text: text, url: link }).catch(function () {}); return; }
+  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').textContent = 'Copied'; setTimeout(function () { $('copyBtn').textContent = 'Copy invite'; }, 1600); }); }
+};
+
+pickAvatars();
+var pre = new URLSearchParams(location.search).get('room');
+if (pre) $('code').value = pre.toUpperCase();
+</script>
+</body>
+</html>
