@@ -45,7 +45,7 @@ function saveRooms() {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
-            return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0 };
+            return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0 };
           })
         };
       });
@@ -117,7 +117,7 @@ function publicState(room) {
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, connected: p.connected, inCall: !!p.inCall };
+      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, connected: p.connected, inCall: !!p.inCall };
     }),
     done: room.index >= room.deck.length,
     mode: 'points',
@@ -179,6 +179,12 @@ function json(res, code, obj) {
   res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   res.end(s);
 }
+function cleanPhoto(v) {
+  const s = String(v || '');
+  if (!/^data:image\/(jpeg|png);base64,/.test(s)) return null;
+  if (s.length > 24000) return null;
+  return s;
+}
 function cleanName(v) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 16); }
 function cleanAvatar(v) {
   const ok = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
@@ -204,7 +210,7 @@ const server = http.createServer(function (req, res) {
       const id = crypto.randomUUID();
       const code = code4();
       const room = newRoom(code, id);
-      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), answer: null, score: 0, have: 0, not: 0, connected: false });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
       rooms.set(code, room);
       saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
@@ -218,7 +224,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room with that code' });
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       const id = crypto.randomUUID();
-      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), answer: null, score: 0, have: 0, not: 0, connected: false });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id });
     });
@@ -258,7 +264,7 @@ const server = http.createServer(function (req, res) {
         custom: Array.isArray(snap.custom) ? snap.custom.slice(0, 40) : [],
         index: Math.max(0, Math.min(Number(snap.index) || 0, snap.deck.length)),
         players: snap.players.slice(0, 12).map(function (p) {
-          return { id: String(p.id), name: cleanName(p.name) || 'Player', avatar: cleanAvatar(p.avatar), answer: null, score: 0, have: Number(p.have) || 0, not: Number(p.not) || 0, connected: false, conns: 0 };
+          return { id: String(p.id), name: cleanName(p.name) || 'Player', avatar: cleanAvatar(p.avatar), photo: cleanPhoto(p.photo), answer: null, score: 0, have: Number(p.have) || 0, not: Number(p.not) || 0, connected: false, conns: 0 };
         }),
         clients: new Set(),
         advanceAt: 0,
@@ -436,6 +442,20 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/photo') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const photo = cleanPhoto(b.photo);
+      if (!photo && b.photo !== null) return json(res, 400, { error: 'bad photo' });
+      me.photo = photo;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/chat') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -445,7 +465,7 @@ const server = http.createServer(function (req, res) {
       const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
       if (!text) return json(res, 400, { error: 'empty' });
       if (!room.chat) room.chat = [];
-      room.chat.push({ id: crypto.randomUUID(), name: me.name, avatar: me.avatar, text: text, ts: Date.now() });
+      room.chat.push({ id: crypto.randomUUID(), pid: me.id, name: me.name, avatar: me.avatar, text: text, ts: Date.now() });
       if (room.chat.length > 200) room.chat = room.chat.slice(-200);
       broadcast(room);
       return json(res, 200, { ok: true });
