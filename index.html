@@ -4673,8 +4673,9 @@ function langKey(s) { return String(s || '').replace(/[\u2066-\u2069\u202a-\u202
 function langDir() { return LANG === 'ar' ? 'rtl' : 'ltr'; }
 // exact key first, then the pattern table for lines the game builds out of names and numbers
 function langLookup(k) {
-  if (!k || /[\u0600-\u06FF]/.test(k)) return null;
+  if (!k) return null;
   if (AR[k]) return AR[k];
+  if (!/[A-Za-z]/.test(k)) return null;
   for (var i = 0; i < LANG_PATS.length; i++) {
     var m = LANG_PATS[i][0].exec(k);
     if (m) return LANG_PATS[i][1].replace(/\$(\d)/g, function (_, n) { return m[Number(n)] || ''; });
