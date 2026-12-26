@@ -278,6 +278,18 @@ input:focus{border-color:rgba(167,139,250,.75)}
 @keyframes doorFall{0%{transform:translateY(-105%)}80%{transform:translateY(2%)}100%{transform:translateY(0)}}
 @keyframes doorRise{0%{transform:translateY(0)}100%{transform:translateY(-105%)}}
 
+/* language switch and Arabic */
+.langbtn{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#efe9ff;font:inherit;font-size:12px;font-weight:800;border-radius:999px;padding:7px 12px;cursor:pointer;line-height:1}
+.langbtn:active{background:rgba(255,255,255,.2)}
+html[dir="rtl"] body{font-family:Rubik,"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
+html[dir="rtl"] *{letter-spacing:normal !important}
+html[dir="rtl"] .prop-logo,html[dir="rtl"] .brand h1{letter-spacing:.12em !important}
+html[dir="rtl"] .prop-grid{direction:ltr}
+html[dir="rtl"] .prop-name,html[dir="rtl"] .prop-price{font-size:5.5px}
+html[dir="rtl"] .prop-centre-in{direction:rtl}
+html[dir="rtl"] #updInner{text-align:right}
+html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
+
 /* change game picker */
 #gamePick{position:fixed;inset:0;z-index:9200;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.66)}
 #gamePick.hidden{display:none!important}
@@ -412,6 +424,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/>
       </svg>
       <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingers" title="Reload Fingers">Fingers</h1>
+      <button class="langbtn" data-lang-btn type="button" aria-label="Switch to Arabic">عربي</button>
     </div>
     <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
@@ -614,6 +627,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
       <button class="btn ghost hidden" id="chgBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Change game</button>
       <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
+      <button class="btn ghost" data-lang-btn type="button" style="padding:10px 11px;font-size:12px;white-space:nowrap" aria-label="Switch to Arabic">عربي</button>
       <button class="btn ghost" id="sndBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Sound on</button>
       <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
       <button class="btn ghost" id="copyBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Invite</button>
@@ -753,6 +767,14 @@ input:focus{border-color:rgba(167,139,250,.75)}
       </div>
       <div style="display:flex">
         <button class="btn ghost hidden" id="oddHide" style="flex:1;padding:9px 12px;font-size:12px">Hide it again</button>
+      </div>
+      <div class="card hidden" id="oddCustomBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your own word</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.</div>
+        <input id="oddWordInput" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
+        <input id="oddHintInput" maxlength="60" placeholder="hint for the crew, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
+        <button class="btn primary" id="oddAddWord" style="padding:11px;font-size:14px">Add to this room</button>
+        <div id="oddWordNote" style="font-size:12px;color:#7ef0b0;min-height:14px"></div>
       </div>
       <div class="card hidden" id="oddClueBox" style="padding:13px;gap:8px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your clue</div>
@@ -3609,7 +3631,16 @@ function renderOdd(st) {
   } else {
     $('oddFaceLabel').textContent = 'Your secret word';
     $('oddFaceWord').textContent = o.word || '';
-    $('oddFaceNote').textContent = 'One of you has no word at all. Give a clue that fits, and watch who is guessing.';
+    $('oddFaceNote').textContent = (o.hint ? 'Hint: ' + o.hint + ' \u00b7 ' : '') + 'One of you has no word at all. Give a clue that fits, and watch who is guessing.';
+  }
+  var cbox = $('oddCustomBox');
+  if (cbox) {
+    var iHost = !!(S.state && S.state.host && S.state.host === S.playerId);
+    cbox.classList.toggle('hidden', !iHost);
+    if (iHost) {
+      var note = $('oddWordNote');
+      if (note && !note.textContent && o.customCount) note.textContent = o.customCount + (o.customCount === 1 ? ' word' : ' words') + ' of your own in the rotation.';
+    }
   }
 
   // clue input only for the player whose turn it is
@@ -3649,11 +3680,19 @@ function renderOdd(st) {
   rev.classList.toggle('hidden', o.phase !== 'reveal' || !o.reveal);
   if (o.phase === 'reveal' && o.reveal) {
     var r = o.reveal;
-    var head = r.caught ? (r.oddName + ' was caught') : (r.oddName + ' got away with it');
+    var head = r.caught ? 'The crew caught the imposter' : 'The imposter got away';
     var mine = r.oddId === S.playerId;
+    var ballots = (r.ballots || []).map(function (b) {
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.05)">' +
+        '<span style="flex:1">' + escText(b.fromName) + '</span>' +
+        '<span style="color:#9a93b8">\u2192</span>' +
+        '<span style="flex:1;text-align:right;font-weight:700">' + escText(b.toName) + (b.right ? ' \u2713' : '') + '</span></div>';
+    }).join('');
     rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + escText(r.oddName) + ' had no word' + (r.tie ? ' and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + ' (' + escText(r.cat) + ').</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + escText(r.oddName) + ' was the imposter' + (r.tie ? ', and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.</div>' +
+      (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
       '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>' +
+      (ballots ? '<div style="margin-top:12px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
       '<div style="display:flex;gap:10px;margin-top:10px">' + (o.players || []).map(function (p) {
         return '<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:800">' + (p.score || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + escText(p.name) + '</div></div>';
       }).join('') + '</div>' +
@@ -3877,6 +3916,29 @@ setInterval(function () {
   el.textContent = mmss(Math.max(0, left));
 }, 500);
 
+
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t || !t.id) return;
+  if (t.id === 'oddAddWord') {
+    var w = (document.getElementById('oddWordInput').value || '').trim();
+    var h = (document.getElementById('oddHintInput').value || '').trim();
+    var note = document.getElementById('oddWordNote');
+    if (w.length < 2) { if (note) { note.style.color = '#fda4af'; note.textContent = 'Type a word first.'; } return; }
+    post('/api/odd/custom', { code: S.code, playerId: S.playerId, word: w, hint: h }).then(function (r) {
+      if (!note) return;
+      if (r.ok) {
+        note.style.color = '#7ef0b0';
+        note.textContent = '"' + w + '" is in. ' + (r.body && r.body.count ? r.body.count + ' of your own in the rotation.' : '');
+        document.getElementById('oddWordInput').value = '';
+        document.getElementById('oddHintInput').value = '';
+      } else {
+        note.style.color = '#fda4af';
+        note.textContent = (r.body && r.body.error) || 'Could not add it.';
+      }
+    });
+  }
+});
 
 // ---- categories and saved custom cards --------------------------------
 var CATS = {
@@ -4299,6 +4361,233 @@ document.addEventListener('click', function (e) { if (e.target && e.target.id ==
 checkVersion();
 setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
+// ---- language: English by default, Arabic on request --------------------
+var AR = {
+  'Eleven games for a room full of phones, played together, each of you on your own screen.': 'حْدَاشَر لعبة لغرفة مليانة تلفونات، تلعبوا سوا، كل واحد على شاشتو.',
+  'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'اعمل غرفة، ابعت الدعوة، وبلّشوا. في مكالمة فيديو جوّا إذا بدكن تشوفوا بعض.',
+  'Pick a game': 'اختار لعبة',
+  'All': 'الكل',
+  'Party': 'سهرة',
+  'Board': 'طاولة',
+  'Cards': 'كوتشينة',
+  'Party · 2-12 players': 'سهرة · ٢-١٢ لاعب',
+  'Party · 2 players': 'سهرة · لاعبين',
+  'Party · 3-10 players': 'سهرة · ٣-١٠ لاعبين',
+  'Cards · 2-6 players': 'كوتشينة · ٢-٦ لاعبين',
+  'Board · 2-4 players': 'طاولة · ٢-٤ لاعبين',
+  'Board · 2 players': 'طاولة · لاعبين',
+  'Everyone answers each card. Points for confessions.': 'كل واحد يجاوب على الكرت. نقاط عالاعترافات.',
+  'Pick a chapter': 'اختار فصل',
+  'Each chapter is a story the two of you play together, one at a time. You land in the same place and each phone holds only its own half, so you have to talk your way out.': 'كل فصل قصة تلعبوها سوا، واحد بعد التاني. بتوصلوا لنفس المكان وكل تلفون عندو نص الحكاية، فلازم تحكوا مع بعض تا تطلعوا.',
+  'Deck': 'الشدّة',
+  'Standard': 'عادي',
+  'Standard deck: adult-friendly, nothing explicit.': 'شدّة عادية: للكبار، بلا شي صريح.',
+  'Your name': 'اسمك',
+  'Your face': 'وجهك',
+  'Take a selfie': 'خود سيلفي',
+  'From photos': 'من الصور',
+  'Use the hand': 'استعمل الإيد',
+  'It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.': 'بيبان على بلاطتك، بالشات وبالنتايج. إذا تخطّيتو بتضل علامة الإيد.',
+  'Room name': 'اسم الغرفة',
+  'Choose category': 'اختار الفئة',
+  'Popular': 'مشهور',
+  'Normal': 'عادي',
+  'For Couple': 'للثنائي',
+  'Teens': 'مراهقين',
+  'Party and Spicy cards.': 'كروت السهرة والحارّة.',
+  'Who can join': 'مين بيقدر ينضم',
+  'Private': 'خاصة',
+  'Public': 'عامة',
+  'Private: only people with the invite link can join. You can add a PIN.': 'خاصة: بس اللي معو رابط الدعوة بيقدر ينضم. فيك تحط رمز.',
+  'Room PIN (optional)': 'رمز الغرفة (اختياري)',
+  '4 to 8 digits, shared with your friends': '٤ لـ٨ أرقام، بتشاركها مع رفقاتك',
+  'Create a room': 'اعمل غرفة',
+  'No saved custom cards.': 'ما في كروت محفوظة.',
+  'Clear': 'مسح',
+  'Join with an invite': 'انضم بدعوة',
+  'Join': 'انضم',
+  'Room id or invite link': 'رمز الغرفة أو رابط الدعوة',
+  'This room needs its PIN.': 'هالغرفة بدها رمز.',
+  'Room PIN': 'رمز الغرفة',
+  '⭐ My rooms': '⭐ غرفي',
+  'Public rooms': 'غرف عامة',
+  'Refresh': 'حدّث',
+  'Open rooms anyone can walk into.': 'غرف مفتوحة أي حدا بيقدر يدخلها.',
+  'Change game': 'بدّل اللعبة',
+  'Same room, same players, same code. Only the new game starts fresh.': 'نفس الغرفة، نفس اللاعبين، نفس الرمز. بس اللعبة الجديدة بتبلّش من الأول.',
+  'Cancel': 'إلغاء',
+  'Room': 'الغرفة',
+  'LOCKED': 'مقفلة',
+  'Lock room': 'اقفل الغرفة',
+  'Unlock room': 'افتح الغرفة',
+  'Close room': 'سكّر الغرفة',
+  'Home': 'الرئيسية',
+  'Sound on': 'الصوت شغّال',
+  'Sound off': 'الصوت مطفّي',
+  '📹 Call': '📹 مكالمة',
+  'Invite': 'دعوة',
+  'Mix': 'الخلطة',
+  'Shrink back': 'صغّرها',
+  '🎤 Mic on': '🎤 المايك شغّال',
+  '📷 Camera on': '📷 الكاميرا شغّالة',
+  'Leave call': 'اطلع من المكالمة',
+  'Waiting for players': 'ناطر اللاعبين',
+  'Room is open': 'الغرفة مفتوحة',
+  'The first card opens as soon as a second player is in.': 'أول كرت بيفتح أول ما يدخل لاعب تاني.',
+  'Copy invite link': 'انسخ رابط الدعوة',
+  'PIN:': 'الرمز:',
+  'Chapter': 'الفصل',
+  '0 / 3 locks': '٠ / ٣ أقفال',
+  'The place': 'المكان',
+  'Your side of the room': 'نصّك من الغرفة',
+  'Only your phone shows these. Your partner has the other half of the room.': 'بس تلفونك بيوري هدول. شريكك عندو النص التاني من الغرفة.',
+  'Round 1': 'الجولة ١',
+  'How you play': 'كيف تلعبوا',
+  'Race: random words': 'سباق: كلمات عشوائية',
+  'Set the word': 'حدّد الكلمة',
+  'Both of you get your own hidden word and race to solve it.': 'كل واحد بياخد كلمة مخبّية وإنتو تتسابقوا تحلّوها.',
+  'Set a word for your partner': 'حدّد كلمة لشريكك',
+  'Type the word they have to guess. They never see it, only the blanks and the misses.': 'اكتب الكلمة اللي لازم يخمّنها. هو ما بيشوفها، بس الفراغات والغلطات.',
+  'Send': 'ابعت',
+  '6 lives': '٦ محاولات',
+  'Imposter · one of you has no word': 'Imposter · واحد منكن بلا كلمة',
+  'Everyone gets the same secret word. One of you gets nothing and has to bluff.': 'كل واحد بياخد نفس الكلمة السرّية. واحد منكن ما بياخد شي ولازم يلفّق.',
+  'Tap to see your card': 'دوس لتشوف كرتك',
+  'Hide it again': 'خبّيها',
+  'Your own word': 'كلمتك إنت',
+  "Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.": 'اكتب كلمة وتلميح للفريق. الدخيل ما بيشوف ولا واحد منهم. كلماتك بتنضم لدورة هالغرفة.',
+  'Add to this room': 'زيدها لهالغرفة',
+  'Your clue': 'تلميحك',
+  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة تناسب الكلمة السرّية، بس مش واضحة كتير تا الدخيل ياخدها.',
+  'Say it': 'قولها',
+  'Clues so far': 'التلميحات',
+  'Who is the imposter?': 'مين الدخيل؟',
+  'Your turn': 'دورك',
+  'Red': 'أحمر',
+  'Last Card · match the colour or the number': 'Last Card · طابق اللون أو الرقم',
+  'Match the colour or the number. Wilds go on anything.': 'طابق اللون أو الرقم. الوايلد على أي شي.',
+  'Draw a card': 'اسحب كرت',
+  'Last card!': 'آخر كرت!',
+  'Pick a colour': 'اختار لون',
+  'Your hand': 'إيدك',
+  'Only your cards are on your phone. Nobody else sees this row.': 'بس كروتك على تلفونك. حدا ما بيشوف هالصف.',
+  'Roll the dice': 'ارمِ الزهر',
+  'Tokens home': 'القطع بالبيت',
+  'Squares': 'المربعات',
+  'Pinch or tap to zoom the board': 'كبّر اللوحة بإصبعين أو بالزر',
+  'Wallets': 'الجياب',
+  'PARTY': 'سهرة',
+  'Waiting for the first card…': 'ناطر أول كرت…',
+  'Truth': 'حقيقة',
+  'Dare': 'تحدي',
+  'I have not': 'ما عملتها',
+  'I have': 'عملتها',
+  'Next card': 'الكرت اللي بعدو',
+  'Skip': 'تخطّى',
+  'Add your own question': 'زيد سؤالك',
+  'Truth pile': 'كومة الحقيقة',
+  'Dare pile': 'كومة التحدي',
+  'Add': 'زيد',
+  "It joins this room's deck, after the deck you are playing now. Your name stays on it.": 'بتنضم لشدّة هالغرفة، بعد الشدّة اللي عم تلعبوها. اسمك بيضل عليها.',
+  'Room chat': 'شات الغرفة',
+  'Every answer shows on every phone. The card moves on when everyone has answered.': 'كل جواب بيبان على كل تلفون. الكرت بيمشي لما الكل يجاوب.',
+  'Results': 'النتايج',
+  'Close': 'سكّر',
+  'Next deck': 'الشدّة اللي بعدها',
+  'Play again': 'العب مرة تانية',
+  'Share as image': 'شارك كصورة',
+  'Say something…': 'قول شي…',
+  'Ready': 'جاهز',
+  'Open seat': 'مقعد فاضي',
+  'Waiting': 'ناطر',
+  'Waiting…': 'ناطر…',
+  'READY': 'جاهز',
+  'WAITING': 'ناطر'
+};
+var LANG = 'en';
+try { LANG = localStorage.getItem('fingers-lang') === 'ar' ? 'ar' : 'en'; } catch (e) { LANG = 'en'; }
+var LANG_ORIG = new WeakMap(), LANG_APPLYING = false, LANG_QUEUE = null;
+function langKey(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+function langDir() { return LANG === 'ar' ? 'rtl' : 'ltr'; }
+function langApplyText(node) {
+  var v = node.nodeValue;
+  if (!v || !v.trim()) return;
+  var k = langKey(v);
+  if (LANG === 'ar') {
+    if (AR[k]) {
+      if (!LANG_ORIG.has(node)) LANG_ORIG.set(node, v);
+      node.nodeValue = v.replace(v.trim(), AR[k]);
+    }
+  } else if (LANG_ORIG.has(node)) {
+    node.nodeValue = LANG_ORIG.get(node);
+    LANG_ORIG.delete(node);
+  }
+}
+var LANG_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+function langApplyAttrs(el) {
+  if (!el || !el.getAttribute) return;
+  for (var i = 0; i < LANG_ATTRS.length; i++) {
+    var a = LANG_ATTRS[i], v = el.getAttribute(a);
+    if (!v || !v.trim()) continue;
+    var k = langKey(v);
+    if (LANG === 'ar') {
+      if (AR[k]) { el.setAttribute('data-en-' + a, v); el.setAttribute(a, AR[k]); }
+    } else if (el.getAttribute('data-en-' + a)) {
+      el.setAttribute(a, el.getAttribute('data-en-' + a));
+      el.removeAttribute('data-en-' + a);
+    }
+  }
+}
+function langWalk(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { langApplyText(root); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+  if (root.nodeType === 1) langApplyAttrs(root);
+  if (root.querySelectorAll) {
+    var els = root.querySelectorAll('*');
+    for (var i = 0; i < els.length; i++) langApplyAttrs(els[i]);
+  }
+  var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  var n, batch = [];
+  while ((n = walker.nextNode())) batch.push(n);
+  for (var j = 0; j < batch.length; j++) langApplyText(batch[j]);
+}
+function langSet(next) {
+  LANG = next === 'ar' ? 'ar' : 'en';
+  try { localStorage.setItem('fingers-lang', LANG); } catch (e) {}
+  var html = document.documentElement;
+  html.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
+  html.setAttribute('dir', langDir());
+  document.body.classList.toggle('ar', LANG === 'ar');
+  langWalk(document.body);
+  document.querySelectorAll('[data-lang-btn]').forEach(function (b) {
+    b.textContent = LANG === 'ar' ? 'EN' : 'عربي';
+    b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'التبديل للعربية');
+  });
+}
+function langToggle() { langSet(LANG === 'ar' ? 'en' : 'ar'); }
+// keep up with everything the game renders after this point
+(function () {
+  var obs = new MutationObserver(function (list) {
+    if (LANG_APPLYING || LANG !== 'ar') return;
+    LANG_APPLYING = true;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m.type === 'childList') {
+        for (var j = 0; j < m.addedNodes.length; j++) langWalk(m.addedNodes[j]);
+      } else if (m.type === 'characterData') {
+        langApplyText(m.target);
+      }
+    }
+    LANG_APPLYING = false;
+  });
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+document.addEventListener('click', function (ev) {
+  var t = ev.target && ev.target.closest ? ev.target.closest('[data-lang-btn]') : null;
+  if (t) { ev.stopPropagation(); langToggle(); }
+});
+langSet(LANG);
 </script>
 
 <div id="updBar" role="status" aria-live="polite">
