@@ -438,7 +438,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .rhead-code{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
 #roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
 #roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;line-height:1.15;max-height:24px;max-width:150px}
+html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:9.5px;max-width:none}
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
@@ -1271,7 +1271,7 @@ function render(st) {
   var c4Now = st.game === 'c4';
   var propNow = st.game === 'prop';
   var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow;
-  $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : 'Pick truth or dare') : 'Never have I ever';
+  $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : '') : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
     ? (st.current ? (st.current.kind === 'dare' ? 'DARE' : 'TRUTH') : 'TRUTH OR DARE')
@@ -1366,7 +1366,9 @@ function render(st) {
   }
   $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame);
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
-  $('cqInput').placeholder = isTod ? (CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …') : 'Never have I ever…';
+  var cqPh = isTod ? (CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …') : 'Never have I ever…';
+  if (typeof LANG !== 'undefined' && LANG === 'ar') cqPh = langLookup(cqPh) || cqPh;
+  $('cqInput').placeholder = cqPh;
   $('cqKind').classList.toggle('hidden', !isTod);
   $('cqNote').textContent = isTod
     ? 'It goes into that pile for this room. Your name stays on it.'
@@ -2281,17 +2283,20 @@ function renderXo(st) {
 
 function gallows(n) {
   var parts = [
-    '<line x1="14" y1="124" x2="126" y2="124" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
-    '<line x1="44" y1="124" x2="44" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
-    '<line x1="44" y1="14" x2="104" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
-    '<line x1="104" y1="14" x2="104" y2="30" stroke="#6b6480" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="14" y1="124" x2="126" y2="124" stroke="#a9a2c0" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="44" y1="124" x2="44" y2="14" stroke="#a9a2c0" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="44" y1="14" x2="104" y2="14" stroke="#a9a2c0" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="104" y1="14" x2="104" y2="30" stroke="#a9a2c0" stroke-width="4" stroke-linecap="round"/>',
     '<circle cx="104" cy="44" r="13" stroke="#ff8fa3" stroke-width="4" fill="none"/>',
     '<line x1="104" y1="57" x2="104" y2="92" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>',
     '<line x1="104" y1="66" x2="86" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="66" x2="122" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="88" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="120" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>'
   ];
-  var show = Math.max(0, Math.min(7, n));
-  var faint = parts.join('').replace(/stroke="#[0-9a-fA-F]{6}"/g, 'stroke="#2f2b42"');
-  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none"><g opacity=".55">' + faint + '</g>' + parts.slice(0, show + 1).join('') + '</svg>';
+  var m = Math.max(0, Math.min(6, n));
+  var out = parts[0] + parts[1] + parts[2] + parts[3];
+  if (m >= 2) out += parts[4];
+  if (m >= 4) out += parts[5];
+  if (m >= 6) out += parts[6];
+  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none">' + out + '</svg>';
 }
 
 function hangWordBoxes(w) {
@@ -4943,6 +4948,11 @@ var AR = {
   'Warm-up': 'تسخين',
   'It goes into that pile for this room. Your name stays on it.': 'بتنزاد على هيك كومة لهالغرفة. اسمك بيضل عليها.',
   'Truth...': 'صدق...',
+  'Never have I ever…': 'أنا ولا مرة…',
+  'Truth: …': 'صدق: …',
+  'Dare: …': 'تحدي: …',
+  'the word': 'الكلمة',
+  'a hint for them (optional)': 'تلميح إلهن (اختياري)',
   'Dare...': 'تحدي...',
   'Party': 'سهرة',
   'Spicy': 'حار',
