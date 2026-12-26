@@ -1363,6 +1363,9 @@ function render(st) {
   $('roomMature').classList.toggle('hidden', !st.mature);
   if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; ageGate(null); }
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
+  $('room18').classList.toggle('hidden', !!st.public);
+  $('callBtn').classList.toggle('hidden', !!st.public);
+  if (st.public && CALL.on) endCall();
   if (st.game === 'tod' && st.host === S.playerId) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
@@ -2040,6 +2043,8 @@ function handleRtc(m) {
     }).then(function () {
       post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'answer', to: m.from, data: pc.localDescription });
     }).catch(function () {});
+  } else if (m.kind === 'end') {
+    endCall();
   } else if (m.kind === 'answer') {
     pc.setRemoteDescription(m.data).catch(function () {});
   } else if (m.kind === 'ice') {
@@ -2049,6 +2054,7 @@ function handleRtc(m) {
 
 function startCall() {
   if (CALL.on) return;
+  if (S.state && S.state.public) { callStatus('Calls are off in public rooms.'); return; }
   if (S.state && S.state.public && !ageOk()) { ageGate(startCall); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     callStatus('This browser cannot do calls. Try Safari or Chrome.');
@@ -4962,6 +4968,7 @@ var AR = {
   'Pinch or tap to zoom the board': 'كبّر اللوحة بإصبعين أو بالزر',
   'Wallets': 'الجياب',
   'You are on the call. Others can join from their phone.': 'إنت عالخط. غيرك فيك ينضم من تلفونه.',
+  'Calls are off in public rooms.': 'المكالمات ممنوعة بالغرف العامة.',
   'Cash \u00b7 Net worth': 'كاش \u00b7 صافي',
   'You win': 'ربحت',
   'last one standing': 'آخر واحد واقف',
