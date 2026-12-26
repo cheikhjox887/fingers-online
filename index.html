@@ -129,6 +129,17 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <p class="note" id="selfieNote" style="margin:0">It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.</p>
       <label>Room name</label>
       <input id="roomName" placeholder="e.g. Friday night" maxlength="24" autocomplete="off">
+      <div id="catWrap">
+        <label>Category</label>
+        <div id="catRow" style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn ghost visbtn cat" data-cat="popular" aria-pressed="true" style="padding:10px 12px;font-size:13px">Popular</button>
+          <button class="btn ghost visbtn cat" data-cat="normal" aria-pressed="false" style="padding:10px 12px;font-size:13px">Normal</button>
+          <button class="btn ghost visbtn cat" data-cat="party" aria-pressed="false" style="padding:10px 12px;font-size:13px">Party</button>
+          <button class="btn ghost visbtn cat" data-cat="couple" aria-pressed="false" style="padding:10px 12px;font-size:13px">For Couple</button>
+          <button class="btn ghost visbtn cat" data-cat="teens" aria-pressed="false" style="padding:10px 12px;font-size:13px">Teens</button>
+        </div>
+        <p class="note" id="catNote" style="margin:8px 0 10px">Party and Spicy cards.</p>
+      </div>
       <label>Who can join</label>
       <div class="row" style="gap:8px">
         <button class="btn ghost visbtn grow" id="privBtn" aria-pressed="true" style="padding:10px 12px;font-size:13px">Private</button>
@@ -140,6 +151,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
       </div>
       <button class="btn primary" id="createBtn">Create a room</button>
+      <div id="savedWrap" style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <div id="savedNote" style="font-size:12px;color:var(--muted);flex:1">No saved custom cards.</div>
+        <button class="btn ghost hidden" id="savedClear" style="padding:6px 10px;font-size:11px">Clear</button>
+      </div>
     </div>
     <div style="height:12px"></div>
     <div class="card">
@@ -148,7 +163,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <input id="code" class="grow" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="btn ghost" id="joinBtn">Join</button>
       </div>
-      <input id="joinPin" placeholder="PIN if the room has one" maxlength="8" inputmode="numeric" autocomplete="off">
+      <div id="joinPinWrap" class="hidden">
+        <p class="note" id="joinPinNote" style="margin:8px 0 4px">This room needs its PIN.</p>
+        <input id="joinPin" placeholder="Room PIN" maxlength="8" inputmode="numeric" autocomplete="off">
+      </div>
       <p class="err" id="err"></p>
     </div>
     <div style="height:12px"></div>
@@ -380,6 +398,7 @@ function saveSnap() {
   fetch('/api/full?code=' + encodeURIComponent(S.code)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j) return;
     try { localStorage.setItem('fingers-snap-' + S.code, JSON.stringify(j)); } catch (e) {}
+    harvestCards(j.custom);
   }).catch(function () {});
 }
 
@@ -439,7 +458,7 @@ function render(st) {
   $('nextRow').classList.toggle('hidden', !started);
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = gameLabel(st.game);
+  $('roomGame').textContent = st.game === 'tod' ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -818,12 +837,12 @@ $('createBtn').onclick = function () {
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
   var isPublic = CREATE_PUBLIC;
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, mature: GAME === 'tod' ? MATURE : false }).then(function (r) {
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
     remember();
-    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false);
+    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'tod' ? 'Truth or Dare' : CATS[CATEGORY].label);
     connect();
   });
 };
@@ -840,7 +859,9 @@ $('joinBtn').onclick = function () {
   post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo, pin: $('joinPin').value.trim() }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needsPin) {
-        $('err').textContent = r.body.error === 'wrong pin' ? 'Wrong PIN for that room.' : 'That room needs a PIN.';
+        $('joinPinWrap').classList.remove('hidden');
+        $('joinPinNote').textContent = r.body.error === 'wrong pin' ? 'Wrong PIN for that room. Try again.' : 'This room needs its PIN.';
+        $('err').textContent = '';
         $('joinPin').focus();
         return;
       }
@@ -848,9 +869,11 @@ $('joinBtn').onclick = function () {
       return;
     }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
+    $('joinPinWrap').classList.add('hidden');
+    $('joinPin').value = '';
     history.replaceState(null, '', '?room=' + S.code);
     remember();
-    rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature);
+    rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature, r.body.categoryLabel || '');
     connect();
   });
 };
@@ -1075,6 +1098,69 @@ $('homeBtn').onclick = function () {
 window.addEventListener('pagehide', saveSnap);
 
 
+// ---- categories and saved custom cards --------------------------------
+var CATS = {
+  popular: { label: 'Popular', note: 'Party and Spicy cards.' },
+  normal: { label: 'Normal', note: 'Warm-up and Party cards.' },
+  party: { label: 'Party', note: 'Party, Spicy and Deep cards.' },
+  couple: { label: 'For Couple', note: 'Deep and Spicy cards.' },
+  teens: { label: 'Teens', note: 'Warm-up and Party only. Nothing explicit.' }
+};
+var CATEGORY = 'popular';
+function setCategory(k) {
+  CATEGORY = CATS[k] ? k : 'popular';
+  [].forEach.call(document.querySelectorAll('#catRow .cat'), function (b) {
+    b.setAttribute('aria-pressed', b.dataset.cat === CATEGORY ? 'true' : 'false');
+  });
+  $('catNote').textContent = CATS[CATEGORY].note;
+}
+[].forEach.call(document.querySelectorAll('#catRow .cat'), function (b) {
+  b.onclick = function () { setCategory(b.dataset.cat); };
+});
+
+var SAVED = 'fingers-custom';
+function savedCards() {
+  try {
+    var v = JSON.parse(localStorage.getItem(SAVED) || '{}');
+    return { nhie: Array.isArray(v.nhie) ? v.nhie : [], truth: Array.isArray(v.truth) ? v.truth : [], dare: Array.isArray(v.dare) ? v.dare : [] };
+  } catch (e) { return { nhie: [], truth: [], dare: [] }; }
+}
+function saveCards(v) { try { localStorage.setItem(SAVED, JSON.stringify(v)); } catch (e) {} }
+function harvestCards(list) {
+  if (!Array.isArray(list) || !list.length) return;
+  var v = savedCards(), added = false;
+  list.forEach(function (c) {
+    var text = String((c && c.text) || '').trim();
+    if (text.length < 6) return;
+    var key = c.kind === 'dare' ? 'dare' : c.kind === 'truth' ? 'truth' : 'nhie';
+    var pool = v[key];
+    if (pool.some(function (x) { return x.text === text; })) return;
+    pool.push({ text: text, by: String(c.by || 'saved').slice(0, 16) });
+    added = true;
+  });
+  if (added) { saveCards(v); refreshSaved(); }
+}
+function refreshSaved() {
+  var v = savedCards();
+  var total = v.nhie.length + v.truth.length + v.dare.length;
+  var note = $('savedNote');
+  if (!note) return;
+  note.textContent = total
+    ? 'Your saved cards: ' + total + ' (they start in your next room of the same game).'
+    : 'No saved custom cards yet. Cards you add in a room are kept here when it closes.';
+  $('savedClear').classList.toggle('hidden', !total);
+}
+$('savedClear').onclick = function () {
+  if (!confirm('Clear the custom cards saved on this device?')) return;
+  saveCards({ nhie: [], truth: [], dare: [] });
+  refreshSaved();
+};
+function savedFor(game) {
+  var v = savedCards();
+  if (game === 'tod') return { truth: v.truth, dare: v.dare };
+  return { nhie: v.nhie };
+}
+
 // ---- game choice ------------------------------------------------------
 var GAME = 'nhie';
 var CQ_KIND = 'truth';
@@ -1087,6 +1173,7 @@ function setGame(g) {
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : 'Everyone answers each card. Points for confessions.';
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
+  $('catWrap').classList.toggle('hidden', GAME === 'tod');
   if (GAME !== 'tod') setDeck(false, true);
 }
 var MATURE = false;
@@ -1135,9 +1222,9 @@ $('pubBtn').onclick = function () { setVis(true); };
 var MYROOMS = 'fingers-rooms';
 function myRooms() { try { return JSON.parse(localStorage.getItem(MYROOMS) || '[]'); } catch (e) { return []; } }
 function saveMyRooms(l) { try { localStorage.setItem(MYROOMS, JSON.stringify(l.slice(0, 20))); } catch (e) {} }
-function rememberRoom(code, name, role, game, mature) {
+function rememberRoom(code, name, role, game, mature, category) {
   var list = myRooms().filter(function (r) { return r.code !== code; });
-  list.unshift({ code: code, name: name || 'Room', role: role || 'joined', game: game || 'nhie', mature: !!mature, me: S.name, playerId: S.playerId, ts: Date.now() });
+  list.unshift({ code: code, name: name || 'Room', role: role || 'joined', game: game || 'nhie', mature: !!mature, category: category || '', me: S.name, playerId: S.playerId, ts: Date.now() });
   saveMyRooms(list);
 }
 function dropRoom(code) { saveMyRooms(myRooms().filter(function (r) { return r.code !== code; })); }
@@ -1154,6 +1241,8 @@ function deckLabel(decks) {
 }
 function joinCode(code) {
   $('code').value = code;
+  $('joinPinWrap').classList.add('hidden');
+  $('joinPin').value = '';
   if (!$('name').value.trim()) { $('err').textContent = 'Type your name first, then tap Join.'; $('name').focus(); return; }
   $('err').textContent = '';
   $('joinBtn').click();
@@ -1208,7 +1297,8 @@ function refreshHomeLists() {
     cnt.style.cssText = 'font-size:12px;color:#a9a2c0;white-space:nowrap;font-weight:700';
     cnt.textContent = '…';
     cnt.dataset.code = r.code;
-    var row = listRow(r.name || 'Room', gameLabel(r.game) + (r.mature ? ' · 18+' : '') + ' · ' + (r.role === 'host' ? 'you made it' : 'you joined'), cnt, 'Open', function () { openMyRoom(r); });
+    var catLabel = r.game === 'tod' ? 'Truth or Dare' : (r.category || 'Popular');
+    var row = listRow(r.name || 'Room', catLabel + (r.mature ? ' · 18+' : '') + ' · ' + (r.role === 'host' ? 'you made it' : 'you joined'), cnt, 'Open', function () { openMyRoom(r); });
     box.appendChild(row);
   });
   post('/api/rooms-info', { codes: list.map(function (r) { return r.code; }) }).then(function (res) {
@@ -1239,7 +1329,7 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : deckLabel(r.decks)) + (r.started ? ' · playing' : ' · waiting');
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
       box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
@@ -1272,6 +1362,8 @@ $('closeBtn').onclick = function () {
 };
 setVis(false);
 setGame('nhie');
+setCategory('popular');
+refreshSaved();
 setDeck(false, true);
 setCqKind('truth');
 refreshHomeLists();
