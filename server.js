@@ -390,7 +390,7 @@ function oddState(room, pid) {
 // Hands stay on the server: each phone gets only its own cards.
 const CC_COLOURS = ['cedar', 'wave', 'mountain', 'sun'];
 const CC_LABEL = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun', wild: 'Wasla' };
-const CC_SYM = { skip: 'Tannoura', rev: 'Aaks', draw2: 'Jomrok', wild: 'Wasla', wild4: '2at3a', service: 'Service' };
+const CC_SYM = { skip: 'Tannoura', rev: 'U-turn', draw2: 'Jomrok', swap: 'Swap', wild: 'Wasla', wild4: '2at3a', service: 'Service' };
 let ccSeq = 0;
 function ccDeck() {
   const out = [];
@@ -399,6 +399,7 @@ function ccDeck() {
     add(c, '0');
     for (let n = 1; n <= 9; n++) { add(c, String(n)); add(c, String(n)); }
     ['skip', 'rev', 'draw2'].forEach(function (v) { add(c, v); add(c, v); });
+    add(c, 'swap');
     add(c, 'service');
   });
   for (let i = 0; i < 4; i++) { add('wild', 'wild'); add('wild', 'wild4'); }
@@ -1987,6 +1988,19 @@ const server = http.createServer(function (req, res) {
       else if (card.v === 'rev') { g.dir = -g.dir; if (g.order.length === 2) g.turn = (g.turn + 2 + g.order.length * 4) % g.order.length; else next(1); }
       else if (card.v === 'draw2') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 2)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
       else if (card.v === 'wild4') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 4)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
+      else if (card.v === 'swap') {
+        const v = victim(1);
+        const mine2 = g.hands[me.id] || [];
+        const theirs = g.hands[v] || [];
+        if (mine2.length && theirs.length) {
+          const a = mine2.splice(Math.floor(Math.random() * mine2.length), 1)[0];
+          const b = theirs.splice(Math.floor(Math.random() * theirs.length), 1)[0];
+          mine2.push(b); theirs.push(a);
+          g.hands[me.id] = mine2; g.hands[v] = theirs;
+          g.log.push({ swap: true, a: ccName(room, me.id), b: ccName(room, v) });
+        }
+        next(1);
+      }
       else if (card.v === 'service') { g.turn = g.turn; }
       else next(1);
       // going out needs the last-card call
