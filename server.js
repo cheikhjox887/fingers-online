@@ -1050,15 +1050,15 @@ loadRooms();
 
 const ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newCode() {
-  const bytes = crypto.randomBytes(20);
+  const bytes = crypto.randomBytes(5);
   let c = '';
-  for (let i = 0; i < 20; i++) c += ID_ALPHABET[bytes[i] % ID_ALPHABET.length];
+  for (let i = 0; i < 5; i++) c += ID_ALPHABET[bytes[i] % ID_ALPHABET.length];
   return rooms.has(c) ? newCode() : c;
 }
 function newPublicCode() {
-  const bytes = crypto.randomBytes(8);
+  const bytes = crypto.randomBytes(5);
   let c = '';
-  for (let i = 0; i < 6; i++) c += ID_ALPHABET[bytes[i] % ID_ALPHABET.length];
+  for (let i = 0; i < 5; i++) c += ID_ALPHABET[bytes[i] % ID_ALPHABET.length];
   return rooms.has(c) ? newPublicCode() : c;
 }
 function cleanRoomName(v) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); }

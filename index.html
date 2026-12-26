@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fingers — party games with friends, on your own phones</title>
 <meta name="description" content="Play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
 <meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
@@ -189,29 +189,109 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .visbtn{gap:0}
 .visbtn .pico{display:block;width:24px;height:24px;margin:0 auto 7px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .visbtn[aria-pressed="true"] .pico{opacity:1}
+
+/* picker cards */
+.chips{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.chip{border:0;border-radius:999px;padding:9px 15px;font:inherit;font-size:13px;font-weight:700;background:#241b3a;color:#bdb3d8;cursor:pointer;transition:background .12s,color .12s}
+.chip.on{background:#8b5cf6;color:#fff}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.gcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 13px 13px;border-radius:16px;border:2px solid transparent;background:#1d1630;color:#efe9ff;font:inherit;cursor:pointer;transition:transform .09s,background .12s,border-color .12s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.gcard:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.gcard[aria-pressed="true"]{border-color:#a78bfa;background:#2a1f47}
+.gcard .gcard-ico{display:block;width:30px;height:30px;margin-bottom:6px}
+.gcard .gcard-ico svg{width:30px;height:30px;stroke:#e9e2ff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.gcard[aria-pressed="true"] .gcard-ico svg{stroke:#fff}
+.gcard .gcard-name{font-size:14px;font-weight:800;line-height:1.15}
+.gcard .gcard-cat{font-size:11px;color:#9d93bd;font-weight:600}
+.gcard .gcard-check{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:#a78bfa;display:none;align-items:center;justify-content:center}
+.gcard .gcard-check svg{width:12px;height:12px;stroke:#1a1130;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gcard[aria-pressed="true"] .gcard-check{display:flex}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="joinView">
     <h1>Fingers</h1>
-    <p class="sub">Seven games for a room full of phones, played together, each of you on your own screen.</p>
+    <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a game</div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-        <button class="btn ghost visbtn grow" id="gameNhie" aria-pressed="true" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Never Have I Ever</button>
-        <button class="btn ghost visbtn grow" id="gameTod" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Truth or Dare</button>
-        <button class="btn ghost visbtn grow" id="gameXo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">X O</button>
-        <button class="btn ghost visbtn grow" id="gameHang" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Hangman</button>
-        <button class="btn ghost visbtn grow" id="gameOdd" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Imposter</button>
-        <button class="btn ghost visbtn grow" id="gameCc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Last Card</button>
-        <button class="btn ghost visbtn grow" id="gameLudo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Ludo</button>
-        <button class="btn ghost visbtn grow" id="gameSl" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Snakes &amp; Ladders</button>
-        <button class="btn ghost visbtn grow" id="gameC4" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">4 in a Row</button>
-        <button class="btn ghost visbtn grow" id="gameProp" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Beyti</button>
-        <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
+        <div class="chips" id="pickChips">
+          <button class="chip on" data-cat="all" type="button">All</button>
+          <button class="chip" data-cat="party" type="button">Party</button>
+          <button class="chip" data-cat="board" type="button">Board</button>
+          <button class="chip" data-cat="cards" type="button">Cards</button>
+        </div>
+        <div class="pgrid" id="pickGrid">
+        <button class="gcard" id="gameNhie" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Never Have I Ever</span>
+          <span class="gcard-cat">Party · 2-12 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameTod" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Truth or Dare</span>
+          <span class="gcard-cat">Party · 2-12 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameXo" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">X O</span>
+          <span class="gcard-cat">Party · 2 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameHang" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Hangman</span>
+          <span class="gcard-cat">Party · 2 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameOdd" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Imposter</span>
+          <span class="gcard-cat">Party · 3-10 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameCc" data-cat="cards" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Last Card</span>
+          <span class="gcard-cat">Cards · 2-6 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameLudo" data-cat="board" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Ludo</span>
+          <span class="gcard-cat">Board · 2-4 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameSl" data-cat="board" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Snakes &amp; Ladders</span>
+          <span class="gcard-cat">Board · 2-4 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameC4" data-cat="board" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">4 in a Row</span>
+          <span class="gcard-cat">Board · 2 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameProp" data-cat="board" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Beyti</span>
+          <span class="gcard-cat">Board · 2-4 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameEsc" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Escape Room</span>
+          <span class="gcard-cat">Party · 2 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        </div>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
       <div id="chapterPick" class="hidden" style="margin-top:12px">
@@ -353,7 +433,6 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div id="waitLink" style="margin-top:12px;font-size:12px;color:#c9bfff;word-break:break-all;line-height:1.4"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn primary grow" id="waitCopy">Copy invite link</button>
-        <button class="btn ghost" id="waitHome">Home</button>
       </div>
       <div id="waitPin" class="hidden" style="margin-top:12px;font-size:13px;color:#ddd8ee">PIN: <b id="waitPinVal"></b></div>
     </div>
@@ -786,7 +865,7 @@ function render(st) {
   $('joinView').classList.add('hidden');
   $('roomView').classList.remove('hidden');
   document.title = gameLabel(st.game) + ' · Fingers';
-  $('roomCode').textContent = String(st.code).length > 8 ? String(st.code).slice(0, 6) + '…' : String(st.code);
+  $('roomCode').textContent = String(st.code);
   $('roomCode').title = st.code;
   var todNow = st.game === 'tod';
   var escNow = st.game === 'escape';
@@ -877,7 +956,9 @@ function render(st) {
   if (!started) {
     $('waitNote').textContent = escNow
       ? 'The clock starts as soon as a second player is in. This one is for two players.'
-      : 'The first card opens as soon as a second player is in.';
+      : boardGame
+        ? 'The board opens as soon as a second player is in.'
+        : 'The first card opens as soon as a second player is in.';
     var link = location.origin + '/?room=' + st.code;
     S.inviteLink = link;
     $('waitTitle').textContent = st.name || 'Room is open';
@@ -1982,13 +2063,28 @@ var PICK_ICONS = {
   gameProp: '<path d="M4 11 12 4l8 7"/><path d="M6.5 9.8V20h11V9.8"/><path d="M13.6 20v-4.6h2.4V20"/><circle cx="8.6" cy="14" r="1.5"/><path d="M10.1 14h2.2"/>',
   gameEsc: '<rect x="5.5" y="3.5" width="13" height="17" rx="1.8"/><circle cx="12" cy="11" r="1.6"/><path d="M12 12.6V16"/>'
 };
+var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
 (function () {
   Object.keys(PICK_ICONS).forEach(function (id) {
     var b = document.getElementById(id);
     if (!b) return;
-    var label = b.textContent.trim();
-    b.innerHTML = '<svg class="pico" viewBox="0 0 24 24" aria-hidden="true">' + PICK_ICONS[id] + '</svg><span>' + label + '</span>';
+    var ico = b.querySelector('.gcard-ico');
+    var chk = b.querySelector('.gcard-check');
+    if (ico) ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + PICK_ICONS[id] + '</svg>';
+    if (chk) chk.innerHTML = TICK;
   });
+  var chips = document.getElementById('pickChips');
+  if (chips) {
+    chips.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('.chip') : null;
+      if (!b) return;
+      Array.prototype.forEach.call(chips.querySelectorAll('.chip'), function (c) { c.classList.toggle('on', c === b); });
+      var cat = b.getAttribute('data-cat');
+      Array.prototype.forEach.call(document.querySelectorAll('#pickGrid .gcard'), function (card) {
+        card.style.display = (cat === 'all' || card.getAttribute('data-cat') === cat) ? '' : 'none';
+      });
+    });
+  }
 })();
 
 // ---- beyti: lebanese property board ------------------------------------
@@ -3146,7 +3242,7 @@ $('waitCopy').onclick = function () {
     }).catch(function () {});
   } else { window.prompt('Copy this link', link); }
 };
-$('waitHome').onclick = function () { leaveToHome(); };
+var waitHomeBtn = $('waitHome'); if (waitHomeBtn) waitHomeBtn.onclick = function () { leaveToHome(); };
 $('lockBtn').onclick = function () {
   var locking = !(S.state && S.state.locked);
   if (locking && !confirm('Lock this room? It disappears from the public list, nobody new can join, and anyone who has left cannot come back. Everyone already inside keeps playing.')) return;
