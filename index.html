@@ -195,12 +195,15 @@ input:focus{border-color:rgba(167,139,250,.75)}
 /* beyti: lebanese property board */
 #propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;overflow:hidden;border-radius:14px;touch-action:none}
 #propBoard.cut{filter:brightness(.55) saturate(.6);transition:filter .5s}
-#propBoard{position:relative;width:356px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
-.prop-grid{display:grid;grid-template-columns:repeat(8,42px);grid-template-rows:repeat(8,42px);gap:1px;width:343px;height:343px}
+#propBoard{position:relative;width:374px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
+.prop-grid{display:grid;grid-template-columns:repeat(11,32px);grid-template-rows:repeat(11,32px);gap:1px;width:362px;height:362px;direction:ltr}
 .prop-coin{position:fixed;width:14px;height:14px;border-radius:50%;background:linear-gradient(160deg,#ffe08a,#d9a021);color:#7a5200;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:9999;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .prop-gen{position:absolute;top:1px;left:1px;width:11px;height:11px;color:#221C35}
 .prop-gen svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.prop-nm{position:absolute;left:0;right:0;bottom:1px;font-size:9px;line-height:1;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.prop-nm{position:absolute;left:1px;right:1px;bottom:1px;font-size:6.5px;line-height:1.05;text-align:center;font-weight:700;color:#221C35;overflow:hidden;white-space:nowrap;pointer-events:none;letter-spacing:-.15px;max-height:14px;background:rgba(237,228,207,.94);z-index:2;border-radius:0 0 2px 2px}
+html[dir=rtl] .prop-nm{letter-spacing:0}
+.prop-tile.side .prop-nm{background:rgba(216,204,176,.94)}
+.prop-tile.corner .prop-nm{background:rgba(34,28,53,.94);color:#EDE4CF}
 .prop-tile{position:relative;border-radius:3px;background-color:#EDE4CF;color:#221C35;overflow:hidden;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35);background-image:radial-gradient(rgba(34,28,53,.055) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.045) 1px,transparent 1.15px);background-size:7px 7px,11px 11px;background-position:0 0,3px 4px}
 .prop-tile.corner{background-color:#221C35;color:#EDE4CF;background-image:radial-gradient(rgba(237,228,207,.06) 1px,transparent 1.15px),radial-gradient(rgba(237,228,207,.05) 1px,transparent 1.15px)}
 .prop-tile.side{background-color:#D8CCB0;background-image:radial-gradient(rgba(34,28,53,.06) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.05) 1px,transparent 1.15px)}
@@ -222,7 +225,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-tile.side .prop-price{color:#221C35;font-weight:800;top:25px}
 .prop-tile.owned .prop-price{font-weight:800;color:#221C35}
 .prop-roof{position:absolute;left:0;top:0;width:32px;height:8px;z-index:3;overflow:visible}
-.prop-centre{grid-column:2/8;grid-row:2/8;position:relative;overflow:hidden;border-radius:5px;background:#221C35;display:flex;align-items:center;justify-content:center;text-align:center}
+.prop-centre{grid-column:2/11;grid-row:2/11;position:relative;overflow:hidden;border-radius:5px;background:#221C35;display:flex;align-items:center;justify-content:center;text-align:center}
 .prop-ros{position:absolute;inset:0;width:100%;height:100%;display:block}
 .prop-centre-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px}
 .prop-logo{font-size:26px;font-weight:900;letter-spacing:.14em;color:#EDE4CF;line-height:1;margin-left:.14em}
@@ -445,7 +448,8 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 #moreMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start}
 .reactbtn{padding:5px 10px;font-size:12px;flex:0 0 auto;border-radius:999px;background:rgba(255,255,255,.06)}
 .react-float{position:fixed;z-index:9998;font-size:22px;font-weight:900;padding:6px 12px;border-radius:999px;background:rgba(26,17,48,.92);border:1px solid rgba(167,139,250,.5);color:#f6f4ff;pointer-events:none;transition:transform 1.5s ease-out,opacity 1.5s ease-out}
-.players.strip{gap:6px;padding:0;align-items:center;flex-wrap:wrap;overflow:visible}
+.players.strip{gap:6px;padding:0;align-items:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+.players.strip .p{width:100%}
 .players.strip .p{min-width:0;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);text-align:left}
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
 .players.strip .p .nm{font-size:11px;font-weight:700;max-width:66px;margin:0}
@@ -458,8 +462,8 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .prop-arch svg{width:17px;height:17px}
 .prop-corner-art svg{width:19px;height:19px}
 .prop-centre .prop-here{margin-top:4px;text-align:center;line-height:1.15}
-.prop-centre .ph-name{font-size:12px;font-weight:800;letter-spacing:.02em;color:#221C35}
-.prop-centre .ph-sub{font-size:9px;font-weight:700;color:#5C5470;margin-top:1px}
+.prop-centre .ph-name{font-size:12px;font-weight:800;letter-spacing:.02em;color:#EDE4CF}
+.prop-centre .ph-sub{font-size:9px;font-weight:700;color:#B9B3D6;margin-top:1px}
 html[dir="rtl"] .prop-centre .ph-name{font-size:11px}
 
 .iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -1031,9 +1035,23 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <button class="btn yes" id="dareBtn">Dare</button>
     </div>
     <div class="hidden" id="pickNote" style="font-size:12px;color:#9a93b8;text-align:center"></div>
+    <div class="card hidden" id="guessRow" style="padding:12px;gap:8px">
+      <div style="font-size:12px;color:var(--muted);font-weight:800">How many will say "I have"?</div>
+      <div id="guessBtns" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:6px"></div>
+      <div id="guessNote" style="font-size:11px;color:#9a93b8"></div>
+    </div>
     <div class="vote" id="voteRow">
       <button class="btn no" id="noBtn">I have not</button>
       <button class="btn yes" id="yesBtn">I have</button>
+    </div>
+    <div class="card hidden" id="dareRow" style="padding:12px;gap:8px">
+      <div id="dareHead" style="font-size:12px;color:#ffd166;font-weight:800"></div>
+      <div style="height:6px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden"><div id="dareBar" style="height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#ff8fa3)"></div></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary" id="dareDone" style="flex:1;padding:10px;font-size:13px">Done</button>
+        <button class="btn ghost" id="dareChick" style="flex:1;padding:10px;font-size:13px">Chickened out</button>
+      </div>
+      <div id="dareNote" style="font-size:11px;color:#9a93b8"></div>
     </div>
     <div style="display:flex;gap:8px" id="nextRow">
       <button class="btn ghost grow" id="nextBtn">Next card</button>
@@ -1273,6 +1291,41 @@ function render(st) {
   $('waitCard').classList.toggle('hidden', started);
   $('qcard').classList.toggle('hidden', !started || escNow || boardGame);
   $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame);
+  var nh = st.nhie || {};
+  var showGuess = started && st.game !== 'tod' && !escNow && !boardGame && !nh.all;
+  $('guessRow').classList.toggle('hidden', !showGuess);
+  if (showGuess) {
+    var gn = (st.players || []).filter(function (p) { return p.connected; }).length;
+    var gb = $('guessBtns');
+    if (gb.getAttribute('data-n') !== String(gn) || gb.getAttribute('data-sel') !== String(nh.guess)) {
+      gb.setAttribute('data-n', String(gn));
+      gb.setAttribute('data-sel', String(nh.guess));
+      gb.innerHTML = '';
+      for (var gi = 0; gi <= gn; gi++) {
+        (function (k) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = String(k);
+          b.className = 'btn ' + (nh.guess === k ? 'primary' : 'ghost');
+          b.style.cssText = 'padding:9px 0;font-size:14px;font-weight:800;' + (nh.guess === k ? '' : 'background:rgba(255,255,255,.06)');
+          b.onclick = function () { post('/api/guess', { code: S.code, playerId: S.playerId, n: k }); };
+          gb.appendChild(b);
+        })(gi);
+      }
+    }
+    $('guessNote').textContent = (nh.guess === null || nh.guess === undefined)
+      ? 'Pick a number before you answer. Exact guess is a point.'
+      : ('You said ' + nh.guess + '. ' + nh.guessed + ' of ' + nh.onCount + ' guessed.');
+  }
+  var dr = st.dare;
+  var showDare = started && st.game === 'tod' && !!dr && !dr.verdict;
+  $('dareRow').classList.toggle('hidden', !showDare);
+  if (showDare) {
+    var leftMs = Math.max(0, (dr.endsAt || 0) - Date.now());
+    $('dareHead').textContent = leftMs > 0 ? ('Ring: ' + Math.ceil(leftMs / 1000) + 's') : 'Time is up. Vote.';
+    $('dareBar').style.width = Math.max(0, Math.min(100, (leftMs / 30000) * 100)) + '%';
+    $('dareNote').textContent = dr.myVote ? ('You voted ' + (dr.myVote === 'done' ? 'done' : 'chickened') + '. ' + dr.votesIn + ' of ' + dr.needed + ' voted.') : ('Done ' + dr.done + ' · chickened ' + dr.chickened + '. A tie counts as done.');
+  }
   $('nextRow').classList.toggle('hidden', !started || escNow || boardGame);
   $('escView').classList.toggle('hidden', !(started && escNow));
   $('xoView').classList.toggle('hidden', !(started && xoNow));
@@ -1460,7 +1513,10 @@ function render(st) {
   renderChat(st.chat || []);
 
   var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
-  $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
+  if (st.nhie && st.nhie.result && st.game !== 'tod') {
+    var rr = st.nhie.result;
+    $('turnNote').textContent = rr.have + ' said I have' + (rr.hits && rr.hits.length ? ' · guessed it: ' + rr.hits.join(', ') : ' · nobody guessed it');
+  } else $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
   if (st.react) showReact(st.react);
   if (escNow) renderEscape(st, started);
   if (xoNow && started) renderXo(st);
@@ -2295,7 +2351,7 @@ function renderHang(st) {
   $('hangOppBar').textContent = setMode ? '' : (h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '');
   $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
   var keys = $('hangKeys'); keys.innerHTML = '';
-  var hangLetters = (st && st.lang === 'ar') ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
+  var hangLetters = (st && st.hang && st.hang.arabic) ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
   hangLetters.forEach(function (ch) {
     var hit = h.guessed.indexOf(ch) > -1;
     var used = hit || h.wrong.indexOf(ch) > -1;
@@ -2751,7 +2807,7 @@ document.addEventListener('click', function (ev) {
 var PROP_GC = { Beirut: '#B23A6F', Keserwan: '#C2571A', North: '#1F6FB2', South: '#9C7400', Bekaa: '#4F7A28', Jabal: '#4A4E7A' };
 var PROP_SC = { red: '#FF4D5E', amber: '#FFB020', teal: '#2DD4BF', violet: '#9B6BFF' };
 var PROP_INK = '#221C35';
-var PROP_N = 28, PROP_SIDE = 7, PROP_TILE = 42, PROP_STEP = 43, PROP_GRID = 343, PROP_ZOOM_MAX = 2.6;
+var PROP_N = 40, PROP_SIDE = 10, PROP_TILE = 32, PROP_STEP = 33, PROP_GRID = 362, PROP_ZOOM_MAX = 2.6;
 // one stroke language: 24x24, stroke only, round caps and joins
 var PROP_ICONS = {
   start: '<circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v4M21 12v3"/>',
@@ -2797,6 +2853,19 @@ var PROP_ICONS = {
   mazout: '<path d="M4 11h11v8H4zM6 19v2M13 19v2M12 11V6a2 2 0 0 1 2-2h6M8 15h3"/>',
   jomrok: '<path d="M3 8h18v11H3zM3 12h18M9 8v11M15 8v11M7 5h10"/>',
   mostashfa: '<path d="M4 21V9l8-5 8 5v12M2 21h20M10 21v-5h4v5M12 8v5M9.5 10.5h5"/>',
+roumieh: '<path d="M4 5h16v14H4zM9 5v14M15 5v14"/>',
+  generatorshop: '<path d="M4 8h9v9H4zM13 11h3l3 3v3h-6M7 8V5h4v3M6 19h.01M14 19h.01"/>',
+  wasta: '<path d="M3 12l4-4 5 3 5-3 4 4M7 12v5h10v-5"/>',
+  zahmeh: '<path d="M4 15h16M6 15V9h4l2 3h6v3M8 15v2M16 15v2"/>',
+  broummana: '<path d="M3 19l6-9 4 5 3-4 5 8z"/>',
+  beitmeri: '<path d="M4 12l8-6 8 6M6 12v7h12v-7M10 19v-4h4v4"/>',
+  baabdat: '<path d="M5 19V9l7-4 7 4v10M9 19v-5h6v5"/>',
+  halba: '<path d="M12 3l4 6h-2l4 6H6l4-6H8zM12 15v5"/>',
+  qoubaiyat: '<path d="M12 3l3 5h-2l4 6H7l4-6H9zM12 14v6"/>',
+  hermel: '<path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6"/>',
+  deirkamar: '<path d="M5 20V10l7-5 7 5v10M9 20v-5h6v5M12 3v2"/>',
+  zahle: '<path d="M3 19h18M6 19v-5l4-4 3 3 5-6v12"/>',
+  
   sobhiye: '<path d="M7 9h8l1.5 11H5.5zM15 11h2.5a2.5 2.5 0 0 1 0 5H15M9 5h4v4"/>',
   chorta: '<path d="M3 9c3-6 15-6 18 0l-2 5H5zM5 14v3h14v-3M7 17c1 5 9 5 10 0"/><circle cx="12" cy="9.5" r="1.2"/>',
   roumieh: '<path d="M8 7l4-5 4 5M4 7h16v14H4zM9 7v14M15 7v14"/>',
@@ -2828,13 +2897,13 @@ function propCell(i) {
 function propFitScale() {
   var wrap = $('propBoardWrap');
   var w = wrap ? (wrap.clientWidth || 0) : 0;
-  return Math.min(1, w ? w / 356 : 1) || 1;
+  return Math.min(1, w ? w / 374 : 1) || 1;
 }
 function propApplyView() {
   var wrap = $('propBoardWrap'), board = $('propBoard');
   if (!wrap || !board) return;
   var fit = propFitScale();
-  var base = 356 * fit;
+  var base = 374 * fit;
   var disp = base * PROP_VIEW.z;
   PROP_VIEW.x = Math.min(0, Math.max(base - disp, PROP_VIEW.x));
   PROP_VIEW.y = Math.min(0, Math.max(base - disp, PROP_VIEW.y));
@@ -2845,7 +2914,7 @@ function propApplyView() {
   if (lvl) lvl.textContent = (Math.round(PROP_VIEW.z * 10) / 10).toFixed(1).replace(/\.0$/, '') + '\u00d7';
 }
 function propSetZoom(z) {
-  var fit = propFitScale(), base = 356 * fit;
+  var fit = propFitScale(), base = 374 * fit;
   z = Math.max(1, Math.min(PROP_ZOOM_MAX, z));
   var cx = (base / 2 - PROP_VIEW.x) / PROP_VIEW.z;
   var cy = (base / 2 - PROP_VIEW.y) / PROP_VIEW.z;
@@ -2861,6 +2930,20 @@ function propRosette() {
     '<path d="M37 3v68M3 37h68"/>' +
     '<path d="M37 20c9 0 17 8 17 17s-8 17-17 17-17-8-17-17 8-17 17-17"/>' +
     '</g></pattern></defs><rect width="296" height="296" fill="url(#propRos)"/></svg>';
+}
+function propFitNames(root) {
+  if (!root || !root.querySelectorAll) return;
+  var els = root.querySelectorAll('#propBoard .prop-nm');
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i], guard = 0, fs = 6.5;
+    el.style.fontSize = fs + 'px';
+    if (String(el.textContent || '').indexOf(' ') > -1) { el.style.whiteSpace = 'normal'; continue; }
+    el.style.whiteSpace = 'nowrap';
+    while (fs > 4.5 && el.scrollWidth > el.clientWidth + 0.5 && guard++ < 14) {
+      fs = Math.round((fs - 0.25) * 100) / 100;
+      el.style.fontSize = fs + 'px';
+    }
+  }
 }
 function propTileHtml(t) {
   var rc = propCell(t.i);
@@ -2890,7 +2973,7 @@ function propTileHtml(t) {
     var chim = t.fullGroup ? '<rect x="18" y="0" width="3" height="4" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' : '';
     roof = '<svg class="prop-roof" viewBox="0 0 32 8" aria-hidden="true"><path d="M2 7 16 1 30 7Z" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' + chim + '</svg>';
   }
-  var nm = '<div class="prop-nm">' + escText(String(t.name || '').split(' ')[0]) + '</div>';
+  var nm = '<div class="prop-nm">' + escText(String(t.sn || t.name || '')) + '</div>';
   if (t.gen) nm += '<div class="prop-gen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 3 6 13h5l-1 8 8-11h-5z"/></svg></div>';
   var ownStyle = ownerCol ? ';box-shadow:inset 0 0 0 3px ' + ownerCol + ',inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35)' : '';
   return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ownStyle + '">' +
@@ -2922,7 +3005,7 @@ function propTokSize(n) { return n === 1 ? 11 : n === 2 ? 10 : 8; }
 function propTokXY(i, n, slot) {
   var c = propCell(i), s = propTokSize(n);
   var cx = c[0] * PROP_STEP + PROP_TILE / 2 + (slot - (n - 1) / 2) * (s - 1);
-  var cy = c[1] * PROP_STEP + PROP_TILE - 4 - s / 2;
+  var cy = c[1] * PROP_STEP + 10;
   return { x: cx, y: cy, s: s };
 }
 function propTokenEl(seat, n, slot) {
@@ -3070,6 +3153,7 @@ function renderProp(st) {
     (g.tiles || []).forEach(function (t) { html += propTileHtml(t); });
     html += propCentreHtml(g) + '</div>';
     board.innerHTML = html;
+    propFitNames(board);
     if (!layer) { layer = document.createElement('div'); layer.className = 'prop-tokens'; layer.id = 'propTokens'; }
     board.appendChild(layer);
   }
@@ -3226,6 +3310,8 @@ function propPost(url, extra) {
 document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t || !t.id) return;
+  if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
+  if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
   if (t.id === 'propRoll') { propRollNow(); return; }
   if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); return; }
   if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
@@ -4833,6 +4919,54 @@ var AR = {
   'needs a third player': 'ناطرين لاعب تالت',
   'Truth': 'صدق',
   'Dare': 'تحدي',
+  'How many will say "I have"?': 'قديش منهن رح يقولوا أنا عملتها؟',
+  'Pick a number before you answer. Exact guess is a point.': 'اختار رقم قبل ما تجاوب. إذا صبت بتاخد نقطة.',
+  'Done': 'نفّذ',
+  'Chickened out': 'انسحب',
+  'Start': 'البداية',
+  'Broummana': 'برمانا',
+  'Brummana': 'برمانا',
+  'Gemmayze': 'الجميزة',
+  'Achrafie': 'الأشرفية',
+  'Qubayat': 'القبيات',
+  'Hospital': 'المستشفى',
+  'Gen Shop': 'محل المولّدة',
+  'Beit Meri': 'بيت مري',
+  'Baabdat': 'بعبدات',
+  'Roumieh': 'رومية',
+  'Mostashfa': 'المستشفى',
+  'Baladiye': 'البلدية',
+  'Sarraf': 'صرّاف',
+  'Moulida': 'مولّدة',
+  'Fibre': 'فايبر',
+  'Halba': 'حلبا',
+  'Qoubaiyat': 'القبيات',
+  'Hermel': 'الهرمل',
+  'Hamra': 'حمرا',
+  'Achrafie': 'الأشرفية',
+  'Gemmayzeh': 'الجميزة',
+  'Kaslik': 'كسليك',
+  'Jounieh': 'جونية',
+  'Faraya': 'فاريا',
+  'Saida': 'صيدا',
+  'Sour': 'صور',
+  'Jezzine': 'جزين',
+  'Mazout': 'مازوت',
+  'Istiraha': 'استراحة',
+  'Aley': 'عاليه',
+  'Barouk': 'باروك',
+  'Deir Qamar': 'دير القمر',
+  'Zahle': 'زحلة',
+  'Chtaura': 'شتورا',
+  'Baalbek': 'بعلبك',
+  'Tripoli': 'طرابلس',
+  'Ehden': 'إهدن',
+  'Byblos': 'جبيل',
+  'Jomrok': 'جمرك',
+  'Zahmeh': 'زحمة',
+  'Wasta': 'واسطة',
+  'Sobhiye': 'صبيحة',
+  'Generator shop': 'محل المولّدة',
   'Say something…': 'قول شي…',
   'No messages yet. This is just for the room.': 'ما في رسائل بعد. هاد للغرفة بس.',
   'Ready': 'جاهز',
@@ -4853,6 +4987,9 @@ function langIsolate(v) {
   if (latin < 4 || arabic > 0) return v;
   return v.replace(t, '\u2068' + t + '\u2069');
 }
+function langNames(s) {
+  return String(s || '').replace(/[A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)?/g, function (w) { return AR[w] || w; });
+}
 function langKey(s) { return String(s || '').replace(/[\u2066-\u2069\u202a-\u202e\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim(); }
 function langDir() { return LANG === 'ar' ? 'rtl' : 'ltr'; }
 // exact key first, then the pattern table for lines the game builds out of names and numbers
@@ -4862,7 +4999,7 @@ function langLookup(k) {
   if (!/[A-Za-z]/.test(k)) return null;
   for (var i = 0; i < LANG_PATS.length; i++) {
     var m = LANG_PATS[i][0].exec(k);
-    if (m) return LANG_PATS[i][1].replace(/\$(\d)/g, function (_, n) { return m[Number(n)] || ''; });
+    if (m) return langNames(LANG_PATS[i][1].replace(/\$(\d)/g, function (_, n) { return m[Number(n)] || ''; }));
   }
   return null;
 }
@@ -4931,6 +5068,7 @@ function langSet(next) {
     b.textContent = LANG === 'ar' ? 'EN' : 'عربي';
     b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'التبديل للعربية');
   });
+  propFitNames(document);
 }
 function langToggle() { langSet(LANG === 'ar' ? 'en' : 'ar'); }
 // keep up with everything the game renders after this point
@@ -5325,7 +5463,13 @@ Object.assign(AR, {
   'One phone call. Roll again after this move.': 'تلفون واحد. ارمي مرة تانية بعد هالحركة.',
   'The neighbour wants to sell. Buy the square you land on at a quarter off.': 'الجار بدو يبيع. اشتري المربع اللي بتوقف عليه بربع أرخص.',
   'Collect with a smile. Your next rent received is half again.': 'اقبض وانت مبتسم. أول إيجار بتقبضو بينزل نص تاني زيادة.',
-  'A word at the jomrok. One tax is cancelled.': 'واسطة بالجمرك. بتنلغى ضريبة وحدة.'
+  'A word at the jomrok. One tax is cancelled.': 'واسطة بالجمرك. بتنلغى ضريبة وحدة.',
+  'Traffic on the highway. Go back two squares and settle there.': 'زحمة عالأوتوستراد. ارجع مربعين ووقّف هناك.',
+  'The bank is short of dollars and charges you 30.': 'المصرف ما عندو دولارات وعم ياخد منك 30.',
+  'Electricite de Zahlé sends a bill. Pay 25.': 'فاتورة كهرباء زحلة. ادفع 25.',
+  'The hospital bill, 40': 'فاتورة المستشفى، 40',
+  'The municipality, 40': 'البلدية، 40',
+  'Buy a generator for 60': 'اشتري مولّدة بـ60'
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
@@ -5354,6 +5498,9 @@ var LANG_PATS = [
   [/^Roll a six to get out, or pay (\d+)\.$/, 'ارمي 6 تا تطلع، أو ادفع $1.'],
   [/^Buy (.+) for (\d+)\?$/, 'تشتري $1 بـ$2؟'],
   [/^(.+) · (\d+) on the table$/, '$1 · $2 عالطاولة'],
+  [/^yours · (\d+) rent$/, 'إلك · $1 إيجار'],
+  [/^(.+) · (\d+) rent$/, '$1 · $2 إيجار'],
+  [/^yours$/, 'إلك'],
   [/^In Roumieh · (\d+) turns? left$/, 'بروميه · باقي $1 دور'],
   [/^(\d+) turns? left · a six gets you out, or pay (\d+)$/, 'باقي $1 دور · 6 بتطلعك، أو ادفع $2'],
   [/^Wait (\d+) more turns? and you walk out automatically\.$/, 'استنى $1 أدوار بتطلع لحالك.'],
@@ -5372,6 +5519,11 @@ var LANG_PATS = [
   [/^In the dark · (\d+) turns? left$/, 'بالعتمة · باقي $1 دور'],
   [/^(\d+) turns? in the dark · a six brings it back, or pay (\d+)$/, 'باقي $1 دور بالعتمة · 6 بترجّع الكهربا، أو ادفع $2'],
   [/^(.+) paid (\d+) at (.+)\.$/, '$1 دفع $2 عند $3.'],
+  [/^(.+) bought (.+) for (\d+)\.$/, '$1 اشترى $2 بـ$3.'],
+  [/^(.+) is home at (.+)\.$/, '$1 عندو $2.'],
+  [/^(.+) landed on (.+)\. It is free, (\d+)\.$/, '$1 وقف على $2. فاضي، $3.'],
+  [/^(.+) landed on (.+) but cannot afford it\.$/, '$1 وقف على $2 بس ما معو.'],
+  [/^(.+) bought a generator for (.+) \((\d+)\)\./, '$1 اشترى مولّدة لـ$2 بـ$3.'],
   [/^(.+) hit a power cut and is sitting in the dark for (\d+) turns\.$/, '$1 صادفتو قطعة كهربا وقعد بالعتمة $2 أدوار.'],
   [/^(.+) rolled a six and the power came back\.$/, '$1 رمى 6 ورجعت الكهربا.'],
   [/^(.+) sat out the cut and the power is back\.$/, '$1 قعد بالعتمة ورجعت الكهربا.'],
