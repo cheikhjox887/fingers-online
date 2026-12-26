@@ -175,6 +175,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px;width:100%;aspect-ratio:1/1}
 .prop-tile{position:relative;border-radius:5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding:2px 2px 3px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-sizing:border-box}
 .prop-tile.corner{background:rgba(255,255,255,.10)}
+.prop-tile.jail{background:linear-gradient(180deg,#4c1030,#24081a);border-top:3px solid #e11d48}
 .prop-tile.mine{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
 .prop-name{font-size:7px;line-height:1.05;font-weight:800;color:#efe9ff;word-break:break-word;max-height:2.2em;overflow:hidden}
 .prop-price{font-size:6.5px;color:#b7aee0;font-weight:800}
@@ -570,6 +571,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div id="propActions" style="display:flex;gap:8px;align-items:center"></div>
         <div id="propMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       </div>
+      <div id="propJail" class="card hidden" style="padding:14px;gap:8px"></div>
       <div id="propBoard" style="position:relative;width:100%;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);padding:8px;box-sizing:border-box"></div>
       <div class="card" style="padding:13px;gap:6px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Wallets</div>
@@ -1986,13 +1988,13 @@ function renderProp(st) {
     var dots = (g.seats || []).filter(function (s) { return s.pos === t.i && !s.out; }).map(function (s) {
       return '<span class="prop-dot" style="background:' + PROP_SC[s.colour] + ';' + (s.pid === S.playerId ? 'box-shadow:0 0 0 1.5px #fff' : '') + '"></span>';
     }).join('');
-    html += '<div class="prop-tile' + (t.kind === 'corner' ? ' corner' : '') + (t.owner === S.playerId ? ' mine' : '') + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ';' + tint + 'border-top:3px solid ' + gc + '">' +
+    html += '<div class="prop-tile' + (t.kind === 'corner' ? ' corner' : '') + (t.kind === 'jail' ? ' jail' : '') + (t.owner === S.playerId ? ' mine' : '') + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ';' + tint + 'border-top:3px solid ' + gc + '">' +
       '<div class="prop-name">' + escText(t.name) + '</div>' +
       '<div class="prop-price">' + (t.price || t.amount || '') + '</div>' +
       '<div class="prop-dots">' + dots + '</div></div>';
   });
   html += '<div class="prop-centre"><div class="prop-logo">BEYTI</div>' +
-    '<div class="prop-last">' + escText((g.last || [])[0] || 'Roll to start.') + '</div>' +
+    '<div class="prop-last">' + escText((g.last || []).slice(-1)[0] || 'Roll to start.') + '</div>' +
     '<div class="prop-last" style="color:#8f88a8">Round ' + ((g.round || 0) + 1) + ' of ' + (g.roundLimit || 24) + '</div></div>';
   html += '</div>';
   $('propBoard').innerHTML = html;
@@ -2002,9 +2004,11 @@ function renderProp(st) {
   $('propTurn').style.color = g.turnColour ? PROP_SC[g.turnColour] : '';
   $('propLine').textContent = g.phase === 'over'
     ? (g.winner ? escText(g.winnerName) + ' takes the board.' : 'Game over.')
-    : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || [])[0] || 'Tap roll to move.'));
+    : (mine && g.myJail > 0 ? 'Roll a six to get out, or pay ' + g.jailFee + '.'
+      : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || []).slice(-1)[0] || 'Tap roll to move.')));
   var acts = '';
   if (g.phase === 'over') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#8f88a8">Game over</div>';
+  else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In Roumieh · ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
   else if (mine && g.phase === 'buy') acts = '<button class="btn primary" id="propBuy" style="flex:1;padding:11px;font-size:13px">Buy ' + escText(g.pendingName) + ' · ' + g.pendingPrice + '</button>' +
     '<button class="btn ghost" id="propPass" style="padding:11px 14px;font-size:13px">Pass</button>';
@@ -2012,9 +2016,20 @@ function renderProp(st) {
   $('propActions').innerHTML = acts;
   $('propScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div class="end-row" style="padding:6px 9px"><span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
-      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' · out' : '') + '</span>' +
+      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' · out' : '') + (s.jail > 0 ? ' · Roumieh ' + s.jail : '') + '</span>' +
       '<span class="end-pv">' + s.cash + '</span></div>';
   }).join('');
+  var jailCard = $('propJail');
+  var jailedMe = mine && g.myJail > 0 && g.phase !== 'over';
+  jailCard.classList.toggle('hidden', !jailedMe);
+  if (jailedMe) {
+    jailCard.innerHTML = '<div class="end-head"><div class="end-medal" style="background:linear-gradient(160deg,#e11d48,#7f1d1d)"></div>' +
+      '<div><div class="end-kicker">Roumieh</div><div class="end-name">You are in Roumieh</div>' +
+      '<div class="end-sub">' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left · a six gets you out, or pay ' + g.jailFee + '</div></div></div>' +
+      '<div style="display:flex;gap:8px"><button class="btn primary" id="propPay" style="flex:1;padding:11px;font-size:13px">Pay ' + g.jailFee + '</button>' +
+      '<button class="btn ghost" id="propRoll" style="flex:1;padding:11px;font-size:13px">Roll for a 6</button></div>' +
+      '<div style="font-size:11px;color:#8f88a8">Wait ' + g.myJail + (g.myJail === 1 ? ' more turn' : ' more turns') + ' and you walk out automatically.</div>';
+  }
   if (g.phase === 'over' && !propWasOver) { celebrate(); Sfx.win(); propWasOver = true; }
   if (g.phase !== 'over') propWasOver = false;
   var end = $('propEnd');
@@ -2054,6 +2069,13 @@ document.addEventListener('click', function (ev) {
     post('/api/prop/buy', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
       else { Sfx.capture(); $('propMsg').textContent = ''; }
+    });
+    return;
+  }
+  if (id === 'propPay') {
+    post('/api/prop/pay', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else { Sfx.move(); $('propMsg').textContent = ''; }
     });
     return;
   }
