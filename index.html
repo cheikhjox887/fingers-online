@@ -305,6 +305,24 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
 
     <div id="hangView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card" id="hangMode" style="padding:12px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">How you play</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost visbtn grow" id="hangModeRace" aria-pressed="true" style="padding:10px 12px;font-size:13px">Race: random words</button>
+          <button class="btn ghost visbtn grow" id="hangModeSet" aria-pressed="false" style="padding:10px 12px;font-size:13px">Set the word</button>
+        </div>
+        <p class="note" id="hangModeNote" style="margin:0">Both of you get your own hidden word and race to solve it.</p>
+      </div>
+      <div class="card hidden" id="hangSetter" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800" id="hangSetterTitle">Set a word for your partner</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0" id="hangSetterNote">Type the word they have to guess. They never see it, only the blanks and the misses.</div>
+        <div style="display:flex;gap:8px">
+          <input id="hangSetWord" maxlength="20" placeholder="the word" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin:0;letter-spacing:.14em;font-weight:800;text-transform:lowercase">
+          <button class="btn primary" id="hangSetSend" style="padding:10px 15px;font-size:14px">Send</button>
+        </div>
+        <input id="hangSetHint" maxlength="60" placeholder="a hint for them (optional)" autocomplete="off" style="margin:0;font-size:13px">
+        <div id="hangSetMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      </div>
       <div class="qcard" data-tier="escape">
         <div class="top"><span id="hangLives">6 lives</span><span id="hangOpp"></span></div>
         <div>
@@ -1405,12 +1423,59 @@ function gallows(n) {
 
 function renderHang(st) {
   var h = st.hang; if (!h) return;
+  var setMode = h.mode === 'set';
+  var iAmSetter = !!h.isSetter;
+  var iSetIt = setMode && !!h.setterName && iAmSetter;
+  $('hangModeRace').setAttribute('aria-pressed', setMode ? 'false' : 'true');
+  $('hangModeSet').setAttribute('aria-pressed', setMode ? 'true' : 'false');
+  $('hangModeNote').textContent = setMode
+    ? 'One of you sets the word, the other guesses it. Six misses and the guesser is out.'
+    : 'Both of you get your own hidden word and race to solve it.';
+
+  // the panel where a word gets set: shown until somebody has set one
+  var setter = $('hangSetter');
+  var canSet = setMode && !h.setterName && h.twoPlayers;
+  setter.classList.toggle('hidden', !canSet);
+  if (canSet) {
+    $('hangSetterTitle').textContent = 'Set a word for your partner';
+    $('hangSetterNote').textContent = 'Type the word they have to guess. They never see it, only the blanks and the misses.';
+  }
+  if (h.waiting && setMode && !canSet) {
+    // the other phone is choosing a word
+    $('hangWord').textContent = '…';
+    $('hangCat').textContent = 'Waiting for your partner to set your word.';
+  }
+
+  if (iSetIt) {
+    // the setter's screen: the word, and how the guesser is doing
+    $('hangLives').textContent = h.oppLives + (h.oppLives === 1 ? ' life left for them' : ' lives left for them');
+    $('hangOpp').textContent = 'You set this one';
+    $('hangWord').textContent = (h.word || '').split('').join(' ');
+    $('hangCat').textContent = 'Your word' + (h.hint ? ' · hint: ' + h.hint : '');
+    $('hangWrong').textContent = h.done ? 'Round over.' : ('They have ' + h.oppRevealed + ' of ' + h.oppLen + ' letters.');
+    $('hangDraw').innerHTML = gallows(6 - h.oppLives);
+    $('hangOppBar').textContent = 'Watching your partner guess. No board on this side.';
+    $('hangKeys').innerHTML = '';
+    var send = $('hangEnd');
+    send.classList.toggle('hidden', !h.done);
+    if (h.done) {
+      var theyWon = h.winner && h.winner !== (S.playerId);
+      send.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (theyWon ? 'They got it' : 'They ran out of lives') + '</div>' +
+        '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">Your word was ' + String(h.word || '').toUpperCase() + '</div>' +
+        '<button class="btn primary" id="hangAgain" style="margin-top:8px">Play again</button>';
+      $('hangAgain').onclick = function () { post('/api/hang/reset', { code: S.code, playerId: S.playerId }); };
+    }
+    return;
+  }
+
   $('hangLives').textContent = h.lives + (h.lives === 1 ? ' life' : ' lives');
-  $('hangOpp').textContent = 'Partner: ' + h.oppLives + ' lives';
-  $('hangWord').textContent = h.word ? h.word.split('').join(' ') : '…';
-  $('hangCat').textContent = h.cat ? ('Your word is ' + h.cat) : '';
+  $('hangOpp').textContent = setMode ? '' : ('Partner: ' + h.oppLives + ' lives');
+  if (!h.waiting) $('hangWord').textContent = h.word ? h.word.split('').join(' ') : '…';
+  $('hangCat').textContent = setMode
+    ? (h.setterName ? ('Word set by ' + h.setterName + (h.hint ? ' · hint: ' + h.hint : '')) : '')
+    : (h.cat ? ('Your word is ' + h.cat) : '');
   $('hangDraw').innerHTML = gallows(6 - h.lives);
-  $('hangOppBar').textContent = h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '';
+  $('hangOppBar').textContent = setMode ? '' : (h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '');
   $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
   var keys = $('hangKeys'); keys.innerHTML = '';
   'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
@@ -1419,7 +1484,7 @@ function renderHang(st) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = ch.toUpperCase();
     b.style.cssText = 'padding:10px 0;border-radius:10px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
-    b.disabled = used || h.done || !h.twoPlayers;
+    b.disabled = used || h.done || !h.twoPlayers || !!h.waiting;
     b.onclick = function () { post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }); };
     keys.appendChild(b);
   });
@@ -1427,13 +1492,15 @@ function renderHang(st) {
   end.classList.toggle('hidden', !h.done);
   if (h.done) {
     var won = h.winner === S.playerId;
-    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (won ? 'You got it first' : 'Your partner got there first') + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">Your word was ' + (h.word || '') + '</div>' +
+    var head = setMode
+      ? (won ? 'You got it' : 'Six misses. Out.')
+      : (won ? 'You got it first' : 'Your partner got there first');
+    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + head + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (setMode ? 'The word was ' + String(h.reveal || '').toUpperCase() : 'Your word was ' + String(h.reveal || '').toUpperCase()) + '</div>' +
       '<button class="btn primary" id="hangAgain" style="margin-top:8px">Play again</button>';
     $('hangAgain').onclick = function () { post('/api/hang/reset', { code: S.code, playerId: S.playerId }); };
   }
 }
-
 
 function renderEscape(st, started) {
   var e = st.escape;
@@ -1780,6 +1847,18 @@ document.addEventListener('click', function (ev) {
 });
 $('gameXo').onclick = function () { setGame('xo'); };
 $('gameHang').onclick = function () { setGame('hang'); };
+$('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
+$('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
+$('hangSetSend').onclick = function () {
+  var w = ($('hangSetWord').value || '').trim().toLowerCase();
+  if (!w) { $('hangSetMsg').textContent = 'Type the word first.'; return; }
+  if (w.replace(/[^a-z]/g, '').length < 3) { $('hangSetMsg').textContent = 'Three letters at least.'; return; }
+  $('hangSetMsg').textContent = '';
+  post('/api/hang/setword', { code: S.code, playerId: S.playerId, word: w, hint: ($('hangSetHint').value || '').trim() }).then(function (r) {
+    if (!r.ok) { $('hangSetMsg').textContent = (r.body && r.body.error) || 'Could not set it.'; return; }
+    $('hangSetWord').value = ''; $('hangSetHint').value = '';
+  });
+};
 function setCqKind(k) {
   CQ_KIND = k === 'dare' ? 'dare' : 'truth';
   $('cqTruth').setAttribute('aria-pressed', CQ_KIND === 'truth' ? 'true' : 'false');
