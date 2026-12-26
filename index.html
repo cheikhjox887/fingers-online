@@ -99,6 +99,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button class="btn ghost visbtn grow" id="gameNhie" aria-pressed="true" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Never Have I Ever</button>
         <button class="btn ghost visbtn grow" id="gameTod" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Truth or Dare</button>
+        <button class="btn ghost visbtn grow" id="gameXo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">X O</button>
+        <button class="btn ghost visbtn grow" id="gameHang" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Hangman</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -255,6 +257,39 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div id="escStations" style="display:flex;flex-direction:column;gap:10px"></div>
       <div class="card hidden" id="escLamp" style="padding:14px;gap:10px"></div>
       <div class="card hidden" id="escEnd" style="padding:18px;gap:10px"></div>
+    </div>
+
+    <div id="xoView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="qcard" data-tier="escape">
+        <div class="top"><span id="xoStatus">Round 1</span><span id="xoYou"></span></div>
+        <div>
+          <div class="eyebrow">X O · both of you pick at the same time</div>
+          <p class="q" id="xoLine" style="font-size:16px;line-height:1.38;font-weight:700">Pick a square. Your partner is picking one too. If you both pick the same square it is burned and nobody gets it.</p>
+        </div>
+        <div id="xoSub" style="font-size:12px;opacity:.9"></div>
+      </div>
+      <div id="xoGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+      <div id="xoEnd" class="card hidden" style="padding:18px;gap:10px"></div>
+    </div>
+
+    <div id="hangView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="qcard" data-tier="escape">
+        <div class="top"><span id="hangLives">6 lives</span><span id="hangOpp"></span></div>
+        <div>
+          <div class="eyebrow">Hangman · race your partner</div>
+          <p class="q" id="hangWord" style="font-size:26px;letter-spacing:.24em;font-weight:800">_ _ _ _ _</p>
+        </div>
+        <div id="hangWrong" style="font-size:12px;opacity:.9"></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div id="hangDraw" style="width:120px;flex:0 0 auto"></div>
+        <div style="flex:1">
+          <div id="hangCat" style="font-size:12px;color:#ffd166;font-weight:800"></div>
+          <div id="hangOppBar" style="font-size:12px;color:#9a93b8;margin-top:4px"></div>
+        </div>
+      </div>
+      <div id="hangKeys" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px"></div>
+      <div id="hangEnd" class="card hidden" style="padding:18px;gap:10px"></div>
     </div>
 
     <div class="qcard" id="qcard" data-tier="party">
@@ -461,6 +496,9 @@ function render(st) {
   $('roomCode').title = st.code;
   var todNow = st.game === 'tod';
   var escNow = st.game === 'escape';
+  var xoNow = st.game === 'xo';
+  var hangNow = st.game === 'hang';
+  var boardGame = xoNow || hangNow;
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -483,12 +521,14 @@ function render(st) {
   }
   var started = st.started !== false;
   $('waitCard').classList.toggle('hidden', started);
-  $('qcard').classList.toggle('hidden', !started || escNow);
-  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow);
-  $('nextRow').classList.toggle('hidden', !started || escNow);
+  $('qcard').classList.toggle('hidden', !started || escNow || boardGame);
+  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame);
+  $('nextRow').classList.toggle('hidden', !started || escNow || boardGame);
   $('escView').classList.toggle('hidden', !(started && escNow));
-  $('cqCard').classList.toggle('hidden', escNow);
-  $('roomFoot').classList.toggle('hidden', escNow);
+  $('xoView').classList.toggle('hidden', !(started && xoNow));
+  $('hangView').classList.toggle('hidden', !(started && hangNow));
+  $('cqCard').classList.toggle('hidden', escNow || boardGame);
+  $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
   var isTod = st.game === 'tod';
@@ -499,7 +539,7 @@ function render(st) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
   }
-  $('mixWrap').classList.toggle('hidden', isTod || escNow);
+  $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame);
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
   $('cqKind').classList.toggle('hidden', !isTod);
   $('cqNote').textContent = isTod
@@ -589,6 +629,8 @@ function render(st) {
   var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
   $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
   if (escNow) renderEscape(st, started);
+  if (xoNow && started) renderXo(st);
+  if (hangNow && started) renderHang(st);
 }
 
 var DECKNAME = { warmup: 'Warm-up', party: 'Party', spicy: 'Spicy', deep: 'Deep', yours: 'Your questions', popular: 'Popular', normal: 'Normal', couple: 'For Couple', teens: 'Teens' };
@@ -1168,6 +1210,85 @@ function escShake(id) {
   if (navigator.vibrate) navigator.vibrate([12, 40, 12]);
 }
 
+function renderXo(st) {
+  var x = st.xo; if (!x) return;
+  var grid = $('xoGrid'); grid.innerHTML = '';
+  x.board.forEach(function (cell, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    var mine = x.myPick === i;
+    b.style.cssText = 'aspect-ratio:1/1;border-radius:16px;font-size:30px;font-weight:800;border:1px solid ' + (mine ? '#ffd166' : 'rgba(255,255,255,.14)') + ';background:' + (cell === '#' ? 'rgba(255,255,255,.05)' : (cell ? 'rgba(124,77,255,.16)' : 'rgba(255,255,255,.04)')) + ';color:' + (cell === 'X' ? '#b39dff' : cell === 'O' ? '#4ade80' : cell === '#' ? '#6b6480' : '#f6f4ff') + ';';
+    b.textContent = cell === '#' ? '·' : (cell || (mine ? x.mark : ''));
+    b.disabled = x.done || !!cell || x.myPick != null || !x.twoPlayers;
+    if (x.line && x.line.indexOf(i) > -1) b.style.boxShadow = 'inset 0 0 0 2px #ffd166';
+    b.onclick = function () { post('/api/xo/pick', { code: S.code, playerId: S.playerId, cell: i }); };
+    grid.appendChild(b);
+  });
+  $('xoStatus').textContent = x.done ? 'Finished' : ('Round ' + (x.round + 1));
+  $('xoYou').textContent = 'You ' + x.myWins + ' – ' + x.oppWins + ' them';
+  $('xoLine').textContent = x.done
+    ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
+    : (x.myPick != null ? 'Picked. Waiting for your partner…' : 'Pick a square. Your partner is picking one too. Same square burns.');
+  $('xoSub').textContent = x.twoPlayers ? ('Burned: ' + x.board.filter(function (c) { return c === '#'; }).length) : 'Waiting for a second player.';
+  var end = $('xoEnd');
+  end.classList.toggle('hidden', !x.done);
+  if (x.done) {
+    var head = x.winner === 'draw' ? 'Burned out. Nobody won that round.' : (x.winner === x.mark ? 'You took the round.' : 'Your partner took the round.');
+    var tail = x.matchOver ? (x.myWins > x.oppWins ? 'You win the match ' + x.myWins + '–' + x.oppWins + '.' : 'Your partner wins the match ' + x.oppWins + '–' + x.myWins + '.') : ('Match: you ' + x.myWins + ' – ' + x.oppWins + '. First to two.');
+    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + head + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + tail + '</div>' +
+      '<button class="btn primary" id="xoAgain" style="margin-top:10px">' + (x.matchOver ? 'New match' : 'Next round') + '</button>';
+    $('xoAgain').onclick = function () {
+      post(x.matchOver ? '/api/xo/reset' : '/api/xo/next', { code: S.code, playerId: S.playerId });
+    };
+  }
+}
+
+function gallows(n) {
+  var parts = [
+    '<line x1="14" y1="124" x2="126" y2="124" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="44" y1="124" x2="44" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="44" y1="14" x2="104" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="104" y1="14" x2="104" y2="30" stroke="#6b6480" stroke-width="4" stroke-linecap="round"/>',
+    '<circle cx="104" cy="44" r="13" stroke="#ff8fa3" stroke-width="4" fill="none"/>',
+    '<line x1="104" y1="57" x2="104" y2="92" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="104" y1="66" x2="86" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="66" x2="122" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="88" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="120" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>'
+  ];
+  var show = Math.max(0, Math.min(7, n));
+  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none">' + parts.slice(0, show + 1).join('') + '</svg>';
+}
+
+function renderHang(st) {
+  var h = st.hang; if (!h) return;
+  $('hangLives').textContent = h.lives + (h.lives === 1 ? ' life' : ' lives');
+  $('hangOpp').textContent = 'Partner: ' + h.oppLives + ' lives';
+  $('hangWord').textContent = h.word ? h.word.split('').join(' ') : '…';
+  $('hangCat').textContent = h.cat ? ('Your word is ' + h.cat) : '';
+  $('hangDraw').innerHTML = gallows(6 - h.lives);
+  $('hangOppBar').textContent = h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '';
+  $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
+  var keys = $('hangKeys'); keys.innerHTML = '';
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
+    var hit = h.guessed.indexOf(ch) > -1;
+    var used = hit || h.wrong.indexOf(ch) > -1;
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = ch.toUpperCase();
+    b.style.cssText = 'padding:10px 0;border-radius:10px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
+    b.disabled = used || h.done || !h.twoPlayers;
+    b.onclick = function () { post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }); };
+    keys.appendChild(b);
+  });
+  var end = $('hangEnd');
+  end.classList.toggle('hidden', !h.done);
+  if (h.done) {
+    var won = h.winner === S.playerId;
+    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (won ? 'You got it first' : 'Your partner got there first') + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">Your word was ' + (h.word || '') + '</div>' +
+      '<button class="btn primary" id="hangAgain" style="margin-top:8px">Play again</button>';
+    $('hangAgain').onclick = function () { post('/api/hang/reset', { code: S.code, playerId: S.playerId }); };
+  }
+}
+
 function renderEscape(st, started) {
   var e = st.escape;
   if (!e) return;
@@ -1384,17 +1505,23 @@ function savedFor(game) {
 // ---- game choice ------------------------------------------------------
 var GAME = 'nhie';
 var CQ_KIND = 'truth';
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
+  $('gameXo').setAttribute('aria-pressed', GAME === 'xo' ? 'true' : 'false');
+  $('gameHang').setAttribute('aria-pressed', GAME === 'hang' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
       ? 'Two players, two walls of the same room. Each phone holds half of every clue, so you have to talk to get out.'
-      : 'Everyone answers each card. Points for confessions.';
+      : GAME === 'xo'
+        ? 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.'
+        : GAME === 'hang'
+          ? 'Both of you get your own word and race to solve it. Six misses and you are out.'
+          : 'Everyone answers each card. Points for confessions.';
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
   $('catWrap').classList.toggle('hidden', GAME !== 'nhie');
   if (GAME !== 'tod') setDeck(false, true);
@@ -1420,6 +1547,8 @@ $('room18').onclick = function () {
 $('gameNhie').onclick = function () { setGame('nhie'); };
 $('gameTod').onclick = function () { setGame('tod'); };
 $('gameEsc').onclick = function () { setGame('escape'); };
+$('gameXo').onclick = function () { setGame('xo'); };
+$('gameHang').onclick = function () { setGame('hang'); };
 function setCqKind(k) {
   CQ_KIND = k === 'dare' ? 'dare' : 'truth';
   $('cqTruth').setAttribute('aria-pressed', CQ_KIND === 'truth' ? 'true' : 'false');
@@ -1523,7 +1652,7 @@ function refreshHomeLists() {
     cnt.style.cssText = 'font-size:12px;color:#a9a2c0;white-space:nowrap;font-weight:700';
     cnt.textContent = '…';
     cnt.dataset.code = r.code;
-    var catLabel = r.game === 'tod' ? 'Truth or Dare' : r.game === 'escape' ? 'Escape Room' : (r.category || 'Popular');
+    var catLabel = (r.game === 'nhie' || !r.game) ? (r.category || 'Popular') : gameLabel(r.game);
     var row = listRow(r.name || 'Room', catLabel + (r.mature ? ' · 18+' : '') + ' · ' + (r.role === 'host' ? 'you made it' : 'you joined'), cnt, 'Open', function () { openMyRoom(r); });
     box.appendChild(row);
   });
@@ -1555,7 +1684,7 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'X O · two players' : r.game === 'hang' ? 'Hangman · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
       box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
