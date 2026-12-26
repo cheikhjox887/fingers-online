@@ -1472,13 +1472,22 @@ function publicState(room, forPid) {
       const ids = Object.keys(votes);
       const done = ids.filter(function (k) { return votes[k] === 'done'; }).length;
       const chick = ids.filter(function (k) { return votes[k] === 'chickened'; }).length;
+      const needed = Math.max(0, room.players.filter(function (p) { return p.connected; }).length - 1);
+      const verdict = ids.length >= Math.max(1, needed) ? (chick > done ? 'chickened' : 'done') : null;
+      if (verdict && !room.dareCounted) {
+        room.dareCounted = true;
+        if (verdict === 'done' && room.current && room.current.byId) {
+          const who = room.players.filter(function (p) { return p.id === room.current.byId; })[0];
+          if (who) who.dares = (who.dares || 0) + 1;
+        }
+      }
       return {
         endsAt: room.dareAt || 0,
         votesIn: ids.length,
-        needed: Math.max(0, room.players.filter(function (p) { return p.connected; }).length - 1),
+        needed: needed,
         done: done, chickened: chick,
         myVote: forPid ? (votes[forPid] || null) : null,
-        verdict: ids.length >= Math.max(1, room.players.filter(function (p) { return p.connected; }).length - 1) ? (chick > done ? 'chickened' : 'done') : null
+        verdict: verdict
       };
     })() : null,
     chat: (room.chat || []).slice(-60)
@@ -1884,7 +1893,7 @@ const server = http.createServer(function (req, res) {
       room.current = { kind: kind, text: typeof drawn === 'string' ? drawn : drawn.text, by: me.name, byId: me.id };
       room.dareAt = kind === 'dare' ? Date.now() + 30000 : 0;
       room.dareVotes = {};
-      if (kind === 'dare') me.dares = (me.dares || 0) + 1; else me.truths = (me.truths || 0) + 1;
+      if (kind === 'dare') room.dareCounted = false; else me.truths = (me.truths || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, card: room.current });
     });
