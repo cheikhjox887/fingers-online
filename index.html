@@ -10,8 +10,8 @@
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fingers">
-<meta property="og:title" content="Fingers — party games with friends, on your own phones">
-<meta property="og:description" content="A private room, 610 cards in four decks, everyone on their own phone, every answer on every tile, and a video call inside the game.">
+<meta property="og:title" content="Fingers: 11 party games on your phones">
+<meta property="og:description" content="Make a room, send the link, play together.">
 <meta property="og:url" content="https://fingers-online.onrender.com/">
 <meta property="og:image" content="https://fingers-online.onrender.com/share.png">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Fingers, the never have I ever game, with the hand logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fingers — Never Have I Ever, online with friends">
-<meta name="twitter:description" content="A private room, 610 cards in four decks, everyone on their own phone, every answer on every tile, and a video call inside the game.">
+<meta name="twitter:description" content="Make a room, send the link, play together.">
 <meta name="twitter:image" content="https://fingers-online.onrender.com/share.png">
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -642,7 +642,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         <label>Room PIN (optional)</label>
         <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
       </div>
-      <button class="btn primary" id="createBtn">Create a room</button>
+      <button class="btn primary hidden" id="createBtn">Create a room</button>
       <div id="savedWrap" style="display:flex;align-items:center;gap:8px;margin-top:10px">
         <div id="savedNote" style="font-size:12px;color:var(--muted);flex:1">No saved custom cards.</div>
         <button class="btn ghost hidden" id="savedClear" style="padding:6px 10px;font-size:11px">Clear</button>
@@ -653,7 +653,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <label>Join with an invite</label>
       <div class="row">
         <input id="code" class="grow" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button class="btn ghost" id="joinBtn">Join</button>
+        <button class="btn ghost hidden" id="joinBtn">Join</button>
       </div>
       <div id="joinPinWrap" class="hidden">
         <p class="note" id="joinPinNote" style="margin:8px 0 4px">This room needs its PIN.</p>
@@ -818,7 +818,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         <div class="top"><span id="hangLives">6 lives</span><span id="hangOpp"></span></div>
         <div>
           <div class="eyebrow" id="hangEyebrow">Hangman · race your partner</div>
-          <p class="q" id="hangWord" style="font-size:26px;letter-spacing:.24em;font-weight:800">_ _ _ _ _</p>
+          <div id="hangWord" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:22px;font-weight:800;min-height:34px"></div>
         </div>
         <div id="hangWrong" style="font-size:12px;opacity:.9"></div>
       </div>
@@ -2194,6 +2194,14 @@ function gallows(n) {
   return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none"><g opacity=".55">' + faint + '</g>' + parts.slice(0, show + 1).join('') + '</svg>';
 }
 
+function hangWordBoxes(w) {
+  var el = $('hangWord');
+  if (!el) return;
+  el.innerHTML = (w || '').split('').map(function (ch) {
+    var shown = ch && ch !== '_';
+    return '<span style="min-width:26px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-bottom:3px solid ' + (shown ? '#a78bfa' : 'rgba(255,255,255,.28)') + ';padding:0 2px">' + (shown ? escText(ch) : '') + '</span>';
+  }).join('');
+}
 function renderHang(st) {
   var h = st.hang; if (!h) return;
   var setMode = h.mode === 'set';
@@ -2225,7 +2233,7 @@ function renderHang(st) {
     // the setter's screen: the word, and how the guesser is doing
     $('hangLives').textContent = h.oppLives + (h.oppLives === 1 ? ' life left for them' : ' lives left for them');
     $('hangOpp').textContent = 'You set this one';
-    $('hangWord').textContent = (h.word || '').split('').join(' ');
+    hangWordBoxes(h.word || '');
     $('hangCat').textContent = 'Your word' + (h.hint ? ' · hint: ' + h.hint : '');
     $('hangWrong').textContent = h.done ? 'Round over.' : ('They still have ' + Math.max(0, h.oppLen - h.oppRevealed) + ' of ' + h.oppLen + ' letters to find.');
     $('hangDraw').innerHTML = gallows(6 - h.oppLives);
@@ -2246,7 +2254,7 @@ function renderHang(st) {
 
   $('hangLives').textContent = h.lives + (h.lives === 1 ? ' life' : ' lives');
   $('hangOpp').textContent = setMode ? '' : ('Partner: ' + h.oppLives + ' lives');
-  if (!h.waiting) $('hangWord').textContent = h.word ? h.word.split('').join(' ') : '…';
+  if (!h.waiting) hangWordBoxes(h.word || '');
   $('hangCat').textContent = setMode
     ? (h.setterName ? ('Word set by ' + h.setterName + (h.hint ? ' · hint: ' + h.hint : '')) : '')
     : (h.cat ? ('Your word is ' + h.cat) : '');

@@ -1092,11 +1092,15 @@ const HANG_WORDS_AR = [
 ];
 function hangInit() { return { mode: 'race', words: {}, cats: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0, setter: null, hint: '' }; }
 function hangRoom(room) { if (!room.hang) room.hang = hangInit(); return room.hang; }
+function hangNormAr(w) {
+  return String(w || '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A');
+}
 function hangWord(used, lang) {
-  const list = String(lang || '').toLowerCase() === 'ar' ? HANG_WORDS_AR : HANG_WORDS;
+  const isAr = String(lang || '').toLowerCase() === 'ar';
+  const list = isAr ? HANG_WORDS_AR : HANG_WORDS;
   const pool = list.filter(function (w) { return used.indexOf(w[0]) === -1; });
   const pick = pool[Math.floor(Math.random() * pool.length)] || list[0];
-  return { word: pick[0], cat: pick[1] };
+  return { word: isAr ? hangNormAr(pick[0]) : pick[0], cat: pick[1] };
 }
 function hangSetup(room) {
   const h = hangRoom(room);
@@ -2389,8 +2393,8 @@ const server = http.createServer(function (req, res) {
       if (h.mode === 'set' && h.setter === me.id) return json(res, 400, { error: 'you set this word' });
       if (h.mode === 'set' && !h.words[me.id]) return json(res, 400, { error: 'waiting for the word' });
       if (h.done) return json(res, 400, { error: 'game over' });
-      const letter = String(b.letter || '').toLowerCase().slice(0, 1);
-      if (!/^[a-z]$/.test(letter)) return json(res, 400, { error: 'a letter, please' });
+      const letter = hangNormAr(String(b.letter || '').toLowerCase().slice(0, 1));
+      if (!/^[a-z]$/.test(letter) && !/^[\u0600-\u06FF]$/.test(letter)) return json(res, 400, { error: 'a letter, please' });
       const g = h.guessed[me.id] = h.guessed[me.id] || [];
       const bad = h.wrong[me.id] = h.wrong[me.id] || [];
       if (g.indexOf(letter) > -1 || bad.indexOf(letter) > -1) return json(res, 400, { error: 'already tried' });
