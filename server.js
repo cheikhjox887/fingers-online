@@ -705,25 +705,34 @@ const PROP_TILES = [
 ];
 const PROP_ST_RENT = [0, 25, 50, 100, 200], PROP_UT_MULT = [0, 4, 10];
 // Sobhiye: the morning coffee visit. Money only, drawn at random, no deck to hold.
-const PROP_SOBHIYE = [
-  { text: 'Teta slipped you an envelope.', cash: 80 },
-  { text: 'The generator bill arrived.', cash: -50 },
-  { text: 'Your cousin is getting married. You pay 20 to each player.', each: -20 },
-  { text: 'It is your name day. Each player pays you 20.', each: 20 },
-  { text: 'A good olive harvest. You collect 20 per property.', perProp: 20 },
-  { text: 'Winter burst the pipes. You pay 15 per property, 90 at most.', perProp: -15, cap: 90 },
-  { text: 'You caught a service to the mountains.', cash: 40 },
-  { text: 'The road is closed and you pay the driver.', cash: -30 }
+const PROP_SOB = [
+  { k: 'teta', text: 'Teta slipped you an envelope.', cash: 80, n: 3 },
+  { k: 'gen', text: 'The generator bill arrived.', cash: -50, n: 3 },
+  { k: 'wedding', text: 'Your cousin is getting married. You pay 20 to each player.', each: -20, n: 2 },
+  { k: 'nameday', text: 'It is your name day. Each player pays you 20.', each: 20, n: 2 },
+  { k: 'road', text: 'The road is closed. Go back two squares and settle there.', back: 2, n: 2 },
+  { k: 'service', text: 'You caught a service. Move up three squares and settle there.', fwd: 3, n: 2 },
+  { k: 'pipes', text: 'Winter burst the pipes. You pay 15 per square you own, 90 at most.', perProp: -15, cap: 90, n: 1 },
+  { k: 'olives', text: 'A good olive harvest. You collect 20 per square you own.', perProp: 20, n: 1 }
+];
+const PROP_WAS = [
+  { k: 'cousin', text: 'A cousin at the station. Walk out of Roumieh free.', n: 2 },
+  { k: 'baladiye', text: 'A friend at the baladiye. One fee is cancelled.', n: 3 },
+  { k: 'family', text: 'We are practically family. Pay half of one rent.', n: 2 },
+  { k: 'call', text: 'One phone call. Roll again after this move.', n: 3 },
+  { k: 'sell', text: 'The neighbour wants to sell. Buy the square you land on at a quarter off.', n: 1 },
+  { k: 'smile', text: 'Collect with a smile. Your next rent received is half again.', n: 1 },
+  { k: 'jomrok', text: 'A word at the jomrok. One tax is cancelled.', n: 2 }
 ];
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 24, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
-function propInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', pending: null, owner: {}, winner: null, round: 0, log: [], startedAt: 0 }; }
+function propInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
 function propSeats(room) {
   const g = propRoom(room);
   const ids = room.players.map(function (p) { return p.id; }).slice(0, 4);
   if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
-  g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0 }; });
-  g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.owner = {}; g.winner = null; g.round = 0; g.log = [];
+  g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0, held: [] }; });
+  g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.pendPrice = 0; g.owner = {}; g.winner = null; g.round = 0; g.log = []; g.sob = null; g.was = null; g.card = null; g.door = null;
   return g.seats;
 }
 function propLog(g, text) { g.log.push({ t: Date.now(), text: text }); if (g.log.length > 40) g.log.shift(); }
@@ -738,6 +747,32 @@ function propWorth(g, pid) {
   PROP_TILES.forEach(function (t) { if (t.price && g.owner[t.name] === pid) n += t.price; });
   const seat = propSeatOf(g, pid);
   return n + (seat ? seat.cash : 0);
+}
+function propShuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function propDeck(g, which) {
+  const src = which === 'sob' ? PROP_SOB : PROP_WAS;
+  if (!g[which]) {
+    const pile = [];
+    src.forEach(function (c) { for (let i = 0; i < c.n; i++) pile.push({ k: c.k, text: c.text, cash: c.cash, each: c.each, perProp: c.perProp, cap: c.cap, back: c.back, fwd: c.fwd }); });
+    g[which] = { pile: propShuffle(pile), disc: [] };
+  }
+  return g[which];
+}
+function propDrawCard(g, which) {
+  const d = propDeck(g, which);
+  if (!d.pile.length) { d.pile = propShuffle(d.disc.slice()); d.disc = []; }
+  const card = d.pile.pop();
+  if (!card) return null;
+  d.disc.push(card);
+  return card;
+}
+function propUse(g, seat, k) {
+  if (!seat || !seat.held) return false;
+  for (let i = 0; i < seat.held.length; i++) { if (seat.held[i].k === k) { seat.held.splice(i, 1); return true; } }
+  return false;
 }
 function propNext(g, room) {
   const alive = g.seats.filter(function (s) { return !s.out; });
@@ -754,7 +789,7 @@ function propNext(g, room) {
     propLog(g, 'Last round. The fullest house takes it.');
     return;
   }
-  g.phase = 'roll'; g.pending = null;
+  g.phase = 'roll'; g.pending = null; g.pendPrice = 0;
 }
 function propOwnedCount(g, kind, pid) {
   return PROP_TILES.filter(function (t) { return t.kind === kind && g.owner[t.name] === pid; }).length;
@@ -765,8 +800,12 @@ function propRent(g, tile, roll) {
   const full = propGroupCount(g, tile.group, g.owner[tile.name]) === propGroupSize(tile.group);
   return (tile.rent || 0) * (full ? 2 : 1);
 }
+function propBust(g, room) {
+  g.seats.forEach(function (s) { if (s.cash < 0) { s.out = true; propRelease(g, s.pid); propLog(g, propNameOf(room, s.pid) + ' is out of cash.'); } });
+}
 function propSobhiye(g, room, seat, name) {
-  const card = PROP_SOBHIYE[Math.floor(Math.random() * PROP_SOBHIYE.length)];
+  const card = propDrawCard(g, 'sob');
+  if (!card) return;
   const others = g.seats.filter(function (s) { return s.pid !== seat.pid && !s.out; });
   let delta = 0;
   if (card.cash) delta = card.cash;
@@ -779,8 +818,76 @@ function propSobhiye(g, room, seat, name) {
     if (card.cap && Math.abs(delta) > card.cap) delta = delta > 0 ? card.cap : -card.cap;
   }
   seat.cash += delta;
+  g.card = { deck: 'sob', text: card.text, delta: delta, name: name, at: Date.now() };
   propLog(g, name + ' drew Sobhiye: ' + card.text + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : ''));
-  g.seats.forEach(function (s) { if (s.cash < 0) { s.out = true; propRelease(g, s.pid); propLog(g, propNameOf(room, s.pid) + ' is out of cash.'); } });
+  if (card.back || card.fwd) {
+    seat.pos = (seat.pos + (card.fwd || -card.back) + PROP_TILES.length) % PROP_TILES.length;
+    propLog(g, name + ' moved to ' + PROP_TILES[seat.pos].name + '.');
+    propResolve(g, room, seat, name, 1, true);
+  }
+  propBust(g, room);
+}
+function propWasta(g, room, seat, name) {
+  const card = propDrawCard(g, 'was');
+  if (!card) return;
+  if (!seat.held) seat.held = [];
+  if (seat.held.length >= 2) { const gone = seat.held.shift(); propLog(g, name + ' lets a favour go: ' + gone.text); }
+  seat.held.push(card);
+  g.card = { deck: 'was', text: card.text, name: name, held: true, at: Date.now() };
+  propLog(g, name + ' drew Wasta: ' + card.text);
+}
+function propResolve(g, room, seat, name, roll, noChain) {
+  const tile = PROP_TILES[seat.pos];
+  const buyable = tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut';
+  if (tile.kind === 'tax' || tile.kind === 'hospital' || (tile.kind === 'corner' && tile.amount)) {
+    if (propUse(g, seat, 'baladiye') || propUse(g, seat, 'jomrok')) {
+      propLog(g, name + ' called in a favour and the ' + tile.name + ' fee is cancelled.');
+    } else {
+      seat.cash -= tile.amount;
+      propLog(g, name + ' landed on ' + tile.name + ' and paid ' + tile.amount + '.');
+    }
+    if (!noChain && tile.name === 'Mazout') propSobhiye(g, room, seat, name);
+    if (!noChain && (tile.name === 'Matar' || tile.name === 'Mostashfa')) propWasta(g, room, seat, name);
+  } else if (tile.kind === 'card') {
+    propSobhiye(g, room, seat, name);
+  } else if (buyable) {
+    const owner = g.owner[tile.name];
+    if (!owner) {
+      let price = tile.price;
+      if (propUse(g, seat, 'sell')) {
+        price = Math.round(tile.price * 0.75);
+        propLog(g, name + ' has a neighbour who wants to sell: ' + tile.name + ' drops to ' + price + '.');
+      }
+      if (seat.cash >= price) {
+        g.phase = 'buy'; g.pending = seat.pos; g.pendPrice = price;
+        propLog(g, name + ' landed on ' + tile.name + '. It is free, ' + price + '.');
+        return 'buy';
+      }
+      propLog(g, name + ' landed on ' + tile.name + ' but cannot afford it.');
+    } else if (owner === seat.pid) {
+      propLog(g, name + ' is home at ' + tile.name + '.');
+    } else {
+      const holder = propSeatOf(g, owner);
+      if (holder && holder.jail > 0) {
+        propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is in Roumieh, so no rent.');
+      } else {
+        let rent = propRent(g, tile, roll);
+        if (propUse(g, seat, 'family')) { rent = Math.round(rent / 2); propLog(g, name + ' called in family: half the rent.'); }
+        if (holder && propUse(g, holder, 'smile')) { rent = Math.round(rent * 1.5); propLog(g, propNameOf(room, owner) + ' collects with a smile: half again.'); }
+        seat.cash -= rent;
+        if (holder) holder.cash += rent;
+        propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (tile.kind === 'p' && propGroupCount(g, tile.group, owner) === propGroupSize(tile.group) ? ' (whole group, double).' : '.'));
+      }
+    }
+  } else if (tile.kind === 'jail') {
+    seat.jail = PROP_JAIL_TURNS;
+    g.door = { mode: 'in', at: Date.now(), name: name };
+    propLog(g, name + ' landed on Chorta and is held in Roumieh for ' + PROP_JAIL_TURNS + ' turns.');
+  } else {
+    if (!noChain && tile.name === 'Istiraha') propSobhiye(g, room, seat, name);
+    else propLog(g, name + ' landed on ' + tile.name + '. ' + (tile.note || ''));
+  }
+  return 'ok';
 }
 function propRoll(room) {
   const g = propRoom(room);
@@ -793,54 +900,30 @@ function propRoll(room) {
   if (seat.jail > 0) {
     if (roll === 6) {
       seat.jail = 0;
+      g.door = { mode: 'out', at: Date.now(), name: name };
       propLog(g, name + ' rolled a six and walked out of Roumieh.');
     } else {
       seat.jail -= 1;
-      if (seat.jail <= 0) { seat.jail = 0; propLog(g, name + ' served the three turns and is out of Roumieh.'); }
-      else propLog(g, name + ' is still in Roumieh, ' + seat.jail + (seat.jail === 1 ? ' turn' : ' turns') + ' left.');
-      propNext(g, room);
-      return { dice: roll, seat: seat, jail: true };
+      if (seat.jail <= 0) { seat.jail = 0; g.door = { mode: 'out', at: Date.now(), name: name }; propLog(g, name + ' served the three turns and is out of Roumieh.'); }
+      else {
+        propLog(g, name + ' is still in Roumieh, ' + seat.jail + (seat.jail === 1 ? ' turn' : ' turns') + ' left.');
+        propNext(g, room);
+        return { dice: roll, seat: seat, jail: true };
+      }
     }
   }
   const before = seat.pos;
   seat.pos = (seat.pos + roll) % PROP_TILES.length;
   if (before + roll >= PROP_TILES.length) { seat.cash += PROP_PASS_GO; propLog(g, name + ' passed Start and collected ' + PROP_PASS_GO + '.'); }
-  const tile = PROP_TILES[seat.pos];
-  const buyable = tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut';
-  if (tile.kind === 'tax' || tile.kind === 'hospital' || (tile.kind === 'corner' && tile.amount)) {
-    seat.cash -= tile.amount;
-    propLog(g, name + ' landed on ' + tile.name + ' and paid ' + tile.amount + '.');
-  } else if (tile.kind === 'card') {
-    propSobhiye(g, room, seat, name);
-  } else if (buyable) {
-    const owner = g.owner[tile.name];
-    if (!owner) {
-      if (seat.cash >= tile.price) {
-        g.phase = 'buy'; g.pending = seat.pos;
-        propLog(g, name + ' landed on ' + tile.name + '. It is free, ' + tile.price + '.');
-        return { dice: roll, seat: seat };
-      }
-      propLog(g, name + ' landed on ' + tile.name + ' but cannot afford it.');
-    } else if (owner === seat.pid) {
-      propLog(g, name + ' is home at ' + tile.name + '.');
-    } else {
-      const holder = propSeatOf(g, owner);
-      if (holder && holder.jail > 0) {
-        propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is in Roumieh, so no rent.');
-      } else {
-        const rent = propRent(g, tile, roll);
-        seat.cash -= rent;
-        if (holder) holder.cash += rent;
-        propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (tile.kind === 'p' && propGroupCount(g, tile.group, owner) === propGroupSize(tile.group) ? ' (whole group, double).' : '.'));
-      }
-    }
-  } else if (tile.kind === 'jail') {
-    seat.jail = PROP_JAIL_TURNS;
-    propLog(g, name + ' landed on Chorta and is held in Roumieh for ' + PROP_JAIL_TURNS + ' turns.');
-  } else {
-    propLog(g, name + ' landed on ' + tile.name + '. ' + (tile.note || ''));
+  const res = propResolve(g, room, seat, name, roll);
+  if (PROP_TILES[seat.pos].name === 'Matar') propWasta(g, room, seat, name);
+  if (res === 'buy') return { dice: roll, seat: seat };
+  propBust(g, room);
+  if (!seat.out && propUse(g, seat, 'call')) {
+    propLog(g, name + ' used one phone call and rolls again.');
+    g.phase = 'roll'; g.pending = null; g.pendPrice = 0;
+    return { dice: roll, seat: seat };
   }
-  if (seat.cash < 0) { seat.out = true; propRelease(g, seat.pid); propLog(g, name + ' is out of cash.'); }
   propNext(g, room);
   return { dice: roll, seat: seat };
 }
@@ -875,7 +958,11 @@ function propState(room, pid) {
     phase: g.phase,
     pending: g.pending,
     pendingName: pend ? pend.name : '',
-    pendingPrice: pend ? pend.price : 0,
+    pendingPrice: pend ? (g.pendPrice || pend.price) : 0,
+    card: g.card || null,
+    door: g.door || null,
+    myHeld: (turnSeat && turnSeat.held ? turnSeat.held : []).map(function (c) { return { k: c.k, text: c.text }; }),
+    held: seats.map(function (s) { return { pid: s.pid, cards: (s.held || []).map(function (c) { return c.text; }) }; }),
     pendingOwnerName: ownerSeat ? propNameOf(room, ownerSeat.pid) : '',
     round: g.round,
     roundLimit: PROP_ROUND_LIMIT,
@@ -2012,10 +2099,12 @@ const server = http.createServer(function (req, res) {
       const tile = PROP_TILES[g.pending];
       if (!tile || !(tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut')) return json(res, 400, { error: 'not a property' });
       if (g.owner[tile.name]) return json(res, 400, { error: 'already owned' });
-      if (seat.cash < tile.price) return json(res, 400, { error: 'not enough cash' });
-      seat.cash -= tile.price;
+      const price = g.pendPrice || tile.price;
+      if (seat.cash < price) return json(res, 400, { error: 'not enough cash' });
+      seat.cash -= price;
       g.owner[tile.name] = seat.pid;
-      propLog(g, propNameOf(room, seat.pid) + ' bought ' + tile.name + ' for ' + tile.price + '.');
+      propLog(g, propNameOf(room, seat.pid) + ' bought ' + tile.name + ' for ' + price + '.');
+      g.pendPrice = 0;
       if (seat.cash < 0) { seat.out = true; propRelease(g, seat.pid); }
       propNext(g, room);
       broadcast(room);
@@ -2039,6 +2128,7 @@ const server = http.createServer(function (req, res) {
       if (seat.cash < PROP_JAIL_FEE) return json(res, 400, { error: 'not enough cash to pay' });
       seat.cash -= PROP_JAIL_FEE;
       seat.jail = 0;
+      g.door = { mode: 'out', at: Date.now(), name: propNameOf(room, seat.pid) };
       propLog(g, propNameOf(room, seat.pid) + ' paid ' + PROP_JAIL_FEE + ' and left Roumieh.');
       propNext(g, room);
       broadcast(room);
@@ -2061,6 +2151,28 @@ const server = http.createServer(function (req, res) {
       const tile = PROP_TILES[g.pending];
       propLog(g, propNameOf(room, seat.pid) + ' passed on ' + tile.name + '.');
       propNext(g, room);
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: g.phase });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/prop/card') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not a beyti room' });
+      const g = propRoom(room);
+      const seats = propSeats(room);
+      const seat = seats[g.turn];
+      if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      if (!(seat.jail > 0)) return json(res, 400, { error: 'you are not in Roumieh' });
+      if (!propUse(g, seat, 'cousin')) return json(res, 400, { error: 'you have no cousin at the station' });
+      seat.jail = 0;
+      g.door = { mode: 'out', at: Date.now(), name: propNameOf(room, me.id) };
+      propLog(g, propNameOf(room, me.id) + ' called a cousin at the station and walked out of Roumieh.');
+      g.phase = 'roll'; g.pending = null;
       broadcast(room);
       return json(res, 200, { ok: true, phase: g.phase });
     });

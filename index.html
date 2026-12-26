@@ -243,6 +243,41 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-zoom button:active{background:rgba(255,255,255,.24)}
 .prop-zoom .lvl{min-width:36px;text-align:center;font-size:11px;letter-spacing:.04em;color:#B9B3D6;display:flex;align-items:center;justify-content:center}
 
+/* beyti overlays: buy sheet, tile card, drawn card, jail door */
+#propSheet{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.62);animation:psScrim 200ms linear}
+#propSheet.hidden,#propCardFx.hidden,#propDoor.hidden{display:none!important}
+.ps-card{width:366px;max-width:calc(100vw - 24px);background:#F4EDDC;color:#221C35;border-radius:24px 24px 14px 14px;box-shadow:0 -12px 32px rgba(0,0,0,.5);animation:psIn 320ms cubic-bezier(.2,.8,.2,1);overflow:hidden;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+@keyframes psIn{0%{transform:translateY(100%)}100%{transform:translateY(0)}}
+@keyframes psScrim{0%{opacity:0}100%{opacity:1}}
+.ps-head{height:104px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;border-radius:110px 110px 0 0 / 56px 56px 0 0}
+.ps-head svg{width:54px;height:54px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ps-body{padding:10px 16px 4px;text-align:center}
+.ps-name{font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.ps-sub{font-size:13px;font-weight:500;color:#6A6280;margin-top:3px}
+.ps-rows{margin-top:8px}
+.ps-row{display:flex;align-items:center;justify-content:space-between;height:36px;border-bottom:1px dotted rgba(34,28,53,.25);font-size:14px}
+.ps-row b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.ps-row.small b{font-size:15px}
+.ps-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+.ps-chip{font-size:11px;font-weight:700;background:rgba(34,28,53,.07);border-radius:999px;padding:5px 9px;display:inline-flex;align-items:center;gap:5px}
+.ps-chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.ps-foot{font-size:12px;color:#6A6280;text-align:center;margin:6px 0 2px}
+.ps-buy{display:block;width:calc(100% - 32px);margin:10px 16px 0;height:52px;border:0;border-radius:14px;background:#221C35;color:#F4EDDC;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.ps-pass{display:block;width:100%;height:44px;border:0;background:transparent;color:#6A6280;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#propCardFx{position:fixed;inset:0;z-index:9100;display:flex;align-items:center;justify-content:center;background:rgba(8,7,15,.62);animation:psScrim 180ms linear}
+.pc-card{width:250px;height:340px;background:#F4EDDC;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.55);overflow:hidden;display:flex;flex-direction:column;animation:pcIn 320ms cubic-bezier(.2,.8,.2,1);border:1.5px solid #221C35}
+@keyframes pcIn{0%{transform:translateY(24px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+.pc-top{height:96px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;box-sizing:border-box}
+.pc-top svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pc-deck{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:800;color:#6A6280;text-align:center;margin-top:10px}
+.pc-txt{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 18px;font-size:15px;font-weight:500;line-height:1.35;color:#221C35}
+.pc-num{text-align:center;font-size:13px;font-weight:800;color:#221C35;padding-bottom:12px}
+#propDoor{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;border-radius:14px;background:rgba(12,8,18,.35)}
+#propDoor i{position:absolute;top:0;bottom:0;width:12%;background:linear-gradient(180deg,#3a3448,#221C35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transform:translateY(-105%);animation:doorFall 380ms cubic-bezier(.5,0,1,.6) forwards}
+#propDoor.open i{animation:doorRise 380ms cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes doorFall{0%{transform:translateY(-105%)}80%{transform:translateY(2%)}100%{transform:translateY(0)}}
+@keyframes doorRise{0%{transform:translateY(0)}100%{transform:translateY(-105%)}}
+
 /* picker icons */
 .visbtn{gap:0}
 .visbtn .pico{display:block;width:24px;height:24px;margin:0 auto 7px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
@@ -814,13 +849,15 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div id="propMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       </div>
       <div id="propJail" class="card hidden" style="padding:14px;gap:8px"></div>
-      <div id="propBoardWrap"><div id="propBoard"></div></div>
+      <div id="propBoardWrap"><div id="propBoard"></div><div id="propDoor" class="hidden"></div></div>
       <div class="prop-zoom"><span class="lbl">Pinch or tap to zoom the board</span><button id="propZoomOut" type="button" aria-label="Zoom out">−</button><span class="lvl" id="propZoomLvl">1×</span><button id="propZoomIn" type="button" aria-label="Zoom in">+</button></div>
       <div class="card" style="padding:13px;gap:6px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Wallets</div>
         <div id="propScores" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
       <div class="card hidden" id="propEnd" style="padding:18px;gap:10px"></div>
+      <div class="hidden" id="propSheet"></div>
+      <div class="hidden" id="propCardFx"></div>
     </div>
 
     <div class="flipwrap" id="qcardWrap">
@@ -2770,8 +2807,7 @@ function renderProp(st) {
   if (g.phase === 'over') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#8f88a8">Game over</div>';
   else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In Roumieh \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
-  else if (mine && g.phase === 'buy') acts = '<button class="btn primary" id="propBuy" style="flex:1;padding:11px;font-size:13px">Buy ' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + '</button>' +
-    '<button class="btn ghost" id="propPass" style="padding:11px 14px;font-size:13px">Pass</button>';
+  else if (mine && g.phase === 'buy') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + ' on the table</div>';
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
   $('propActions').innerHTML = acts;
   $('propScores').innerHTML = propMoneyRows(g);
@@ -2808,6 +2844,7 @@ function renderProp(st) {
       scoreName: g.winnerName
     });
   }
+  propOverlays(g, mine);
 }
 function propRollNow() {
   if (PROP_POSTING) return;
@@ -2889,6 +2926,133 @@ document.addEventListener('click', function (ev) {
   wrap.addEventListener('pointercancel', up);
 })();
 window.addEventListener('resize', propApplyView);
+// ---- beyti overlays: buy sheet, tile card, drawn card, jail door ---------
+var PROP_SHEET_KEY = '', PROP_CARD_AT = 0, PROP_DOOR_AT = 0, PROP_CARD_TIMER = 0, PROP_DOOR_TIMER = 0;
+function propTileByPos(g, pos) { return (g.tiles || []).filter(function (t) { return t.i === pos; })[0] || null; }
+function propGroupChips(g, t) {
+  if (!t.group) return '';
+  var sibs = (g.tiles || []).filter(function (x) { return x.group === t.group; });
+  return '<div class="ps-chips">' + sibs.map(function (x) {
+    var col = x.ownerColour ? PROP_SC[x.ownerColour] : '';
+    return '<span class="ps-chip">' + (col ? '<i style="background:' + col + '"></i>' : '') + escText(x.name) + '</span>';
+  }).join('') + '</div>';
+}
+function propSheetHtml(g, t, mode) {
+  var gc = t.group ? (PROP_GC[t.group] || '#221C35') : '#221C35';
+  var ownerCol = t.ownerColour ? PROP_SC[t.ownerColour] : '';
+  var rows = '';
+  var groupName = t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : 'Corner');
+  if (mode === 'buy') {
+    rows += '<div class="ps-row"><span>Price</span><b>' + (g.pendingPrice || t.price) + '</b></div>';
+    rows += '<div class="ps-row"><span>Rent</span><b>' + (t.rentLabel || t.rentNow || t.rent || 0) + '</b></div>';
+    if (t.group) rows += '<div class="ps-row small"><span>Rent with the whole group</span><b>' + ((t.rent || 0) * 2) + '</b></div>';
+    if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2, 3, 4 stations</span><b>50 · 100 · 200</b></div>';
+    if (t.kind === 'ut') rows += '<div class="ps-row small"><span>One, both utilities</span><b>4x · 10x dice</b></div>';
+  } else {
+    rows += '<div class="ps-row"><span>Owner</span><b>' + (t.owner ? (t.owner === S.playerId ? 'Yours' : escText(t.ownerName)) : 'Not owned') + '</b></div>';
+    rows += '<div class="ps-row"><span>' + (t.owner ? 'Rent now' : 'Price') + '</span><b>' + (t.owner ? (t.rentLabel || t.rentNow || t.rent || 0) : (t.price || t.amount || 0)) + '</b></div>';
+    if (t.group) rows += '<div class="ps-row small"><span>Rent with the whole group</span><b>' + ((t.rent || 0) * 2) + '</b></div>';
+    if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2, 3, 4 stations</span><b>50 · 100 · 200</b></div>';
+    if (t.kind === 'ut') rows += '<div class="ps-row small"><span>One, both utilities</span><b>4x · 10x dice</b></div>';
+  }
+  var foot = mode === 'buy'
+    ? 'Landing here costs ' + (g.pendingPrice || t.price) + ' and counts toward your score.'
+    : (t.owner ? (t.owner === S.playerId ? 'Counts ' + (t.price || 0) + ' toward your score.' : 'Land here and you pay ' + (t.rentLabel || t.rentNow || t.rent || 0) + '.') : 'Nobody owns it yet.');
+  return '<div class="ps-card">' +
+    '<div class="ps-head" style="background:' + gc + '">' + propIcon(t.kind === 'jail' ? 'roumieh' : t.name) + '</div>' +
+    '<div class="ps-body"><div class="ps-name">' + escText(t.name) + '</div>' +
+    '<div class="ps-sub">' + escText(groupName) + (ownerCol ? ' \u00b7 ' + (t.owner === S.playerId ? 'yours' : escText(t.ownerName)) : '') + '</div>' +
+    '<div class="ps-rows">' + rows + '</div>' +
+    (t.group ? propGroupChips(g, t) : '') +
+    '<div class="ps-foot">' + escText(foot) + '</div></div>' +
+    (mode === 'buy'
+      ? '<button class="ps-buy" id="psBuy">Buy for ' + (g.pendingPrice || t.price) + '</button><button class="ps-pass" id="psPass">Pass</button>'
+      : '<button class="ps-pass" id="psClose">Close</button>') +
+    '</div>';
+}
+function propShowSheet(html) {
+  var el = $('propSheet');
+  if (!el) return;
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+}
+function propHideSheet() {
+  var el = $('propSheet');
+  if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); el.innerHTML = ''; }
+}
+function propCardFx(g) {
+  var c = g.card;
+  if (!c || !c.at || c.at === PROP_CARD_AT) return;
+  PROP_CARD_AT = c.at;
+  var el = $('propCardFx');
+  if (!el) return;
+  var sob = c.deck === 'sob';
+  el.innerHTML = '<div class="pc-card">' +
+    '<div class="pc-top" style="background:' + (sob ? '#B23A6F' : '#221C35') + '">' + propIcon(sob ? 'sobhiye' : 'chorta') + '</div>' +
+    '<div class="pc-deck">' + (sob ? 'Sobhiye' : 'Wasta') + (c.name ? ' \u00b7 ' + escText(c.name) : '') + '</div>' +
+    '<div class="pc-txt">' + escText(c.text) + '</div>' +
+    '<div class="pc-num">' + (c.held ? 'Held \u00b7 use it when you need it' : (c.delta ? (c.delta > 0 ? '+' : '\u2212') + Math.abs(c.delta) : 'No money moves')) + '</div>' +
+    '</div>';
+  el.classList.remove('hidden');
+  clearTimeout(PROP_CARD_TIMER);
+  PROP_CARD_TIMER = setTimeout(function () { el.classList.add('hidden'); el.innerHTML = ''; }, 2900);
+}
+function propDoorFx(g) {
+  var d = g.door;
+  var el = $('propDoor');
+  if (!el || !d || !d.at || d.at === PROP_DOOR_AT) return;
+  PROP_DOOR_AT = d.at;
+  var bars = '';
+  for (var i = 0; i < 7; i++) bars += '<i style="left:' + (i * 14.2) + '%;animation-delay:' + (i * 40) + 'ms"></i>';
+  el.innerHTML = bars;
+  el.classList.remove('hidden');
+  el.classList.toggle('open', d.mode === 'out');
+  clearTimeout(PROP_DOOR_TIMER);
+  PROP_DOOR_TIMER = setTimeout(function () { el.classList.add('hidden'); el.innerHTML = ''; }, 1500);
+}
+function propOverlays(g, mine) {
+  propCardFx(g);
+  propDoorFx(g);
+  if (g.phase === 'buy' && mine && g.pending !== null) {
+    var key = 'buy:' + g.pending + ':' + (g.pendingPrice || 0);
+    if (key !== PROP_SHEET_KEY) {
+      PROP_SHEET_KEY = key;
+      var t = propTileByPos(g, g.pending);
+      if (t) propShowSheet(propSheetHtml(g, t, 'buy'));
+    }
+  } else if (PROP_SHEET_KEY.indexOf('buy:') === 0) {
+    PROP_SHEET_KEY = '';
+    propHideSheet();
+  }
+  var jail = $('propJail');
+  if (jail && !jail.classList.contains('hidden') && (g.myHeld || []).some(function (c) { return c.k === 'cousin'; }) && !$('propCousin')) {
+    var b = document.createElement('button');
+    b.className = 'btn ghost';
+    b.id = 'propCousin';
+    b.style.cssText = 'width:100%;padding:11px;font-size:13px;margin-top:6px';
+    b.textContent = 'Call your cousin at the station';
+    jail.appendChild(b);
+  }
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t) return;
+  if (t.id === 'psBuy') { propHideSheet(); propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
+  if (t.id === 'psPass') { propHideSheet(); propPost('/api/prop/pass', function () { Sfx.tap(); }); return; }
+  if (t.id === 'psClose') { PROP_SHEET_KEY = ''; propHideSheet(); return; }
+  if (t.id === 'propCousin') { propPost('/api/prop/card', function () { Sfx.coin(); }); return; }
+  if (t.id === 'propSheet') { if (PROP_SHEET_KEY.indexOf('tile:') === 0) { PROP_SHEET_KEY = ''; propHideSheet(); } return; }
+  var tile = t.closest ? t.closest('.prop-tile') : null;
+  if (tile && !PROP_BUSY) {
+    var g = S.state && S.state.prop;
+    if (!g) return;
+    var i = Number(tile.getAttribute('data-prop'));
+    var tt = propTileByPos(g, i);
+    if (!tt) return;
+    PROP_SHEET_KEY = 'tile:' + i;
+    propShowSheet(propSheetHtml(g, tt, 'owned'));
+  }
+});
 // ---- four in a row -----------------------------------------------------
 var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
 function renderC4(st) {
