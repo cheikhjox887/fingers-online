@@ -375,7 +375,7 @@ const HANG_WORDS = [
   ['velvet','a fabric'],['village','a place'],['violin','an instrument'],['voyage','a journey'],['wagon','a thing with wheels'],
   ['walnut','a nut'],['window','a part of a room'],['winter','a season'],['wizard','a person in a story'],['yellow','a colour']
 ];
-function hangInit() { return { words: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0 }; }
+function hangInit() { return { mode: 'race', words: {}, cats: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0, setter: null, hint: '' }; }
 function hangRoom(room) { if (!room.hang) room.hang = hangInit(); return room.hang; }
 function hangWord(used) {
   const pool = HANG_WORDS.filter(function (w) { return used.indexOf(w[0]) === -1; });
@@ -386,6 +386,7 @@ function hangSetup(room) {
   const h = hangRoom(room);
   const ids = room.players.map(function (p) { return p.id; });
   if (ids.length < 2) return;
+  if (h.mode === 'set') return;
   if (h.words[ids[0]] && h.words[ids[1]]) return;
   const w1 = hangWord([]);
   const w2 = hangWord([w1.word]);
@@ -409,11 +410,33 @@ function hangState(room, pid) {
   const w = h.words[me] || '';
   const g = h.guessed[me] || [];
   const bad = h.wrong[me] || [];
+  const setMode = h.mode === 'set';
+  const setter = h.setter || null;
+  const guesser = setMode ? (setter ? ids.filter(function (i) { return i !== setter; })[0] : null) : null;
+  const nameOf = function (id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
+  if (setMode && me !== guesser) {
+    // the setter sees the word and the guesser's progress, never their own board
+    return {
+      mode: 'set', isSetter: true, twoPlayers: ids.length >= 2,
+      setterName: nameOf(setter), guesserName: nameOf(guesser),
+      waiting: !setter, word: h.words[guesser] || '', hint: h.hint || '',
+      oppRevealed: guesser && h.words[guesser] ? (h.guessed[guesser] || []).filter(function (ch) { return h.words[guesser].indexOf(ch) > -1; }).length : 0,
+      oppLen: guesser && h.words[guesser] ? h.words[guesser].length : 0,
+      oppLives: guesser ? Math.max(0, 6 - ((h.wrong[guesser] || []).length)) : 6,
+      done: h.done, winner: h.winner
+    };
+  }
   return {
+    mode: setMode ? 'set' : 'race',
+    isSetter: false,
+    setterName: setter ? nameOf(setter) : '',
+    waiting: setMode && !h.words[me],
+    hint: setMode ? (h.hint || '') : '',
     word: w ? w.split('').map(function (ch) { return g.indexOf(ch) > -1 ? ch : '_'; }).join('') : '',
     cat: (h.cats && h.cats[me]) || '',
     oppRevealed: opp && h.words[opp] ? (h.guessed[opp] || []).filter(function (ch) { return h.words[opp].indexOf(ch) > -1; }).length : 0,
     oppLen: opp && h.words[opp] ? h.words[opp].length : 0,
+    reveal: h.done ? (h.words[me] || '') : '',
     guessed: g.slice(), wrong: bad.slice(), lives: Math.max(0, 6 - bad.length),
     oppLives: opp ? Math.max(0, 6 - ((h.wrong[opp] || []).length)) : 6,
     oppSolved: opp ? hangSolved(h, opp) : false,
@@ -1014,6 +1037,50 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/hang/mode') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
+      const want = b.mode === 'set' ? 'set' : 'race';
+      room.hang = hangInit();
+      room.hang.mode = want;
+      if (want === 'race') hangSetup(room);
+      broadcast(room);
+      return json(res, 200, { ok: true, mode: want });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/hang/setword') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
+      const h = hangRoom(room);
+      if (h.mode !== 'set') return json(res, 400, { error: 'not in set-the-word mode' });
+      if (room.players.length < 2) return json(res, 400, { error: 'waiting for a second player' });
+      if (h.setter && h.setter !== me.id) return json(res, 409, { error: 'your partner is already setting this one' });
+      const word = String(b.word || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (word.length < 3) return json(res, 400, { error: 'at least three letters' });
+      if (word.length > 20) return json(res, 400, { error: 'twenty letters at most' });
+      const ids = room.players.map(function (p) { return p.id; });
+      const guesser = ids.filter(function (i) { return i !== me.id; })[0];
+      h.setter = me.id;
+      h.words = {}; h.cats = {}; h.guessed = {}; h.wrong = {};
+      h.words[guesser] = word;
+      h.hint = String(b.hint || '').slice(0, 60);
+      h.cats[guesser] = h.hint;
+      h.done = false; h.winner = null;
+      h.startedAt = h.startedAt || Date.now();
+      broadcast(room);
+      return json(res, 200, { ok: true, guesser: guesser });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/hang/guess') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -1024,6 +1091,8 @@ const server = http.createServer(function (req, res) {
       if (!room.started) return json(res, 400, { error: 'not started' });
       hangSetup(room);
       const h = hangRoom(room);
+      if (h.mode === 'set' && h.setter === me.id) return json(res, 400, { error: 'you set this word' });
+      if (h.mode === 'set' && !h.words[me.id]) return json(res, 400, { error: 'waiting for the word' });
       if (h.done) return json(res, 400, { error: 'game over' });
       const letter = String(b.letter || '').toLowerCase().slice(0, 1);
       if (!/^[a-z]$/.test(letter)) return json(res, 400, { error: 'a letter, please' });
@@ -1046,10 +1115,12 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
+      const keepMode = hangRoom(room).mode === 'set' ? 'set' : 'race';
       room.hang = hangInit();
-      hangSetup(room);
+      room.hang.mode = keepMode;
+      if (keepMode === 'race') hangSetup(room);
       broadcast(room);
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, mode: keepMode });
     });
   }
 
