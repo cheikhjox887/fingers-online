@@ -18,6 +18,108 @@ const CATEGORIES = {
   teens: { label: 'Teens', decks: ['warmup', 'party'] }
 };
 function categoryOf(key) { return CATEGORIES[key] || CATEGORIES.popular; }
+
+// ---- escape room: the lamp room ---------------------------------------
+// Two players, two walls. Each phone carries one side of every clue, so the
+// answers only exist in the conversation between them. Answers stay here.
+const ESCAPE = {
+  seconds: Number(process.env.ESCAPE_SECONDS) || 15 * 60,
+  intro: 'The lamp room, ten past four in the morning. The door clicked shut behind you and the handle came away in your hand. The supply boat passes at dawn: light the lamp before it does. Two of you, two walls of the same room, and you can only see your own.',
+  stations: [
+    {
+      id: 'chest',
+      title: 'The sea chest',
+      prompt: 'A three-digit padlock on the chest under the hooks.',
+      keeper: 'Three hooks above the chest, each with a brass tag: WICK 4, OIL 7, LENS 2.',
+      visitor: 'Stencilled on the chest lid: PACKED IN ORDER, OIL then WICK then LENS. The padlock takes the tag numbers in that order.',
+      answer: '742',
+      slot: '3 digits',
+      found: 'The chest opens. Inside: a fuse, wrapped in oilcloth.'
+    },
+    {
+      id: 'radio',
+      title: 'The ship radio',
+      prompt: 'Four dials for a call sign.',
+      keeper: 'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.',
+      visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
+      answer: 'TIDE',
+      slot: '4 letters',
+      found: 'The radio crackles. The power switch for the lamp is live.'
+    },
+    {
+      id: 'chart',
+      title: 'The chart table',
+      prompt: 'Four spare lamp glasses on the shelf, and a rhyme pinned over the chart.',
+      keeper: 'Four lamp glasses on the shelf, numbered: 1 red, 2 green, 3 blue, 4 amber.',
+      visitor: 'A rhyme in the keeper\u2019s hand, pinned over the chart: "Set the glasses as the day goes: first the sun, then the grass, then the sea, then the warning light."',
+      answer: '4231',
+      slot: '4 digits',
+      found: 'Glass order: amber, green, blue, red.'
+    }
+  ],
+  lamp: { keeper: ['amber', 'green'], visitor: ['blue', 'red'] },
+  lampNote: 'Four switches around the lamp, two on each side of the room. Set them in the order of the glasses.'
+};
+
+function escInit() {
+  return { startedAt: 0, solved: [], wrong: 0, pressed: { keeper: [], visitor: [] }, ready: { keeper: false, visitor: false }, wonAt: 0, lostAt: 0 };
+}
+function escRoom(room) { if (!room.esc) room.esc = escInit(); return room.esc; }
+function escRole(room, pid) {
+  const at = room.players.map(function (p) { return p.id; }).indexOf(pid);
+  if (at < 0) return null;
+  return at === 0 ? 'keeper' : 'visitor';
+}
+function escDeadline(room) {
+  const e = escRoom(room);
+  return e.startedAt ? e.startedAt + ESCAPE.seconds * 1000 : 0;
+}
+function escState(room, pid) {
+  const e = escRoom(room);
+  const role = escRole(room, pid) || 'keeper';
+  const other = role === 'keeper' ? 'visitor' : 'keeper';
+  const endsAt = escDeadline(room);
+  if (!e.wonAt && !e.lostAt && endsAt && Date.now() >= endsAt) e.lostAt = endsAt;
+  const stop = e.wonAt || e.lostAt || Date.now();
+  const msLeft = !endsAt ? ESCAPE.seconds * 1000 : Math.max(0, endsAt - stop);
+  return {
+    role: role,
+    roleLabel: role === 'keeper' ? "Keeper's side" : "Visitor's side",
+    intro: ESCAPE.intro,
+    msLeft: msLeft,
+    totalMs: ESCAPE.seconds * 1000,
+    solved: e.solved.slice(),
+    wrong: e.wrong || 0,
+    stations: ESCAPE.stations.map(function (s) {
+      const done = e.solved.indexOf(s.id) > -1;
+      return { id: s.id, title: s.title, prompt: s.prompt, clue: s[role], slot: s.slot, solved: done, found: done ? s.found : '' };
+    }),
+    lamp: {
+      open: e.solved.length >= ESCAPE.stations.length,
+      note: ESCAPE.lampNote,
+      mine: ESCAPE.lamp[role].slice(),
+      pressed: e.pressed[role].slice(),
+      ready: !!e.ready[role],
+      partnerPressed: e.pressed[other].length,
+      partnerReady: !!e.ready[other],
+      partnerLabel: other === 'keeper' ? "Keeper's side" : "Visitor's side"
+    },
+    won: !!e.wonAt,
+    lost: !!e.lostAt,
+    timeUsed: e.wonAt && e.startedAt ? Math.round((e.wonAt - e.startedAt) / 1000) : 0
+  };
+}
+function escScheduleEnd(room) {
+  if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
+  const e = escRoom(room);
+  if (!e.startedAt || e.wonAt || e.lostAt) return;
+  const left = escDeadline(room) - Date.now();
+  if (left <= 0) { e.lostAt = escDeadline(room); return; }
+  room.escTimer = setTimeout(function () {
+    room.escTimer = null;
+    if (!room.esc.wonAt && !room.esc.lostAt) { room.esc.lostAt = Date.now(); broadcast(room); }
+  }, Math.min(left, 2147483000));
+}
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
@@ -41,7 +143,9 @@ function loadRooms() {
       if (!r.name) r.name = 'Room';
       if (typeof r.public !== 'boolean') r.public = false;
       if (typeof r.started !== 'boolean') r.started = false;
-      if (r.game !== 'tod') r.game = 'nhie';
+      if (r.game !== 'tod' && r.game !== 'escape') r.game = 'nhie';
+      if (r.game === 'escape' && !r.esc) r.esc = escInit();
+      if (r.game === 'escape' && r.esc) { if (!r.esc.pressed) r.esc.pressed = { keeper: [], visitor: [] }; if (!r.esc.ready) r.esc.ready = { keeper: false, visitor: false }; }
       if (r.game === 'tod' && !r.piles) r.piles = { truth: (TOD.truths || []).slice(), dare: (TOD.dares || []).slice() };
       if (r.game === 'tod' && r.current === undefined) r.current = null;
       if (typeof r.mature !== 'boolean') r.mature = false;
@@ -67,7 +171,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, started: !!r.started,
-          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null,
+          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -139,7 +243,7 @@ function bump(room, tier, kind, playerId) {
   }
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', piles: null, turnId: null, current: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
+  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', piles: null, turnId: null, current: null, esc: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
 function insertCustom(room, text, by, byId) {
   const card = { text: text, tier: 'yours', by: by };
@@ -156,7 +260,7 @@ function turnPlayer(room) {
   if (!room.turnId || ids.indexOf(room.turnId) === -1) room.turnId = ids[0];
   return room.turnId;
 }
-function publicState(room) {
+function publicState(room, forPid) {
   const started = !!room.started;
   const isTod = room.game === 'tod';
   const cur = isTod ? (room.current || null) : null;
@@ -166,7 +270,7 @@ function publicState(room) {
     host: room.host,
     name: room.name || 'Room',
     public: !!room.public,
-    game: isTod ? 'tod' : 'nhie',
+    game: room.game || 'nhie',
     mature: !!room.mature,
     category: room.category || 'popular',
     categoryLabel: categoryOf(room.category).label,
@@ -184,7 +288,8 @@ function publicState(room) {
     players: room.players.map(function (p) {
       return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, connected: p.connected, inCall: !!p.inCall };
     }),
-    done: !isTod && started && room.index >= room.deck.length,
+    done: room.game === 'nhie' && started && room.index >= room.deck.length,
+    escape: room.game === 'escape' ? escState(room, forPid) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -208,16 +313,27 @@ function sendTo(room, pid, obj) {
 function maybeStart(room) {
   if (room.started) return;
   const on = room.players.filter(function (p) { return p.connected; }).length;
-  if (on >= 2) { room.started = true; room.startedAt = Date.now(); }
+  if (on >= 2) {
+    room.started = true;
+    room.startedAt = Date.now();
+    if (room.game === 'escape') { escRoom(room).startedAt = room.startedAt; escScheduleEnd(room); }
+  }
 }
 function broadcast(room) {
   maybeStart(room);
   room.lastActive = Date.now();
   saveRooms();
-  const payload = 'data: ' + JSON.stringify(publicState(room)) + '\n\n';
-  room.clients.forEach(function (res) {
-    try { res.write(payload); } catch (e) {}
-  });
+  if (room.game === 'escape') {
+    // each phone gets its own wall: the other side's clues never leave the server
+    room.clients.forEach(function (res) {
+      try { res.write('data: ' + JSON.stringify(publicState(room, res.pid)) + '\n\n'); } catch (e) {}
+    });
+  } else {
+    const payload = 'data: ' + JSON.stringify(publicState(room)) + '\n\n';
+    room.clients.forEach(function (res) {
+      try { res.write(payload); } catch (e) {}
+    });
+  }
   maybeAdvance(room);
 }
 function maybeAdvance(room) {
@@ -284,12 +400,21 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
-      room.game = b.game === 'tod' ? 'tod' : 'nhie';
+      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : 'nhie';
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
-      if (room.game !== 'tod') {
+      if (room.game === 'escape') {
+        room.esc = escInit();
+        room.decks = [];
+        room.deck = [];
+      } else if (room.game !== 'tod') {
         room.decks = ['cat:' + room.category];
         room.deck = buildDeck(room.decks);
+      }
+      if (room.game === 'tod') {
+        const src = room.mature ? TOD18 : TOD;
+        room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
+        room.deck = [];
       }
       const seed = (b.custom && typeof b.custom === 'object') ? b.custom : {};
       function seedCard(c) {
@@ -312,11 +437,6 @@ const server = http.createServer(function (req, res) {
           if (k) insertCustom(room, k.text, k.by, id);
         });
       }
-      if (room.game === 'tod') {
-        const src = room.mature ? TOD18 : TOD;
-        room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
-        room.deck = [];
-      }
       room.pinHash = isPublic ? null : pinHash(b.pin);
       room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
       rooms.set(code, room);
@@ -336,6 +456,7 @@ const server = http.createServer(function (req, res) {
         if (!b.pin) return json(res, 401, { error: 'pin', needsPin: true });
         if (pinHash(b.pin) !== room.pinHash) return json(res, 403, { error: 'wrong pin', needsPin: true });
       }
+      if (room.game === 'escape' && room.players.length >= 2) return json(res, 409, { error: 'this room is for two players' });
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       const id = crypto.randomUUID();
       room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
@@ -389,7 +510,8 @@ const server = http.createServer(function (req, res) {
         advanceAt: 0,
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
-        game: snap.game === 'tod' ? 'tod' : 'nhie',
+        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : 'nhie',
+        esc: snap.game === 'escape' ? escInit() : null,
         mature: false,
         category: CATEGORIES[snap.category] ? snap.category : 'popular',
         piles: snap.game === 'tod' ? (snap.piles || { truth: (TOD.truths||[]).slice(), dare: (TOD.dares||[]).slice() }) : null,
@@ -427,7 +549,7 @@ const server = http.createServer(function (req, res) {
     me.connected = true;
     res.pid = pid;
     room.clients.add(res);
-    res.write('data: ' + JSON.stringify(publicState(room)) + '\n\n');
+    res.write('data: ' + JSON.stringify(publicState(room, pid)) + '\n\n');
     broadcast(room);
     const ping = setInterval(function () { try { res.write(': ping\n\n'); } catch (e) {} }, 20000);
     req.on('close', function () {
@@ -514,6 +636,67 @@ const server = http.createServer(function (req, res) {
       if (kind === 'dare') me.dares = (me.dares || 0) + 1; else me.truths = (me.truths || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, card: room.current });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/escape/unlock') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'escape') return json(res, 400, { error: 'not an escape room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (!room.started) return json(res, 400, { error: 'not started' });
+      const e = escRoom(room);
+      if (e.wonAt) return json(res, 200, { ok: true, already: true });
+      if (e.lostAt || Date.now() >= escDeadline(room)) return json(res, 400, { error: 'out of time' });
+      const st = ESCAPE.stations.find(function (s) { return s.id === String(b.station || ''); });
+      if (!st) return json(res, 400, { error: 'no such lock' });
+      if (e.solved.indexOf(st.id) > -1) return json(res, 200, { ok: true, already: true });
+      const given = String(b.answer || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (given !== st.answer) {
+        e.wrong = (e.wrong || 0) + 1;
+        broadcast(room);
+        return json(res, 200, { ok: false, error: 'not it' });
+      }
+      e.solved.push(st.id);
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/escape/lamp') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'escape') return json(res, 400, { error: 'not an escape room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const e = escRoom(room);
+      if (!room.started) return json(res, 400, { error: 'not started' });
+      if (e.wonAt) return json(res, 200, { ok: true, already: true });
+      if (e.lostAt || Date.now() >= escDeadline(room)) return json(res, 400, { error: 'out of time' });
+      if (e.solved.length < ESCAPE.stations.length) return json(res, 400, { error: 'the lamp is still dark' });
+      const role = escRole(room, me.id);
+      const want = ESCAPE.lamp[role] || [];
+      if (e.ready[role]) return json(res, 200, { ok: true, already: true });
+      const color = String(b.color || '').toLowerCase();
+      if (color !== want[e.pressed[role].length]) {
+        e.pressed[role] = [];
+        e.wrong = (e.wrong || 0) + 1;
+        broadcast(room);
+        return json(res, 200, { ok: false, error: 'springs back' });
+      }
+      e.pressed[role].push(color);
+      if (e.pressed[role].length === want.length) {
+        e.ready[role] = true;
+        if (e.ready.keeper && e.ready.visitor && !e.wonAt) {
+          e.wonAt = Date.now();
+          if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
+        }
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, pressed: e.pressed[role].slice(), ready: !!e.ready[role], won: !!e.wonAt });
     });
   }
 
@@ -607,6 +790,13 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game === 'escape') {
+        if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
+        room.esc = escInit();
+        if (room.started) { room.esc.startedAt = Date.now(); escScheduleEnd(room); }
+        broadcast(room);
+        return json(res, 200, { ok: true });
+      }
       room.deck = buildDeck(room.decks || DECKS);
       (room.custom || []).forEach(function (c) { room.deck.push({ text: c.text, tier: 'yours', by: c.by }); });
       room.index = 0;
