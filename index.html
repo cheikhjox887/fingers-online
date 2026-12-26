@@ -204,7 +204,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
     <div style="height:12px"></div>
     <div class="card">
-      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7ef0b0;font-weight:800">Public rooms</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7ef0b0;font-weight:800;flex:1">Public rooms</div>
+        <button class="btn ghost" id="pubRefresh" aria-label="Refresh the public rooms list" title="Refresh the list" style="padding:6px 10px;font-size:11px;white-space:nowrap">Refresh</button>
+      </div>
       <p class="note" style="margin:6px 0 0">Open rooms anyone can walk into.</p>
       <div id="pubRooms" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
     </div>
@@ -1979,8 +1982,8 @@ function refreshHomeLists() {
   }).catch(function () {});
 }
 function loadPublic() {
-  if (S.code) return;
-  fetch('/api/public').then(function (r) { return r.json(); }).then(function (j) {
+  if (S.code) return Promise.resolve();
+  return fetch('/api/public').then(function (r) { return r.json(); }).then(function (j) {
     var box = $('pubRooms');
     if (!box) return;
     var list = (j.rooms || []);
@@ -2004,6 +2007,15 @@ function loadPublic() {
     });
   }).catch(function () {});
 }
+$('pubRefresh').onclick = function () {
+  var b = $('pubRefresh');
+  if (b.disabled) return;
+  b.disabled = true;
+  b.textContent = 'Refreshing…';
+  loadPublic().then(function () {
+    setTimeout(function () { b.disabled = false; b.textContent = 'Refresh'; }, 350);
+  });
+};
 $('clearRooms').onclick = function () {
   if (!confirm('Clear your room list on this device?')) return;
   saveMyRooms([]);
