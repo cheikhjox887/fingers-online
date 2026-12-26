@@ -435,7 +435,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 #pickRow .btn:disabled,#voteRow .btn:disabled{opacity:.42}
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
 .rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px}
-.rhead-code{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
+.rhead-code{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;overflow:visible;flex:0 1 auto}
 #roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
 #roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:nowrap;overflow:visible;flex:0 0 auto;min-width:0}
 html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:9.5px;max-width:none}
@@ -455,7 +455,7 @@ html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:nowrap;
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
 .players.strip .p{flex-wrap:wrap}
 .players.strip .p .nm{font-size:11px;font-weight:700;max-width:96px;margin:0}
-.players.strip .p .an{flex:1 0 100%}
+.players.strip .p .an{flex:1 0 100%;padding-inline-start:32px;box-sizing:border-box}
 .players.strip .p .an{font-size:9px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted);max-width:128px;white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.15;max-height:21px;overflow-wrap:break-word}
 .players.strip .p .crown{position:static;order:-1;line-height:0}
 .players.strip .p .ready-dot{position:static;width:6px;height:6px;flex:0 0 auto}
@@ -2936,6 +2936,20 @@ function propApplyView() {
 function propSetZoom(z) {
   var fit = propFitScale(), base = 374 * fit;
   z = Math.max(1, Math.min(PROP_ZOOM_MAX, z));
+  var g = (S.state && S.state.prop) || {};
+  var seats = g.seats || [];
+  var seat = seats.filter(function (s) { return s.pid === S.playerId; })[0] ||
+             seats.filter(function (s) { return s.pid === g.turnPid; })[0] || seats[0];
+  if (seat && typeof seat.pos === 'number') {
+    var c = propCell(seat.pos);
+    var tx = c[0] * PROP_STEP + PROP_TILE / 2;
+    var ty = c[1] * PROP_STEP + PROP_TILE / 2;
+    PROP_VIEW.z = z;
+    PROP_VIEW.x = base / 2 - tx * z;
+    PROP_VIEW.y = base / 2 - ty * z;
+    propApplyView();
+    return;
+  }
   var cx = (base / 2 - PROP_VIEW.x) / PROP_VIEW.z;
   var cy = (base / 2 - PROP_VIEW.y) / PROP_VIEW.z;
   PROP_VIEW.z = z;
