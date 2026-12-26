@@ -437,8 +437,8 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px}
 .rhead-code{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;overflow:visible;flex:0 1 auto}
 #roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
-#roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:nowrap;overflow:visible;flex:0 0 auto;min-width:0}
-html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:9.5px;max-width:none}
+#roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:normal;overflow-wrap:break-word;line-height:1.15;flex:0 1 auto;min-width:0;max-width:100%}
+html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:9.5px;max-width:100%}
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
@@ -1525,7 +1525,7 @@ function render(st) {
       }
     });
     var others = (st.players || []).filter(function (p) { return p.inCall && p.id !== S.playerId; }).length;
-    callStatus(others ? (others === 1 ? '1 other on the call' : others + ' others on the call') : 'Waiting for the others…');
+    callStatus(others ? (others === 1 ? '1 other on the call' : others + ' others on the call') : 'You are on the call. Others can join from their phone.');
   }
 
   renderChat(st.chat || []);
@@ -2066,7 +2066,7 @@ function startCall() {
     $('micBtn').textContent = '🎤 Mic on';
     $('camBtn').textContent = '📷 Camera on';
     addTile(S.playerId, 'You', stream, true);
-    callStatus('Waiting for the others…');
+    callStatus('You are on the call. Others can join from their phone.');
     post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' });
     (S.state && S.state.players || []).forEach(function (p) {
       if (p.id !== S.playerId && p.inCall && S.playerId < p.id) connectPeer(p.id, true);
@@ -2316,6 +2316,8 @@ function renderHang(st) {
   var h = st.hang; if (!h) return;
   var setMode = h.mode === 'set';
   var iAmSetter = !!h.isSetter;
+  var playing = !!(h.word || h.isSetter || (setMode && h.setterName));
+  $('hangMode').classList.toggle('hidden', playing);
   var iSetIt = setMode && !!h.setterName && iAmSetter;
   $('hangModeRace').setAttribute('aria-pressed', setMode ? 'false' : 'true');
   $('hangModeSet').setAttribute('aria-pressed', setMode ? 'true' : 'false');
@@ -3023,7 +3025,17 @@ function propCentreHtml(g) {
   var seat = (g.seats || []).filter(function (s) { return s.pid === g.turnPid; })[0];
   var t = seat ? (g.tiles || []).filter(function (x) { return x.i === seat.pos; })[0] : null;
   var here = '';
-  if (t) {
+  if (g.phase === 'over') {
+    var ranked = (g.seats || []).slice().sort(function (a, b) { return (b.net === undefined ? b.cash : b.net) - (a.net === undefined ? a.cash : a.net); });
+    var win = ranked[0], second = ranked[1];
+    var wnet = win ? (win.net === undefined ? win.cash : win.net) : 0;
+    var snet = second ? (second.net === undefined ? second.cash : second.net) : 0;
+    var busted = (g.seats || []).some(function (x) { return x.out; });
+    here = '<div class="prop-here"><div class="ph-name">' + (win ? (win.pid === S.playerId ? 'You win' : escText(win.name) + ' wins') : 'Game over') + '</div>' +
+      (second ? '<div class="ph-sub">by ' + (wnet - snet) + '</div>' +
+        '<div class="ph-sub">' + escText(win.name) + ' ' + wnet + ' \u00b7 ' + escText(second.name) + ' ' + snet + '</div>' : '') +
+      '<div class="ph-sub">' + (busted ? 'last one standing' : 'fullest house after ' + (g.roundLimit || 24) + ' rounds') + '</div></div>';
+  } else if (t) {
     var bits = [];
     if (g.phase === 'haggle' && g.haggle) {
       bits.push(g.haggle.to === S.playerId ? 'yours' : escText(g.haggle.toName));
@@ -3040,8 +3052,8 @@ function propCentreHtml(g) {
     '<div class="prop-centre-in"><div class="prop-logo">BEYTI</div>' +
     '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' +
     here +
-    '<div class="prop-last">' + escText(line) + '</div>' +
-    '<div class="prop-round">Round ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' of ' + (g.roundLimit || 24) + '</div></div></div>';
+    (g.phase === 'over' ? '' : '<div class="prop-last">' + escText(line) + '</div>' +
+      '<div class="prop-round">Round ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' of ' + (g.roundLimit || 24) + '</div>') + '</div></div>';
 }
 function propTokSize(n) { return n === 1 ? 11 : n === 2 ? 10 : 8; }
 function propTokXY(i, n, slot) {
@@ -3106,7 +3118,7 @@ function propPips(n) {
   return out;
 }
 function propMoneyRows(g) {
-  var head = '<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8F88A8;font-weight:800;padding:0 2px 2px"><span>Player</span><span>Cash \u00b7 Score</span></div>';
+  var head = '<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8F88A8;font-weight:800;padding:0 2px 2px"><span>Player</span><span>Cash \u00b7 Net worth</span></div>';
   return head + (g.seats || []).map(function (s) {
     var net = s.net === undefined ? s.cash : s.net;
     return '<div class="prop-wrow" data-seat="' + s.pid + '">' +
@@ -4949,6 +4961,10 @@ var AR = {
   'Squares': 'المربعات',
   'Pinch or tap to zoom the board': 'كبّر اللوحة بإصبعين أو بالزر',
   'Wallets': 'الجياب',
+  'You are on the call. Others can join from their phone.': 'إنت عالخط. غيرك فيك ينضم من تلفونه.',
+  'Cash \u00b7 Net worth': 'كاش \u00b7 صافي',
+  'You win': 'ربحت',
+  'last one standing': 'آخر واحد واقف',
   'PARTY': 'سهرة',
   'Waiting for the first card…': 'ناطر أول كرت…',
   'Truth': 'حقيقة',
@@ -5584,7 +5600,7 @@ var LANG_PATS = [
   [/^Your turn \u00b7 (.+)$/, 'دورك \u00b7 $1'],
   [/^(\d+)\/4 home$/, '$1/4 بالبيت'],
   [/^(\d+) tries$/, '$1 محاولات'],
-  [/^Partner has (\d+) of (\d+) letters$/, 'شريكك لقى \u2066$1\u2069 من \u2066$2\u2069 حروف'],
+  [/^Partner has (\d+) of (\d+) letters$/, 'شريكك لقى \u2066$1\u2069 من \u2066$2\u2069 من حروف كلمته'],
   [/^Your word is (.+)$/, 'كلمتك هي $1'],
   [/^Your word was (.+)$/, 'كلمتك كانت $1'],
   [/^(\d+) \/ (\d+) locks$/, '\u2066$1 / $2\u2069 أقفال'],
