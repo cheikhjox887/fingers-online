@@ -47,6 +47,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,-apple-sys
 body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(48% 38% at 18% 8%,rgba(124,58,237,.38),transparent 70%),radial-gradient(42% 34% at 86% 16%,rgba(236,72,153,.3),transparent 70%),radial-gradient(50% 40% at 50% 96%,rgba(14,165,233,.22),transparent 72%);filter:blur(8px)}
 .wrap{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom))}
 .hidden{display:none!important}
+#brandWord{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,opacity .12s ease;user-select:none}
+#brandWord:active{transform:scale(.96);opacity:.85}
+#brandWord:focus-visible{outline:2px solid #ffd166;outline-offset:4px;border-radius:8px}
 h1{font-size:30px;margin:0;letter-spacing:-.03em;font-weight:800}
 .sub{color:var(--muted);font-size:14px;margin:6px 0 0;line-height:1.45}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -361,7 +364,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <rect x="42" y="18" width="6" height="17" rx="3" fill="#7c3aed"/>
         <rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/>
       </svg>
-      <h1>Fingers</h1>
+      <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingers" title="Reload Fingers">Fingers</h1>
     </div>
     <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
@@ -4043,6 +4046,12 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+(function () {
+  var bw = document.getElementById('brandWord');
+  if (!bw) return;
+  bw.addEventListener('click', function (ev) { ev.stopPropagation(); location.reload(); });
+  bw.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); location.reload(); } });
+})();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 if (pre) $('code').value = pre;
 try { S.photo = localStorage.getItem('fingers-photo') || null; } catch (e) {}
