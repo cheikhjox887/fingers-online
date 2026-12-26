@@ -108,9 +108,15 @@ function shuffle(a) {
 function buildDeck(list) {
   const want = Array.isArray(list) && list.length ? list : DECKS;
   const all = [];
-  DECKS.forEach(function (d) {
-    if (want.indexOf(d) === -1) return;
-    const cards = (QUESTIONS[d] ? QUESTIONS[d].q : []).map(function (q) { return { text: q, tier: d }; });
+  want.forEach(function (d) {
+    let cards = [];
+    if (String(d).indexOf('cat:') === 0) {
+      const key = String(d).slice(4);
+      const src = (QUESTIONS.cats || {})[key];
+      cards = ((src && src.q) || []).map(function (q) { return { text: q, tier: key }; });
+    } else if (DECKS.indexOf(d) > -1) {
+      cards = (QUESTIONS[d] ? QUESTIONS[d].q : []).map(function (q) { return { text: q, tier: d }; });
+    }
     shuffle(cards).forEach(function (c) { all.push(c); });
   });
   return all;
@@ -135,9 +141,9 @@ function bump(room, tier, kind, playerId) {
 function newRoom(code, hostId) {
   return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', piles: null, turnId: null, current: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
-function insertCustom(room, text, by) {
+function insertCustom(room, text, by, byId) {
   const card = { text: text, tier: 'yours', by: by };
-  room.custom.push({ text: text, by: by });
+  room.custom.push({ text: text, by: by, byId: byId || null });
   room.deck.push(card);
   return card;
 }
@@ -282,7 +288,7 @@ const server = http.createServer(function (req, res) {
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game !== 'tod') {
-        room.decks = categoryOf(room.category).decks.slice();
+        room.decks = ['cat:' + room.category];
         room.deck = buildDeck(room.decks);
       }
       const seed = (b.custom && typeof b.custom === 'object') ? b.custom : {};
@@ -294,16 +300,16 @@ const server = http.createServer(function (req, res) {
       if (room.game === 'tod') {
         (Array.isArray(seed.truth) ? seed.truth.slice(0, 300) : []).forEach(function (c) {
           const k = seedCard(c);
-          if (k) room.piles.truth.push({ text: k.text, by: k.by });
+          if (k) room.piles.truth.push({ text: k.text, by: k.by, byId: id });
         });
         (Array.isArray(seed.dare) ? seed.dare.slice(0, 300) : []).forEach(function (c) {
           const k = seedCard(c);
-          if (k) room.piles.dare.push({ text: k.text, by: k.by });
+          if (k) room.piles.dare.push({ text: k.text, by: k.by, byId: id });
         });
       } else {
         (Array.isArray(seed.nhie) ? seed.nhie.slice(0, 300) : []).forEach(function (c) {
           const k = seedCard(c);
-          if (k) insertCustom(room, k.text, k.by);
+          if (k) insertCustom(room, k.text, k.by, id);
         });
       }
       if (room.game === 'tod') {
@@ -544,13 +550,13 @@ const server = http.createServer(function (req, res) {
         const kind = b.kind === 'dare' ? 'dare' : 'truth';
         if (!room.piles) room.piles = { truth: [], dare: [] };
         if (!room.piles[kind]) room.piles[kind] = [];
-        room.piles[kind].push({ text: text, by: me.name });
+        room.piles[kind].push({ text: text, by: me.name, byId: me.id });
         room.custom = room.custom || [];
-        room.custom.push({ text: text, by: me.name, kind: kind });
+        room.custom.push({ text: text, by: me.name, kind: kind, byId: me.id });
         broadcast(room);
         return json(res, 200, { ok: true, kind: kind, total: room.piles.truth.length + room.piles.dare.length });
       }
-      insertCustom(room, text, me.name);
+      insertCustom(room, text, me.name, me.id);
       broadcast(room);
       return json(res, 200, { ok: true, total: room.deck.length, position: room.deck.length });
     });
