@@ -679,32 +679,44 @@ function c4State(room, pid) {
 const PROP_TILES = [
   { kind: 'corner', name: 'Start', note: 'Pass and collect 200' },
   { kind: 'p', name: 'Hamra', group: 'Beirut', price: 90, rent: 18 },
-  { kind: 'p', name: 'Achrafie', group: 'Beirut', price: 110, rent: 22 },
-  { kind: 'p', name: 'Gemmayzeh', group: 'Beirut', price: 130, rent: 26 },
+  { kind: 'p', name: 'Achrafie', sn: 'Achrafie', group: 'Beirut', price: 110, rent: 22 },
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
-  { kind: 'p', name: 'Kaslik', group: 'Keserwan', price: 150, rent: 30 },
-  { kind: 'p', name: 'Jounieh', group: 'Keserwan', price: 170, rent: 34 },
-  { kind: 'fee', name: 'Zahmeh', amount: 0, note: 'Traffic. Your next roll is halved.' },
-  { kind: 'p', name: 'Faraya', group: 'Keserwan', price: 190, rent: 38 },
-  { kind: 'fee', name: 'Wasta', amount: -40, note: 'You know someone: take 40' },
-  { kind: 'p', name: 'Saida', group: 'South', price: 210, rent: 42 },
-  { kind: 'p', name: 'Sour', group: 'South', price: 230, rent: 46 },
-  { kind: 'p', name: 'Jezzine', group: 'South', price: 250, rent: 50 },
+  { kind: 'p', name: 'Gemmayzeh', sn: 'Gemmayze', group: 'Beirut', price: 130, rent: 26 },
   { kind: 'tax', name: 'Mazout', amount: 40, note: 'Pay 40' },
-  { kind: 'corner', name: 'Istiraha', note: 'Sit down, nothing happens' },
-  { kind: 'p', name: 'Aley', group: 'Chouf', price: 270, rent: 54 },
-  { kind: 'p', name: 'Barouk', group: 'Chouf', price: 290, rent: 58 },
-  { kind: 'p', name: 'Deir Qamar', group: 'Chouf', price: 300, rent: 60 },
+  { kind: 'p', name: 'Broummana', sn: 'Brummana', group: 'Matn', price: 150, rent: 30 },
+  { kind: 'p', name: 'Beit Meri', group: 'Matn', price: 170, rent: 34 },
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
-  { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 240, rent: 48 },
-  { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 220, rent: 44 },
-  { kind: 'corner', name: 'Generator shop', note: 'Buy a generator for 60' },
-  { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 280, rent: 56 },
+  { kind: 'p', name: 'Baabdat', group: 'Matn', price: 190, rent: 38 },
+  { kind: 'corner', name: 'Roumieh', note: 'Just visiting' },
+  { kind: 'p', name: 'Jounieh', group: 'Keserwan', price: 210, rent: 42 },
+  { kind: 'p', name: 'Kaslik', group: 'Keserwan', price: 230, rent: 46 },
+  { kind: 'fee', name: 'Zahmeh', amount: 0, note: 'Traffic. Your next roll is halved.' },
+  { kind: 'p', name: 'Faraya', group: 'Keserwan', price: 250, rent: 50 },
+  { kind: 'fee', name: 'Sarraf', amount: 40, note: 'The money changer takes a cut' },
+  { kind: 'p', name: 'Saida', group: 'South', price: 270, rent: 54 },
+  { kind: 'p', name: 'Sour', group: 'South', price: 290, rent: 58 },
+  { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
+  { kind: 'p', name: 'Jezzine', group: 'South', price: 300, rent: 60 },
+  { kind: 'corner', name: 'Mostashfa', sn: 'Hospital', amount: 40, note: 'The hospital bill, 40' },
+  { kind: 'p', name: 'Aley', group: 'Chouf', price: 260, rent: 52 },
+  { kind: 'p', name: 'Barouk', group: 'Chouf', price: 240, rent: 48 },
+  { kind: 'fee', name: 'Moulida', amount: 60, note: 'The generator runs on your money' },
+  { kind: 'p', name: 'Deir Qamar', group: 'Chouf', price: 220, rent: 44 },
+  { kind: 'gen', name: 'Generator shop', sn: 'Gen Shop', note: 'Buy a generator for 60' },
+  { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 200, rent: 40 },
+  { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 180, rent: 36 },
   { kind: 'fee', name: 'Wasta', amount: -40, note: 'You know someone: take 40' },
-  { kind: 'p', name: 'Tripoli', group: 'North', price: 260, rent: 52 },
-  { kind: 'p', name: 'Ehden', group: 'North', price: 200, rent: 40 },
-  { kind: 'p', name: 'Byblos', group: 'North', price: 160, rent: 32 },
-  { kind: 'fee', name: 'Jomrok', amount: 60, note: 'The customs office takes 60' }
+  { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 160, rent: 32 },
+  { kind: 'corner', name: 'Baladiye', amount: 40, note: 'The municipality, 40' },
+  { kind: 'p', name: 'Byblos', group: 'North', price: 140, rent: 28 },
+  { kind: 'p', name: 'Ehden', group: 'North', price: 120, rent: 24 },
+  { kind: 'fee', name: 'Fibre', amount: 50, note: 'The fibre bill' },
+  { kind: 'p', name: 'Tripoli', group: 'North', price: 100, rent: 20 },
+  { kind: 'fee', name: 'Wasta', amount: -40, note: 'You know someone: take 40' },
+  { kind: 'p', name: 'Halba', group: 'Akkar', price: 95, rent: 19 },
+  { kind: 'p', name: 'Qoubaiyat', sn: 'Qubayat', group: 'Akkar', price: 90, rent: 18 },
+  { kind: 'fee', name: 'Jomrok', amount: 60, note: 'The customs office takes 60' },
+  { kind: 'p', name: 'Hermel', group: 'Akkar', price: 85, rent: 17 }
 ];
 const PROP_ST_RENT = [0, 25, 50, 100, 200], PROP_UT_MULT = [0, 4, 10];
 // Sobhiye: the morning coffee visit. Money only, drawn at random, no deck to hold.
@@ -713,10 +725,12 @@ const PROP_SOB = [
   { k: 'gen', text: 'The generator bill arrived.', cash: -50, n: 3 },
   { k: 'wedding', text: 'Your cousin is getting married. You pay 20 to each player.', each: -20, n: 2 },
   { k: 'nameday', text: 'It is your name day. Each player pays you 20.', each: 20, n: 2 },
-  { k: 'road', text: 'The road is closed. Go back two squares and settle there.', back: 2, n: 2 },
+  { k: 'road', text: 'Traffic on the highway. Go back two squares and settle there.', back: 2, n: 3 },
   { k: 'service', text: 'You caught a service. Move up three squares and settle there.', fwd: 3, n: 2 },
   { k: 'pipes', text: 'Winter burst the pipes. You pay 15 per square you own, 90 at most.', perProp: -15, cap: 90, n: 1 },
-  { k: 'olives', text: 'A good olive harvest. You collect 20 per square you own.', perProp: 20, n: 1 }
+  { k: 'olives', text: 'A good olive harvest. You collect 20 per square you own.', perProp: 20, n: 1 },
+  { k: 'bank', text: 'The bank is short of dollars and charges you 30.', cash: -30, n: 3 },
+  { k: 'electricite', text: 'Electricite de Zahlé sends a bill. Pay 25.', cash: -25, n: 2 }
 ];
 const PROP_WAS = [
   { k: 'cousin', text: 'A cousin at the station. Walk out of Roumieh free.', n: 2 },
@@ -989,7 +1003,7 @@ function propState(room, pid) {
         : t.kind === 'ut' ? (PROP_UT_MULT[propOwnedCount(g, 'ut', own)] || 4)
         : (t.rent || 0) * (full ? 2 : 1);
       const rentLabel = t.kind === 'ut' ? (propOwnedCount(g, 'ut', own) > 1 ? '10×' : '4×') : String(rentNow);
-      return { i: i, kind: t.kind, name: t.name, group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]) };
+      return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]) };
     }),
     seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, net: propWorth(g, s.pid), out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
@@ -1188,6 +1202,7 @@ function hangState(room, pid) {
     guessed: g.slice(), wrong: bad.slice(), lives: Math.max(0, 6 - bad.length),
     oppLives: opp ? Math.max(0, 6 - ((h.wrong[opp] || []).length)) : 6,
     oppSolved: opp ? hangSolved(h, opp) : false,
+    arabic: /[\u0600-\u06FF]/.test(w || ''),
     done: h.done, winner: h.winner, twoPlayers: ids.length >= 2
   };
 }
@@ -1426,6 +1441,41 @@ function publicState(room, forPid) {
       room.deck.forEach(function (c) { const t = c.tier || 'party'; const last = out[out.length - 1]; if (last && last.tier === t) last.count += 1; else out.push({ tier: t, count: 1 }); });
       return out;
     })(),
+    nhie: (function () {
+      const on = room.players.filter(function (p) { return p.connected; });
+      const all = on.length >= 2 && on.every(function (p) { return p.answer; });
+      const have = on.filter(function (p) { return p.answer === 'have'; }).length;
+      const me = room.players.filter(function (p) { return p.id === forPid; })[0] || null;
+      if (all && !room.nhieScored) {
+        room.nhieScored = true;
+        room.nhieResult = { have: have, hits: [] };
+        on.forEach(function (p) {
+          if (p.guess !== undefined && p.guess === have) { p.score = (p.score || 0) + 1; room.nhieResult.hits.push(p.name); }
+        });
+      }
+      if (!all) { room.nhieScored = false; room.nhieResult = null; }
+      return {
+        guess: me ? (me.guess === undefined ? null : me.guess) : null,
+        guessed: on.filter(function (p) { return p.guess !== undefined; }).length,
+        onCount: on.length,
+        all: all,
+        result: all ? room.nhieResult : null
+      };
+    })(),
+    dare: room.game === 'tod' && room.current && room.current.kind === 'dare' ? (function () {
+      const votes = room.dareVotes || {};
+      const ids = Object.keys(votes);
+      const done = ids.filter(function (k) { return votes[k] === 'done'; }).length;
+      const chick = ids.filter(function (k) { return votes[k] === 'chickened'; }).length;
+      return {
+        endsAt: room.dareAt || 0,
+        votesIn: ids.length,
+        needed: Math.max(0, room.players.filter(function (p) { return p.connected; }).length - 1),
+        done: done, chickened: chick,
+        myVote: forPid ? (votes[forPid] || null) : null,
+        verdict: ids.length >= Math.max(1, room.players.filter(function (p) { return p.connected; }).length - 1) ? (chick > done ? 'chickened' : 'done') : null
+      };
+    })() : null,
     chat: (room.chat || []).slice(-60)
   };
 }
@@ -1742,6 +1792,36 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/guess') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game === 'tod') return json(res, 400, { error: 'not this game' });
+      const n = Number(b.n);
+      if (!(n >= 0 && n <= 12)) return json(res, 400, { error: 'bad guess' });
+      me.guess = n;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/dare/vote') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'tod' || !room.current || room.current.kind !== 'dare') return json(res, 400, { error: 'no dare open' });
+      const v = b.vote === 'chickened' ? 'chickened' : 'done';
+      room.dareVotes = room.dareVotes || {};
+      room.dareVotes[me.id] = v;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/next') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -1797,6 +1877,8 @@ const server = http.createServer(function (req, res) {
       if (!pile.length) return json(res, 400, { error: 'that pile is empty' });
       const drawn = pile.shift();
       room.current = { kind: kind, text: typeof drawn === 'string' ? drawn : drawn.text, by: me.name, byId: me.id };
+      room.dareAt = kind === 'dare' ? Date.now() + 30000 : 0;
+      room.dareVotes = {};
       if (kind === 'dare') me.dares = (me.dares || 0) + 1; else me.truths = (me.truths || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, card: room.current });
