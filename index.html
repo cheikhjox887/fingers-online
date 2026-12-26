@@ -532,7 +532,7 @@ function render(st) {
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -594,7 +594,9 @@ function render(st) {
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>';
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
-    d.querySelector('.an').textContent = todNow
+    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang')
+      ? (st.game === 'xo' ? 'X O' : 'Hangman')
+      : todNow
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
       : escNow
         ? (p.connected ? (st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side") : 'away')
