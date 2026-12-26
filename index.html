@@ -390,6 +390,11 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .pcard.c-teal{background:linear-gradient(160deg,#8ae6d8,#0d9488);color:#04211d}
 .pcard.c-violet{background:linear-gradient(160deg,#c9b6ff,#6d28d9);color:#fff}
 .pcard.c-wild{background:conic-gradient(from 210deg,#e11d48,#f59e0b,#0d9488,#6d28d9,#e11d48);color:#fff}
+.cc-card.c-cedar,.pcard.c-cedar{background:linear-gradient(160deg,#8fe0b4,#1F7A4D);color:#062315}
+.cc-card.c-wave,.pcard.c-wave{background:linear-gradient(160deg,#9ccbf2,#1F6FB2);color:#04182b}
+.cc-card.c-mountain,.pcard.c-mountain{background:linear-gradient(160deg,#d8c3a5,#7A5C3E);color:#1d1309}
+.cc-card.c-sun,.pcard.c-sun{background:linear-gradient(160deg,#ffe08a,#E0A21B);color:#2a1c02}
+.pcard.c-wild{background:conic-gradient(from 210deg,#1F7A4D,#1F6FB2,#7A5C3E,#E0A21B,#1F7A4D)}
 
 /* a card turning over, used by never have i ever, truth or dare and imposter */
 .flipwrap{perspective:1100px}
@@ -459,6 +464,18 @@ html[dir="rtl"] .prop-centre .ph-name{font-size:11px}
 .ps-row span{flex:1;min-width:0;white-space:normal;line-height:1.2}
 .ps-row b{white-space:nowrap;flex:0 0 auto}
 html[dir="rtl"] .ps-row span{font-size:11.5px}
+
+#ccHand{display:flex!important;align-items:flex-end;justify-content:center;overflow:visible;padding:6px 0 2px;min-height:150px}
+#ccHand .pcard{margin-left:-16px;transform-origin:50% 120%;transition:transform 160ms ease}
+#ccHand .pcard:first-child{margin-left:0}
+#ccHand .pcard:nth-child(odd){transform:rotate(-3deg) translateY(4px)}
+#ccHand .pcard:nth-child(even){transform:rotate(2.5deg) translateY(1px)}
+#ccHand .pcard.rise{transform:translateY(-10px) rotate(0deg)}
+#ccHand .pcard.dim{opacity:.55}
+
+.homebar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,7,15,0),rgba(8,7,15,.94) 34%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#joinView{padding-bottom:88px}
+.homebar.hidden{display:none}
 
 </style>
 </head>
@@ -708,9 +725,11 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Waiting for players</div>
       <div id="waitTitle" style="font-size:21px;font-weight:800;margin:8px 0 4px">Room is open</div>
       <p class="note" style="margin:0" id="waitNote">The first card opens as soon as a second player is in.</p>
-      <div id="waitLink" style="margin-top:12px;font-size:12px;color:#c9bfff;word-break:break-all;line-height:1.4"></div>
+      <div id="waitCode" style="margin:14px 0 2px;font-size:38px;font-weight:800;letter-spacing:.28em;line-height:1">----</div>
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room code</div>
+      <div id="waitLink" style="margin-top:10px;font-size:11px;color:#8f88a8;word-break:break-all;line-height:1.4"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <button class="btn primary grow" id="waitCopy">Copy invite link</button>
+        <button class="btn primary grow" id="waitCopy">Share invite</button>
       </div>
       <div id="waitPin" class="hidden" style="margin-top:12px;font-size:13px;color:#ddd8ee">PIN: <b id="waitPinVal"></b></div>
     </div>
@@ -1161,6 +1180,7 @@ function render(st) {
   S.state = st;
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
+  if ($('homeBar')) $('homeBar').classList.add('hidden');
   $('roomView').classList.remove('hidden');
   document.title = gameLabel(st.game) + ' · Fingers';
   $('roomCode').textContent = String(st.code);
@@ -1263,6 +1283,7 @@ function render(st) {
     var link = location.origin + '/?room=' + st.code;
     S.inviteLink = link;
     $('waitTitle').textContent = st.name || 'Room is open';
+    if ($('waitCode')) $('waitCode').textContent = st.code || '----';
     $('waitLink').textContent = link;
     $('waitPin').classList.toggle('hidden', !st.hasPin);
     $('waitPinVal').textContent = S.pin || 'the PIN you set';
@@ -1762,6 +1783,10 @@ $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
   var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
   if (navigator.share) { navigator.share({ title: 'Fingers', text: text, url: link }).catch(function () {}); return; }
+  if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    navigator.share({ title: 'Fingers', text: 'Join my room', url: text }).catch(function () {});
+    return;
+  }
   if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').classList.add('on'); setTimeout(function () { $('copyBtn').classList.remove('on'); }, 1600); }); }
 };
 
@@ -2245,7 +2270,7 @@ function ccCardHtml(card, opts) {
   opts = opts || {};
   var cls = 'pcard sm c-' + card.c + (opts.dim ? ' dim' : '') + (opts.pick ? ' pick' : '') + (opts.rise ? ' rise' : '');
   var v = card.v;
-  var label = v === 'skip' ? 'Skip' : v === 'rev' ? 'Rev' : v === 'draw2' ? '+2' : v === 'wild' ? 'Wild' : v === 'wild4' ? 'Wild +4' : v;
+  var label = v === 'skip' ? 'Tannoura' : v === 'rev' ? 'Aaks' : v === 'draw2' ? 'Jomrok' : v === 'wild' ? 'Wasla' : v === 'wild4' ? '2at3a' : v === 'service' ? 'Service' : v;
   var small = isNaN(Number(v)) && v.length > 2;
   var colourLabel = card.c === 'wild' ? 'W' : (CC_COLOUR_INIT[card.c] || '');
   return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
@@ -2253,14 +2278,14 @@ function ccCardHtml(card, opts) {
     '<div class="pc-value' + (small ? ' long' : '') + '">' + escText(String(label)) + '</div>' +
     '<div class="pc-foot">' + escText(String(colourLabel)) + '</div></div>';
 }
-var CC_COLOUR_INIT = { red: 'R', amber: 'A', teal: 'T', violet: 'V', wild: 'W' };
-var CC_COLOUR_NAME = { red: 'Red', amber: 'Amber', teal: 'Teal', violet: 'Violet' };
-var CC_COLOUR_HEX = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#6d28d9' };
+var CC_COLOUR_INIT = { cedar: 'C', wave: 'W', mountain: 'M', sun: 'S', wild: '\u2605' };
+var CC_COLOUR_NAME = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun' };
+var CC_COLOUR_HEX = { cedar: '#1F7A4D', wave: '#1F6FB2', mountain: '#7A5C3E', sun: '#E0A21B' };
 
 function renderCc(st) {
   var g = st.cc; if (!g) return;
   $('ccTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : (g.turnName || '') + "'s turn");
-  $('ccColour').textContent = 'Colour: ' + (CC_COLOUR_NAME[g.colour] || '');
+  $('ccColour').textContent = 'Suit: ' + (CC_COLOUR_NAME[g.colour] || '');
   $('ccTop').outerHTML = ccCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { attrs: 'id="ccTop" style="width:96px;height:136px"' });
   $('ccLine').textContent = g.phase === 'over'
     ? (g.winnerName ? g.winnerName + ' went out.' : 'Someone went out.')
@@ -2285,14 +2310,14 @@ function renderCc(st) {
   }).join('');
 
   $('ccDraw').disabled = !g.myTurn || g.phase === 'over';
-  $('ccCall').disabled = g.phase === 'over' || (g.counts.filter(function (c) { return c.id === S.playerId; })[0] || {}).n > 2;
+  $('ccCall').disabled = g.phase === 'over' || !g.myTurn || g.called || (g.counts.filter(function (c) { return c.id === S.playerId; })[0] || {}).n !== 2;
   $('ccCall').style.borderColor = g.called ? 'rgba(34,197,94,.6)' : '';
   $('ccCall').textContent = g.called ? 'Called' : 'Last card!';
 
   var pick = $('ccPickBox');
   pick.style.display = ccPendingWild ? 'flex' : 'none';
   if (ccPendingWild) {
-    $('ccPickRow').innerHTML = ['red', 'amber', 'teal', 'violet'].map(function (c) {
+    $('ccPickRow').innerHTML = ['cedar', 'wave', 'mountain', 'sun'].map(function (c) {
       return '<button class="btn ghost" data-cccolour="' + c + '" style="padding:12px 6px;font-size:12px;font-weight:800;background:' + CC_COLOUR_HEX[c] + ';color:#0b0714;border:none">' + CC_COLOUR_NAME[c] + '</button>';
     }).join('');
   }
@@ -3170,8 +3195,9 @@ function propCardFx(g) {
     '<div class="pc-num">' + (c.held ? 'Held \u00b7 use it when you need it' : (c.delta ? (c.delta > 0 ? '+' : '\u2212') + Math.abs(c.delta) : 'No money moves')) + '</div>' +
     '</div>';
   el.classList.remove('hidden');
+  el.onclick = function () { el.classList.add('hidden'); el.innerHTML = ''; };
   clearTimeout(PROP_CARD_TIMER);
-  PROP_CARD_TIMER = setTimeout(function () { el.classList.add('hidden'); el.innerHTML = ''; }, 2900);
+  PROP_CARD_TIMER = setTimeout(function () { el.classList.add('hidden'); el.innerHTML = ''; }, 3400);
 }
 function propDoorFx(g) {
   var d = g.door;
@@ -4819,6 +4845,24 @@ Object.assign(AR, {
   'Under 18: leave this room. Public rooms are for adults.': 'أقل من ١٨: اطلع من هالغرفة. الغرف العامة للكبار.',
   'Put your date of birth first.': 'حط تاريخ ميلادك أول شي.',
   'This room is 18+ only. You can join a private room instead.': 'هالغرفة ١٨+ بس. فيك تنضم لغرفة خاصة.',
+  'Cedar': 'أرز',
+  'Wave': 'موجة',
+  'Mountain': 'جبل',
+  'Sun': 'شمس',
+  'Tannoura': 'تنّورة',
+  'Aaks': 'عكس',
+  'Jomrok': 'جمرك',
+  'Wasla': 'وصلة',
+  'Service': 'سرفيس',
+  'Join with code': 'انضم برمز',
+  'Share invite': 'شارك الدعوة',
+  'Room code': 'رمز الغرفة',
+  'Last card!': 'آخر كرت!',
+  'Called': 'ناديت',
+  'Draw a card': 'اسحب كرت',
+  'Your turn. Tap a card you can play, or draw.': 'دورك. دوس ع كرت بتقدر تلعبو، أو اسحب واحد.',
+  'Two cards left: press "Last card!" before you play the next one.': 'باقي كرتين: دوس "آخر كرت!" قبل ما تلعب اللي بعدو.',
+  'Only your cards are on your phone. Nobody else sees this row.': 'بس كروتك على تلفونك. ما حدا بيشوف هالصف.',
   'Tonight': 'الليلة',
   'It is a tie': 'تعادل',
   'It is a tie.': 'تعادل.',
@@ -4890,6 +4934,9 @@ var LANG_PATS = [
   [/^(\d+)-(\d+) players$/, '\u202a$1-$2\u202c لاعب'],
   [/^(\d+) players$/, '\u202a$1\u202c لاعبين'],
   [/^(\d+) player$/, '\u202a$1\u202c لاعب'],
+  [/^Suit: (.+)$/, 'النوع: $1'],
+  [/^(\d+) cards left in the pile$/, 'باقي $1 كرت بالشدّة'],
+  [/^(.+) went out\.$/, '$1 خلّص كروتو.'],
   [/^(\d+) wins$/, '$1 فوز'],
   [/^Pay (\d+)$/, 'ادفع $1'],
   [/^(\d+) turns? left$/, 'باقي $1 دور'],
@@ -4939,6 +4986,64 @@ var LANG_PATS = [
   [/^(.+) used one phone call and rolls again\.$/, '$1 استعمل تلفون وبرمي مرة تانية.'],
   [/^(.+) is owned by (.+), who is in Roumieh, so no rent\.$/, '$2 مالك $1، وهو بروميه، فما في إيجار.']
 ];
+// ---- room chrome: the ... menu, the public-room age gate, the home bar ---
+function ageOk() { try { return localStorage.getItem('fingers-age-ok') === '1'; } catch (e) { return false; } }
+var AGE_WAIT = null;
+function ageGate(after) {
+  AGE_WAIT = after || null;
+  var g = document.getElementById('ageGate');
+  if (!g) return;
+  g.classList.remove('hidden');
+  var err = document.getElementById('ageErr');
+  if (err) err.textContent = '';
+  var inp = document.getElementById('ageDob');
+  if (inp) inp.value = '';
+}
+function ageClose() {
+  var g = document.getElementById('ageGate');
+  if (g) g.classList.add('hidden');
+  var after = AGE_WAIT;
+  AGE_WAIT = null;
+  return after;
+}
+function ageSubmit() {
+  var v = (document.getElementById('ageDob') || {}).value || '';
+  var d = v ? new Date(v + 'T00:00:00') : null;
+  if (!d || isNaN(d.getTime())) { document.getElementById('ageErr').textContent = 'Put your date of birth first.'; return; }
+  var now = new Date();
+  var age = now.getFullYear() - d.getFullYear();
+  var mo = now.getMonth() - d.getMonth();
+  if (mo < 0 || (mo === 0 && now.getDate() < d.getDate())) age--;
+  if (age < 18) { document.getElementById('ageErr').textContent = 'This room is 18+ only. You can join a private room instead.'; return; }
+  try { localStorage.setItem('fingers-age-ok', '1'); } catch (e) {}
+  var after = ageClose();
+  if (after) after();
+}
+function appInit() {
+  var m = document.getElementById('moreBtn'), menu = document.getElementById('moreMenu');
+  if (m && menu) {
+    m.addEventListener('click', function (ev) { ev.stopPropagation(); menu.classList.toggle('hidden'); });
+    document.addEventListener('click', function (ev) {
+      if (!menu.classList.contains('hidden') && !menu.contains(ev.target) && ev.target !== m) menu.classList.add('hidden');
+    });
+  }
+  var go = document.getElementById('ageGo'), no = document.getElementById('ageNo');
+  if (go) go.addEventListener('click', ageSubmit);
+  if (no) no.addEventListener('click', function () {
+    ageClose();
+    location.href = location.pathname;
+  });
+  var c = document.getElementById('homeCreate'), jn = document.getElementById('homeJoin');
+  if (c) c.addEventListener('click', function () { var b = document.getElementById('createBtn'); if (b) b.click(); });
+  if (jn) jn.addEventListener('click', function () {
+    var card = document.getElementById('code');
+    if (!card) return;
+    var box = card.closest('.card') || card;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () { card.focus(); }, 350);
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', appInit); else appInit();
 langSet(LANG);
 </script>
 
@@ -4955,6 +5060,10 @@ langSet(LANG);
     </div>
     <div style="font-size:11px;color:#8f88a8">Under 18: leave this room. Public rooms are for adults.</div>
   </div>
+</div>
+<div id="homeBar" class="homebar">
+  <button class="btn primary grow" id="homeCreate" style="padding:13px;font-size:15px">Create a room</button>
+  <button class="btn ghost" id="homeJoin" style="padding:13px 14px;font-size:14px;white-space:nowrap">Join with code</button>
 </div>
 <div id="updBar" role="status" aria-live="polite">
   <div id="updInner">

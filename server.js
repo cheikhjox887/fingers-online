@@ -383,9 +383,9 @@ function oddState(room, pid) {
 // ---- colour clash: our own colour and number card game -----------------
 // Four colours, numbers, draw two, skip, reverse, wild and wild draw four.
 // Hands stay on the server: each phone gets only its own cards.
-const CC_COLOURS = ['red', 'amber', 'teal', 'violet'];
-const CC_LABEL = { red: 'Red', amber: 'Amber', teal: 'Teal', violet: 'Violet', wild: 'Wild' };
-const CC_SYM = { skip: 'Skip', rev: 'Reverse', draw2: '+2', wild: 'Wild', wild4: 'Wild +4' };
+const CC_COLOURS = ['cedar', 'wave', 'mountain', 'sun'];
+const CC_LABEL = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun', wild: 'Wasla' };
+const CC_SYM = { skip: 'Tannoura', rev: 'Aaks', draw2: 'Jomrok', wild: 'Wasla', wild4: '2at3a', service: 'Service' };
 let ccSeq = 0;
 function ccDeck() {
   const out = [];
@@ -394,6 +394,7 @@ function ccDeck() {
     add(c, '0');
     for (let n = 1; n <= 9; n++) { add(c, String(n)); add(c, String(n)); }
     ['skip', 'rev', 'draw2'].forEach(function (v) { add(c, v); add(c, v); });
+    add(c, 'service');
   });
   for (let i = 0; i < 4; i++) { add('wild', 'wild'); add('wild', 'wild4'); }
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
@@ -1933,6 +1934,7 @@ const server = http.createServer(function (req, res) {
       else if (card.v === 'rev') { g.dir = -g.dir; if (g.order.length === 2) g.turn = (g.turn + 2 + g.order.length * 4) % g.order.length; else next(1); }
       else if (card.v === 'draw2') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 2)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
       else if (card.v === 'wild4') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 4)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
+      else if (card.v === 'service') { g.turn = g.turn; }
       else next(1);
       // going out needs the last-card call
       if ((g.hands[me.id] || []).length === 0) {
