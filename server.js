@@ -605,6 +605,61 @@ function slState(room, pid) {
   };
 }
 
+// ---- four in a row -----------------------------------------------------
+const C4_ROWS = 6, C4_COLS = 7;
+function c4Init() { return { board: [], seats: [], turn: 0, phase: 'play', winner: null, line: null, log: [], startedAt: 0 }; }
+function c4Room(room) { if (!room.c4) room.c4 = c4Init(); return room.c4; }
+function c4Seats(room) {
+  const g = c4Room(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
+  const colours = ['red', 'amber', 'teal', 'violet'];
+  g.seats = ids.slice(0, 2).map(function (id, i) { return { pid: id, colour: colours[i] }; });
+  g.board = [];
+  for (let r = 0; r < C4_ROWS; r++) { const row = []; for (let c = 0; c < C4_COLS; c++) row.push(null); g.board.push(row); }
+  g.turn = 0; g.phase = 'play'; g.winner = null; g.line = null;
+  return g.seats;
+}
+function c4Drop(g, col, who) {
+  for (let r = C4_ROWS - 1; r >= 0; r--) if (!g.board[r][col]) { g.board[r][col] = who; return r; }
+  return -1;
+}
+function c4WinAt(g, r, c) {
+  const who = g.board[r][c];
+  if (!who) return null;
+  const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (let d = 0; d < dirs.length; d++) {
+    const dr = dirs[d][0], dc = dirs[d][1];
+    const line = [[r, c]];
+    for (let s = 1; s < 4; s++) { const rr = r + dr * s, cc = c + dc * s; if (rr < 0 || rr >= C4_ROWS || cc < 0 || cc >= C4_COLS || g.board[rr][cc] !== who) break; line.push([rr, cc]); }
+    for (let s = 1; s < 4; s++) { const rr = r - dr * s, cc = c - dc * s; if (rr < 0 || rr >= C4_ROWS || cc < 0 || cc >= C4_COLS || g.board[rr][cc] !== who) break; line.unshift([rr, cc]); }
+    if (line.length >= 4) return line.slice(0, 4);
+  }
+  return null;
+}
+function c4State(room, pid) {
+  const g = c4Room(room);
+  const seats = c4Seats(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  const nameOf = function (id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
+  const turnSeat = seats[g.turn] || null;
+  return {
+    board: g.board,
+    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour }; }),
+    turnPid: turnSeat ? turnSeat.pid : null,
+    turnName: turnSeat ? nameOf(turnSeat.pid) : '',
+    turnColour: turnSeat ? turnSeat.colour : '',
+    myColour: (seats.filter(function (s) { return s.pid === (pid || ids[0]); })[0] || {}).colour || '',
+    myTurn: !!turnSeat && turnSeat.pid === (pid || ids[0]),
+    phase: g.phase,
+    winner: g.winner,
+    winnerName: g.winner ? nameOf(g.winner) : '',
+    line: g.line,
+    draw: g.phase === 'over' && !g.winner,
+    last: g.log[g.log.length - 1] || null
+  };
+}
+
 // ---- x o and hangman ---------------------------------------------------
 const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false }; }
@@ -789,6 +844,7 @@ function loadRooms() {
       if (r.game === 'cc' && !r.cc) r.cc = ccInit();
       if (r.game === 'ludo' && !r.ludo) r.ludo = ludoInit();
       if (r.game === 'sl' && !r.sl) r.sl = slInit();
+      if (r.game === 'c4' && !r.c4) r.c4 = c4Init();
       if (r.game === 'escape' && r.esc && !r.esc.chapter) r.esc.chapter = 'lighthouse';
       if (r.game === 'escape' && r.esc && !r.esc.valve) r.esc.valve = { keeper: 0, visitor: 0 };
       if (r.game === 'escape' && r.esc && !r.esc.code) r.esc.code = { keeper: false, visitor: false };
@@ -818,7 +874,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, locked: !!r.locked, lockedIn: r.lockedIn || [], started: !!r.started,
-          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null, cc: r.game === 'cc' ? (r.cc || ccInit()) : null, ludo: r.game === 'ludo' ? (r.ludo || ludoInit()) : null, sl: r.game === 'sl' ? (r.sl || slInit()) : null,
+          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null, cc: r.game === 'cc' ? (r.cc || ccInit()) : null, ludo: r.game === 'ludo' ? (r.ludo || ludoInit()) : null, sl: r.game === 'sl' ? (r.sl || slInit()) : null, c4: r.game === 'c4' ? (r.c4 || c4Init()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -944,6 +1000,7 @@ function publicState(room, forPid) {
     cc: room.game === 'cc' ? ccState(room, forPid) : null,
     ludo: room.game === 'ludo' ? ludoState(room, forPid) : null,
     sl: room.game === 'sl' ? slState(room, forPid) : null,
+    c4: room.game === 'c4' ? c4State(room, forPid) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -966,9 +1023,9 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) return;
-  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl') {
+  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
-    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); }
+    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); }
     return;
   }
   const on = room.players.filter(function (p) { return p.connected; }).length;
@@ -1059,11 +1116,15 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
-      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : 'nhie';
+      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : 'nhie';
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit(b.chapter);
+        room.decks = [];
+        room.deck = [];
+      } else if (room.game === 'c4') {
+        room.c4 = c4Init();
         room.decks = [];
         room.deck = [];
       } else if (room.game === 'sl') {
@@ -1190,7 +1251,7 @@ const server = http.createServer(function (req, res) {
         advanceAt: 0,
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
-        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : snap.game === 'odd' ? 'odd' : snap.game === 'cc' ? 'cc' : game === 'ludo' ? 'ludo' : game === 'sl' ? 'sl' : 'nhie',
+        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : snap.game === 'odd' ? 'odd' : snap.game === 'cc' ? 'cc' : game === 'ludo' ? 'ludo' : game === 'sl' ? 'sl' : game === 'c4' ? 'c4' : 'nhie',
         esc: snap.game === 'escape' ? escInit() : null,
         xo: snap.game === 'xo' ? xoInit() : null,
         hang: snap.game === 'hang' ? hangInit() : null,
@@ -1681,6 +1742,50 @@ const server = http.createServer(function (req, res) {
       if (room.game !== 'sl') return json(res, 400, { error: 'not a snakes and ladders room' });
       room.sl = slInit();
       slSeats(room);
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/c4/drop') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'c4') return json(res, 400, { error: 'not a four in a row room' });
+      const g = c4Room(room);
+      const seats = c4Seats(room);
+      if (g.phase === 'over') return json(res, 400, { error: 'the game is over' });
+      const seat = seats[g.turn];
+      if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      const col = Number(b.col);
+      if (!(col >= 0 && col < C4_COLS)) return json(res, 400, { error: 'no such column' });
+      const row = c4Drop(g, col, seat.colour);
+      if (row < 0) return json(res, 400, { error: 'that column is full' });
+      g.log.push({ col: col, row: row, colour: seat.colour });
+      const line = c4WinAt(g, row, col);
+      if (line) { g.winner = seat.pid; g.line = line; g.phase = 'over'; broadcast(room); return json(res, 200, { ok: true, won: true }); }
+      const full = g.board.every(function (r) { return r.every(function (c) { return !!c; }); });
+      if (full) { g.phase = 'over'; broadcast(room); return json(res, 200, { ok: true, draw: true }); }
+      g.turn = (g.turn + 1) % seats.length;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/c4/next') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'c4') return json(res, 400, { error: 'not a four in a row room' });
+      const seats = c4Seats(room);
+      const colours = seats.map(function (s) { return s.colour; });
+      room.c4 = c4Init();
+      c4Seats(room);
+      room.c4.seats = room.c4.seats.map(function (s, i) { return { pid: s.pid, colour: colours[i] || s.colour }; });
       broadcast(room);
       return json(res, 200, { ok: true });
     });
