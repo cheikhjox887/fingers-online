@@ -5064,6 +5064,17 @@ Object.assign(AR, {
   'WHO VOTED FOR WHOM': 'مين صوّت لمين',
   'YOU ARE THE IMPOSTER': 'إنت الجاسوس',
   'You are the imposter': 'إنت الجاسوس',
+  'Kitchen': 'المطبخ',
+  'Places': 'أماكن',
+  'Animals': 'حيوانات',
+  'Jobs': 'شغل',
+  'Objects': 'أشيا',
+  'Travel': 'سفر',
+  'Party': 'سهرة',
+  'Weather': 'طقس',
+  'Screen': 'شاشة',
+  'Body': 'الجسم',
+
   'YOUR SECRET WORD': 'كلمتك السرية',
   'YOUR OWN WORD': 'كلمتك إنت',
   'Add to this room': 'زيدها ع هالغرفة',
@@ -5157,6 +5168,8 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^Your word is (.+)$/, 'كلمتك هي $1'],
+  [/^Your word was (.+)$/, 'كلمتك كانت $1'],
   [/^(\d+) \/ (\d+) locks$/, '\u2066$1 / $2\u2069 أقفال'],
   // turns and headings, any game
   [/^(.+)'s turn$/, 'دور $1'],
