@@ -287,7 +287,9 @@ const server = http.createServer(function (req, res) {
       const code = String(b.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room with that code' });
-      if (room.pinHash) {
+      // a public room is open to anyone: it never asks for a PIN, whatever was stored
+      const needsPin = !!room.pinHash && !room.public;
+      if (needsPin) {
         if (!b.pin) return json(res, 401, { error: 'pin', needsPin: true });
         if (pinHash(b.pin) !== room.pinHash) return json(res, 403, { error: 'wrong pin', needsPin: true });
       }
