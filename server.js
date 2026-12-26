@@ -736,7 +736,7 @@ function propSeats(room) {
   const g = propRoom(room);
   const ids = room.players.map(function (p) { return p.id; }).slice(0, 4);
   if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
-  g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0, held: [] }; });
+  g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0, held: [], lap: 0, haggleLap: -1 }; });
   g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.pendPrice = 0; g.owner = {}; g.winner = null; g.round = 0; g.log = []; g.sob = null; g.was = null; g.card = null; g.door = null; g.gen = {};
   return g.seats;
 }
@@ -907,6 +907,12 @@ function propResolve(g, room, seat, name, roll, noChain) {
         }
         if (propUse(g, seat, 'family')) { rent = Math.round(rent / 2); propLog(g, name + ' called in family: half the rent.'); }
         if (holder && propUse(g, holder, 'smile')) { rent = Math.round(rent * 1.5); propLog(g, propNameOf(room, owner) + ' collects with a smile: half again.'); }
+        if (rent > 0 && holder && seat.haggleLap !== (seat.lap || 0)) {
+          g.phase = 'haggle';
+          g.haggle = { rent: rent, to: owner, toName: propNameOf(room, owner), tile: tile.name, name: name, paid: 0, dice: 0 };
+          propLog(g, name + ' owes ' + rent + ' rent at ' + tile.name + '. Haggle, or pay.');
+          return 'haggle';
+        }
         seat.cash -= rent;
         if (holder) holder.cash += rent;
         propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (tile.kind === 'p' && propGroupCount(g, tile.group, owner) === propGroupSize(tile.group) ? ' (whole group, double).' : '.'));
@@ -917,8 +923,7 @@ function propResolve(g, room, seat, name, roll, noChain) {
     g.door = { mode: 'in', at: Date.now(), name: name };
     propLog(g, name + ' landed on Chorta and is held in Roumieh for ' + PROP_JAIL_TURNS + ' turns.');
   } else {
-    if (!noChain && tile.name === 'Istiraha') propSobhiye(g, room, seat, name);
-    else propLog(g, name + ' landed on ' + tile.name + '. ' + (tile.note || ''));
+    propLog(g, name + ' landed on ' + tile.name + '. ' + (tile.note || ''));
   }
   return 'ok';
 }
@@ -954,10 +959,10 @@ function propRoll(room) {
   }
   const before = seat.pos;
   seat.pos = (seat.pos + roll) % PROP_TILES.length;
-  if (before + roll >= PROP_TILES.length) { seat.cash += PROP_PASS_GO; propLog(g, name + ' passed Start and collected ' + PROP_PASS_GO + '.'); }
+  if (before + roll >= PROP_TILES.length) { seat.cash += PROP_PASS_GO; seat.lap = (seat.lap || 0) + 1; propLog(g, name + ' passed Start and collected ' + PROP_PASS_GO + '.'); }
   const res = propResolve(g, room, seat, name, roll);
   if (PROP_TILES[seat.pos].name === 'Matar') propWasta(g, room, seat, name);
-  if (res === 'buy') return { dice: roll, seat: seat };
+  if (res === 'buy' || res === 'haggle') return { dice: roll, seat: seat };
   propBust(g, room);
   if (!seat.out && propUse(g, seat, 'call')) {
     propLog(g, name + ' used one phone call and rolls again.');
@@ -1010,6 +1015,8 @@ function propState(room, pid) {
     cutRounds: PROP_CUT_ROUNDS,
     gen: g.gen || {},
     cutNow: propCut(g),
+    haggle: g.haggle || null,
+    myHaggle: g.phase === 'haggle' && turnSeat && turnSeat.pid === me,
     roundLimit: PROP_ROUND_LIMIT,
     winner: g.winner,
     winnerName: g.winner ? propNameOf(room, g.winner) : '',
@@ -2201,6 +2208,39 @@ const server = http.createServer(function (req, res) {
       const out = propRoll(room);
       broadcast(room);
       return json(res, 200, { ok: true, dice: out ? out.dice : g.dice, phase: g.phase, pending: g.pending });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/prop/haggle') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not a beyti room' });
+      const g = propRoom(room);
+      const seats = propSeats(room);
+      const seat = seats[g.turn];
+      if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      if (g.phase !== 'haggle' || !g.haggle) return json(res, 400, { error: 'no rent to settle' });
+      const h = g.haggle;
+      const owner = propSeatOf(g, h.to);
+      let paid = h.rent, dice = 0;
+      if (b.roll) {
+        dice = 1 + Math.floor(Math.random() * 6);
+        paid = dice >= 4 ? Math.round(h.rent / 2) : Math.round(h.rent * 1.5);
+        propLog(g, h.name + ' haggled and rolled ' + dice + ': ' + paid + '.');
+      } else {
+        propLog(g, h.name + ' paid the ' + h.rent + ' rent at ' + h.tile + '.');
+      }
+      seat.cash -= paid;
+      if (owner) owner.cash += paid;
+      seat.haggleLap = seat.lap || 0;
+      g.haggle = { rent: h.rent, to: h.to, toName: h.toName, tile: h.tile, name: h.name, paid: paid, dice: dice };
+      propBust(g, room);
+      propNext(g, room);
+      broadcast(room);
+      return json(res, 200, { ok: true, dice: dice, paid: paid });
     });
   }
 

@@ -3108,6 +3108,9 @@ function renderProp(st) {
   else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In the dark \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
   else if (mine && g.phase === 'buy') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + ' on the table</div>';
+  else if (g.phase === 'haggle' && g.haggle) acts = (mine
+    ? '<button class="btn primary" id="propHaggle" style="flex:1;padding:11px;font-size:13px">Haggle \u00b7 ' + g.haggle.rent + '</button><button class="btn ghost" id="propPayRent" style="flex:1;padding:11px;font-size:13px">Pay ' + g.haggle.rent + '</button>'
+    : '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.haggle.name) + ' owes ' + g.haggle.rent + ' at ' + escText(g.haggle.tile) + '</div>');
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
   $('propActions').innerHTML = acts;
   $('propScores').innerHTML = propMoneyRows(g);
@@ -3185,6 +3188,8 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t || !t.id) return;
   if (t.id === 'propRoll') { propRollNow(); return; }
+  if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
+  if (t.id === 'propPayRent') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: false }); return; }
   if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
   if (t.id === 'propPass') { propPost('/api/prop/pass', function () { Sfx.tap(); }); return; }
   if (t.id === 'propPay') { propPost('/api/prop/pay', function () { Sfx.coin(); }); return; }
@@ -4739,6 +4744,7 @@ var AR = {
   'Clues so far': 'التلميحات',
   'Who is the imposter?': 'مين الجاسوس؟',
   'Your turn': 'دورك',
+  'Haggle': 'فاصِل',
   'Red': 'أحمر',
   'Last Card · match the colour or the number': 'Last Card · طابق اللون أو الرقم',
   'Match the colour or the number. Wilds go on anything.': 'طابق اللون أو الرقم. الوايلد على أي شي.',
@@ -5275,6 +5281,8 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^Haggle \u00b7 (\d+)$/, 'فاصِل · $1'],
+  [/^(.+) owes (\d+) at (.+)$/, '$1 عليه $2 بـ $3'],
   [/^Waiting for a third player \((\d)\/3\)$/, 'ناطرين لاعب تالت ($1/3)'],
   [/^Your turn \u00b7 (.+)$/, 'دورك \u00b7 $1'],
   [/^(\d+)\/4 home$/, '$1/4 بالبيت'],
