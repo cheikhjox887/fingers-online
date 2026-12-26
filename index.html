@@ -1720,7 +1720,7 @@ $('createBtn').onclick = function () {
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
   var isPublic = CREATE_PUBLIC;
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
@@ -1739,7 +1739,7 @@ $('joinBtn').onclick = function () {
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
   if (c.length < 4) { $('err').textContent = 'Paste the invite link or the room id.'; return; }
   $('err').textContent = '';
-  post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo, pin: $('joinPin').value.trim() }).then(function (r) {
+  post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: $('joinPin').value.trim() }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needsPin) {
         $('joinPinWrap').classList.remove('hidden');
@@ -2168,7 +2168,8 @@ function gallows(n) {
     '<line x1="104" y1="66" x2="86" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="66" x2="122" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="88" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="120" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>'
   ];
   var show = Math.max(0, Math.min(7, n));
-  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none">' + parts.slice(0, show + 1).join('') + '</svg>';
+  var faint = parts.join('').replace(/stroke="#[0-9a-fA-F]{6}"/g, 'stroke="#2f2b42"');
+  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none"><g opacity=".55">' + faint + '</g>' + parts.slice(0, show + 1).join('') + '</svg>';
 }
 
 function renderHang(st) {
@@ -2231,7 +2232,8 @@ function renderHang(st) {
   $('hangOppBar').textContent = setMode ? '' : (h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '');
   $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
   var keys = $('hangKeys'); keys.innerHTML = '';
-  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
+  var hangLetters = (st && st.lang === 'ar') ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
+  hangLetters.forEach(function (ch) {
     var hit = h.guessed.indexOf(ch) > -1;
     var used = hit || h.wrong.indexOf(ch) > -1;
     var b = document.createElement('button');
@@ -5092,8 +5094,8 @@ Object.assign(AR, {
   'Waiting for your partner to set your word.': 'ناطرين شريكك يحط كلمتك.',
   'You set this one': 'هيدي إنت حطّيتها',
   'Your word': 'كلمتك',
-  'Hangman · set the word': 'الشنق · حط الكلمة',
-  'Hangman · race your partner': 'الشنق · سابق شريكك',
+  'Hangman · set the word': 'المشنقة · حط الكلمة',
+  'Hangman · race your partner': 'المشنقة · سابق شريكك',
   'Partner: ': 'شريكك: ',
   'Pick a square. Your partner is picking one too. Same square burns.': 'اختار مربع. شريكك عم يختار كمان. نفس المربع بيحترق.',
   'Picked. Waiting for your partner…': 'اخترت. ناطرين شريكك…',
@@ -5106,13 +5108,13 @@ Object.assign(AR, {
   'IMPOSTER ·': 'الجاسوس ·',
   'IMPOSTER': 'الجاسوس',
   'Begin · start the clock': 'يلا نبلّش · شغّل الوقت',
-  'Waiting for your partner…': 'ناطرين شريكك…',
+  'Waiting for your partner…': 'ناطرين شريكك يدوس يلا نبلّش…',
   'Read the intro out loud. The 15 minutes start when you both tap Begin.': 'اقرا المقدّمة بصوت عالي. الـ١٥ دقيقة بتبلّش لما انتو التنين تدوسوا يلا نبلّش.',
   'You are ready. The clock starts when your partner taps Begin.': 'انت جاهز. الوقت بيمشي لما شريكك يدوس يلا نبلّش.',
   'Your partner is ready. Tap Begin and the clock starts.': 'شريكك جاهز. دوس يلا نبلّش وبيمشي الوقت.',
   'Never Have I Ever': 'أنا ولا مرة',
   'Truth or Dare': 'صدق ولا تحدي',
-  'Hangman': 'الشنق',
+  'Hangman': 'المشنقة',
   'Imposter': 'الجاسوس',
   'Last Card': 'الكارت الأخير',
   'Ludo': 'لودو',
@@ -5176,6 +5178,7 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^Partner has (\d+) of (\d+) letters$/, 'شريكك لقى \u2066$1\u2069 من \u2066$2\u2069 حروف'],
   [/^Your word is (.+)$/, 'كلمتك هي $1'],
   [/^Your word was (.+)$/, 'كلمتك كانت $1'],
   [/^(\d+) \/ (\d+) locks$/, '\u2066$1 / $2\u2069 أقفال'],

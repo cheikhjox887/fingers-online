@@ -1078,11 +1078,23 @@ const HANG_WORDS = [
   ['velvet','a fabric'],['village','a place'],['violin','an instrument'],['voyage','a journey'],['wagon','a thing with wheels'],
   ['walnut','a nut'],['window','a part of a room'],['winter','a season'],['wizard','a person in a story'],['yellow','a colour']
 ];
+const HANG_WORDS_AR = [
+  ['قمر','شي بالسما'],['بحر','مكان'],['بيت','مكان'],['كتاب','شي'],['تلفون','شي'],['قهوة','شراب'],['طاولة','شي بالغرفة'],
+  ['كرسي','شي بالغرفة'],['شباك','شي بالبيت'],['مفتاح','شي'],['ساعة','شي'],['قلم','شي'],['صابون','شي'],['خبز','أكل'],
+  ['ليمون','فاكهة'],['زيتون','أكل'],['بطيخ','فاكهة'],['مشمش','فاكهة'],['جزر','خضرة'],['بندورة','خضرة'],['بصل','خضرة'],
+  ['قطة','حيوان'],['كلب','حيوان'],['عصفور','حيوان'],['سمكة','حيوان'],['فيل','حيوان'],['دب','حيوان'],['نحلة','حيوان'],
+  ['شمس','بالسما'],['نجمة','بالسما'],['غيوم','بالسما'],['مطر','طقس'],['تلج','طقس'],['ريح','طقس'],['برق','طقس'],
+  ['جبل','مكان'],['غابة','مكان'],['ساحة','مكان'],['مدرسة','مكان'],['مستشفى','مكان'],['مطار','مكان'],['مسبح','مكان'],
+  ['بابور','شي'],['دراجة','شي'],['سيارة','شي'],['طيارة','شي'],['قطار','شي'],['تاكسي','شي'],
+  ['حلاق','شغل'],['طباخ','شغل'],['نجار','شغل'],['سواق','شغل'],['مهندس','شغل'],['ممرضة','شغل'],
+  ['زغير','صفة'],['كبير','صفة'],['حلو','صفة'],['سريع','صفة'],['دافي','صفة']
+];
 function hangInit() { return { mode: 'race', words: {}, cats: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0, setter: null, hint: '' }; }
 function hangRoom(room) { if (!room.hang) room.hang = hangInit(); return room.hang; }
-function hangWord(used) {
-  const pool = HANG_WORDS.filter(function (w) { return used.indexOf(w[0]) === -1; });
-  const pick = pool[Math.floor(Math.random() * pool.length)] || ['lantern', 'a thing that gives light'];
+function hangWord(used, lang) {
+  const list = String(lang || '').toLowerCase() === 'ar' ? HANG_WORDS_AR : HANG_WORDS;
+  const pool = list.filter(function (w) { return used.indexOf(w[0]) === -1; });
+  const pick = pool[Math.floor(Math.random() * pool.length)] || list[0];
   return { word: pick[0], cat: pick[1] };
 }
 function hangSetup(room) {
@@ -1091,8 +1103,8 @@ function hangSetup(room) {
   if (ids.length < 2) return;
   if (h.mode === 'set') return;
   if (h.words[ids[0]] && h.words[ids[1]]) return;
-  const w1 = hangWord([]);
-  const w2 = hangWord([w1.word]);
+  const w1 = hangWord([], room.lang);
+  const w2 = hangWord([w1.word], room.lang);
   h.words[ids[0]] = w1.word;
   h.words[ids[1]] = w2.word;
   h.cats = h.cats || {};
@@ -1338,6 +1350,7 @@ function publicState(room, forPid) {
     code: room.code,
     host: room.host,
     name: room.name || 'Room',
+    lang: room.lang || 'en',
     public: !!room.public,
     locked: !!room.locked,
     game: room.game || 'nhie',
@@ -1483,6 +1496,7 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
+      room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
       room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : 'nhie';
       room.mature = room.game === 'tod' ? (!!b.mature && (b.category || room.category || 'popular') !== 'teens') : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
@@ -1571,6 +1585,7 @@ const server = http.createServer(function (req, res) {
       if (room.game === 'escape' && room.players.length >= 2) return json(res, 409, { error: 'this room is for two players' });
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       const id = crypto.randomUUID();
+      if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
       room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
@@ -1587,6 +1602,7 @@ const server = http.createServer(function (req, res) {
       players: room.players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0 }; }),
       chat: room.chat || [],
       mode: room.mode || 'fingers',
+      lang: room.lang || 'en',
       game: room.game || 'nhie',
       mature: !!room.mature,
       category: room.category || 'popular',
