@@ -148,7 +148,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <input id="code" class="grow" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="btn ghost" id="joinBtn">Join</button>
       </div>
-      <input id="joinPin" placeholder="PIN if the room has one" maxlength="8" inputmode="numeric" autocomplete="off">
+      <div id="joinPinWrap" class="hidden">
+        <p class="note" id="joinPinNote" style="margin:8px 0 4px">This room needs its PIN.</p>
+        <input id="joinPin" placeholder="Room PIN" maxlength="8" inputmode="numeric" autocomplete="off">
+      </div>
       <p class="err" id="err"></p>
     </div>
     <div style="height:12px"></div>
@@ -840,7 +843,9 @@ $('joinBtn').onclick = function () {
   post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo, pin: $('joinPin').value.trim() }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needsPin) {
-        $('err').textContent = r.body.error === 'wrong pin' ? 'Wrong PIN for that room.' : 'That room needs a PIN.';
+        $('joinPinWrap').classList.remove('hidden');
+        $('joinPinNote').textContent = r.body.error === 'wrong pin' ? 'Wrong PIN for that room. Try again.' : 'This room needs its PIN.';
+        $('err').textContent = '';
         $('joinPin').focus();
         return;
       }
@@ -848,6 +853,8 @@ $('joinBtn').onclick = function () {
       return;
     }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
+    $('joinPinWrap').classList.add('hidden');
+    $('joinPin').value = '';
     history.replaceState(null, '', '?room=' + S.code);
     remember();
     rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature);
@@ -1154,6 +1161,8 @@ function deckLabel(decks) {
 }
 function joinCode(code) {
   $('code').value = code;
+  $('joinPinWrap').classList.add('hidden');
+  $('joinPin').value = '';
   if (!$('name').value.trim()) { $('err').textContent = 'Type your name first, then tap Join.'; $('name').focus(); return; }
   $('err').textContent = '';
   $('joinBtn').click();
