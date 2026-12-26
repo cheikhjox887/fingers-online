@@ -1144,14 +1144,19 @@ function hangWord(used, lang) {
   const pick = pool[Math.floor(Math.random() * pool.length)] || list[0];
   return { word: isAr ? hangNormAr(pick[0]) : pick[0], cat: pick[1] };
 }
+function roomIsAr(room) {
+  if (String(room.lang || '').toLowerCase() === 'ar') return true;
+  return (room.players || []).some(function (p) { return String(p.lang || '').toLowerCase() === 'ar'; });
+}
 function hangSetup(room) {
   const h = hangRoom(room);
   const ids = room.players.map(function (p) { return p.id; });
   if (ids.length < 2) return;
   if (h.mode === 'set') return;
   if (h.words[ids[0]] && h.words[ids[1]]) return;
-  const w1 = hangWord([], room.lang);
-  const w2 = hangWord([w1.word], room.lang);
+  const dealLang = roomIsAr(room) ? 'ar' : 'en';
+  const w1 = hangWord([], dealLang);
+  const w2 = hangWord([w1.word], dealLang);
   h.words[ids[0]] = w1.word;
   h.words[ids[1]] = w2.word;
   h.cats = h.cats || {};
@@ -1647,7 +1652,7 @@ const server = http.createServer(function (req, res) {
         });
       }
       room.pinHash = isPublic ? null : pinHash(b.pin);
-      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       rooms.set(code, room);
       saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
@@ -1670,7 +1675,7 @@ const server = http.createServer(function (req, res) {
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
-      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
     });
