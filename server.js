@@ -10,6 +10,14 @@ catch (e) { TOD = (QUESTIONS.tod || { truths: [], dares: [] }); }
 const TOD18 = QUESTIONS.tod18 || { truths: [], dares: [] };
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
+const CATEGORIES = {
+  popular: { label: 'Popular', decks: ['party', 'spicy'] },
+  normal: { label: 'Normal', decks: ['warmup', 'party'] },
+  party: { label: 'Party', decks: ['party', 'spicy', 'deep'] },
+  couple: { label: 'For Couple', decks: ['deep', 'spicy'] },
+  teens: { label: 'Teens', decks: ['warmup', 'party'] }
+};
+function categoryOf(key) { return CATEGORIES[key] || CATEGORIES.popular; }
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
@@ -37,6 +45,7 @@ function loadRooms() {
       if (r.game === 'tod' && !r.piles) r.piles = { truth: (TOD.truths || []).slice(), dare: (TOD.dares || []).slice() };
       if (r.game === 'tod' && r.current === undefined) r.current = null;
       if (typeof r.mature !== 'boolean') r.mature = false;
+      if (!r.category || !CATEGORIES[r.category]) r.category = 'popular';
       r.players.forEach(function (p) { if (typeof p.truths !== 'number') p.truths = 0; if (typeof p.dares !== 'number') p.dares = 0; });
       if (typeof r.answeredCards !== 'number') r.answeredCards = 0;
       if (typeof r.skippedCards !== 'number') r.skippedCards = 0;
@@ -58,7 +67,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, started: !!r.started,
-          game: r.game || 'nhie', mature: !!r.mature, piles: r.piles || null, turnId: r.turnId || null, current: r.current || null,
+          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -124,7 +133,7 @@ function bump(room, tier, kind, playerId) {
   }
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, piles: null, turnId: null, current: null, deck: buildDeck(DECKS), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
+  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', piles: null, turnId: null, current: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
 function insertCustom(room, text, by) {
   const card = { text: text, tier: 'yours', by: by };
@@ -153,6 +162,8 @@ function publicState(room) {
     public: !!room.public,
     game: isTod ? 'tod' : 'nhie',
     mature: !!room.mature,
+    category: room.category || 'popular',
+    categoryLabel: categoryOf(room.category).label,
     turn: isTod ? turnPlayer(room) : null,
     current: cur,
     started: started,
@@ -269,6 +280,32 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.game = b.game === 'tod' ? 'tod' : 'nhie';
       room.mature = room.game === 'tod' ? !!b.mature : false;
+      room.category = CATEGORIES[b.category] ? b.category : 'popular';
+      if (room.game !== 'tod') {
+        room.decks = categoryOf(room.category).decks.slice();
+        room.deck = buildDeck(room.decks);
+      }
+      const seed = (b.custom && typeof b.custom === 'object') ? b.custom : {};
+      function seedCard(c) {
+        const text = String((c && c.text) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+        if (text.length < 6) return null;
+        return { text: text, by: String((c && c.by) || '').slice(0, 16) || 'saved' };
+      }
+      if (room.game === 'tod') {
+        (Array.isArray(seed.truth) ? seed.truth.slice(0, 300) : []).forEach(function (c) {
+          const k = seedCard(c);
+          if (k) room.piles.truth.push({ text: k.text, by: k.by });
+        });
+        (Array.isArray(seed.dare) ? seed.dare.slice(0, 300) : []).forEach(function (c) {
+          const k = seedCard(c);
+          if (k) room.piles.dare.push({ text: k.text, by: k.by });
+        });
+      } else {
+        (Array.isArray(seed.nhie) ? seed.nhie.slice(0, 300) : []).forEach(function (c) {
+          const k = seedCard(c);
+          if (k) insertCustom(room, k.text, k.by);
+        });
+      }
       if (room.game === 'tod') {
         const src = room.mature ? TOD18 : TOD;
         room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
@@ -287,7 +324,9 @@ const server = http.createServer(function (req, res) {
       const code = String(b.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room with that code' });
-      if (room.pinHash) {
+      // a public room is open to anyone: it never asks for a PIN, whatever was stored
+      const needsPin = !!room.pinHash && !room.public;
+      if (needsPin) {
         if (!b.pin) return json(res, 401, { error: 'pin', needsPin: true });
         if (pinHash(b.pin) !== room.pinHash) return json(res, 403, { error: 'wrong pin', needsPin: true });
       }
@@ -295,7 +334,7 @@ const server = http.createServer(function (req, res) {
       const id = crypto.randomUUID();
       room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false });
       broadcast(room);
-      return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room' });
+      return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
     });
   }
 
@@ -311,6 +350,7 @@ const server = http.createServer(function (req, res) {
       mode: room.mode || 'fingers',
       game: room.game || 'nhie',
       mature: !!room.mature,
+      category: room.category || 'popular',
       piles: room.piles || null,
       answeredCards: room.answeredCards || 0,
       skippedCards: room.skippedCards || 0,
@@ -345,6 +385,7 @@ const server = http.createServer(function (req, res) {
         public: false,
         game: snap.game === 'tod' ? 'tod' : 'nhie',
         mature: false,
+        category: CATEGORIES[snap.category] ? snap.category : 'popular',
         piles: snap.game === 'tod' ? (snap.piles || { truth: (TOD.truths||[]).slice(), dare: (TOD.dares||[]).slice() }) : null,
         turnId: null,
         current: null,
@@ -626,7 +667,7 @@ const server = http.createServer(function (req, res) {
       if (!r.public) return;
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
-      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature });
+      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });
@@ -638,7 +679,7 @@ const server = http.createServer(function (req, res) {
       const out = codes.map(function (c) {
         const r = rooms.get(String(c || '').toUpperCase());
         if (!r) return { code: c, alive: false };
-        return { code: r.code, alive: true, name: r.name || 'Room', public: !!r.public, game: r.game || 'nhie', mature: !!r.mature, players: r.players.filter(function (x) { return x.connected; }).length, started: !!r.started };
+        return { code: r.code, alive: true, name: r.name || 'Room', public: !!r.public, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, players: r.players.filter(function (x) { return x.connected; }).length, started: !!r.started };
       });
       return json(res, 200, { rooms: out });
     });
