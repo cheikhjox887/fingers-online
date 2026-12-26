@@ -125,6 +125,14 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .ludo-centre{position:absolute;width:20%;height:20%;box-shadow:0 0 0 2px rgba(255,255,255,.25);background:conic-gradient(#e11d48 0 90deg,#f59e0b 90deg 180deg,#0d9488 180deg 270deg,#7c3aed 270deg 360deg);border-radius:8px;opacity:.85}
 .ludo-token{position:absolute;width:4.6%;height:4.6%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5);transition:transform .12s}
 .ludo-token.movable{box-shadow:0 0 0 2.5px #ffd166,0 0 12px rgba(255,209,102,.7);cursor:pointer}
+
+/* snakes and ladders */
+.sl-cell{position:absolute;width:10%;height:10%;border:1px solid rgba(255,255,255,.10);border-radius:2px;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 3px;font-size:8px;font-weight:800;color:rgba(255,255,255,.45)}
+.sl-cell.alt{background:rgba(255,255,255,.055)}
+.sl-cell.lad{background:rgba(34,197,94,.22);color:rgba(200,255,220,.85)}
+.sl-cell.snk{background:rgba(239,68,68,.20);color:rgba(255,210,210,.85)}
+.sl-cell.finish{background:rgba(255,209,102,.3);color:#ffe9a8}
+.sl-token{position:absolute;width:5.4%;height:5.4%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -144,6 +152,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameOdd" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Imposter</button>
         <button class="btn ghost visbtn grow" id="gameCc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Last Card</button>
         <button class="btn ghost visbtn grow" id="gameLudo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Ludo</button>
+        <button class="btn ghost visbtn grow" id="gameSl" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Snakes &amp; Ladders</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -465,6 +474,26 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="card hidden" id="ludoEnd" style="padding:18px;gap:10px"></div>
     </div>
 
+    <div id="slView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card" style="padding:12px;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div id="slDice" style="width:44px;height:44px;border-radius:10px;background:#f6f4ff;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;transition:opacity .2s"></div>
+          <div style="flex:1;min-width:0">
+            <div id="slTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
+            <div id="slLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
+          </div>
+        </div>
+        <button class="btn primary" id="slRoll" style="padding:11px;font-size:14px">Roll the dice</button>
+        <div id="slMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      </div>
+      <div id="slBoard" style="position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);overflow:hidden"></div>
+      <div class="card" style="padding:13px;gap:6px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Squares</div>
+        <div id="slScores"></div>
+      </div>
+      <div class="card hidden" id="slEnd" style="padding:18px;gap:10px"></div>
+    </div>
+
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -675,7 +704,8 @@ function render(st) {
   var oddNow = st.game === 'odd';
   var ccNow = st.game === 'cc';
   var ludoNow = st.game === 'ludo';
-  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow;
+  var slNow = st.game === 'sl';
+  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow;
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -707,6 +737,7 @@ function render(st) {
   $('oddView').classList.toggle('hidden', !(started && oddNow));
   $('ccView').classList.toggle('hidden', !(started && ccNow));
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
+  $('slView').classList.toggle('hidden', !(started && slNow));
   $('cqCard').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
@@ -716,7 +747,7 @@ function render(st) {
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -778,8 +809,8 @@ function render(st) {
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>';
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
-    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo')
-      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Last Card' : st.game === 'ludo' ? 'Ludo' : 'Hangman')
+    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl')
+      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Last Card' : st.game === 'ludo' ? 'Ludo' : st.game === 'sl' ? 'Snakes & Ladders' : 'Hangman')
       : todNow
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
       : escNow
@@ -819,6 +850,7 @@ function render(st) {
   if (oddNow && started) renderOdd(st);
   if (ccNow && started) renderCc(st);
   if (ludoNow && started) renderLudo(st);
+  if (slNow && started) renderSl(st);
   if (hangNow && started) renderHang(st);
 }
 
@@ -1735,6 +1767,103 @@ document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'ccAgain') { post('/api/card/next', { code: S.code, playerId: S.playerId }); }
 });
 
+// ---- snakes and ladders -------------------------------------------------
+var SL_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+var slBuilt = false;
+function slCellXY(n) {
+  var row = Math.floor((n - 1) / 10);
+  var col = (n - 1) % 10;
+  if (row % 2 === 1) col = 9 - col;
+  return { x: col, y: 9 - row };
+}
+function slBuildBoard(g) {
+  var board = $('slBoard');
+  var html = '';
+  for (var n = 1; n <= 100; n++) {
+    var p = slCellXY(n);
+    var cls = 'sl-cell' + (n % 2 ? '' : ' alt');
+    if (g.ladders && g.ladders[n]) cls += ' lad';
+    if (g.snakes && g.snakes[n]) cls += ' snk';
+    if (n === 100) cls += ' finish';
+    html += '<div class="' + cls + '" style="left:' + (p.x * 10) + '%;top:' + (p.y * 10) + '%">' + n + '</div>';
+  }
+  // ladders and snakes drawn as lines over the grid
+  var lines = '';
+  Object.keys(g.ladders || {}).forEach(function (a) {
+    var from = slCellXY(Number(a)), to = slCellXY(g.ladders[a]);
+    lines += '<line x1="' + ((from.x + 0.5) * 10) + '" y1="' + ((from.y + 0.5) * 10) + '" x2="' + ((to.x + 0.5) * 10) + '" y2="' + ((to.y + 0.5) * 10) + '" stroke="#22c55e" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>';
+  });
+  Object.keys(g.snakes || {}).forEach(function (a) {
+    var from = slCellXY(Number(a)), to = slCellXY(g.snakes[a]);
+    lines += '<line x1="' + ((from.x + 0.5) * 10) + '" y1="' + ((from.y + 0.5) * 10) + '" x2="' + ((to.x + 0.5) * 10) + '" y2="' + ((to.y + 0.5) * 10) + '" stroke="#ef4444" stroke-width="1.1" stroke-dasharray="2 1.4" stroke-linecap="round" opacity=".8"/>';
+  });
+  html += '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">' + lines + '</svg>';
+  board.innerHTML = html;
+  slBuilt = true;
+}
+function renderSl(st) {
+  var g = st.sl; if (!g) return;
+  slBuildBoard(g);
+  var board = $('slBoard');
+  var olds = board.querySelectorAll('.sl-token');
+  for (var i = 0; i < olds.length; i++) olds[i].remove();
+  var stack = {};
+  (g.players || []).forEach(function (p) {
+    if (!p.pos) return;
+    var cell = slCellXY(p.pos);
+    var key = p.pos;
+    stack[key] = stack[key] || 0;
+    var n = stack[key]++;
+    var el = document.createElement('div');
+    el.className = 'sl-token';
+    el.style.left = ((cell.x + 0.5) * 10) + '%';
+    el.style.top = ((cell.y + 0.5) * 10) + '%';
+    el.style.background = SL_C[p.colour];
+    el.style.marginLeft = (n * 3) + 'px';
+    el.style.zIndex = 5 + n;
+    board.appendChild(el);
+  });
+  $('slDice').innerHTML = ludoPips(g.dice || 0);
+  $('slDice').style.opacity = g.dice ? 1 : 0.35;
+  var mine = g.turnPid === S.playerId;
+  $('slTurn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : g.turnName + "'s turn");
+  $('slTurn').style.color = g.turnColour ? SL_C[g.turnColour] : '';
+  var last = g.last;
+  $('slLine').textContent = g.phase === 'over'
+    ? (g.winnerName ? g.winnerName + ' reached 100.' : 'Game over.')
+    : (mine ? 'Roll the dice. Ladders take you up, snakes take you down.' : 'Waiting for ' + g.turnName + '.')
+      + (last && last.move === 'ladder' ? ' Someone climbed a ladder.' : last && last.move === 'snake' ? ' Someone slid down a snake.' : '');
+  $('slScores').innerHTML = (g.players || []).map(function (p) {
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + SL_C[p.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(p.name) + (p.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + (p.pos || 0) + '</span></div>';
+  }).join('');
+  $('slRoll').disabled = !(mine && g.phase !== 'over');
+  $('slRoll').textContent = g.phase === 'over' ? 'New game' : (mine ? 'Roll the dice' : 'Waiting…');
+  if (g.phase === 'over') $('slRoll').disabled = false;
+  var end = $('slEnd');
+  end.classList.toggle('hidden', g.phase !== 'over');
+  if (g.phase === 'over') {
+    end.innerHTML = '<div style="text-align:center;font-size:22px;font-weight:800">' + (g.winner === S.playerId ? 'You win' : escText(g.winnerName) + ' wins') + '</div>' +
+      '<div style="font-size:12px;color:#c9bfff;text-align:center;margin-top:6px">Finish order</div>' +
+      '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">' + (g.order || []).map(function (n, i) {
+        return '<div style="display:flex;gap:8px;font-size:13px"><span style="color:#ffd166;font-weight:800">' + (i + 1) + '</span><span>' + escText(n) + '</span></div>';
+      }).join('') + '</div>' +
+      '<button class="btn primary" id="slAgain" style="margin-top:10px">New game</button>';
+  }
+}
+document.addEventListener('click', function (ev) {
+  if (ev.target && ev.target.id === 'slRoll') {
+    var over = S.state && S.state.sl && S.state.sl.phase === 'over';
+    post(over ? '/api/sl/next' : '/api/sl/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r.ok) $('slMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else if (r.body && r.body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + r.body.pos + '.';
+      else if (r.body && r.body.move === 'snake') $('slMsg').textContent = 'Snake down to ' + r.body.pos + '.';
+      else $('slMsg').textContent = '';
+    });
+    return;
+  }
+  if (ev.target && ev.target.id === 'slAgain') { post('/api/sl/next', { code: S.code, playerId: S.playerId }); }
+});
+
 // ---- ludo --------------------------------------------------------------
 var LUDO_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
 var LUDO_LOOP_C = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
@@ -1827,8 +1956,13 @@ function renderLudo(st) {
   $('ludoScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
   }).join('');
-  $('ludoRoll').disabled = !(g.myTurn && g.phase === 'roll');
-  $('ludoRoll').textContent = g.myTurn && g.phase === 'roll' ? 'Roll the dice' : (g.phase === 'roll' ? 'Waiting…' : 'Move a token');
+  if (g.phase === 'over') {
+    $('ludoRoll').disabled = false;
+    $('ludoRoll').textContent = 'New game';
+  } else {
+    $('ludoRoll').disabled = !(g.myTurn && g.phase === 'roll');
+    $('ludoRoll').textContent = g.myTurn && g.phase === 'roll' ? 'Roll the dice' : (g.phase === 'roll' ? 'Waiting…' : 'Move a token');
+  }
   var end = $('ludoEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
@@ -1852,6 +1986,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   if (ev.target && ev.target.id === 'ludoRoll') {
+    if (S.state && S.state.ludo && S.state.ludo.phase === 'over') { post('/api/ludo/next', { code: S.code, playerId: S.playerId }); return; }
     post('/api/ludo/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
       else if (r.body && r.body.skipped) $('ludoMsg').textContent = 'Rolled ' + r.body.dice + '. No legal move, turn passed.';
@@ -2252,9 +2387,9 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
@@ -2263,6 +2398,7 @@ function setGame(g) {
   $('gameOdd').setAttribute('aria-pressed', GAME === 'odd' ? 'true' : 'false');
   $('gameCc').setAttribute('aria-pressed', GAME === 'cc' ? 'true' : 'false');
   $('gameLudo').setAttribute('aria-pressed', GAME === 'ludo' ? 'true' : 'false');
+  $('gameSl').setAttribute('aria-pressed', GAME === 'sl' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
@@ -2310,6 +2446,7 @@ $('gameHang').onclick = function () { setGame('hang'); };
 $('gameOdd').onclick = function () { setGame('odd'); };
 $('gameCc').onclick = function () { setGame('cc'); };
 $('gameLudo').onclick = function () { setGame('ludo'); };
+$('gameSl').onclick = function () { setGame('sl'); };
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
