@@ -133,9 +133,12 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .sl-token{position:absolute;width:5.4%;height:5.4%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5)}
 
 /* four in a row */
-.c4-col{width:calc(100%/7);height:22px;background:transparent;border:0;color:#ffd166;font-size:11px;padding:0;cursor:pointer}
+.c4-col{width:calc(100%/7);height:26px;background:transparent;border:0;color:#ffd166;font-size:11px;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;transition:background .12s}
 .c4-col:disabled{cursor:default;color:transparent}
-.c4-arrow{display:block;line-height:1}
+.c4-col:not(:disabled){background:rgba(255,209,102,.10)}
+.c4-col:not(:disabled):active{background:rgba(255,209,102,.28)}
+.c4-arrow{display:block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #ffd166}
+.c4-col:disabled .c4-arrow{display:none}
 .c4-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .c4-cell{aspect-ratio:1/1;border-radius:50%;transition:background .15s}
 
@@ -149,7 +152,24 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .ludo-token,.sl-token{will-change:transform}
 .cc-card{box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55);border-radius:12px;position:relative;overflow:hidden}
 .cc-card:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 18%,rgba(255,255,255,.35),transparent 55%);pointer-events:none}
-.c4-cell{box-shadow:inset 0 2px 6px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06)!important}
+
+/* polish 2: richer surfaces, disc drop, end cards */
+.card{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,0) 46%),var(--panel)}
+#ludoBoard,#slBoard,#c4Board{box-shadow:inset 0 0 60px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.05)}
+#ludoBoard:after,#slBoard:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;background:radial-gradient(circle at 50% -12%,rgba(255,255,255,.10),transparent 58%)}
+#c4Board{background-image:radial-gradient(circle at 50% 0%,rgba(124,58,237,.20),transparent 62%),repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 7px,transparent 7px 14px)}
+.c4-cell.drop{animation:discDrop .42s cubic-bezier(.34,.86,.4,1) both}
+@keyframes discDrop{0%{transform:translateY(var(--dy,-320px)) scaleY(1.05);opacity:.95}68%{transform:translateY(0) scaleY(.88)}84%{transform:translateY(0) scaleY(1.05)}100%{transform:translateY(0) scaleY(1)}}
+.end-head{display:flex;align-items:center;gap:12px}
+.end-medal{width:48px;height:48px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 6px 16px rgba(0,0,0,.45),inset 0 -5px 12px rgba(0,0,0,.35)}
+.end-kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#ffd166;font-weight:800}
+.end-name{font-size:21px;font-weight:800;line-height:1.12}
+.end-sub{font-size:12px;color:#c9bfff;margin-top:3px}
+.end-rows{display:flex;flex-direction:column;gap:6px}
+.end-row{display:flex;align-items:center;gap:8px;font-size:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 10px}
+.end-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.end-pn{flex:1}
+.end-pv{color:#ffd166;font-weight:800}
 </style>
 </head>
 <body>
@@ -1806,7 +1826,7 @@ document.addEventListener('click', function (ev) {
 // ---- polish: sound, motion, celebration ---------------------------------
 var SND = { on: true, ctx: null };
 var lastLudoDice = 1, lastSlDice = 1;
-var ludoWasOver = false, slWasOver = false, c4WasOver = false, ccWasOver = false, oddWasOver = false;
+var ludoWasOver = false, slWasOver = false, c4WasOver = false, ccWasOver = false, oddWasOver = false, c4PrevBoard = null;
 function sndCtx() {
   if (!SND.ctx) {
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -1914,7 +1934,7 @@ function renderC4(st) {
     var free = false;
     for (var r = 0; r < 6; r++) if (!g.board[r][c]) { free = true; break; }
     html += '<button class="c4-col" data-c4col="' + c + '" ' + (mine && free && g.phase !== 'over' ? '' : 'disabled') + ' aria-label="drop in column ' + (c + 1) + '">' +
-      '<span class="c4-arrow">' + (mine && free && g.phase !== 'over' ? '▼' : '') + '</span></button>';
+      '<span class="c4-arrow"></span></button>';
   }
   html += '<div class="c4-grid">';
   for (var r2 = 0; r2 < 6; r2++) {
@@ -1927,6 +1947,23 @@ function renderC4(st) {
   }
   html += '</div>';
   wrap.innerHTML = html;
+  var cells = wrap.querySelectorAll('.c4-grid .c4-cell');
+  var prevB = null;
+  if (c4PrevBoard) { try { prevB = JSON.parse(c4PrevBoard); } catch (e) { prevB = null; } }
+  if (prevB && cells.length === 42) {
+    var cellH = cells[0].getBoundingClientRect().height || 42;
+    for (var rr = 0; rr < 6; rr++) {
+      for (var cc = 0; cc < 7; cc++) {
+        if (g.board[rr][cc] && !(prevB[rr] && prevB[rr][cc])) {
+          var cel = cells[rr * 7 + cc];
+          if (!cel) continue;
+          cel.style.setProperty('--dy', (-(rr + 1) * (cellH + 6)) + 'px');
+          cel.classList.add('drop');
+        }
+      }
+    }
+  }
+  c4PrevBoard = JSON.stringify(g.board);
   $('c4Turn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : g.turnName + "'s turn");
   $('c4Turn').style.color = g.turnColour ? C4_C[g.turnColour] : '';
   $('c4Line').textContent = g.phase === 'over'
@@ -1940,9 +1977,22 @@ function renderC4(st) {
   var end = $('c4End');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
-    end.innerHTML = '<div style="text-align:center;font-size:22px;font-weight:800">' + (g.winner === S.playerId ? 'You win' : g.winner ? escText(g.winnerName) + ' wins' : 'A draw') + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (g.winner ? 'Four in a row.' : 'Nobody got four.') + '</div>' +
-      '<button class="btn primary" id="c4Again" style="margin-top:10px">New game</button>';
+    var winSeat = null;
+    (g.seats || []).forEach(function (s) { if (s.pid === g.winner) winSeat = s; });
+    var winCol = winSeat ? C4_C[winSeat.colour] : '#8b8b9e';
+    var rowsHtml = (g.seats || []).map(function (s) {
+      var n = 0;
+      for (var r3 = 0; r3 < 6; r3++) for (var c3 = 0; c3 < 7; c3++) if (g.board[r3][c3] === s.colour) n++;
+      return '<div class="end-row"><span class="end-dot" style="background:' + C4_C[s.colour] + '"></span>' +
+        '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span>' +
+        '<span class="end-pv">' + n + (n === 1 ? ' disc' : ' discs') + '</span></div>';
+    }).join('');
+    end.innerHTML = '<div class="end-head"><div class="end-medal" style="background:' + winCol + '"></div>' +
+      '<div><div class="end-kicker">' + (g.winner ? 'Winner' : 'Draw') + '</div>' +
+      '<div class="end-name">' + (g.winner ? (g.winner === S.playerId ? 'You win' : escText(g.winnerName) + ' wins') : 'Nobody got four') + '</div>' +
+      '<div class="end-sub">' + (g.winner ? 'Four in a row.' : 'The board filled up.') + '</div></div></div>' +
+      '<div class="end-rows">' + rowsHtml + '</div>' +
+      '<button class="btn primary" id="c4Again" style="margin-top:4px">New game</button>';
   }
 }
 document.addEventListener('click', function (ev) {
