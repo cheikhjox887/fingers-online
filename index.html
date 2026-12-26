@@ -2366,7 +2366,7 @@ function renderHang(st) {
   $('hangOppBar').textContent = setMode ? '' : (h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '');
   $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
   var keys = $('hangKeys'); keys.innerHTML = '';
-  var hangLetters = ((st && st.hang && st.hang.arabic) || (typeof LANG !== 'undefined' && LANG === 'ar' && !latinWord)) ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
+  var hangLetters = (st && st.hang && st.hang.arabic && !latinWord) ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
   hangLetters.forEach(function (ch) {
     var hit = h.guessed.indexOf(ch) > -1;
     var used = hit || h.wrong.indexOf(ch) > -1;
