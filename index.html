@@ -2864,7 +2864,8 @@ function propTileHtml(t) {
   }
   var nm = '<div class="prop-nm">' + escText(String(t.name || '').split(' ')[0]) + '</div>';
   if (t.gen) nm += '<div class="prop-gen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 3 6 13h5l-1 8 8-11h-5z"/></svg></div>';
-  return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + '">' +
+  var ownStyle = ownerCol ? ';box-shadow:inset 0 0 0 3px ' + ownerCol + ',inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35)' : '';
+  return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ownStyle + '">' +
     roof + art + nm + '</div>';
 }
 function propCentreHtml(g) {
