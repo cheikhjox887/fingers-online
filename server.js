@@ -63,7 +63,7 @@ const CHAPTERS = {
         prompt: 'Four dials for a call sign.',
         keeper: 'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.',
         visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
-        answer: 'TIDE',
+        answer: 'المد',
         slot: '4 letters',
         found: 'The radio crackles. The power switch for the lamp is live.'
       },
@@ -2413,8 +2413,9 @@ const server = http.createServer(function (req, res) {
       const st = ch.stations.find(function (s) { return s.id === String(b.station || ''); });
       if (!st) return json(res, 400, { error: 'no such lock' });
       if (e.solved.indexOf(st.id) > -1) return json(res, 200, { ok: true, already: true });
-      const given = String(b.answer || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (given !== st.answer) {
+      const escNorm = function (x) { return String(x || '').toUpperCase().replace(/[^\p{L}\p{N}]/gu, ''); };
+      const given = escNorm(b.answer);
+      if (given !== escNorm(st.answer)) {
         e.wrong = (e.wrong || 0) + 1;
         broadcast(room);
         return json(res, 200, { ok: false, error: 'not it' });
@@ -2479,7 +2480,7 @@ const server = http.createServer(function (req, res) {
       }
 
       // code: each side holds half, both enter the whole thing
-      const given = String(b.code === undefined ? b.answer : b.code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const given = String(b.code === undefined ? b.answer : b.code).toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
       if (given !== f.answer) {
         e.wrong = (e.wrong || 0) + 1;
         broadcast(room);
