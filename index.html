@@ -194,8 +194,9 @@ input:focus{border-color:rgba(167,139,250,.75)}
 
 /* beyti: lebanese property board */
 #propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;overflow:hidden;border-radius:14px;touch-action:none}
-#propBoard{position:relative;width:374px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
-.prop-grid{display:grid;grid-template-columns:repeat(11,32px);grid-template-rows:repeat(11,32px);gap:1px;width:362px;height:362px}
+#propBoard{position:relative;width:356px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
+.prop-grid{display:grid;grid-template-columns:repeat(8,42px);grid-template-rows:repeat(8,42px);gap:1px;width:343px;height:343px}
+.prop-nm{position:absolute;left:0;right:0;bottom:1px;font-size:9px;line-height:1;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
 .prop-tile{position:relative;border-radius:3px;background-color:#EDE4CF;color:#221C35;overflow:hidden;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35);background-image:radial-gradient(rgba(34,28,53,.055) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.045) 1px,transparent 1.15px);background-size:7px 7px,11px 11px;background-position:0 0,3px 4px}
 .prop-tile.corner{background-color:#221C35;color:#EDE4CF;background-image:radial-gradient(rgba(237,228,207,.06) 1px,transparent 1.15px),radial-gradient(rgba(237,228,207,.05) 1px,transparent 1.15px)}
 .prop-tile.side{background-color:#D8CCB0;background-image:radial-gradient(rgba(34,28,53,.06) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.05) 1px,transparent 1.15px)}
@@ -217,7 +218,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-tile.side .prop-price{color:#221C35;font-weight:800;top:25px}
 .prop-tile.owned .prop-price{font-weight:800;color:#221C35}
 .prop-roof{position:absolute;left:0;top:0;width:32px;height:8px;z-index:3;overflow:visible}
-.prop-centre{grid-column:2/11;grid-row:2/11;position:relative;overflow:hidden;border-radius:5px;background:#221C35;display:flex;align-items:center;justify-content:center;text-align:center}
+.prop-centre{grid-column:2/8;grid-row:2/8;position:relative;overflow:hidden;border-radius:5px;background:#221C35;display:flex;align-items:center;justify-content:center;text-align:center}
 .prop-ros{position:absolute;inset:0;width:100%;height:100%;display:block}
 .prop-centre-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px}
 .prop-logo{font-size:26px;font-weight:900;letter-spacing:.14em;color:#EDE4CF;line-height:1;margin-left:.14em}
@@ -2718,7 +2719,7 @@ document.addEventListener('click', function (ev) {
 var PROP_GC = { Beirut: '#B23A6F', Keserwan: '#C2571A', North: '#1F6FB2', South: '#9C7400', Bekaa: '#4F7A28', Jabal: '#4A4E7A' };
 var PROP_SC = { red: '#FF4D5E', amber: '#FFB020', teal: '#2DD4BF', violet: '#9B6BFF' };
 var PROP_INK = '#221C35';
-var PROP_N = 40, PROP_SIDE = 10, PROP_TILE = 32, PROP_STEP = 33, PROP_GRID = 362, PROP_ZOOM_MAX = 2.6;
+var PROP_N = 28, PROP_SIDE = 7, PROP_TILE = 42, PROP_STEP = 43, PROP_GRID = 343, PROP_ZOOM_MAX = 2.6;
 // one stroke language: 24x24, stroke only, round caps and joins
 var PROP_ICONS = {
   start: '<circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v4M21 12v3"/>',
@@ -2795,13 +2796,13 @@ function propCell(i) {
 function propFitScale() {
   var wrap = $('propBoardWrap');
   var w = wrap ? (wrap.clientWidth || 0) : 0;
-  return Math.min(1, w ? w / 374 : 1) || 1;
+  return Math.min(1, w ? w / 356 : 1) || 1;
 }
 function propApplyView() {
   var wrap = $('propBoardWrap'), board = $('propBoard');
   if (!wrap || !board) return;
   var fit = propFitScale();
-  var base = 374 * fit;
+  var base = 356 * fit;
   var disp = base * PROP_VIEW.z;
   PROP_VIEW.x = Math.min(0, Math.max(base - disp, PROP_VIEW.x));
   PROP_VIEW.y = Math.min(0, Math.max(base - disp, PROP_VIEW.y));
@@ -2812,7 +2813,7 @@ function propApplyView() {
   if (lvl) lvl.textContent = (Math.round(PROP_VIEW.z * 10) / 10).toFixed(1).replace(/\.0$/, '') + '\u00d7';
 }
 function propSetZoom(z) {
-  var fit = propFitScale(), base = 374 * fit;
+  var fit = propFitScale(), base = 356 * fit;
   z = Math.max(1, Math.min(PROP_ZOOM_MAX, z));
   var cx = (base / 2 - PROP_VIEW.x) / PROP_VIEW.z;
   var cy = (base / 2 - PROP_VIEW.y) / PROP_VIEW.z;
@@ -2857,8 +2858,9 @@ function propTileHtml(t) {
     var chim = t.fullGroup ? '<rect x="18" y="0" width="3" height="4" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' : '';
     roof = '<svg class="prop-roof" viewBox="0 0 32 8" aria-hidden="true"><path d="M2 7 16 1 30 7Z" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' + chim + '</svg>';
   }
+  var nm = '<div class="prop-nm">' + escText(String(t.name || '').split(' ')[0]) + '</div>';
   return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + '">' +
-    roof + art + '</div>';
+    roof + art + nm + '</div>';
 }
 function propCentreHtml(g) {
   var line = (g.last || []).slice(-1)[0] || 'Roll to start.';
@@ -2885,8 +2887,8 @@ function propCentreHtml(g) {
 function propTokSize(n) { return n === 1 ? 11 : n === 2 ? 10 : 8; }
 function propTokXY(i, n, slot) {
   var c = propCell(i), s = propTokSize(n);
-  var cx = c[0] * PROP_STEP + 16 + (slot - (n - 1) / 2) * (s - 1);
-  var cy = c[1] * PROP_STEP + 31 - s / 2;
+  var cx = c[0] * PROP_STEP + PROP_TILE / 2 + (slot - (n - 1) / 2) * (s - 1);
+  var cy = c[1] * PROP_STEP + PROP_TILE - 4 - s / 2;
   return { x: cx, y: cy, s: s };
 }
 function propTokenEl(seat, n, slot) {
