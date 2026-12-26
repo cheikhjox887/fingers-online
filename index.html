@@ -485,6 +485,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #joinView{padding-bottom:88px}
 .homebar.hidden{display:none}
 
+@keyframes lockSwing{0%{transform:rotate(0)}30%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}100%{transform:rotate(0)}}
+.swing{animation:lockSwing 900ms ease-in-out}
 .esc-scene{overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
 .esc-scene:after{content:'';position:sticky;bottom:0;display:block;height:26px;margin-top:-26px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.45));pointer-events:none;border-radius:0 0 14px 14px}
 .esc-scroll-hint{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);text-align:center;padding:2px 0 0}
@@ -2045,7 +2047,7 @@ window.addEventListener('pagehide', saveSnap);
 var ESC_COLOR = { amber: '#f59e0b', green: '#22c55e', blue: '#3b82f6', red: '#ef4444' };
 var ESC_NAME = { amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' };
 var escNotes = {};
-var escLeft = null, escAt = 0, escLast = null, escAwait = false;
+var escLeft = null, escAt = 0, escLast = null, escAwait = false, ESC_SOLVED_N = 0;
 var escTyped = {};
 var lastEscape = null;
 var ESC_AUDIO = { on: false, ctx: null, src: null, gain: null, lfo: null, tick: null, chapter: null };
@@ -3172,6 +3174,17 @@ function renderProp(st) {
       rematchId: 'propAgain',
       scoreName: g.winnerName
     });
+    var erows = end.querySelectorAll('.end-row');
+    Array.prototype.forEach.call(erows, function (r) { r.style.opacity = '0'; r.style.transition = 'opacity .4s ease-out, transform .4s ease-out'; r.style.transform = 'translateY(6px)'; });
+    Array.prototype.slice.call(erows).reverse().forEach(function (r, i) {
+      setTimeout(function () { r.style.opacity = '1'; r.style.transform = 'translateY(0)'; }, 500 + i * 900);
+    });
+    var rbtn = document.getElementById('propAgain');
+    if (rbtn) {
+      rbtn.style.opacity = '0';
+      rbtn.style.width = '100%';
+      setTimeout(function () { rbtn.style.transition = 'opacity .5s'; rbtn.style.opacity = '1'; }, 600 + erows.length * 900);
+    }
   }
   propOverlays(g, mine);
 }
@@ -4024,6 +4037,8 @@ function renderEscape(st, started) {
       : (e.partnerBegin ? 'Your partner is ready. Tap Begin and the clock starts.' : 'Read the intro out loud. The 15 minutes start when you both tap Begin.');
   }
   $('escLocks').textContent = e.solved.length + ' / ' + e.total + ' locks';
+  if (e.solved.length > (ESC_SOLVED_N || 0)) { $('escLocks').classList.remove('swing'); void $('escLocks').offsetWidth; $('escLocks').classList.add('swing'); }
+  ESC_SOLVED_N = e.solved.length;
   $('escRole').textContent = e.roleLabel || '';
   var tag = $('escChapterTag');
   if (tag) tag.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + ch.title;
@@ -4222,6 +4237,10 @@ setInterval(function () {
   if ($('escView').classList.contains('hidden')) return;
   var left = escAwait ? escLeft : escLeft - (Date.now() - escAt);
   el.textContent = mmss(Math.max(0, left));
+  var low = left <= 120000 && left > 0;
+  el.style.color = low ? '#ffb020' : '';
+  if (low && !el._tick) { el._tick = setInterval(function () { if (ESC_AUDIO.on) sndTone(880, 0.04, 'sine', 0.02); }, 1000); }
+  if (!low && el._tick) { clearInterval(el._tick); el._tick = null; }
 }, 500);
 
 
