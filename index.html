@@ -1371,7 +1371,9 @@ function renderEscape(st, started) {
   $('escRole').textContent = e.roleLabel || '';
   var tag = $('escChapterTag');
   if (tag) tag.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + ch.title;
-  $('escEyebrow').textContent = ch.eyebrow + (ch.place ? ' \u00b7 ' + ch.place : '');
+  $('escEyebrow').textContent = ch.eyebrow;
+  var tb = $('escTitleBig'); if (tb) tb.textContent = ch.title;
+  var pl = $('escPlace'); if (pl) pl.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + (ch.place || '');
   var sub = '';
   if (e.won) sub = 'Out with ' + mmss(e.msLeft) + ' to spare.';
   else if (e.lost) sub = 'The clock ran out.';
