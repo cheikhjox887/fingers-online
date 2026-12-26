@@ -293,6 +293,85 @@ function escScheduleEnd(room) {
   }, Math.min(left, 2147483000));
 }
 
+// ---- odd one out: the imposter word game -------------------------------
+// Everyone in the room gets the same secret word, except one player who gets
+// no word at all and has to bluff. The words and the copy are ours.
+const ODD_WORDS = {
+  'Kitchen': ['whisk','colander','ladle','toaster','kettle','grater','spatula','blender','sieve','rolling pin','thermometer','apron'],
+  'Places': ['harbour','market','stadium','library','rooftop','basement','platform','lighthouse','cemetery','airport','bakery','bridge'],
+  'Animals': ['otter','heron','badger','gecko','falcon','beetle','dolphin','raccoon','pelican','hedgehog','cobra','moth'],
+  'Jobs': ['plumber','barber','referee','florist','tailor','lifeguard','butcher','archivist','surveyor','welder','usher','cartographer'],
+  'Objects': ['lantern','padlock','umbrella','compass','typewriter','hourglass','magnet','mirror','telescope','whistle','trolley','battery'],
+  'Travel': ['ferry','hostel','runway','suitcase','passport','timetable','layover','platform ticket','hitchhiker','cable car','boarding pass','shuttle'],
+  'Party': ['confetti','karaoke','punch bowl','playlist','toast','pinata','dance floor','balloon','ice bucket','photobooth','speech','leftovers'],
+  'Weather': ['drizzle','hail','fog','thunder','frost','heatwave','rainbow','gust','sleet','sunburn','puddle','breeze'],
+  'Screen': ['subtitle','soundtrack','sequel','trailer','plot twist','cameo','box office','credits','flashback','cliffhanger','pilot','rerun'],
+  'Body': ['knuckle','eyelash','shoulder blade','ankle','elbow','jaw','wrist','palm','temple','shin','heel','spine']
+};
+const ODD_CATS = Object.keys(ODD_WORDS);
+function oddPickWord(used) {
+  const cats = ODD_CATS.filter(function (c) { return used.indexOf(c) === -1; });
+  const cat = (cats.length ? cats : ODD_CATS)[Math.floor(Math.random() * (cats.length ? cats.length : ODD_CATS.length))];
+  const list = ODD_WORDS[cat];
+  return { cat: cat, word: list[Math.floor(Math.random() * list.length)] };
+}
+function oddInit() {
+  return { round: 0, phase: 'deal', cat: '', word: '', oddId: null, order: [], turnIdx: 0, clues: [], votes: {}, scores: {}, startedAt: 0, revealed: null, usedCats: [] };
+}
+function oddRoom(room) { if (!room.odd) room.odd = oddInit(); return room.odd; }
+function oddName(room, id) {
+  const p = room.players.filter(function (x) { return x.id === id; })[0];
+  return p ? p.name : '';
+}
+function oddDeal(room) {
+  const o = oddRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  if (ids.length < 2) return;
+  const pick = oddPickWord(o.usedCats || []);
+  o.usedCats = (o.usedCats || []).concat([pick.cat]).slice(-6);
+  o.round = (o.round || 0) + 1;
+  o.cat = pick.cat;
+  o.word = pick.word;
+  o.oddId = ids[Math.floor(Math.random() * ids.length)];
+  o.phase = 'clue';
+  o.order = ids.slice();
+  o.turnIdx = 0;
+  o.clues = [];
+  o.votes = {};
+  o.revealed = null;
+  o.startedAt = o.startedAt || Date.now();
+  ids.forEach(function (id) { if (typeof o.scores[id] !== 'number') o.scores[id] = 0; });
+}
+function oddState(room, pid) {
+  const o = oddRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  const me = pid || ids[0];
+  const isOdd = o.oddId === me;
+  const order = (o.order || []).filter(function (id) { return ids.indexOf(id) > -1; });
+  const turnId = order[o.turnIdx] || null;
+  const votesFor = {};
+  Object.keys(o.votes || {}).forEach(function (v) { votesFor[o.votes[v]] = (votesFor[o.votes[v]] || 0) + 1; });
+  const cluesGiven = o.clues.map(function (c) { return c.pid; });
+  return {
+    round: o.round,
+    phase: o.phase,
+    cat: o.cat,
+    iAmOdd: isOdd,
+    word: o.phase === 'reveal' ? o.word : (isOdd ? '' : o.word),
+    players: room.players.map(function (p) { return { id: p.id, name: p.name, score: o.scores[p.id] || 0, hasClued: cluesGiven.indexOf(p.id) > -1, votes: votesFor[p.id] || 0 }; }),
+    order: order.map(function (id) { return { id: id, name: oddName(room, id) }; }),
+    turnId: o.phase === 'clue' ? turnId : null,
+    myTurn: o.phase === 'clue' && turnId === me,
+    clues: o.clues.map(function (c) { return { pid: c.pid, name: oddName(room, c.pid), text: c.text }; }),
+    myVote: o.votes[me] || null,
+    votesIn: Object.keys(o.votes || {}).length,
+    reveal: o.revealed,
+    scores: o.scores,
+    twoPlayers: ids.length >= 2,
+    playerCount: ids.length
+  };
+}
+
 // ---- x o and hangman ---------------------------------------------------
 const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false }; }
@@ -473,6 +552,7 @@ function loadRooms() {
       if (r.game === 'escape' && !r.esc) r.esc = escInit();
       if (r.game === 'xo' && !r.xo) r.xo = xoInit();
       if (r.game === 'hang' && !r.hang) r.hang = hangInit();
+      if (r.game === 'odd' && !r.odd) r.odd = oddInit();
       if (r.game === 'escape' && r.esc && !r.esc.chapter) r.esc.chapter = 'lighthouse';
       if (r.game === 'escape' && r.esc && !r.esc.valve) r.esc.valve = { keeper: 0, visitor: 0 };
       if (r.game === 'escape' && r.esc && !r.esc.code) r.esc.code = { keeper: false, visitor: false };
@@ -502,7 +582,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, locked: !!r.locked, lockedIn: r.lockedIn || [], started: !!r.started,
-          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null,
+          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -624,6 +704,7 @@ function publicState(room, forPid) {
     escape: room.game === 'escape' ? escState(room, forPid) : null,
     xo: room.game === 'xo' ? xoState(room, forPid) : null,
     hang: room.game === 'hang' ? hangState(room, forPid) : null,
+    odd: room.game === 'odd' ? oddState(room, forPid) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -646,9 +727,9 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) return;
-  if (room.game === 'xo' || room.game === 'hang') {
+  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
-    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); }
+    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); }
     return;
   }
   const on = room.players.filter(function (p) { return p.connected; }).length;
@@ -662,7 +743,7 @@ function broadcast(room) {
   maybeStart(room);
   room.lastActive = Date.now();
   saveRooms();
-  if (room.game === 'escape' || room.game === 'xo' || room.game === 'hang') {
+  if (room.game === 'escape' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd') {
     // each phone gets its own view: the other side's clues and word never leave the server
     room.clients.forEach(function (res) {
       try { res.write('data: ' + JSON.stringify(publicState(room, res.pid)) + '\n\n'); } catch (e) {}
@@ -739,11 +820,15 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
-      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : 'nhie';
+      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : 'nhie';
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit(b.chapter);
+        room.decks = [];
+        room.deck = [];
+      } else if (room.game === 'odd') {
+        room.odd = oddInit();
         room.decks = [];
         room.deck = [];
       } else if (room.game === 'xo' || room.game === 'hang') {
@@ -854,7 +939,7 @@ const server = http.createServer(function (req, res) {
         advanceAt: 0,
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
-        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : 'nhie',
+        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : snap.game === 'odd' ? 'odd' : 'nhie',
         esc: snap.game === 'escape' ? escInit() : null,
         xo: snap.game === 'xo' ? xoInit() : null,
         hang: snap.game === 'hang' ? hangInit() : null,
@@ -1034,6 +1119,81 @@ const server = http.createServer(function (req, res) {
       room.xo = xoInit();
       broadcast(room);
       return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/odd/clue') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'odd') return json(res, 400, { error: 'not an odd one out room' });
+      const o = oddRoom(room);
+      if (!room.started) return json(res, 400, { error: 'not started' });
+      if (o.phase === 'deal') o.phase = 'clue';
+      if (o.phase !== 'clue') return json(res, 400, { error: 'not the clue stage' });
+      const turnId = o.order[o.turnIdx];
+      if (turnId !== me.id) return json(res, 403, { error: 'not your turn' });
+      const text = String(b.text || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+      if (!text) return json(res, 400, { error: 'type a clue' });
+      o.clues.push({ pid: me.id, text: text });
+      o.turnIdx += 1;
+      if (o.turnIdx >= o.order.length) { o.turnIdx = 0; o.phase = 'vote'; }
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: o.phase });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/odd/vote') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'odd') return json(res, 400, { error: 'not an odd one out room' });
+      const o = oddRoom(room);
+      if (o.phase !== 'vote') return json(res, 400, { error: 'not the vote stage' });
+      const target = String(b.targetId || '');
+      const ids = room.players.map(function (p) { return p.id; });
+      if (ids.indexOf(target) === -1) return json(res, 400, { error: 'no such player' });
+      if (target === me.id) return json(res, 400, { error: 'you cannot vote for yourself' });
+      o.votes[me.id] = target;
+      const voters = room.players.filter(function (p) { return p.connected || o.votes[p.id]; }).map(function (p) { return p.id; });
+      if (ids.every(function (id) { return !!o.votes[id]; })) {
+        const tally = {};
+        Object.keys(o.votes).forEach(function (v) { tally[o.votes[v]] = (tally[o.votes[v]] || 0) + 1; });
+        let top = null, topN = -1, tie = false;
+        Object.keys(tally).forEach(function (id) { if (tally[id] > topN) { top = id; topN = tally[id]; tie = false; } else if (tally[id] === topN) tie = true; });
+        const caught = !!top && !tie && top === o.oddId;
+        if (caught) {
+          o.scores[top] = (o.scores[top] || 0); // the odd one scores nothing
+          ids.forEach(function (id) { if (id !== o.oddId) o.scores[id] = (o.scores[id] || 0) + 1; });
+        } else {
+          o.scores[o.oddId] = (o.scores[o.oddId] || 0) + 2;
+        }
+        o.revealed = {
+          oddId: o.oddId, oddName: oddName(room, o.oddId), word: o.word, cat: o.cat,
+          votes: tally, topId: top, tie: tie, caught: caught,
+          iVotedRight: o.votes[me.id] === o.oddId
+        };
+        o.phase = 'reveal';
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: o.phase });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/odd/next') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'odd') return json(res, 400, { error: 'not an odd one out room' });
+      oddDeal(room);
+      broadcast(room);
+      return json(res, 200, { ok: true, round: oddRoom(room).round });
     });
   }
 
