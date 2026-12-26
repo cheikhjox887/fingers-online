@@ -32,8 +32,15 @@
 <link rel="icon" href="/icon192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/appleicon.png">
 <link rel="preload" href="/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ibm-plex-sans-arabic-400-ar.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(/rubik-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(/ibm-plex-sans-arabic-400-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(/ibm-plex-sans-arabic-600-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:swap;src:url(/ibm-plex-sans-arabic-700-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:swap;src:url(/almarai-400-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:700;font-display:swap;src:url(/almarai-700-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:800;font-display:swap;src:url(/almarai-800-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
 @font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(/rubik-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--bg:#08070f;--ink:#f6f4ff;--muted:#9a93b8;--line:rgba(255,255,255,.1);--panel:rgba(255,255,255,.05);
   --brand:#8b5cf6;--brand-press:#7c3aed;--surface:#171129;--surface-2:#241b3a;
@@ -281,7 +288,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 /* language switch and Arabic */
 .langbtn{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#efe9ff;font:inherit;font-size:12px;font-weight:800;border-radius:999px;padding:7px 12px;cursor:pointer;line-height:1}
 .langbtn:active{background:rgba(255,255,255,.2)}
-html[dir="rtl"] body{font-family:Rubik,"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
+html[dir="rtl"] body{font-family:"IBM Plex Sans Arabic",Rubik,"Geeza Pro","Noto Naskh Arabic",Tahoma,sans-serif;letter-spacing:0}
+html[dir="rtl"] .logo,html[dir="rtl"] h1,html[dir="rtl"] .gp-title,html[dir="rtl"] .end-name,html[dir="rtl"] .end-kicker,html[dir="rtl"] .brand,html[dir="rtl"] #waitTitle,html[dir="rtl"] .pc-txt,html[dir="rtl"] .esc-title,html[dir="rtl"] .prop-logo-ar{font-family:Almarai,"IBM Plex Sans Arabic",Rubik,sans-serif}
 html[dir="rtl"] *{letter-spacing:normal !important}
 html[dir="rtl"] .prop-logo,html[dir="rtl"] .brand h1{letter-spacing:.12em !important}
 html[dir="rtl"] .prop-grid{direction:ltr}
@@ -412,6 +420,41 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 #pickRow .btn,#voteRow .btn{background:rgba(255,255,255,.07);color:#efeaff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);opacity:1}
 #pickRow .btn:disabled,#voteRow .btn:disabled{opacity:.42}
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
+.rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px}
+.rhead-code{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
+#roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
+#roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
+#roomMature{background:#ff3b6b;color:#fff}
+#roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
+.rhead-btns{display:flex;gap:4px;margin-left:auto}
+.iconbtn{width:32px;height:32px;min-width:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;border-radius:10px}
+.iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
+#moreMenu{position:absolute;right:0;top:38px;z-index:40;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#moreMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start}
+.players.strip{gap:6px;padding:0;align-items:center}
+.players.strip .p{min-width:0;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);text-align:left}
+.players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
+.players.strip .p .nm{font-size:11px;font-weight:700;max-width:66px;margin:0}
+.players.strip .p .an{font-size:9px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted);max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.players.strip .p .crown{position:static;order:-1;line-height:0}
+.players.strip .p .ready-dot{position:static;width:6px;height:6px;flex:0 0 auto}
+
+.prop-grid,.prop-tile,.prop-centre,.prop-name,.prop-price{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.prop-arch{height:19px;width:26px}
+.prop-arch svg{width:17px;height:17px}
+.prop-corner-art svg{width:19px;height:19px}
+.prop-centre .prop-here{margin-top:4px;text-align:center;line-height:1.15}
+.prop-centre .ph-name{font-size:12px;font-weight:800;letter-spacing:.02em;color:#221C35}
+.prop-centre .ph-sub{font-size:9px;font-weight:700;color:#5C5470;margin-top:1px}
+html[dir="rtl"] .prop-centre .ph-name{font-size:11px}
+
+.iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn .slash{display:none}
+.iconbtn.off .slash{display:block}
+.iconbtn.off{opacity:.55}
+.langbtn-sm{width:auto!important;min-width:38px;padding:0 8px!important;font-size:12px;font-weight:800}
+
 </style>
 </head>
 <body>
@@ -616,24 +659,26 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
   </div>
 
   <div id="roomView" class="hidden" style="display:flex;flex-direction:column;gap:12px;flex:1">
-    <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
-      <div class="grow">
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room</div>
-        <div id="roomCode" style="font-size:22px;font-weight:800;letter-spacing:.18em"></div>
-        <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-          <div id="roomGame" style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9ff5c7"></div>
-          <div id="roomMature" class="hidden" style="font-size:10px;font-weight:800;letter-spacing:.08em;background:#ff3b6b;color:#fff;border-radius:6px;padding:2px 6px">18+</div>
-          <div id="roomLocked" class="hidden" style="font-size:10px;font-weight:800;letter-spacing:.08em;background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5);border-radius:6px;padding:2px 6px">LOCKED</div>
-        </div>
+    <div class="rhead">
+      <div class="rhead-code">
+        <span id="roomCode">ROOM</span>
+        <span id="roomGame"></span>
+        <span id="roomMature" class="hidden">18+</span>
+        <span id="roomLocked" class="hidden">LOCKED</span>
       </div>
-      <button class="btn ghost hidden" id="lockBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Lock room</button>
-      <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
-      <button class="btn ghost hidden" id="chgBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Change game</button>
-      <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
-      <button class="btn ghost" data-lang-btn type="button" style="padding:10px 11px;font-size:12px;white-space:nowrap" aria-label="Switch to Arabic">عربي</button>
-      <button class="btn ghost" id="sndBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Sound on</button>
-      <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
-      <button class="btn ghost" id="copyBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Invite</button>
+      <div class="rhead-btns">
+        <button class="btn ghost iconbtn" id="homeBtn" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20h-5.4v-5.4h-5.2V20H4z"/></svg></button>
+        <button class="btn ghost iconbtn langbtn-sm" data-lang-btn type="button" aria-label="Switch to Arabic">عربي</button>
+        <button class="btn ghost iconbtn" id="sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
+        <button class="btn ghost iconbtn" id="callBtn" aria-label="Video call" title="Video call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h3.2l1.8 4-2 1.6a9.4 9.4 0 0 0 4.9 4.9l1.6-2 4 1.8V18a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4 6.7 2 2 0 0 1 6 4.5z"/></svg></button>
+        <button class="btn ghost iconbtn" id="copyBtn" aria-label="Invite" title="Invite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 7.3"/><path d="M14 10a4 4 0 0 0-5.7 0L6 12.3a4 4 0 0 0 5.7 5.7L13 16.7"/></svg></button>
+        <button class="btn ghost iconbtn" id="moreBtn" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
+      </div>
+      <div id="moreMenu" class="hidden">
+        <button class="btn ghost hidden" id="lockBtn">Lock room</button>
+        <button class="btn ghost hidden" id="chgBtn">Change game</button>
+        <button class="btn ghost hidden" id="closeBtn">Close room</button>
+      </div>
     </div>
     <div id="roomDeckRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Deck</div>
@@ -644,7 +689,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
       <div id="mixLabel" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
-    <div class="players" id="players"></div>
+    <div class="players strip" id="players"></div>
 
     <div id="callStrip" class="hidden" style="display:flex;gap:8px;overflow-x:auto;padding:2px 0"></div>
     <button class="btn ghost hidden" id="zoomBack" style="position:fixed;left:50%;transform:translateX(-50%);top:calc(62vh + 16px);z-index:71;padding:10px 16px;font-size:13px">Shrink back</button>
@@ -1238,7 +1283,7 @@ function render(st) {
       var s = st.prop.seats.filter(function (x) { return x.pid === p.id; })[0];
       if (s) {
         var net = s.net === undefined ? s.cash : s.net;
-        return s.cash + ' · ' + net + (s.jail > 0 ? ' · Roumieh' : '') + (s.out ? ' · out' : '');
+        return s.cash + ' · ' + net + (s.jail > 0 ? ' · dark' : '') + (s.out ? ' · out' : '');
       }
     }
     if (g === 'cc' && st.cc && st.cc.counts) {
@@ -1712,7 +1757,7 @@ $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
   var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
   if (navigator.share) { navigator.share({ title: 'Fingers', text: text, url: link }).catch(function () {}); return; }
-  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').textContent = 'Copied'; setTimeout(function () { $('copyBtn').textContent = 'Invite'; }, 1600); }); }
+  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').classList.add('on'); setTimeout(function () { $('copyBtn').classList.remove('on'); }, 1600); }); }
 };
 
 var CALL = { on: false, local: null, peers: {}, muted: false, camOff: false };
@@ -1838,7 +1883,7 @@ function startCall() {
     CALL.on = true;
     CALL.muted = false;
     CALL.camOff = false;
-    $('callBtn').textContent = '📹 On call';
+    $('callBtn').classList.add('on');
     $('micBtn').textContent = '🎤 Mic on';
     $('camBtn').textContent = '📷 Camera on';
     addTile(S.playerId, 'You', stream, true);
@@ -1862,7 +1907,7 @@ function endCall() {
   $('callStrip').innerHTML = '';
   $('callStrip').classList.add('hidden');
   $('callBar').classList.add('hidden');
-  $('callBtn').textContent = '📹 Call';
+  $('callBtn').classList.remove('on');
   post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'leave' });
 }
 
@@ -1984,7 +2029,7 @@ function escSoundStop() {
   if (a.ctx) { try { a.ctx.close(); } catch (e) {} a.ctx = null; }
   a.on = false; a.chapter = null;
   var b = document.getElementById('escSound');
-  if (b) b.textContent = 'Sound off';
+  if (b) { b.classList.add('off'); b.setAttribute('aria-label', 'Sound off'); }
 }
 function escSoundStart(chapter) {
   var a = ESC_AUDIO;
@@ -2025,7 +2070,7 @@ function escSoundStart(chapter) {
   }
   a.on = true; a.chapter = chapter;
   var b = document.getElementById('escSound');
-  if (b) b.textContent = 'Sound on';
+  if (b) { b.classList.remove('off'); b.setAttribute('aria-label', 'Sound on'); }
 }
 
 function renderXo(st) {
@@ -2594,6 +2639,15 @@ var PROP_N = 40, PROP_SIDE = 10, PROP_TILE = 32, PROP_STEP = 33, PROP_GRID = 362
 // one stroke language: 24x24, stroke only, round caps and joins
 var PROP_ICONS = {
   start: '<circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v4M21 12v3"/>',
+  sarraf: '<path d="M4 7h16v10H4zM8 12h.01M12 12h4M7 15h4M15 9h3"/>',
+  moulida: '<path d="M4 10h10v7H4zM14 12h3l3 3v2h-6M6 17v2M12 17v2M7 10V7h4v3"/>',
+  taxi: '<path d="M5 16V9l2-3h10l2 3v7M5 16h14M7 16v2M17 16v2M8 9h8"/><circle cx="8" cy="13" r="1"/><circle cx="16" cy="13" r="1"/>',
+  fibre: '<path d="M4 20c0-6 4-10 8-10s8 4 8 10M8 20c0-4 2-6 4-6s4 2 4 6"/><circle cx="12" cy="20" r="1.2"/>',
+  baladiye: '<path d="M4 20V9l8-4 8 4v11M4 20h16M9 20v-6h6v6"/>',
+  service: '<path d="M4 16V8a2 2 0 0 1 2-2h9l4 4v6M4 16h15M7 16v2M17 16v2M8 10h4"/>',
+  '2at3a': '<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>',
+  powercut: '<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>',
+  dark: '<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>',
   hamra: '<path d="M5 10h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h1a2.5 2.5 0 0 1 0 5h-1M9 3v3M13 3v3"/>',
   achrafie: '<path d="M3 20v-8a3 3 0 0 1 6 0v8M9 12a3 3 0 0 1 6 0v8M15 12a3 3 0 0 1 6 0v8M9 12v8M2 20h20M3 6l9-3 9 3"/>',
   verdun: '<path d="M5 8h14l-1 13H6zM9 11V7a3 3 0 0 1 6 0v4"/>',
@@ -2702,7 +2756,7 @@ function propTileHtml(t) {
     cls += ' corner';
     art = '<div class="prop-corner-art">' + icon + '</div>';
     if (t.name === 'Start') fig = '+200';
-    else if (t.name === 'Chorta') fig = 'Roumieh';
+    else if (t.name === '2at3a') fig = 'Dark';
   } else if (t.kind === 'p') {
     art = '<div class="prop-arch" style="background:' + gc + '">' + icon + '</div>';
     fig = t.owner ? (t.rentLabel || t.rentNow) : t.price;
@@ -2721,15 +2775,27 @@ function propTileHtml(t) {
     roof = '<svg class="prop-roof" viewBox="0 0 32 8" aria-hidden="true"><path d="M2 7 16 1 30 7Z" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' + chim + '</svg>';
   }
   return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + '">' +
-    roof + art +
-    '<div class="prop-name">' + escText(t.name) + '</div>' +
-    (fig ? '<div class="prop-price">' + fig + '</div>' : '') + '</div>';
+    roof + art + '</div>';
 }
 function propCentreHtml(g) {
   var line = (g.last || []).slice(-1)[0] || 'Roll to start.';
+  var seat = (g.seats || []).filter(function (s) { return s.pid === g.turnPid; })[0];
+  var t = seat ? (g.tiles || []).filter(function (x) { return x.i === seat.pos; })[0] : null;
+  var here = '';
+  if (t) {
+    var bits = [];
+    if (t.owner) {
+      bits.push(t.owner === S.playerId ? 'yours' : escText(t.ownerName));
+      if (t.rentNow) bits.push((t.rentLabel || t.rentNow) + ' rent');
+    } else if (t.price) bits.push(t.price);
+    else if (t.amount) bits.push('\u2212' + t.amount);
+    here = '<div class="prop-here"><div class="ph-name">' + escText(t.name) + '</div>' +
+      (bits.length ? '<div class="ph-sub">' + escText(bits.join(' \u00b7 ')) + '</div>' : '') + '</div>';
+  }
   return '<div class="prop-centre">' + propRosette() +
     '<div class="prop-centre-in"><div class="prop-logo">BEYTI</div>' +
     '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' +
+    here +
     '<div class="prop-last">' + escText(line) + '</div>' +
     '<div class="prop-round">Round ' + ((g.round || 0) + 1) + ' of ' + (g.roundLimit || 24) + '</div></div></div>';
 }
@@ -2801,7 +2867,7 @@ function propMoneyRows(g) {
     var net = s.net === undefined ? s.cash : s.net;
     return '<div class="prop-wrow" data-seat="' + s.pid + '">' +
       '<span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
-      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' \u00b7 out' : '') + (s.jail > 0 ? ' \u00b7 Roumieh ' + s.jail : '') + '</span>' +
+      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' \u00b7 out' : '') + (s.jail > 0 ? ' \u00b7 dark ' + s.jail : '') + '</span>' +
       '<span class="prop-cash">' + s.cash + '</span>' +
       '<span class="prop-net">' + net + '</span></div>';
   }).join('');
@@ -2904,11 +2970,11 @@ function renderProp(st) {
   $('propTurn').style.color = g.turnColour ? PROP_SC[g.turnColour] : '';
   $('propLine').textContent = g.phase === 'over'
     ? (g.winner ? escText(g.winnerName) + ' takes the board.' : 'Game over.')
-    : (mine && g.myJail > 0 ? 'Roll a six to get out, or pay ' + g.jailFee + '.'
+    : (mine && g.myJail > 0 ? 'Roll a six for the power to come back, or pay ' + g.jailFee + ' for the generator.'
       : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || []).slice(-1)[0] || 'Tap roll to move.')));
   var acts = '';
   if (g.phase === 'over') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#8f88a8">Game over</div>';
-  else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In Roumieh \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
+  else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In the dark \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
   else if (mine && g.phase === 'buy') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + ' on the table</div>';
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
@@ -2920,8 +2986,8 @@ function renderProp(st) {
   jailCard.classList.toggle('hidden', !jailedMe);
   if (jailedMe) {
     jailCard.innerHTML = '<div class="end-head"><div class="end-medal" style="background:linear-gradient(160deg,#e11d48,#7f1d1d)"></div>' +
-      '<div><div class="end-kicker">Roumieh</div><div class="end-name">You are in Roumieh</div>' +
-      '<div class="end-sub">' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left \u00b7 a six gets you out, or pay ' + g.jailFee + '</div></div></div>' +
+      '<div><div class="end-kicker">Power cut</div><div class="end-name">The power is out</div>' +
+      '<div class="end-sub">' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' in the dark \u00b7 a six brings it back, or pay ' + g.jailFee + '</div></div></div>' +
       '<div style="display:flex;gap:8px"><button class="btn primary" id="propPay" style="flex:1;padding:11px;font-size:13px">Pay ' + g.jailFee + '</button>' +
       '<button class="btn ghost" id="propRoll" style="flex:1;padding:11px;font-size:13px">Roll for a 6</button></div>' +
       '<div style="font-size:11px;color:#8f88a8">Wait ' + g.myJail + (g.myJail === 1 ? ' more turn' : ' more turns') + ' and you walk out automatically.</div>';
@@ -3044,7 +3110,7 @@ function propSheetHtml(g, t, mode) {
   var gc = t.group ? (PROP_GC[t.group] || '#221C35') : '#221C35';
   var ownerCol = t.ownerColour ? PROP_SC[t.ownerColour] : '';
   var rows = '';
-  var groupName = t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : 'Corner');
+  var groupName = t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : t.kind === 'fee' ? 'Fee' : t.kind === 'powercut' ? 'Power cut' : 'Corner');
   if (mode === 'buy') {
     var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
     rows += '<div class="ps-row"><span>Price</span><b>' + (g.pendingPrice || t.price) + '</b></div>';
@@ -4395,10 +4461,10 @@ setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
 // ---- language: English by default, Arabic on request --------------------
 var AR = {
-  'Eleven games for a room full of phones, played together, each of you on your own screen.': 'حْدَاشَر لعبة لغرفة مليانة تلفونات، تلعبوا سوا، كل واحد على شاشتو.',
-  'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'اعمل غرفة، ابعت الدعوة، وبلّشوا. في مكالمة فيديو جوّا إذا بدكن تشوفوا بعض.',
-  'Pick a game': 'اختار لعبة',
-  'All': 'الكل',
+  'Eleven games for a room full of phones, played together, each of you on your own screen.': 'حْدَاشَر لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار ويلا.',
+  'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'افتح غرفة، ابعت اللينك، وبلّشوا. وفي مكالمة فيديو جوّا إذا بدكن تشوفوا بعض.',
+  'Pick a game': 'شو بدنا نلعب؟',
+  'All': 'كلها',
   'Party': 'سهرة',
   'Board': 'طاولة',
   'Cards': 'كوتشينة',
@@ -4408,20 +4474,20 @@ var AR = {
   'Cards · 2-6 players': 'كوتشينة · ٢-٦ لاعبين',
   'Board · 2-4 players': 'طاولة · ٢-٤ لاعبين',
   'Board · 2 players': 'طاولة · لاعبين',
-  'Everyone answers each card. Points for confessions.': 'كل واحد يجاوب على الكرت. نقاط عالاعترافات.',
+  'Everyone answers each card. Points for confessions.': 'كل واحد يجاوب عالكرت. نقاط عالاعترافات.',
   'Pick a chapter': 'اختار فصل',
   'Each chapter is a story the two of you play together, one at a time. You land in the same place and each phone holds only its own half, so you have to talk your way out.': 'كل فصل قصة تلعبوها سوا، واحد بعد التاني. بتوصلوا لنفس المكان وكل تلفون عندو نص الحكاية، فلازم تحكوا مع بعض تا تطلعوا.',
   'Deck': 'الشدّة',
   'Standard': 'عادي',
   'Standard deck: adult-friendly, nothing explicit.': 'شدّة عادية: للكبار، بلا شي صريح.',
-  'Your name': 'اسمك',
-  'Your face': 'وجهك',
+  'Your name': 'شو اسمك؟',
+  'Your face': 'صورتك',
   'Take a selfie': 'خود سيلفي',
-  'From photos': 'من الصور',
-  'Use the hand': 'استعمل الإيد',
-  'It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.': 'بيبان على بلاطتك، بالشات وبالنتايج. إذا تخطّيتو بتضل علامة الإيد.',
+  'From photos': 'من ألبومك',
+  'Use the hand': 'خلّي الإيد',
+  'It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.': 'بتطلع على بلاطتك، بالشات وبالنتايج. ما بدك؟ بتضل علامة الإيد.',
   'Room name': 'اسم الغرفة',
-  'Choose category': 'اختار الفئة',
+  'Choose category': 'اختار الجو',
   'Popular': 'مشهور',
   'Normal': 'عادي',
   'For Couple': 'للثنائي',
@@ -4433,12 +4499,12 @@ var AR = {
   'Private: only people with the invite link can join. You can add a PIN.': 'خاصة: بس اللي معو رابط الدعوة بيقدر ينضم. فيك تحط رمز.',
   'Room PIN (optional)': 'رمز الغرفة (اختياري)',
   '4 to 8 digits, shared with your friends': '٤ لـ٨ أرقام، بتشاركها مع رفقاتك',
-  'Create a room': 'اعمل غرفة',
+  'Create a room': 'افتح غرفة',
   'No saved custom cards.': 'ما في كروت محفوظة.',
   'Clear': 'مسح',
-  'Join with an invite': 'انضم بدعوة',
-  'Join': 'انضم',
-  'Room id or invite link': 'رمز الغرفة أو رابط الدعوة',
+  'Join with an invite': 'عندك دعوة؟',
+  'Join': 'دخول',
+  'Room id or invite link': 'حط الرمز أو اللينك',
   'This room needs its PIN.': 'هالغرفة بدها رمز.',
   'Room PIN': 'رمز الغرفة',
   '⭐ My rooms': '⭐ غرفي',
@@ -4446,8 +4512,8 @@ var AR = {
   'Refresh': 'حدّث',
   'Open rooms anyone can walk into.': 'غرف مفتوحة أي حدا بيقدر يدخلها.',
   'Change game': 'بدّل اللعبة',
-  'Same room, same players, same code. Only the new game starts fresh.': 'نفس الغرفة، نفس اللاعبين، نفس الرمز. بس اللعبة الجديدة بتبلّش من الأول.',
-  'Cancel': 'إلغاء',
+  'Same room, same players, same code. Only the new game starts fresh.': 'نفس الغرفة، نفس الشباب، نفس الرمز. بس اللعبة الجديدة بتبلّش من الأول.',
+  'Cancel': 'بطّل',
   'Room': 'الغرفة',
   'LOCKED': 'مقفلة',
   'Lock room': 'اقفل الغرفة',
@@ -4455,7 +4521,7 @@ var AR = {
   'Close room': 'سكّر الغرفة',
   'Home': 'الرئيسية',
   'Sound on': 'الصوت شغّال',
-  'Sound off': 'الصوت مطفّي',
+  'Sound off': 'الصوت مكتوم',
   '📹 Call': '📹 مكالمة',
   'Invite': 'دعوة',
   'Mix': 'الخلطة',
@@ -4463,10 +4529,10 @@ var AR = {
   '🎤 Mic on': '🎤 المايك شغّال',
   '📷 Camera on': '📷 الكاميرا شغّالة',
   'Leave call': 'اطلع من المكالمة',
-  'Waiting for players': 'ناطر اللاعبين',
+  'Waiting for players': 'ناطرين الشباب',
   'Room is open': 'الغرفة مفتوحة',
-  'The first card opens as soon as a second player is in.': 'أول كرت بيفتح أول ما يدخل لاعب تاني.',
-  'Copy invite link': 'انسخ رابط الدعوة',
+  'The first card opens as soon as a second player is in.': 'أول كرت بيفتح أول ما يوصل لاعب تاني.',
+  'Copy invite link': 'انسخ اللينك',
   'PIN:': 'الرمز:',
   'Chapter': 'الفصل',
   '0 / 3 locks': '٠ / ٣ أقفال',
@@ -4503,7 +4569,7 @@ var AR = {
   'Pick a colour': 'اختار لون',
   'Your hand': 'إيدك',
   'Only your cards are on your phone. Nobody else sees this row.': 'بس كروتك على تلفونك. حدا ما بيشوف هالصف.',
-  'Roll the dice': 'ارمِ الزهر',
+  'Roll the dice': 'ارمي الزهر',
   'Tokens home': 'القطع بالبيت',
   'Squares': 'المربعات',
   'Pinch or tap to zoom the board': 'كبّر اللوحة بإصبعين أو بالزر',
@@ -4636,22 +4702,22 @@ document.addEventListener('click', function (ev) {
 
 // ---- phase 2: Beyti, and the lines every game builds from names and numbers
 Object.assign(AR, {
-  'Game over': 'خلصت اللعبة',
+  'Game over': 'خلصنا',
   'Your turn': 'دورك',
   'Roll the dice': 'ارمي الزهر',
-  'Tap roll to move.': 'اضغط ارمي تا تتحرك.',
-  'Roll to start.': 'ارمي تا تبلّش.',
+  'Tap roll to move.': 'دوس ارمي تا تمشي.',
+  'Roll to start.': 'ارمي تا نبلّش.',
   'You are in Roumieh': 'إنت بروميه',
   'Roumieh': 'روميه',
   'Roll for a 6': 'ارمي عالـ٦',
   'Pay': 'ادفع',
   'Winner': 'الفايز',
   'Draw': 'تعادل',
-  'You own Beirut': 'بيروت إلك',
+  'You own Beirut': 'بيروت صارت إلك',
   'Nobody went furthest': 'ما حدا مشي أبعد',
   'The round limit ran out.': 'خلص عدد الجولات.',
   'Player': 'اللاعب',
-  'Cash · Score': 'كاش · مجموع',
+  'Cash · Score': 'مصاري · مجموع',
   'Price': 'السعر',
   'Rent': 'الإيجار',
   'Owner': 'الصاحب',
@@ -4671,10 +4737,10 @@ Object.assign(AR, {
   'Close': 'سكّر',
   'Pass': 'مرق',
   'Nobody owns it yet.': 'ما حدا مالكها بعد.',
-  'Held · use it when you need it': 'محفوظة · استعملها وقت بدك',
+  'Held · use it when you need it': 'محفوظة · استعملها وقت الحاجة',
   'No money moves': 'ما في مصاري تتحرك',
-  'Call your cousin at the station': 'اتصل بقريبك بالمحطة',
-  'Rematch': 'لعبة تانية',
+  'Call your cousin at the station': 'اتصل بقريبك ع المحطة',
+  'Rematch': 'مرة تانية',
   'Another game': 'لعبة غيرها',
   'out': 'خارج',
   'deeds': 'عقارات',
@@ -4712,13 +4778,25 @@ Object.assign(AR, {
   'Could not join.': 'ما قدرنا ننضم.',
   'Could not add it.': 'ما قدرنا نضيفها.',
   'Wrong PIN for that room. Try again.': 'الرمز غلط لهالغرفة. جرّب تاني.',
-  'Your turn: pick one.': 'دورك: اختار واحدة.',
+  'Your turn: pick one.': 'دورك: اختار وحدة.',
   'Finished': 'خلصت',
   'Add your own card': 'زيد كرتك',
   'Add your own question': 'زيد سؤالك',
   'Added. It plays after the current deck.': 'انضافت. بتلعب بعد الشدّة الحالية.',
+  'Roll a six for the power to come back, or pay 100 for the generator.': 'ارمي ٦ تا ترجع الكهربا، أو ادفع ١٠٠ عالمولّد.',
+  'Fee': 'رسوم',
+  'Power cut': 'قطعة كهربا',
+  'The power is out': 'الكهربا مقطوعة',
+  'In the dark · ': 'بالعتمة · ',
+  'dark': 'عتمة',
+  'Sarraf': 'صرّاف',
+  'Moulida': 'مولّدة',
+  'Taxi': 'تكسي',
+  'Fibre': 'فايبر',
+  'Baladiye': 'بلدية',
+  'Service': 'سرفيس',
   'Rent you collect': 'الإيجار اللي بتقبضو',
-  'Your cash': 'كاشك',
+  'Your cash': 'مصرياتك',
   'thinking…': 'عم يفكر…',
   'ready': 'جاهز',
   'away': 'غايب',
@@ -4796,6 +4874,14 @@ var LANG_PATS = [
   [/^(\d+) token home$/, '$1 حجر بالبيت'],
   [/^square (\d+)$/, 'مربع $1'],
   [/^(\d+) truths? · (\d+) dares?$/, '$1 صدق · $2 تحدي'],
+  [/^In the dark · (\d+) turns? left$/, 'بالعتمة · باقي $1 دور'],
+  [/^(\d+) turns? in the dark · a six brings it back, or pay (\d+)$/, 'باقي $1 دور بالعتمة · ٦ بترجّع الكهربا، أو ادفع $2'],
+  [/^(.+) paid (\d+) at (.+)\.$/, '$1 دفع $2 عند $3.'],
+  [/^(.+) hit a power cut and is sitting in the dark for (\d+) turns\.$/, '$1 صادفتو قطعة كهربا وقعد بالعتمة $2 أدوار.'],
+  [/^(.+) rolled a six and the power came back\.$/, '$1 رمى ٦ ورجعت الكهربا.'],
+  [/^(.+) sat out the cut and the power is back\.$/, '$1 قعد بالعتمة ورجعت الكهربا.'],
+  [/^(.+) is still in the dark, (\d+) turns? left\.$/, '$1 لسا بالعتمة، باقي $2 دور.'],
+  [/^(.+) paid (\d+) at (.+)$/, '$1 دفع $2 عند $3'],
   [/^(\d+) wins$/, '$1 فوز'],
   [/^Pay (\d+)$/, 'ادفع $1'],
   [/^(\d+) turns? left$/, 'باقي $1 دور'],

@@ -675,37 +675,37 @@ const PROP_TILES = [
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
   { kind: 'p', name: 'Achrafie', group: 'Beirut', price: 100, rent: 12 },
   { kind: 'tax', name: 'Mazout', amount: 40, note: 'Pay 40' },
-  { kind: 'st', name: 'Mahatta', price: 200, note: 'The old railway station' },
+  { kind: 'fee', name: 'Sarraf', amount: 40, note: 'The money changer takes a cut' },
   { kind: 'p', name: 'Verdun', group: 'Beirut', price: 110, rent: 13 },
   { kind: 'p', name: 'Gemmayzeh', group: 'Beirut', price: 120, rent: 15 },
-  { kind: 'ut', name: 'Kahraba', price: 150, note: 'The electricity company' },
+  { kind: 'fee', name: 'Moulida', amount: 60, note: 'The generator runs on your money' },
   { kind: 'p', name: 'Kaslik', group: 'Keserwan', price: 130, rent: 16 },
   { kind: 'corner', name: 'Roumieh', note: 'Just visiting' },
   { kind: 'p', name: 'Jounieh', group: 'Keserwan', price: 140, rent: 17 },
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
   { kind: 'p', name: 'Faraya', group: 'Keserwan', price: 150, rent: 18 },
   { kind: 'p', name: 'Jeita', group: 'Keserwan', price: 160, rent: 20 },
-  { kind: 'st', name: 'Marfa', price: 200, note: 'The port' },
+  { kind: 'fee', name: 'Taxi', amount: 50, note: 'A taxi to get anywhere tonight' },
   { kind: 'p', name: 'Nabatieh', group: 'South', price: 140, rent: 17 },
   { kind: 'p', name: 'Sour', group: 'South', price: 150, rent: 18 },
-  { kind: 'ut', name: 'Mai', price: 150, note: 'The water company' },
+  { kind: 'fee', name: 'Fibre', amount: 45, note: 'The internet bill landed' },
   { kind: 'p', name: 'Saida', group: 'South', price: 160, rent: 20 },
   { kind: 'corner', name: 'Istiraha', note: 'Nothing happens' },
   { kind: 'p', name: 'Jezzine', group: 'South', price: 170, rent: 21 },
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
   { kind: 'p', name: 'Bteddine', group: 'Jabal', price: 180, rent: 22 },
   { kind: 'p', name: 'Deir Qamar', group: 'Jabal', price: 190, rent: 24 },
-  { kind: 'st', name: 'Matar', price: 200, note: 'The airport' },
+  { kind: 'fee', name: 'Baladiye', amount: 55, note: 'The baladiye wants its fee' },
   { kind: 'p', name: 'Aley', group: 'Jabal', price: 200, rent: 26 },
   { kind: 'p', name: 'Barouk', group: 'Jabal', price: 210, rent: 27 },
   { kind: 'tax', name: 'Jomrok', amount: 60, note: 'Pay 60' },
   { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 220, rent: 28 },
-  { kind: 'corner', name: 'Chorta', note: 'Go to Roumieh' },
+  { kind: 'powercut', name: '2at3a', note: 'The power is out - go home' },
   { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 240, rent: 30 },
   { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 260, rent: 34 },
   { kind: 'hospital', name: 'Mostashfa', amount: 50, note: 'Pay 50' },
   { kind: 'p', name: 'Anjar', group: 'Bekaa', price: 270, rent: 34 },
-  { kind: 'st', name: 'Cola', price: 200, note: 'The bus hub' },
+  { kind: 'fee', name: 'Service', amount: 30, note: 'You caught a service home' },
   { kind: 'p', name: 'Batroun', group: 'North', price: 220, rent: 28 },
   { kind: 'p', name: 'Byblos', group: 'North', price: 240, rent: 30 },
   { kind: 'p', name: 'Ehden', group: 'North', price: 260, rent: 34 },
@@ -847,7 +847,18 @@ function propWasta(g, room, seat, name) {
 function propResolve(g, room, seat, name, roll, noChain) {
   const tile = PROP_TILES[seat.pos];
   const buyable = tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut';
-  if (tile.kind === 'tax' || tile.kind === 'hospital' || (tile.kind === 'corner' && tile.amount)) {
+  if (tile.kind === 'fee') {
+    if (propUse(g, seat, 'baladiye') || propUse(g, seat, 'jomrok')) {
+      propLog(g, name + ' called in a favour and the ' + tile.name + ' fee is cancelled.');
+    } else {
+      seat.cash -= tile.amount;
+      propLog(g, name + ' paid ' + tile.amount + ' at ' + tile.name + '.');
+    }
+  } else if (tile.kind === 'powercut') {
+    seat.jail = 2;
+    g.door = { mode: 'in', at: Date.now(), name: name };
+    propLog(g, name + ' hit a power cut and is sitting in the dark for 2 turns.');
+  } else if (tile.kind === 'tax' || tile.kind === 'hospital' || (tile.kind === 'corner' && tile.amount)) {
     if (propUse(g, seat, 'baladiye') || propUse(g, seat, 'jomrok')) {
       propLog(g, name + ' called in a favour and the ' + tile.name + ' fee is cancelled.');
     } else {
@@ -877,7 +888,7 @@ function propResolve(g, room, seat, name, roll, noChain) {
     } else {
       const holder = propSeatOf(g, owner);
       if (holder && holder.jail > 0) {
-        propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is in Roumieh, so no rent.');
+        propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is sitting in the dark, so no rent.');
       } else {
         let rent = propRent(g, tile, roll);
         if (propUse(g, seat, 'family')) { rent = Math.round(rent / 2); propLog(g, name + ' called in family: half the rent.'); }
@@ -909,12 +920,12 @@ function propRoll(room) {
     if (roll === 6) {
       seat.jail = 0;
       g.door = { mode: 'out', at: Date.now(), name: name };
-      propLog(g, name + ' rolled a six and walked out of Roumieh.');
+      propLog(g, name + ' rolled a six and the power came back.');
     } else {
       seat.jail -= 1;
-      if (seat.jail <= 0) { seat.jail = 0; g.door = { mode: 'out', at: Date.now(), name: name }; propLog(g, name + ' served the three turns and is out of Roumieh.'); }
+      if (seat.jail <= 0) { seat.jail = 0; g.door = { mode: 'out', at: Date.now(), name: name }; propLog(g, name + ' sat out the cut and the power is back.'); }
       else {
-        propLog(g, name + ' is still in Roumieh, ' + seat.jail + (seat.jail === 1 ? ' turn' : ' turns') + ' left.');
+        propLog(g, name + ' is still in the dark, ' + seat.jail + (seat.jail === 1 ? ' turn' : ' turns') + ' left.');
         propNext(g, room);
         return { dice: roll, seat: seat, jail: true };
       }

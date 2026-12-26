@@ -1,6 +1,8 @@
 // Fingers service worker: shell cached, API always live, updates take over on open.
-const CACHE = 'fingers-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png', '/rubik-latin.woff2'];
+const CACHE = 'fingers-v2';
+const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png', '/rubik-latin.woff2',
+  '/ibm-plex-sans-arabic-400-ar.woff2', '/ibm-plex-sans-arabic-600-ar.woff2', '/ibm-plex-sans-arabic-700-ar.woff2',
+  '/almarai-400-ar.woff2', '/almarai-700-ar.woff2', '/almarai-800-ar.woff2'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
