@@ -138,6 +138,18 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .c4-arrow{display:block;line-height:1}
 .c4-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .c4-cell{aspect-ratio:1/1;border-radius:50%;transition:background .15s}
+
+/* polish: dice, motion, celebration */
+.dice{width:46px;height:46px;border-radius:11px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;background:linear-gradient(160deg,#ffffff,#dcd6ef);box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.12);transition:opacity .2s}
+.dice.rolling{animation:diceRoll .55s cubic-bezier(.3,.7,.3,1)}
+@keyframes diceRoll{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-18deg) scale(1.12)}65%{transform:rotate(14deg) scale(1.06)}100%{transform:rotate(0) scale(1)}}
+.celebrate{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.celebrate i{position:absolute;top:-20px;display:block;animation-name:confFall;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes confFall{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+.ludo-token,.sl-token{will-change:transform}
+.cc-card{box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55);border-radius:12px;position:relative;overflow:hidden}
+.cc-card:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 18%,rgba(255,255,255,.35),transparent 55%);pointer-events:none}
+.c4-cell{box-shadow:inset 0 2px 6px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06)!important}
 </style>
 </head>
 <body>
@@ -271,6 +283,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn ghost hidden" id="lockBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Lock room</button>
       <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
       <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
+      <button class="btn ghost" id="sndBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Sound on</button>
       <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
       <button class="btn ghost" id="copyBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Invite</button>
     </div>
@@ -463,7 +476,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div id="ludoView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" style="padding:12px;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div id="ludoDice" style="width:44px;height:44px;border-radius:10px;background:#f6f4ff;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;transition:opacity .2s"></div>
+          <div id="ludoDice" class="dice"></div>
           <div style="flex:1;min-width:0">
             <div id="ludoTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
             <div id="ludoLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
@@ -483,7 +496,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div id="slView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" style="padding:12px;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div id="slDice" style="width:44px;height:44px;border-radius:10px;background:#f6f4ff;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;transition:opacity .2s"></div>
+          <div id="slDice" class="dice"></div>
           <div style="flex:1;min-width:0">
             <div id="slTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
             <div id="slLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
@@ -1740,6 +1753,8 @@ function renderCc(st) {
     }).join('');
   }
 
+  if (g.phase === 'over' && !ccWasOver) { celebrate(); ccWasOver = true; }
+  if (g.phase !== 'over') ccWasOver = false;
   var end = $('ccEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
@@ -1755,6 +1770,7 @@ document.addEventListener('click', function (ev) {
     var card = (S.state && S.state.cc && S.state.cc.hand || []).filter(function (c) { return c.id === id; })[0];
     if (!card || !card.playable || !(S.state.cc.myTurn)) { $('ccMsg').textContent = 'That one does not fit the pile.'; return; }
     if (card.c === 'wild') { ccPendingWild = id; renderCc(S.state); return; }
+    Sfx.move();
     post('/api/card/play', { code: S.code, playerId: S.playerId, cardId: id }).then(function (r) {
       if (!r.ok) $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.';
       else $('ccMsg').textContent = '';
@@ -1786,6 +1802,105 @@ document.addEventListener('click', function (ev) {
   }
   if (ev.target && ev.target.id === 'ccAgain') { post('/api/card/next', { code: S.code, playerId: S.playerId }); }
 });
+
+// ---- polish: sound, motion, celebration ---------------------------------
+var SND = { on: true, ctx: null };
+var ludoWasOver = false, slWasOver = false, c4WasOver = false, ccWasOver = false, oddWasOver = false;
+function sndCtx() {
+  if (!SND.ctx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    SND.ctx = new AC();
+  }
+  if (SND.ctx.state === 'suspended') { try { SND.ctx.resume(); } catch (e) {} }
+  return SND.ctx;
+}
+function sndTone(freq, dur, type, vol, when) {
+  if (!SND.on) return;
+  var c = sndCtx(); if (!c) return;
+  var t0 = c.currentTime + (when || 0);
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sndNoise(dur, vol, filterHz) {
+  if (!SND.on) return;
+  var c = sndCtx(); if (!c) return;
+  var buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  var src = c.createBufferSource(); src.buffer = buf;
+  var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filterHz || 1800;
+  var g = c.createGain(); g.gain.value = vol || 0.06;
+  src.connect(lp); lp.connect(g); g.connect(c.destination);
+  src.start();
+}
+var Sfx = {
+  roll: function () { for (var i = 0; i < 4; i++) sndTone(320 + Math.random() * 260, 0.06, 'square', 0.03, i * 0.07); sndNoise(0.18, 0.03, 2400); },
+  move: function () { sndTone(520, 0.09, 'triangle', 0.06); sndTone(700, 0.07, 'triangle', 0.04, 0.05); },
+  capture: function () { sndTone(220, 0.18, 'sawtooth', 0.07); sndTone(140, 0.22, 'square', 0.05, 0.06); },
+  win: function () { [523, 659, 784, 1047].forEach(function (f, i) { sndTone(f, 0.22, 'triangle', 0.07, i * 0.11); }); },
+  lose: function () { [400, 330, 262].forEach(function (f, i) { sndTone(f, 0.2, 'sine', 0.05, i * 0.1); }); },
+  click: function () { sndTone(660, 0.05, 'square', 0.03); }
+};
+function sndToggle() {
+  SND.on = !SND.on;
+  var b = $('sndBtn');
+  if (b) b.textContent = SND.on ? 'Sound on' : 'Sound off';
+  if (SND.on) Sfx.click();
+}
+function celebrate() {
+  Sfx.win();
+  var host = document.createElement('div');
+  host.className = 'celebrate';
+  var cols = ['#e11d48', '#f59e0b', '#0d9488', '#7c3aed', '#ffd166', '#22c55e'];
+  for (var i = 0; i < 44; i++) {
+    var d = document.createElement('i');
+    var left = Math.random() * 100;
+    var delay = Math.random() * 0.5;
+    var dur = 1.1 + Math.random() * 0.9;
+    var size = 6 + Math.random() * 7;
+    d.style.cssText = 'left:' + left + '%;background:' + cols[i % cols.length] + ';width:' + size + 'px;height:' + size + 'px;animation-delay:' + delay + 's;animation-duration:' + dur + 's;border-radius:' + (i % 3 ? '2px' : '50%');
+    host.appendChild(d);
+  }
+  document.body.appendChild(host);
+  setTimeout(function () { if (host.parentNode) host.parentNode.removeChild(host); }, 2400);
+}
+// FLIP: remember where things were, then animate them to their new place
+function flipTake(sel, keyAttr) {
+  var out = {};
+  var els = document.querySelectorAll(sel);
+  for (var i = 0; i < els.length; i++) {
+    var k = els[i].getAttribute(keyAttr);
+    if (!k) continue;
+    var r = els[i].getBoundingClientRect();
+    out[k] = { x: r.left, y: r.top };
+  }
+  return out;
+}
+function flipPlay(sel, keyAttr, prev, ms) {
+  var els = document.querySelectorAll(sel);
+  for (var i = 0; i < els.length; i++) {
+    var k = els[i].getAttribute(keyAttr);
+    if (!k || !prev[k]) continue;
+    var r = els[i].getBoundingClientRect();
+    var dx = prev[k].x - r.left, dy = prev[k].y - r.top;
+    if (!dx && !dy) continue;
+    els[i].style.transition = 'none';
+    els[i].style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    (function (el) {
+      requestAnimationFrame(function () {
+        el.style.transition = 'transform ' + (ms || 300) + 'ms cubic-bezier(.2,.8,.25,1)';
+        el.style.transform = '';
+      });
+    })(els[i]);
+  }
+}
 
 // ---- four in a row -----------------------------------------------------
 var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
@@ -1819,6 +1934,8 @@ function renderC4(st) {
   $('c4Scores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + C4_C[s.colour] + ';display:inline-block"></span><span>' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span></div>';
   }).join('');
+  if (g.phase === 'over' && !c4WasOver) { celebrate(); c4WasOver = true; }
+  if (g.phase !== 'over') c4WasOver = false;
   var end = $('c4End');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
@@ -1830,6 +1947,7 @@ function renderC4(st) {
 document.addEventListener('click', function (ev) {
   var t = ev.target && ev.target.closest ? ev.target.closest('[data-c4col]') : null;
   if (t) {
+    Sfx.move();
     post('/api/c4/drop', { code: S.code, playerId: S.playerId, col: Number(t.getAttribute('data-c4col')) }).then(function (r) {
       if (!r.ok) $('c4Msg').textContent = (r.body && r.body.error) || 'Not now.';
       else $('c4Msg').textContent = '';
@@ -1923,6 +2041,8 @@ function slBuildBoard(g) {
 }
 function renderSl(st) {
   var g = st.sl; if (!g) return;
+  var prevSl = flipTake('#slBoard .sl-token', 'data-key');
+  var wasSlOver = slWasOver;
   slBuildBoard(g);
   var board = $('slBoard');
   var olds = board.querySelectorAll('.sl-token');
@@ -1936,6 +2056,7 @@ function renderSl(st) {
     var n = stack[key]++;
     var el = document.createElement('div');
     el.className = 'sl-token';
+    el.setAttribute('data-key', p.pid);
     el.style.left = ((cell.x + 0.5) * 10) + '%';
     el.style.top = ((cell.y + 0.5) * 10) + '%';
     el.style.background = SL_C[p.colour];
@@ -1944,6 +2065,9 @@ function renderSl(st) {
     board.appendChild(el);
   });
   $('slDice').innerHTML = ludoPips(g.dice || 0);
+  flipPlay('#slBoard .sl-token', 'data-key', prevSl, 320);
+  if (g.phase === 'over' && !wasSlOver) { celebrate(); slWasOver = true; }
+  if (g.phase !== 'over') slWasOver = false;
   $('slDice').style.opacity = g.dice ? 1 : 0.35;
   var mine = g.turnPid === S.playerId;
   $('slTurn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : g.turnName + "'s turn");
@@ -1973,6 +2097,8 @@ function renderSl(st) {
 document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'slRoll') {
     var over = S.state && S.state.sl && S.state.sl.phase === 'over';
+    Sfx.roll();
+    var sd = $('slDice'); if (sd) { sd.classList.remove('rolling'); void sd.offsetWidth; sd.classList.add('rolling'); }
     post(over ? '/api/sl/next' : '/api/sl/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) $('slMsg').textContent = (r.body && r.body.error) || 'Not now.';
       else if (r.body && r.body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + r.body.pos + '.';
@@ -2035,6 +2161,8 @@ function ludoLegalClient(r, dice) {
 }
 function renderLudo(st) {
   var g = st.ludo; if (!g) return;
+  var prevTokens = flipTake('#ludoBoard .ludo-token', 'data-key');
+  var wasOver = ludoWasOver;
   var mine = g.turnPid === S.playerId;
   var myMoves = [];
   if (mine && g.phase === 'move' && g.dice) {
@@ -2055,6 +2183,7 @@ function renderLudo(st) {
     var el = document.createElement('div');
     var movable = g.myTurn && g.moves.indexOf(t.i) > -1 && t.pid === S.playerId;
     el.className = 'ludo-token' + (movable ? ' movable' : '');
+    el.setAttribute('data-key', t.pid + '-' + t.i);
     el.style.left = ((t.x + 0.5) / 15 * 100) + '%';
     el.style.top = ((t.y + 0.5) / 15 * 100) + '%';
     el.style.background = LUDO_C[t.colour];
@@ -2065,6 +2194,9 @@ function renderLudo(st) {
     board.appendChild(el);
   });
   $('ludoDice').innerHTML = ludoPips(g.dice || 0);
+  flipPlay('#ludoBoard .ludo-token', 'data-key', prevTokens, 300);
+  if (g.phase === 'over' && !wasOver) { celebrate(); ludoWasOver = true; }
+  if (g.phase !== 'over') ludoWasOver = false;
   $('ludoDice').style.opacity = g.dice ? 1 : 0.35;
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
   $('ludoTurn').style.color = g.turnColour ? LUDO_C[g.turnColour] : '';
@@ -2100,13 +2232,16 @@ document.addEventListener('click', function (ev) {
     var idx = t.getAttribute('data-ludo');
     post('/api/ludo/move', { code: S.code, playerId: S.playerId, tokenIdx: Number(idx) }).then(function (r) {
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.captured) $('ludoMsg').textContent = 'Token sent home.';
+      else if (r.body && r.body.captured) { Sfx.capture(); $('ludoMsg').textContent = 'Token sent home.'; }
+      else if (r.ok) Sfx.move();
       else $('ludoMsg').textContent = '';
     });
     return;
   }
   if (ev.target && ev.target.id === 'ludoRoll') {
     if (S.state && S.state.ludo && S.state.ludo.phase === 'over') { post('/api/ludo/next', { code: S.code, playerId: S.playerId }); return; }
+    Sfx.roll();
+    var dz = $('ludoDice'); if (dz) { dz.classList.remove('rolling'); void dz.offsetWidth; dz.classList.add('rolling'); }
     post('/api/ludo/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
       else if (r.body && r.body.skipped) $('ludoMsg').textContent = 'Rolled ' + r.body.dice + '. No legal move, turn passed.';
@@ -2178,6 +2313,8 @@ function renderOdd(st) {
       : 'Tap a name. You cannot vote for yourself.';
   }
 
+  if (o.phase === 'reveal' && !oddWasOver) { Sfx.win(); oddWasOver = true; }
+  if (o.phase !== 'reveal') oddWasOver = false;
   var rev = $('oddReveal');
   rev.classList.toggle('hidden', o.phase !== 'reveal' || !o.reveal);
   if (o.phase === 'reveal' && o.reveal) {
@@ -2757,6 +2894,7 @@ $('lockBtn').onclick = function () {
     if (!r.ok) { alert((r.body && r.body.error) || 'Could not change the lock.'); }
   });
 };
+$('sndBtn').onclick = sndToggle;
 $('closeBtn').onclick = function () {
   if (!confirm('Close this room for everyone? It disappears from the public list.')) return;
   post('/api/close', { code: S.code, playerId: S.playerId }).then(function () {
