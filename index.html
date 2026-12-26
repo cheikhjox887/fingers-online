@@ -127,11 +127,9 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .ludo-token.movable{box-shadow:0 0 0 2.5px #ffd166,0 0 12px rgba(255,209,102,.7);cursor:pointer}
 
 /* snakes and ladders */
-.sl-cell{position:absolute;width:10%;height:10%;border:1px solid rgba(255,255,255,.10);border-radius:2px;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 3px;font-size:8px;font-weight:800;color:rgba(255,255,255,.45)}
-.sl-cell.alt{background:rgba(255,255,255,.055)}
-.sl-cell.lad{background:rgba(34,197,94,.22);color:rgba(200,255,220,.85)}
-.sl-cell.snk{background:rgba(239,68,68,.20);color:rgba(255,210,210,.85)}
-.sl-cell.finish{background:rgba(255,209,102,.3);color:#ffe9a8}
+.sl-cell{position:absolute;width:10%;height:10%;border:1px solid rgba(255,255,255,.08);border-radius:2px;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 3px;font-size:8px;font-weight:800;color:rgba(255,255,255,.5);z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.sl-cell.alt{background:rgba(255,255,255,.05)}
+.sl-cell.finish{background:rgba(255,209,102,.35);color:#ffe9a8}
 .sl-token{position:absolute;width:5.4%;height:5.4%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5)}
 
 /* four in a row */
@@ -1850,29 +1848,77 @@ function slCellXY(n) {
   if (row % 2 === 1) col = 9 - col;
   return { x: col, y: 9 - row };
 }
+function slCenter(n) {
+  var p = slCellXY(n);
+  return { x: (p.x + 0.5) * 10, y: (p.y + 0.5) * 10 };
+}
+function slSnakePath(from, to) {
+  // a wavy body from the head square down to the tail square
+  var a = slCenter(from), b = slCenter(to);
+  var dx = b.x - a.x, dy = b.y - a.y;
+  var len = Math.sqrt(dx * dx + dy * dy) || 1;
+  var nx = -dy / len, ny = dx / len;
+  var amp = Math.min(3.4, 1.4 + len / 22);
+  var pts = [];
+  var steps = 18;
+  for (var i = 0; i <= steps; i++) {
+    var t = i / steps;
+    var wave = Math.sin(t * Math.PI * 2.6) * amp * Math.sin(Math.PI * Math.min(1, t * 1.15));
+    pts.push([a.x + dx * t + nx * wave, a.y + dy * t + ny * wave]);
+  }
+  var d = 'M' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+  for (var k = 1; k < pts.length; k++) d += ' L' + pts[k][0].toFixed(2) + ' ' + pts[k][1].toFixed(2);
+  var angle = Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) * 180 / Math.PI;
+  return { d: d, head: pts[0], angle: angle, tail: pts[pts.length - 1] };
+}
+function slSnakeSvg(from, to) {
+  var s = slSnakePath(from, to);
+  var hx = s.head[0], hy = s.head[1];
+  var tongue = '<g transform="translate(' + hx.toFixed(2) + ',' + hy.toFixed(2) + ') rotate(' + (s.angle + 180).toFixed(1) + ')">' +
+    '<line x1="1.6" y1="0" x2="4.2" y2="0" stroke="#ef4444" stroke-width=".45" stroke-linecap="round"/>' +
+    '<line x1="4.2" y1="0" x2="5.6" y2="-1" stroke="#ef4444" stroke-width=".4" stroke-linecap="round"/>' +
+    '<line x1="4.2" y1="0" x2="5.6" y2="1" stroke="#ef4444" stroke-width=".4" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="0" rx="2.1" ry="1.55" fill="#dc2626" stroke="#7f1d1d" stroke-width=".4"/>' +
+    '<circle cx=".55" cy="-.55" r=".34" fill="#fff"/><circle cx=".55" cy=".55" r=".34" fill="#fff"/>' +
+    '<circle cx=".62" cy="-.55" r=".16" fill="#111"/><circle cx=".62" cy=".55" r=".16" fill="#111"/>' +
+    '</g>';
+  return '<path d="' + s.d + '" fill="none" stroke="#7f1d1d" stroke-width="2.1" stroke-linecap="round" opacity=".55"/>' +
+    '<path d="' + s.d + '" fill="none" stroke="#ef4444" stroke-width="1.15" stroke-linecap="round" stroke-dasharray="2.4 1.6" opacity=".95"/>' +
+    tongue;
+}
+function slLadderSvg(from, to) {
+  var a = slCenter(from), b = slCenter(to);
+  var dx = b.x - a.x, dy = b.y - a.y;
+  var len = Math.sqrt(dx * dx + dy * dy) || 1;
+  var ux = dx / len, uy = dy / len;
+  var nx = -uy, ny = ux;
+  var w = 2.1;
+  var ax = a.x + nx * w, ay = a.y + ny * w, bx = b.x + nx * w, by = b.y + ny * w;
+  var cx = a.x - nx * w, cy = a.y - ny * w, dx2 = b.x - nx * w, dy2 = b.y - ny * w;
+  var out = '<line x1="' + ax.toFixed(2) + '" y1="' + ay.toFixed(2) + '" x2="' + bx.toFixed(2) + '" y2="' + by.toFixed(2) + '" stroke="#15803d" stroke-width="1.1" stroke-linecap="round"/>' +
+    '<line x1="' + cx.toFixed(2) + '" y1="' + cy.toFixed(2) + '" x2="' + dx2.toFixed(2) + '" y2="' + dy2.toFixed(2) + '" stroke="#15803d" stroke-width="1.1" stroke-linecap="round"/>';
+  var rungs = Math.max(2, Math.round(len / 3.4));
+  for (var i = 1; i < rungs; i++) {
+    var t = i / rungs;
+    var px = a.x + dx * t, py = a.y + dy * t;
+    out += '<line x1="' + (px + nx * w).toFixed(2) + '" y1="' + (py + ny * w).toFixed(2) + '" x2="' + (px - nx * w).toFixed(2) + '" y2="' + (py - ny * w).toFixed(2) + '" stroke="#22c55e" stroke-width=".85" stroke-linecap="round"/>';
+  }
+  return out;
+}
 function slBuildBoard(g) {
   var board = $('slBoard');
-  var html = '';
+  var art = '';
+  Object.keys(g.ladders || {}).forEach(function (a) { art += slLadderSvg(Number(a), g.ladders[a]); });
+  Object.keys(g.snakes || {}).forEach(function (a) { art += slSnakeSvg(Number(a), g.snakes[a]); });
+  var svg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1">' + art + '</svg>';
+  var cells = '';
   for (var n = 1; n <= 100; n++) {
     var p = slCellXY(n);
     var cls = 'sl-cell' + (n % 2 ? '' : ' alt');
-    if (g.ladders && g.ladders[n]) cls += ' lad';
-    if (g.snakes && g.snakes[n]) cls += ' snk';
     if (n === 100) cls += ' finish';
-    html += '<div class="' + cls + '" style="left:' + (p.x * 10) + '%;top:' + (p.y * 10) + '%">' + n + '</div>';
+    cells += '<div class="' + cls + '" style="left:' + (p.x * 10) + '%;top:' + (p.y * 10) + '%">' + n + '</div>';
   }
-  // ladders and snakes drawn as lines over the grid
-  var lines = '';
-  Object.keys(g.ladders || {}).forEach(function (a) {
-    var from = slCellXY(Number(a)), to = slCellXY(g.ladders[a]);
-    lines += '<line x1="' + ((from.x + 0.5) * 10) + '" y1="' + ((from.y + 0.5) * 10) + '" x2="' + ((to.x + 0.5) * 10) + '" y2="' + ((to.y + 0.5) * 10) + '" stroke="#22c55e" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>';
-  });
-  Object.keys(g.snakes || {}).forEach(function (a) {
-    var from = slCellXY(Number(a)), to = slCellXY(g.snakes[a]);
-    lines += '<line x1="' + ((from.x + 0.5) * 10) + '" y1="' + ((from.y + 0.5) * 10) + '" x2="' + ((to.x + 0.5) * 10) + '" y2="' + ((to.y + 0.5) * 10) + '" stroke="#ef4444" stroke-width="1.1" stroke-dasharray="2 1.4" stroke-linecap="round" opacity=".8"/>';
-  });
-  html += '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">' + lines + '</svg>';
-  board.innerHTML = html;
+  board.innerHTML = svg + cells;
   slBuilt = true;
 }
 function renderSl(st) {
