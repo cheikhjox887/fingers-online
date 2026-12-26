@@ -1135,7 +1135,11 @@ const HANG_WORDS_AR = [
 function hangInit() { return { mode: 'race', words: {}, cats: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0, setter: null, hint: '' }; }
 function hangRoom(room) { if (!room.hang) room.hang = hangInit(); return room.hang; }
 function hangNormAr(w) {
-  return String(w || '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A');
+  return String(w || '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')  // alef with hamza and madda -> alef
+    .replace(/\u0649/g, '\u064A')                        // alef maqsura -> yeh
+    .replace(/\u0624/g, '\u0648')                        // waw with hamza -> waw
+    .replace(/\u0626/g, '\u064A');                       // yeh with hamza -> yeh
 }
 function hangWord(used, lang) {
   const isAr = String(lang || '').toLowerCase() === 'ar';
@@ -1157,8 +1161,8 @@ function hangSetup(room) {
   const dealLang = roomIsAr(room) ? 'ar' : 'en';
   const w1 = hangWord([], dealLang);
   const w2 = hangWord([w1.word], dealLang);
-  h.words[ids[0]] = w1.word;
-  h.words[ids[1]] = w2.word;
+  h.words[ids[0]] = hangNormAr(w1.word);
+  h.words[ids[1]] = hangNormAr(w2.word);
   h.cats = h.cats || {};
   h.cats[ids[0]] = w1.cat;
   h.cats[ids[1]] = w2.cat;
@@ -2528,7 +2532,7 @@ const server = http.createServer(function (req, res) {
       if (h.mode !== 'set') return json(res, 400, { error: 'not in set-the-word mode' });
       if (room.players.length < 2) return json(res, 400, { error: 'waiting for a second player' });
       if (h.setter && h.setter !== me.id) return json(res, 409, { error: 'your partner is already setting this one' });
-      const word = String(b.word || '').toLowerCase().replace(/[^a-z]/g, '');
+      const word = hangNormAr(String(b.word || '').toLowerCase().replace(/[^a-z\u0600-\u06FF]/g, ''));
       if (word.length < 3) return json(res, 400, { error: 'at least three letters' });
       if (word.length > 20) return json(res, 400, { error: 'twenty letters at most' });
       const ids = room.players.map(function (p) { return p.id; });
