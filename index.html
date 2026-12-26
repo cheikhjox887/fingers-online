@@ -1043,6 +1043,7 @@ function render(st) {
   }
   $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame);
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
+  $('cqInput').placeholder = isTod ? (CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …') : 'Never have I ever…';
   $('cqKind').classList.toggle('hidden', !isTod);
   $('cqNote').textContent = isTod
     ? 'It goes into that pile for this room. Your name stays on it.'
@@ -3437,7 +3438,11 @@ function setCqKind(k) {
   CQ_KIND = k === 'dare' ? 'dare' : 'truth';
   $('cqTruth').setAttribute('aria-pressed', CQ_KIND === 'truth' ? 'true' : 'false');
   $('cqDare').setAttribute('aria-pressed', CQ_KIND === 'dare' ? 'true' : 'false');
-  $('cqInput').placeholder = CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …';
+  $('cqInput').placeholder = cqPlaceholder();
+}
+function cqPlaceholder() {
+  if (GAME !== 'tod') return 'Never have I ever…';
+  return CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …';
 }
 $('cqTruth').onclick = function () { setCqKind('truth'); };
 $('cqDare').onclick = function () { setCqKind('dare'); };
