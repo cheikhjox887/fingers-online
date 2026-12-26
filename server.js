@@ -1383,6 +1383,7 @@ function publicState(room, forPid) {
     host: room.host,
     name: room.name || 'Room',
     lang: room.lang || 'en',
+    react: room.react || null,
     public: !!room.public,
     locked: !!room.locked,
     game: room.game || 'nhie',
@@ -2737,6 +2738,25 @@ const server = http.createServer(function (req, res) {
       const photo = cleanPhoto(b.photo);
       if (!photo && b.photo !== null) return json(res, 400, { error: 'bad photo' });
       me.photo = photo;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/react') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const now = Date.now();
+      me.reactAt = me.reactAt || 0;
+      if (now - me.reactAt < 3000) return json(res, 429, { error: 'slow down' });
+      const REACTS = ['\u064A\u0644\u0627', '\u0648\u0644\u0648!', '\u064A\u0627 \u062D\u0631\u0627\u0645', '\u0647\u0647\u0647\u0647\u0647', '\u063A\u0634\u0651\u0627\u0634', '\u0628\u0631\u0627\u0641\u0648'];
+      const r = String(b.react || '');
+      if (REACTS.indexOf(r) === -1) return json(res, 400, { error: 'unknown reaction' });
+      me.reactAt = now;
+      room.react = { pid: me.id, name: me.name, react: r, at: now, n: (room.reactN = (room.reactN || 0) + 1) };
       broadcast(room);
       return json(res, 200, { ok: true });
     });
