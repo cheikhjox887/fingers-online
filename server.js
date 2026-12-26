@@ -678,7 +678,7 @@ const PROP_TILES = [
   { kind: 'p', name: 'Saida', group: 'South', price: 120, rent: 14 },
   { kind: 'p', name: 'Sour', group: 'South', price: 110, rent: 13 },
   { kind: 'p', name: 'Nabatieh', group: 'South', price: 90, rent: 11 },
-  { kind: 'bonus', name: 'Sahra', amount: 25, note: 'Collect 25' },
+  { kind: 'jail', name: 'Chorta', note: 'Go to Roumieh' },
   { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 130, rent: 16 },
   { kind: 'corner', name: 'Baladiye', amount: 40, note: 'Pay 40' },
   { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 140, rent: 17 },
@@ -687,14 +687,14 @@ const PROP_TILES = [
   { kind: 'p', name: 'Deir Qamar', group: 'Chouf', price: 130, rent: 16 },
   { kind: 'p', name: 'Aley', group: 'Chouf', price: 150, rent: 18 }
 ];
-const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 24, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'];
+const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 24, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
 function propInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', pending: null, owner: {}, winner: null, round: 0, log: [], startedAt: 0 }; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
 function propSeats(room) {
   const g = propRoom(room);
   const ids = room.players.map(function (p) { return p.id; }).slice(0, 4);
   if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
-  g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false }; });
+  g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0 }; });
   g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.owner = {}; g.winner = null; g.round = 0; g.log = [];
   return g.seats;
 }
@@ -729,6 +729,18 @@ function propRoll(room) {
   const roll = 1 + Math.floor(Math.random() * 6);
   g.dice = roll;
   const name = propNameOf(room, seat.pid);
+  if (seat.jail > 0) {
+    if (roll === 6) {
+      seat.jail = 0;
+      propLog(g, name + ' rolled a six and walked out of Roumieh.');
+    } else {
+      seat.jail -= 1;
+      if (seat.jail <= 0) { seat.jail = 0; propLog(g, name + ' served the three turns and is out of Roumieh.'); }
+      else propLog(g, name + ' is still in Roumieh, ' + seat.jail + (seat.jail === 1 ? ' turn' : ' turns') + ' left.');
+      propNext(g, room);
+      return { dice: roll, seat: seat, jail: true };
+    }
+  }
   const before = seat.pos;
   seat.pos = (seat.pos + roll) % PROP_TILES.length;
   if (before + roll >= PROP_TILES.length) { seat.cash += PROP_PASS_GO; propLog(g, name + ' passed Start and collected ' + PROP_PASS_GO + '.'); }
@@ -751,13 +763,20 @@ function propRoll(room) {
     } else if (owner === seat.pid) {
       propLog(g, name + ' is home at ' + tile.name + '.');
     } else {
-      const full = propGroupCount(g, tile.group, owner) === propGroupSize(tile.group);
-      const rent = tile.rent * (full ? 2 : 1);
       const holder = propSeatOf(g, owner);
-      seat.cash -= rent;
-      if (holder) holder.cash += rent;
-      propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (full ? ' (whole group, double).' : '.'));
+      if (holder && holder.jail > 0) {
+        propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is in Roumieh, so no rent.');
+      } else {
+        const full = propGroupCount(g, tile.group, owner) === propGroupSize(tile.group);
+        const rent = tile.rent * (full ? 2 : 1);
+        seat.cash -= rent;
+        if (holder) holder.cash += rent;
+        propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (full ? ' (whole group, double).' : '.'));
+      }
     }
+  } else if (tile.kind === 'jail') {
+    seat.jail = PROP_JAIL_TURNS;
+    propLog(g, name + ' landed on Chorta and is held in Roumieh for ' + PROP_JAIL_TURNS + ' turns.');
   } else {
     propLog(g, name + ' landed on ' + tile.name + '. ' + (tile.note || ''));
   }
@@ -778,11 +797,15 @@ function propState(room, pid) {
       const os = own ? propSeatOf(g, own) : null;
       return { i: i, kind: t.kind, name: t.name, group: t.group || '', price: t.price || 0, rent: t.rent || 0, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '' };
     }),
-    seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, out: s.out }; }),
+    seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? propNameOf(room, turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
     myTurn: !!turnSeat && turnSeat.pid === me,
+    myJail: turnSeat ? (turnSeat.jail || 0) : 0,
+    jailTurns: PROP_JAIL_TURNS,
+    jailFee: PROP_JAIL_FEE,
+    myCash: turnSeat ? turnSeat.cash : 0,
     dice: g.dice,
     phase: g.phase,
     pending: g.pending,
@@ -1932,6 +1955,29 @@ const server = http.createServer(function (req, res) {
       propNext(g, room);
       broadcast(room);
       return json(res, 200, { ok: true, bought: tile.name, phase: g.phase });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/prop/pay') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not a beyti room' });
+      const g = propRoom(room);
+      const seats = propSeats(room);
+      if (g.phase === 'over') return json(res, 400, { error: 'the game is over' });
+      const seat = seats[g.turn];
+      if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      if (!(seat.jail > 0)) return json(res, 400, { error: 'you are not in Roumieh' });
+      if (seat.cash < PROP_JAIL_FEE) return json(res, 400, { error: 'not enough cash to pay' });
+      seat.cash -= PROP_JAIL_FEE;
+      seat.jail = 0;
+      propLog(g, propNameOf(room, seat.pid) + ' paid ' + PROP_JAIL_FEE + ' and left Roumieh.');
+      propNext(g, room);
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: g.phase });
     });
   }
 
