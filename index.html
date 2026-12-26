@@ -85,14 +85,28 @@ input:focus{border-color:rgba(167,139,250,.75)}
 #updInner .ut{flex:1}
 #updInner .us{display:block;font-size:11px;color:#a9a2c0;margin-top:2px}
 #updBtn{border:0;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;background:#ffd166;color:#211b12;white-space:nowrap}
+
+/* escape scenes */
+.esc-scene{position:relative;overflow:hidden;isolation:isolate;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px !important;gap:6px}
+.esc-scene>*:not(.esc-art){position:relative;z-index:2}
+.esc-art{position:absolute;inset:0;z-index:0;pointer-events:none}
+.esc-art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.esc-fog{position:absolute;inset:-30%;background:radial-gradient(closest-side,rgba(255,255,255,.10),transparent 70%);animation:escFog 26s ease-in-out infinite alternate;opacity:.7}
+.esc-grain{position:absolute;inset:0;opacity:.16;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1px);background-size:3px 3px;mix-blend-mode:overlay}
+.esc-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 38%,rgba(0,0,0,.6) 100%)}
+.esc-shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.15) 0%,rgba(0,0,0,.25) 42%,rgba(0,0,0,.78) 78%,rgba(0,0,0,.92) 100%)}
+.esc-title{font-size:27px;font-weight:800;letter-spacing:-.015em;line-height:1.06;text-shadow:0 2px 18px rgba(0,0,0,.75)}
+.esc-place{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#ffd166;font-weight:800;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+@keyframes escFog{from{transform:translate3d(-6%,0,0) scale(1)}to{transform:translate3d(6%,-2%,0) scale(1.12)}}
+@media (prefers-reduced-motion: reduce){.esc-fog{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="joinView">
     <h1>Fingers</h1>
-    <p class="sub">Three games for a room full of phones: Never Have I Ever, Truth or Dare, and a two-player escape room.</p>
-    <p class="sub" style="margin-top:10px">Make a room, private or open to anyone, and send the invite. Everyone plays on their own phone, and there is a video call inside the room if you want faces with it. Never Have I Ever has five category decks, 600 cards in all. Truth or Dare gives each player a turn at a truth or a dare, with an optional 18+ deck. The escape room puts each of you on one side of the same room, with half the clues each, so you have to talk. A room starts as soon as a second player is in.</p>
+    <p class="sub">Five games for a room full of phones: Never Have I Ever, Truth or Dare, X O, Hangman, and a set of two-player escape chapters.</p>
+    <p class="sub" style="margin-top:10px">Make a room, private or open to anyone, and send the invite. Everyone plays on their own phone, and there is a video call inside the room if you want faces with it. Never Have I Ever has five category decks, 600 cards in all. Truth or Dare gives each player a turn at a truth or a dare, with an optional 18+ deck. X O is played at the same time, not in turns: you both pick a square at once, the same square burns for both, and a match is best of three. Hangman gives each of you a different hidden word and races you to it. The escape chapters are stories you play together, one chapter at a time: each of you lands in the same place holding only your own half of it, so every lock has to be talked open. A room starts as soon as a second player is in.</p>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a game</div>
@@ -104,6 +118,12 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
+      <div id="chapterPick" class="hidden" style="margin-top:12px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a chapter</div>
+        <p class="note" id="chapterIntro" style="margin:4px 0 0">Each chapter is a story the two of you play together, one at a time. You land in the same place and each phone holds only its own half, so you have to talk your way out.</p>
+        <div id="chapterRow" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+        <p class="note" id="chapterNote" style="margin:8px 0 0"></p>
+      </div>
       <div id="deckPick" class="hidden" style="margin-top:12px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Deck</div>
         <div style="display:flex;gap:8px;margin-top:8px">
@@ -239,9 +259,19 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
 
     <div id="escView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
-      <div class="qcard" id="escScene" data-tier="escape">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div id="escChapterTag" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800;flex:1">Chapter</div>
+        <button class="btn ghost" id="escSound" style="padding:7px 11px;font-size:11px">Sound off</button>
+      </div>
+      <div class="qcard esc-scene" id="escScene" data-tier="escape">
+        <div class="esc-art" id="escArt" data-ch=""></div>
         <div class="top"><span id="escTimer">15:00</span><span id="escLocks">0 / 3 locks</span></div>
-        <div>
+        <div style="flex:1;min-height:90px"></div>
+        <div style="padding:0 2px">
+          <div class="esc-place" id="escPlace">Chapter</div>
+          <div class="esc-title" id="escTitleBig">The place</div>
+        </div>
+        <div style="padding:2px 2px 0">
           <div class="eyebrow" id="escEyebrow">Escape · The lamp room</div>
           <p class="q" id="escLine" style="font-size:16px;line-height:1.38;font-weight:700"></p>
         </div>
@@ -927,12 +957,12 @@ $('createBtn').onclick = function () {
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
   var isPublic = CREATE_PUBLIC;
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
+  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
     remember();
-    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'tod' ? 'Truth or Dare' : GAME === 'escape' ? 'Escape Room' : CATS[CATEGORY].label);
+    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'tod' ? 'Truth or Dare' : GAME === 'escape' ? ('Escape \u00b7 ' + ((CHAPTER_META.filter(function (c) { return c.id === CHAPTER; })[0] || {}).title || 'Escape')) : CATS[CATEGORY].label);
     connect();
   });
 };
@@ -1190,11 +1220,14 @@ $('homeBtn').onclick = function () {
 window.addEventListener('pagehide', saveSnap);
 
 
-// ---- escape room: the lamp room ---------------------------------------
+// ---- escape chapters ---------------------------------------------------
 var ESC_COLOR = { amber: '#f59e0b', green: '#22c55e', blue: '#3b82f6', red: '#ef4444' };
 var ESC_NAME = { amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' };
 var escNotes = {};
 var escLeft = null, escAt = 0, escLast = null;
+var escTyped = {};
+var lastEscape = null;
+var ESC_AUDIO = { on: false, ctx: null, src: null, gain: null, lfo: null, tick: null, chapter: null };
 
 function escText(v) {
   return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1209,7 +1242,7 @@ function escSetMsg(id, text) {
   if (el) { el.textContent = escNotes[id]; el.style.color = '#fda4af'; }
 }
 function escShake(id) {
-  var card = document.getElementById('escCard-' + id);
+  var card = document.getElementById('escCard-' + id) || document.getElementById('escFinale');
   if (!card) return;
   card.style.transition = 'transform .07s';
   card.style.transform = 'translateX(-5px)';
@@ -1217,113 +1250,142 @@ function escShake(id) {
   setTimeout(function () { card.style.transform = ''; }, 150);
   if (navigator.vibrate) navigator.vibrate([12, 40, 12]);
 }
-
-function renderXo(st) {
-  var x = st.xo; if (!x) return;
-  var grid = $('xoGrid'); grid.innerHTML = '';
-  x.board.forEach(function (cell, i) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    var mine = x.myPick === i;
-    b.style.cssText = 'aspect-ratio:1/1;border-radius:16px;font-size:30px;font-weight:800;border:1px solid ' + (mine ? '#ffd166' : 'rgba(255,255,255,.14)') + ';background:' + (cell === '#' ? 'rgba(255,255,255,.05)' : (cell ? 'rgba(124,77,255,.16)' : 'rgba(255,255,255,.04)')) + ';color:' + (cell === 'X' ? '#b39dff' : cell === 'O' ? '#4ade80' : cell === '#' ? '#6b6480' : '#f6f4ff') + ';';
-    b.textContent = cell === '#' ? '·' : (cell || (mine ? x.mark : ''));
-    b.disabled = x.done || !!cell || x.myPick != null || !x.twoPlayers;
-    if (x.line && x.line.indexOf(i) > -1) b.style.boxShadow = 'inset 0 0 0 2px #ffd166';
-    b.onclick = function () { post('/api/xo/pick', { code: S.code, playerId: S.playerId, cell: i }); };
-    grid.appendChild(b);
-  });
-  $('xoStatus').textContent = x.done ? 'Finished' : ('Round ' + (x.round + 1));
-  $('xoYou').textContent = 'You ' + x.myWins + ' – ' + x.oppWins + ' them';
-  $('xoLine').textContent = x.done
-    ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
-    : (x.myPick != null ? 'Picked. Waiting for your partner…' : 'Pick a square. Your partner is picking one too. Same square burns.');
-  $('xoSub').textContent = x.twoPlayers ? ('Burned: ' + x.board.filter(function (c) { return c === '#'; }).length) : 'Waiting for a second player.';
-  var end = $('xoEnd');
-  end.classList.toggle('hidden', !x.done);
-  if (x.done) {
-    var head = x.winner === 'draw' ? 'Burned out. Nobody won that round.' : (x.winner === x.mark ? 'You took the round.' : 'Your partner took the round.');
-    var tail = x.matchOver ? (x.myWins > x.oppWins ? 'You win the match ' + x.myWins + '–' + x.oppWins + '.' : 'Your partner wins the match ' + x.oppWins + '–' + x.myWins + '.') : ('Match: you ' + x.myWins + ' – ' + x.oppWins + '. First to two.');
-    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + head + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + tail + '</div>' +
-      '<button class="btn primary" id="xoAgain" style="margin-top:10px">' + (x.matchOver ? 'New match' : 'Next round') + '</button>';
-    $('xoAgain').onclick = function () {
-      post(x.matchOver ? '/api/xo/reset' : '/api/xo/next', { code: S.code, playerId: S.playerId });
-    };
-  }
+function escType(el, text) {
+  if (!el) return;
+  if (el.getAttribute('data-full') === text) { return; }
+  el.setAttribute('data-full', text);
+  el.textContent = '';
+  var i = 0;
+  if (el._t) clearInterval(el._t);
+  el._t = setInterval(function () {
+    i += 2;
+    el.textContent = text.slice(0, i);
+    if (i >= text.length) { clearInterval(el._t); el._t = null; }
+  }, 18);
 }
 
-function gallows(n) {
-  var parts = [
-    '<line x1="14" y1="124" x2="126" y2="124" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
-    '<line x1="44" y1="124" x2="44" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
-    '<line x1="44" y1="14" x2="104" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
-    '<line x1="104" y1="14" x2="104" y2="30" stroke="#6b6480" stroke-width="4" stroke-linecap="round"/>',
-    '<circle cx="104" cy="44" r="13" stroke="#ff8fa3" stroke-width="4" fill="none"/>',
-    '<line x1="104" y1="57" x2="104" y2="92" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>',
-    '<line x1="104" y1="66" x2="86" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="66" x2="122" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="88" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="120" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>'
-  ];
-  var show = Math.max(0, Math.min(7, n));
-  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none">' + parts.slice(0, show + 1).join('') + '</svg>';
+// the room art: drawn here, nothing loaded from anywhere
+function escArt(id) {
+  var svg = '';
+  if (id === 'lighthouse') {
+    svg = '<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice">' +
+      '<defs><linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd166" stop-opacity=".55"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></linearGradient></defs>' +
+      '<g transform="translate(200,96)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>' +
+      '<polygon points="0,0 190,-34 190,34" fill="url(#beam)"/><polygon points="0,0 -190,-34 -190,34" fill="url(#beam)" opacity=".5"/></g></g>' +
+      '<rect x="186" y="96" width="28" height="120" fill="#040f16"/><rect x="180" y="82" width="40" height="18" rx="3" fill="#07171f"/>' +
+      '<circle cx="200" cy="90" r="5" fill="#ffe9a8"/>' +
+      '<path d="M0 216 Q100 206 200 214 T400 210 V260 H0 Z" fill="#03121a"/>' +
+      '<path d="M0 230 Q120 222 240 232 T400 226" stroke="#123c52" stroke-width="2" fill="none" opacity=".8"/>' +
+      '<path d="M0 244 Q140 236 260 246 T400 240" stroke="#123c52" stroke-width="2" fill="none" opacity=".55"/></svg>';
+  } else if (id === 'train') {
+    svg = '<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice">' +
+      '<g opacity=".85">' +
+      '<rect x="26" y="40" width="96" height="120" rx="10" fill="#0b1226" stroke="#2b3768" stroke-width="2"/>' +
+      '<rect x="152" y="40" width="96" height="120" rx="10" fill="#0b1226" stroke="#2b3768" stroke-width="2"/>' +
+      '<rect x="278" y="40" width="96" height="120" rx="10" fill="#0b1226" stroke="#2b3768" stroke-width="2"/>' +
+      '<g stroke="#3b4a86" stroke-width="2" opacity=".7"><line x1="34" y1="150" x2="120" y2="60"/><line x1="160" y1="150" x2="246" y2="60"/><line x1="286" y1="150" x2="372" y2="60"/></g>' +
+      '<g fill="#8ea0e0" opacity=".25"><circle cx="60" cy="70" r="2"/><circle cx="90" cy="120" r="1.6"/><circle cx="200" cy="80" r="2"/><circle cx="230" cy="130" r="1.5"/><circle cx="330" cy="96" r="2"/></g>' +
+      '</g>' +
+      '<rect x="0" y="186" width="400" height="10" fill="#0d1428"/><rect x="0" y="206" width="400" height="54" fill="#080d1c"/>' +
+      '<g stroke="#1b2547" stroke-width="3"><line x1="0" y1="236" x2="400" y2="236"/></g></svg>';
+  } else {
+    svg = '<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice">' +
+      '<g transform="translate(200,110)" opacity=".9">' +
+      '<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="26s" repeatCount="indefinite"/>' +
+      '<circle r="78" fill="none" stroke="#4c3a6b" stroke-width="10" stroke-dasharray="10 14"/></g>' +
+      '<g><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="17s" repeatCount="indefinite"/>' +
+      '<circle r="52" fill="none" stroke="#6b4f92" stroke-width="8" stroke-dasharray="7 11"/></g>' +
+      '<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite"/>' +
+      '<circle r="26" fill="none" stroke="#a78bfa" stroke-width="6" stroke-dasharray="5 9"/></g>' +
+      '<circle r="6" fill="#e9d5ff"/></g>' +
+      '<g stroke="#3a2c52" stroke-width="2" opacity=".8"><line x1="0" y1="196" x2="400" y2="196"/></g>' +
+      '<rect x="0" y="196" width="400" height="64" fill="#0d0817"/></svg>';
+  }
+  return '<div class="esc-fog"></div>' + svg + '<div class="esc-grain"></div><div class="esc-vig"></div>';
 }
 
-function renderHang(st) {
-  var h = st.hang; if (!h) return;
-  $('hangLives').textContent = h.lives + (h.lives === 1 ? ' life' : ' lives');
-  $('hangOpp').textContent = 'Partner: ' + h.oppLives + ' lives';
-  $('hangWord').textContent = h.word ? h.word.split('').join(' ') : '…';
-  $('hangCat').textContent = h.cat ? ('Your word is ' + h.cat) : '';
-  $('hangDraw').innerHTML = gallows(6 - h.lives);
-  $('hangOppBar').textContent = h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '';
-  $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
-  var keys = $('hangKeys'); keys.innerHTML = '';
-  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
-    var hit = h.guessed.indexOf(ch) > -1;
-    var used = hit || h.wrong.indexOf(ch) > -1;
-    var b = document.createElement('button');
-    b.type = 'button'; b.textContent = ch.toUpperCase();
-    b.style.cssText = 'padding:10px 0;border-radius:10px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
-    b.disabled = used || h.done || !h.twoPlayers;
-    b.onclick = function () { post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }); };
-    keys.appendChild(b);
-  });
-  var end = $('hangEnd');
-  end.classList.toggle('hidden', !h.done);
-  if (h.done) {
-    var won = h.winner === S.playerId;
-    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (won ? 'You got it first' : 'Your partner got there first') + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">Your word was ' + (h.word || '') + '</div>' +
-      '<button class="btn primary" id="hangAgain" style="margin-top:8px">Play again</button>';
-    $('hangAgain').onclick = function () { post('/api/hang/reset', { code: S.code, playerId: S.playerId }); };
+function escSoundStop() {
+  var a = ESC_AUDIO;
+  if (a.tick) { clearInterval(a.tick); a.tick = null; }
+  if (a.src) { try { a.src.stop(); } catch (e) {} a.src = null; }
+  if (a.ctx) { try { a.ctx.close(); } catch (e) {} a.ctx = null; }
+  a.on = false; a.chapter = null;
+  var b = document.getElementById('escSound');
+  if (b) b.textContent = 'Sound off';
+}
+function escSoundStart(chapter) {
+  var a = ESC_AUDIO;
+  escSoundStop();
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  var ctx = new AC();
+  a.ctx = ctx;
+  var buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
+  var src = ctx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  var lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = chapter === 'train' ? 420 : chapter === 'attic' ? 260 : 620;
+  var g = ctx.createGain();
+  g.gain.value = chapter === 'train' ? 0.05 : 0.035;
+  src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+  src.start();
+  a.src = src; a.gain = g;
+  if (chapter === 'train') {
+    var lfo = ctx.createOscillator(), lg = ctx.createGain();
+    lfo.frequency.value = 1.7; lg.gain.value = 0.035;
+    lfo.connect(lg); lg.connect(g.gain); lfo.start();
+    a.lfo = lfo;
   }
+  if (chapter === 'attic') {
+    a.tick = setInterval(function () {
+      if (!a.ctx) return;
+      var o = a.ctx.createOscillator(), og = a.ctx.createGain();
+      o.type = 'square'; o.frequency.value = 1400;
+      og.gain.setValueAtTime(0.02, a.ctx.currentTime);
+      og.gain.exponentialRampToValueAtTime(0.0001, a.ctx.currentTime + 0.04);
+      o.connect(og); og.connect(a.ctx.destination);
+      o.start(); o.stop(a.ctx.currentTime + 0.05);
+    }, 1000);
+  }
+  a.on = true; a.chapter = chapter;
+  var b = document.getElementById('escSound');
+  if (b) b.textContent = 'Sound on';
 }
 
 function renderEscape(st, started) {
   var e = st.escape;
   if (!e) return;
   escLeft = e.msLeft; escAt = Date.now();
+  lastEscape = e;
+  var ch = e.chapter || { id: 'lighthouse', num: 'I', title: 'The Lighthouse', place: 'Last Watch', eyebrow: 'Chapter I', palette: { sky: '#061a26', deep: '#0b3140' } };
+  var scene = $('escScene');
+  scene.className = 'qcard esc-scene scene-' + ch.id;
+  scene.style.background = 'linear-gradient(165deg,' + ch.palette.sky + ',' + ch.palette.deep + ')';
+  var art = $('escArt');
+  if (art && art.getAttribute('data-ch') !== ch.id) { art.innerHTML = escArt(ch.id); art.setAttribute('data-ch', ch.id); }
   $('escTimer').textContent = mmss(e.msLeft);
-  $('escLocks').textContent = e.solved.length + ' / 3 locks';
+  $('escLocks').textContent = e.solved.length + ' / ' + e.total + ' locks';
   $('escRole').textContent = e.roleLabel || '';
-  $('escEyebrow').textContent = 'Escape · The lamp room';
+  var tag = $('escChapterTag');
+  if (tag) tag.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + ch.title;
+  $('escEyebrow').textContent = ch.eyebrow + (ch.place ? ' \u00b7 ' + ch.place : '');
   var sub = '';
   if (e.won) sub = 'Out with ' + mmss(e.msLeft) + ' to spare.';
   else if (e.lost) sub = 'The clock ran out.';
-  else if (e.solved.length >= 3) sub = 'The lamp is powered. Set the four switches.';
-  else if (e.solved.length) sub = e.solved.length + ' of 3 open. Keep talking.';
-  else sub = 'Nothing is open yet. Read your wall out to your partner.';
+  else if (e.solved.length >= e.total) sub = 'Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : '');
+  else if (e.solved.length) sub = e.solved.length + ' of ' + e.total + ' open. Keep talking.';
+  else sub = 'Nothing is open yet. Read your side out to your partner.';
   $('escSub').textContent = sub;
   $('escScene').classList.toggle('hidden', !!(e.won || e.lost));
-  $('escLine').textContent = e.won
-    ? 'The lamp is lit, and the boat sees it.'
-    : e.lost
-      ? 'The boat passed in the dark.'
-      : e.solved.length >= 3
-        ? 'Everything in the room is open.'
-        : e.solved.length
-          ? e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.')
-          : e.intro;
+  if (e.won) $('escLine').textContent = e.winLine || 'You are out.';
+  else if (e.lost) $('escLine').textContent = e.loseLine || 'Out of time.';
+  else if (e.solved.length >= e.total) $('escLine').textContent = 'The last lock is open.';
+  else if (e.solved.length) $('escLine').textContent = e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.');
+  else escType($('escLine'), e.intro || '');
 
-  // clues: only the stations still locked, only this side of the room
   var clues = (e.stations || []).filter(function (s) { return !s.solved; });
   var box = $('escClues');
   box.innerHTML = clues.map(function (s, i) {
@@ -1335,7 +1397,6 @@ function renderEscape(st, started) {
   $('escSide').classList.toggle('hidden', !clues.length || e.won || e.lost);
   $('escSideTitle').textContent = 'Your side of the room';
 
-  // keep whatever is half-typed in the locks across a re-render
   var keep = {}, active = document.activeElement, activeInEsc = active && active.id && String(active.id).indexOf('escIn-') === 0;
   [].forEach.call(document.querySelectorAll('#escStations input'), function (i) { keep[i.id] = i.value; });
 
@@ -1343,7 +1404,7 @@ function renderEscape(st, started) {
     if (s.solved) {
       return '<div class="card" style="padding:13px;gap:6px;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.07)">' +
         '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
-        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">OPEN ✓</div></div>' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">OPEN \u2713</div></div>' +
         '<div style="font-size:12px;line-height:1.4;color:#c9f7d8">' + escText(s.found) + '</div></div>';
     }
     var numeric = String(s.slot || '').indexOf('digit') > -1;
@@ -1365,42 +1426,63 @@ function renderEscape(st, started) {
     try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {}
   }
 
-  // the lamp: two switches on each side, set in the glass order
-  var lamp = $('escLamp');
-  var showLamp = e.lamp && e.lamp.open && !e.won && !e.lost;
-  lamp.classList.toggle('hidden', !showLamp);
-  if (showLamp) {
-    var mine = (e.lamp.mine || []).map(function (c) {
-      var set = e.lamp.pressed.indexOf(c) > -1;
-      return '<button class="btn" data-lamp="' + c + '" ' + (e.lamp.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 10px;font-size:14px;background:' + (set ? ESC_COLOR[c] : 'rgba(255,255,255,.07)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? ESC_COLOR[c] : 'rgba(255,255,255,.18)') + '">' + ESC_NAME[c] + '</button>';
-    }).join('');
-    lamp.innerHTML =
-      '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">The lamp</div><div style="flex:1"></div>' +
-      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (e.lamp.ready ? 'YOUR SIDE SET' : 'TWO SWITCHES') + '</div></div>' +
-      '<div style="font-size:12px;line-height:1.4;color:#a9a2c0">' + escText(e.lamp.note) + '</div>' +
-      '<div style="display:flex;gap:8px">' + mine + '</div>' +
-      '<div style="font-size:12px;color:#9a93b8">Your side: ' + e.lamp.pressed.length + ' of ' + e.lamp.mine.length + ' set · ' + escText(e.lamp.partnerLabel) + ': ' + e.lamp.partnerPressed + ' of 2 set</div>' +
-      '<div id="escMsg-lamp" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes.lamp || '') + '</div>';
-  }
+  renderFinale(e);
+  renderEscEnd(e);
+}
 
-  // the end of the room
+function renderFinale(e) {
+  var lamp = $('escLamp');
+  var f = e.finale || {};
+  var show = f.open && !e.won && !e.lost;
+  lamp.classList.toggle('hidden', !show);
+  if (!show) return;
+  var head = '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">' + escText(f.title) + '</div><div style="flex:1"></div>' +
+    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (f.type === 'code' ? 'TWO HALVES' : f.type === 'together' ? 'TWO HANDS' : 'TWO SWITCHES') + '</div></div>' +
+    '<div style="font-size:12px;line-height:1.45;color:#a9a2c0">' + escText(f.note) + '</div>';
+  var body = '';
+
+  if (f.type === 'sequence') {
+    var mine = (f.mine || []).map(function (c) {
+      var set = f.pressed.indexOf(c) > -1;
+      var col = (f.colors && f.colors[c]) || '#7c4dff';
+      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 10px;font-size:14px;background:' + (set ? col : 'rgba(255,255,255,.07)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : 'rgba(255,255,255,.18)') + '">' + escText((f.labels && f.labels[c]) || c) + '</button>';
+    }).join('');
+    body = '<div style="display:flex;gap:8px">' + mine + '</div>' +
+      '<div style="font-size:12px;color:#9a93b8">Your side: ' + f.pressed.length + ' of ' + (f.mine || []).length + ' set \u00b7 ' + escText(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set</div>';
+  } else if (f.type === 'together') {
+    body = '<button class="btn primary" id="escPull" style="padding:15px;font-size:15px;font-weight:800">' + escText(f.mineLabel || 'Pull') + '</button>' +
+      '<div style="font-size:12px;color:#9a93b8;line-height:1.45">' + (f.pulled ? 'You are holding it. Your partner has about two seconds to pull.' : (f.partnerPulled ? 'Your partner is holding theirs. Pull now.' : 'Neither valve is pulled. Count it out loud together.')) + '</div>' +
+      '<div style="font-size:11px;color:#6f6890">It only holds if both of you pull within ' + Math.round((f.window || 2500) / 100) / 10 + ' seconds.</div>';
+  } else {
+    body = '<div style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3)">' +
+      '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;font-weight:800">Your half</div>' +
+      '<div style="font-size:26px;font-weight:800;letter-spacing:.16em">' + escText(f.half || '') + '</div></div>' +
+      '<div style="display:flex;gap:8px"><input id="escCode" maxlength="' + (f.len || 4) + '" inputmode="numeric" placeholder="' + (f.len || 4) + ' digits" autocomplete="off" style="margin:0;letter-spacing:.2em;font-weight:800">' +
+      '<button class="btn primary" id="escCodeGo" style="padding:10px 15px;font-size:14px">Enter</button></div>' +
+      '<div style="font-size:12px;color:#9a93b8">You: ' + (f.myDone ? 'in \u2713' : 'not yet') + ' \u00b7 ' + escText(f.partnerLabel) + ': ' + (f.partnerDone ? 'in \u2713' : 'not yet') + '</div>';
+  }
+  lamp.innerHTML = head + body + '<div id="escMsg-lamp" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes.lamp || '') + '</div>';
+}
+
+function renderEscEnd(e) {
   var end = $('escEnd');
   var over = !!(e.won || e.lost);
   end.classList.toggle('hidden', !over);
-  if (over) {
-    end.innerHTML = e.won
-      ? '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#fde68a,#f59e0b 60%,rgba(245,158,11,.15) 72%);box-shadow:0 0 34px rgba(245,158,11,.55)"></div>' +
-        '<div style="font-size:24px;font-weight:800;margin-top:10px">You are out</div>' +
-        '<div style="font-size:13px;color:#c9bfff;margin-top:6px">The lamp is lit with ' + mmss(e.msLeft) + ' to spare.</div></div>' +
-        '<div style="display:flex;gap:10px;text-align:center;margin-top:6px">' +
-        '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Time</div></div>' +
-        '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Wrong tries</div></div>' +
-        '</div>' +
-        '<button class="btn primary" id="escAgain" style="margin-top:4px">Play again</button>'
-      : '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:#1b1830;border:1px solid rgba(255,255,255,.16)"></div>' +
-        '<div style="font-size:24px;font-weight:800;margin-top:10px">Out of time</div>' +
-        '<div style="font-size:13px;color:#c9bfff;margin-top:6px">The boat passed in the dark. The locks reset, the clock starts again.</div></div>' +
-        '<button class="btn primary" id="escAgain" style="margin-top:4px">Try again</button>';
+  if (!over) return;
+  if (e.won) {
+    end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#fde68a,#f59e0b 60%,rgba(245,158,11,.15) 72%);box-shadow:0 0 34px rgba(245,158,11,.55)"></div>' +
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">You are out</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + escText(e.winLine || '') + ' ' + mmss(e.msLeft) + ' to spare.</div></div>' +
+      '<div style="display:flex;gap:10px;text-align:center;margin-top:6px">' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Time</div></div>' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Wrong tries</div></div>' +
+      '</div>' +
+      '<button class="btn primary" id="escAgain" style="margin-top:4px">Play again</button>';
+  } else {
+    end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:#1b1830;border:1px solid rgba(255,255,255,.16)"></div>' +
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">Out of time</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + escText(e.loseLine || '') + ' The room resets.</div></div>' +
+      '<button class="btn primary" id="escAgain" style="margin-top:4px">Try again</button>';
   }
 }
 
@@ -1424,14 +1506,39 @@ document.addEventListener('click', function (ev) {
   var lamp = t && t.getAttribute && t.getAttribute('data-lamp');
   if (lamp) {
     escNotes.lamp = '';
-    post('/api/escape/lamp', { code: S.code, playerId: S.playerId, color: lamp }).then(function (r) {
-      if (r.ok && r.body && r.body.ok === false) { escNotes.lamp = 'The wheel springs back. That is not the order.'; escShake('lamp'); }
+    post('/api/escape/finale', { code: S.code, playerId: S.playerId, color: lamp }).then(function (r) {
+      if (r.ok && r.body && r.body.ok === false) { escNotes.lamp = 'The switch springs back. That is not the order.'; escShake('lamp'); }
       else if (!r.ok) escNotes.lamp = (r.body && r.body.error) || 'Not now.';
     });
     return;
   }
+  if (t && t.id === 'escPull') {
+    escNotes.lamp = '';
+    post('/api/escape/finale', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (r.ok && r.body && r.body.ok === false) { escNotes.lamp = 'The valve kicks back.'; escShake('lamp'); }
+      else if (!r.ok) escNotes.lamp = (r.body && r.body.error) || 'Not now.';
+    });
+    return;
+  }
+  if (t && t.id === 'escCodeGo') {
+    var inp = $('escCode');
+    var v = inp ? inp.value.trim() : '';
+    if (!v) { escNotes.lamp = 'Enter the four digits.'; return; }
+    post('/api/escape/finale', { code: S.code, playerId: S.playerId, code: v }).then(function (r) {
+      if (r.ok && r.body && r.body.ok === false) { escNotes.lamp = 'The dials spin back. Not that number.'; escShake('lamp'); if (inp) { inp.value = ''; inp.focus(); } }
+      else if (!r.ok) escNotes.lamp = (r.body && r.body.error) || 'Not now.';
+      else escNotes.lamp = '';
+    });
+    return;
+  }
+  if (t && t.id === 'escSound') {
+    if (ESC_AUDIO.on) escSoundStop();
+    else if (S.code && lastEscape) escSoundStart((lastEscape.chapter && lastEscape.chapter.id) || 'lighthouse');
+    return;
+  }
   if (t && t.id === 'escAgain') {
     escNotes = {};
+    escTyped = {};
     post('/api/restart', { code: S.code, playerId: S.playerId });
   }
 });
@@ -1443,6 +1550,7 @@ setInterval(function () {
   var left = escLeft - (Date.now() - escAt);
   el.textContent = mmss(Math.max(0, left));
 }, 500);
+
 
 // ---- categories and saved custom cards --------------------------------
 var CATS = {
@@ -1513,6 +1621,33 @@ function savedFor(game) {
 // ---- game choice ------------------------------------------------------
 var GAME = 'nhie';
 var CQ_KIND = 'truth';
+var CHAPTER = 'lighthouse';
+var CHAPTER_META = [
+  { id: 'lighthouse', num: 'I', title: 'The Lighthouse', place: 'Last Watch', blurb: 'A lamp room above a cold sea, and a boat at dawn that only comes for a turning light.' },
+  { id: 'train', num: 'II', title: 'The Night Train', place: 'Carriage Nine', blurb: 'A sleeper stopped in fog between stations, and a door locked from the outside.' },
+  { id: 'attic', num: 'III', title: 'The Clockmaker\u2019s Attic', place: 'Twelve Past Midnight', blurb: 'A workshop shut since the night its owner died, and one clock still ticking.' }
+];
+function renderChapters() {
+  var row = $('chapterRow');
+  if (!row) return;
+  row.innerHTML = CHAPTER_META.map(function (c) {
+    var on = c.id === CHAPTER;
+    return '<button class="btn ghost visbtn" data-chapter="' + c.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="text-align:left;padding:12px;line-height:1.35;border-color:' + (on ? 'rgba(255,209,102,.6)' : 'rgba(255,255,255,.14)') + '">' +
+      '<div style="display:flex;gap:8px;align-items:baseline"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;color:#ffd166">CHAPTER ' + c.num + '</div>' +
+      '<div style="font-weight:800;font-size:14px">' + c.title + '</div></div>' +
+      '<div style="font-size:11px;color:#a9a2c0;margin-top:2px">' + c.place + '</div>' +
+      '<div style="font-size:12px;color:#cfc7e6;margin-top:4px">' + c.blurb + '</div></button>';
+  }).join('');
+  var note = $('chapterNote');
+  if (note) {
+    var cur = CHAPTER_META.filter(function (c) { return c.id === CHAPTER; })[0] || CHAPTER_META[0];
+    note.textContent = 'Starting with Chapter ' + cur.num + ': ' + cur.title + ' \u00b7 ' + cur.place + '. Two players, two halves of the same place.';
+  }
+}
+function setChapter(id) {
+  CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
+  renderChapters();
+}
 function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : 'Never Have I Ever'; }
 function setGame(g) {
   GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : 'nhie';
@@ -1524,13 +1659,15 @@ function setGame(g) {
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
-      ? 'Two players, two walls of the same room. Each phone holds half of every clue, so you have to talk to get out.'
+      ? 'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.'
       : GAME === 'xo'
         ? 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.'
         : GAME === 'hang'
           ? 'Both of you get your own word and race to solve it. Six misses and you are out.'
           : 'Everyone answers each card. Points for confessions.';
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
+  $('chapterPick').classList.toggle('hidden', GAME !== 'escape');
+  if (GAME === 'escape') renderChapters();
   $('catWrap').classList.toggle('hidden', GAME !== 'nhie');
   if (GAME !== 'tod') setDeck(false, true);
 }
@@ -1555,6 +1692,10 @@ $('room18').onclick = function () {
 $('gameNhie').onclick = function () { setGame('nhie'); };
 $('gameTod').onclick = function () { setGame('tod'); };
 $('gameEsc').onclick = function () { setGame('escape'); };
+document.addEventListener('click', function (ev) {
+  var b = ev.target && ev.target.closest && ev.target.closest('[data-chapter]');
+  if (b) setChapter(b.getAttribute('data-chapter'));
+});
 $('gameXo').onclick = function () { setGame('xo'); };
 $('gameHang').onclick = function () { setGame('hang'); };
 function setCqKind(k) {
