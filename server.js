@@ -1590,7 +1590,7 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
       room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : 'nhie';
-      room.mature = room.game === 'tod' ? (!!b.mature && (b.category || room.category || 'popular') !== 'teens') : false;
+      room.mature = (room.game === 'tod' && !isPublic) ? (!!b.mature && (b.category || room.category || 'popular') !== 'teens') : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit(b.chapter);
@@ -1860,7 +1860,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.game !== 'tod') return json(res, 400, { error: 'not a truth or dare room' });
       if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the deck' });
-      const mature = !!b.mature && (room.category || 'popular') !== 'teens';
+      const mature = !room.public && !!b.mature && (room.category || 'popular') !== 'teens';
       const src = mature ? TOD18 : TOD;
       room.mature = mature;
       room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
@@ -2821,6 +2821,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.public) { me.inCall = false; return json(res, 403, { error: 'public rooms have no calls' }); }
       const kind = String(b.kind || '');
       if (kind === 'join') { me.inCall = true; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
       if (kind === 'leave') { me.inCall = false; broadcast(room); return json(res, 200, { ok: true }); }
