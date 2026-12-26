@@ -170,6 +170,19 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .end-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
 .end-pn{flex:1}
 .end-pv{color:#ffd166;font-weight:800}
+
+/* beyti: lebanese property board */
+.prop-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px;width:100%;aspect-ratio:1/1}
+.prop-tile{position:relative;border-radius:5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding:2px 2px 3px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-sizing:border-box}
+.prop-tile.corner{background:rgba(255,255,255,.10)}
+.prop-tile.mine{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.prop-name{font-size:7px;line-height:1.05;font-weight:800;color:#efe9ff;word-break:break-word;max-height:2.2em;overflow:hidden}
+.prop-price{font-size:6.5px;color:#b7aee0;font-weight:800}
+.prop-dots{display:flex;gap:2px;flex-wrap:wrap;min-height:4px}
+.prop-dot{width:4px;height:4px;border-radius:50%}
+.prop-centre{grid-column:2/7;grid-row:2/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:10px;border-radius:10px;background:radial-gradient(circle at 50% 30%,rgba(124,58,237,.20),transparent 70%)}
+.prop-logo{font-size:16px;font-weight:800;letter-spacing:.2em;color:#f2ecff}
+.prop-last{font-size:10px;line-height:1.35;color:#c9bfff}
 </style>
 </head>
 <body>
@@ -191,6 +204,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameLudo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Ludo</button>
         <button class="btn ghost visbtn grow" id="gameSl" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Snakes &amp; Ladders</button>
         <button class="btn ghost visbtn grow" id="gameC4" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">4 in a Row</button>
+        <button class="btn ghost visbtn grow" id="gameProp" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Beyti</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -544,6 +558,26 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="card hidden" id="c4End" style="padding:18px;gap:10px"></div>
     </div>
 
+    <div id="propView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card" style="padding:12px;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div id="propDice" class="dice"></div>
+          <div style="flex:1;min-width:0">
+            <div id="propTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
+            <div id="propLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
+          </div>
+        </div>
+        <div id="propActions" style="display:flex;gap:8px;align-items:center"></div>
+        <div id="propMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      </div>
+      <div id="propBoard" style="position:relative;width:100%;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);padding:8px;box-sizing:border-box"></div>
+      <div class="card" style="padding:13px;gap:6px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Wallets</div>
+        <div id="propScores" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="card hidden" id="propEnd" style="padding:18px;gap:10px"></div>
+    </div>
+
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -756,7 +790,8 @@ function render(st) {
   var ludoNow = st.game === 'ludo';
   var slNow = st.game === 'sl';
   var c4Now = st.game === 'c4';
-  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now;
+  var propNow = st.game === 'prop';
+  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow;
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -790,6 +825,7 @@ function render(st) {
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
   $('slView').classList.toggle('hidden', !(started && slNow));
   $('c4View').classList.toggle('hidden', !(started && c4Now));
+  $('propView').classList.toggle('hidden', !(started && propNow));
   $('cqCard').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
@@ -799,7 +835,7 @@ function render(st) {
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4' || st.game === 'prop') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -904,6 +940,7 @@ function render(st) {
   if (ludoNow && started) renderLudo(st);
   if (slNow && started) renderSl(st);
   if (c4Now && started) renderC4(st);
+  if (propNow && started) renderProp(st);
   if (hangNow && started) renderHang(st);
 }
 
@@ -1923,6 +1960,113 @@ function flipPlay(sel, keyAttr, prev, ms) {
   }
 }
 
+// ---- beyti: lebanese property board ------------------------------------
+var PROP_GC = { Beirut: '#e11d48', Metn: '#f59e0b', North: '#0d9488', South: '#7c3aed', Bekaa: '#22c55e', Chouf: '#38bdf8' };
+var PROP_SC = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+var propWasOver = false, lastPropDice = 1;
+function propCell(i) {
+  if (i === 0) return [6, 6];
+  if (i < 6) return [6 - i, 6];
+  if (i === 6) return [0, 6];
+  if (i < 12) return [0, 12 - i];
+  if (i === 12) return [0, 0];
+  if (i < 18) return [i - 12, 0];
+  if (i === 18) return [6, 0];
+  return [6, i - 18];
+}
+function renderProp(st) {
+  var g = st.prop; if (!g) return;
+  var mine = g.turnPid === S.playerId;
+  var html = '<div class="prop-grid">';
+  (g.tiles || []).forEach(function (t) {
+    var rc = propCell(t.i);
+    var gc = t.group ? PROP_GC[t.group] : '#6b6580';
+    var oc = t.ownerColour ? PROP_SC[t.ownerColour] : '';
+    var tint = oc ? 'background:linear-gradient(180deg,' + oc + '55,' + oc + '22);' : '';
+    var dots = (g.seats || []).filter(function (s) { return s.pos === t.i && !s.out; }).map(function (s) {
+      return '<span class="prop-dot" style="background:' + PROP_SC[s.colour] + ';' + (s.pid === S.playerId ? 'box-shadow:0 0 0 1.5px #fff' : '') + '"></span>';
+    }).join('');
+    html += '<div class="prop-tile' + (t.kind === 'corner' ? ' corner' : '') + (t.owner === S.playerId ? ' mine' : '') + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ';' + tint + 'border-top:3px solid ' + gc + '">' +
+      '<div class="prop-name">' + escText(t.name) + '</div>' +
+      '<div class="prop-price">' + (t.price || t.amount || '') + '</div>' +
+      '<div class="prop-dots">' + dots + '</div></div>';
+  });
+  html += '<div class="prop-centre"><div class="prop-logo">BEYTI</div>' +
+    '<div class="prop-last">' + escText((g.last || [])[0] || 'Roll to start.') + '</div>' +
+    '<div class="prop-last" style="color:#8f88a8">Round ' + ((g.round || 0) + 1) + ' of ' + (g.roundLimit || 24) + '</div></div>';
+  html += '</div>';
+  $('propBoard').innerHTML = html;
+  if (g.dice) lastPropDice = g.dice;
+  $('propDice').innerHTML = ludoPips(g.dice || lastPropDice);
+  $('propTurn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : (g.turnName || 'Next player') + "'s turn");
+  $('propTurn').style.color = g.turnColour ? PROP_SC[g.turnColour] : '';
+  $('propLine').textContent = g.phase === 'over'
+    ? (g.winner ? escText(g.winnerName) + ' takes the board.' : 'Game over.')
+    : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || [])[0] || 'Tap roll to move.'));
+  var acts = '';
+  if (g.phase === 'over') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#8f88a8">Game over</div>';
+  else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
+  else if (mine && g.phase === 'buy') acts = '<button class="btn primary" id="propBuy" style="flex:1;padding:11px;font-size:13px">Buy ' + escText(g.pendingName) + ' · ' + g.pendingPrice + '</button>' +
+    '<button class="btn ghost" id="propPass" style="padding:11px 14px;font-size:13px">Pass</button>';
+  else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
+  $('propActions').innerHTML = acts;
+  $('propScores').innerHTML = (g.seats || []).map(function (s) {
+    return '<div class="end-row" style="padding:6px 9px"><span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
+      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' · out' : '') + '</span>' +
+      '<span class="end-pv">' + s.cash + '</span></div>';
+  }).join('');
+  if (g.phase === 'over' && !propWasOver) { celebrate(); Sfx.win(); propWasOver = true; }
+  if (g.phase !== 'over') propWasOver = false;
+  var end = $('propEnd');
+  end.classList.toggle('hidden', g.phase !== 'over');
+  if (g.phase === 'over') {
+    var winSeat = null;
+    (g.seats || []).forEach(function (s) { if (s.pid === g.winner) winSeat = s; });
+    var rows = (g.seats || []).slice().sort(function (a, b) { return b.cash - a.cash; }).map(function (s) {
+      return '<div class="end-row"><span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
+        '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span>' +
+        '<span class="end-pv">' + s.cash + '</span></div>';
+    }).join('');
+    var owned = Object.keys ? 0 : 0;
+    end.innerHTML = '<div class="end-head"><div class="end-medal" style="background:' + (winSeat ? PROP_SC[winSeat.colour] : '#8b8b9e') + '"></div>' +
+      '<div><div class="end-kicker">' + (g.winner ? 'Winner' : 'Game over') + '</div>' +
+      '<div class="end-name">' + (g.winner ? (g.winner === S.playerId ? 'You win' : escText(g.winnerName) + ' wins') : 'Nobody left') + '</div>' +
+      '<div class="end-sub">Final wallets</div></div></div>' +
+      '<div class="end-rows">' + rows + '</div>' +
+      '<button class="btn primary" id="propAgain" style="margin-top:4px">New game</button>';
+  }
+}
+document.addEventListener('click', function (ev) {
+  var id = ev.target && ev.target.id;
+  if (id === 'propRoll') {
+    Sfx.roll();
+    var pd = $('propDice'); if (pd) { pd.classList.remove('rolling'); void pd.offsetWidth; pd.classList.add('rolling'); }
+    var spin = spinFace(pd);
+    post('/api/prop/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
+      clearInterval(spin);
+      if (r.body && r.body.dice) { lastPropDice = r.body.dice; if (pd) pd.innerHTML = ludoPips(r.body.dice); }
+      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else { Sfx.move(); $('propMsg').textContent = ''; }
+    });
+    return;
+  }
+  if (id === 'propBuy') {
+    post('/api/prop/buy', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else { Sfx.capture(); $('propMsg').textContent = ''; }
+    });
+    return;
+  }
+  if (id === 'propPass') {
+    post('/api/prop/pass', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else $('propMsg').textContent = '';
+    });
+    return;
+  }
+  if (id === 'propAgain') { post('/api/prop/next', { code: S.code, playerId: S.playerId }); }
+});
+
 // ---- four in a row -----------------------------------------------------
 var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
 function renderC4(st) {
@@ -2707,9 +2851,9 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
@@ -2720,6 +2864,7 @@ function setGame(g) {
   $('gameLudo').setAttribute('aria-pressed', GAME === 'ludo' ? 'true' : 'false');
   $('gameSl').setAttribute('aria-pressed', GAME === 'sl' ? 'true' : 'false');
   $('gameC4').setAttribute('aria-pressed', GAME === 'c4' ? 'true' : 'false');
+  $('gameProp').setAttribute('aria-pressed', GAME === 'prop' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
@@ -2769,6 +2914,7 @@ $('gameCc').onclick = function () { setGame('cc'); };
 $('gameLudo').onclick = function () { setGame('ludo'); };
 $('gameSl').onclick = function () { setGame('sl'); };
 $('gameC4').onclick = function () { setGame('c4'); };
+$('gameProp').onclick = function () { setGame('prop'); };
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
