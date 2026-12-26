@@ -443,6 +443,8 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
 #moreMenu{position:absolute;right:0;top:38px;z-index:40;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 #moreMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start}
+.reactbtn{padding:5px 10px;font-size:12px;flex:0 0 auto;border-radius:999px;background:rgba(255,255,255,.06)}
+.react-float{position:fixed;z-index:9998;font-size:22px;font-weight:900;padding:6px 12px;border-radius:999px;background:rgba(26,17,48,.92);border:1px solid rgba(167,139,250,.5);color:#f6f4ff;pointer-events:none;transition:transform 1.5s ease-out,opacity 1.5s ease-out}
 .players.strip{gap:6px;padding:0;align-items:center;flex-wrap:wrap;overflow:visible}
 .players.strip .p{min-width:0;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);text-align:left}
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
@@ -727,6 +729,14 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players strip" id="players"></div>
+    <div id="reactBar" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px">
+      <button class="btn ghost reactbtn" data-react="يلا" type="button">يلا</button>
+      <button class="btn ghost reactbtn" data-react="ولو!" type="button">ولو!</button>
+      <button class="btn ghost reactbtn" data-react="يا حرام" type="button">يا حرام</button>
+      <button class="btn ghost reactbtn" data-react="هههههه" type="button">هههههه</button>
+      <button class="btn ghost reactbtn" data-react="غشّاش" type="button">غشّاش</button>
+      <button class="btn ghost reactbtn" data-react="برافو" type="button">برافو</button>
+    </div>
 
     <div id="callStrip" class="hidden" style="display:flex;gap:8px;overflow-x:auto;padding:2px 0"></div>
     <button class="btn ghost hidden" id="zoomBack" style="position:fixed;left:50%;transform:translateX(-50%);top:calc(62vh + 16px);z-index:71;padding:10px 16px;font-size:13px">Shrink back</button>
@@ -1201,6 +1211,21 @@ function connect() {
   }).catch(function () { start(); });
 }
 
+var LAST_REACT_N = 0;
+function showReact(r) {
+  if (!r || !r.n || r.n === LAST_REACT_N) return;
+  LAST_REACT_N = r.n;
+  var el = document.querySelector('#players .p[data-pid="' + r.pid + '"]') || document.getElementById('players');
+  var rect = el ? el.getBoundingClientRect() : { left: 40, top: 120, width: 120, height: 40 };
+  var d = document.createElement('div');
+  d.className = 'react-float';
+  d.textContent = r.react;
+  d.style.left = (rect.left + rect.width / 2 - 30) + 'px';
+  d.style.top = (rect.top + 8) + 'px';
+  document.body.appendChild(d);
+  setTimeout(function () { d.style.transform = 'translateY(-52px)'; d.style.opacity = '0'; }, 40);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
+}
 function render(st) {
   S.state = st;
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
@@ -1434,6 +1459,7 @@ function render(st) {
 
   var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
   $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
+  if (st.react) showReact(st.react);
   if (escNow) renderEscape(st, started);
   if (xoNow && started) renderXo(st);
   if (oddNow && started) renderOdd(st);
@@ -3188,6 +3214,7 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t || !t.id) return;
   if (t.id === 'propRoll') { propRollNow(); return; }
+  if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); return; }
   if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
   if (t.id === 'propPayRent') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: false }); return; }
   if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
