@@ -1805,6 +1805,7 @@ document.addEventListener('click', function (ev) {
 
 // ---- polish: sound, motion, celebration ---------------------------------
 var SND = { on: true, ctx: null };
+var lastLudoDice = 1, lastSlDice = 1;
 var ludoWasOver = false, slWasOver = false, c4WasOver = false, ccWasOver = false, oddWasOver = false;
 function sndCtx() {
   if (!SND.ctx) {
@@ -2064,11 +2065,12 @@ function renderSl(st) {
     el.style.zIndex = 5 + n;
     board.appendChild(el);
   });
-  $('slDice').innerHTML = ludoPips(g.dice || 0);
+  if (g.dice) lastSlDice = g.dice;
+  $('slDice').innerHTML = ludoPips(g.dice || lastSlDice);
+  $('slDice').style.opacity = 1;
   flipPlay('#slBoard .sl-token', 'data-key', prevSl, 320);
   if (g.phase === 'over' && !wasSlOver) { celebrate(); slWasOver = true; }
   if (g.phase !== 'over') slWasOver = false;
-  $('slDice').style.opacity = g.dice ? 1 : 0.35;
   var mine = g.turnPid === S.playerId;
   $('slTurn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : g.turnName + "'s turn");
   $('slTurn').style.color = g.turnColour ? SL_C[g.turnColour] : '';
@@ -2099,7 +2101,9 @@ document.addEventListener('click', function (ev) {
     var over = S.state && S.state.sl && S.state.sl.phase === 'over';
     Sfx.roll();
     var sd = $('slDice'); if (sd) { sd.classList.remove('rolling'); void sd.offsetWidth; sd.classList.add('rolling'); }
+    var spin2 = spinFace(sd);
     post(over ? '/api/sl/next' : '/api/sl/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
+      clearInterval(spin2);
       if (!r.ok) $('slMsg').textContent = (r.body && r.body.error) || 'Not now.';
       else if (r.body && r.body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + r.body.pos + '.';
       else if (r.body && r.body.move === 'snake') $('slMsg').textContent = 'Snake down to ' + r.body.pos + '.';
@@ -2147,6 +2151,10 @@ function ludoBuildBoard() {
   board.innerHTML = html;
   ludoBuilt = true;
 }
+function spinFace(el) {
+  if (!el) return 0;
+  return setInterval(function () { el.innerHTML = ludoPips(1 + Math.floor(Math.random() * 6)); }, 80);
+}
 function ludoPips(n) {
   var map = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   var on = map[n] || [];
@@ -2193,18 +2201,19 @@ function renderLudo(st) {
     if (movable) el.setAttribute('data-ludo', t.i);
     board.appendChild(el);
   });
-  $('ludoDice').innerHTML = ludoPips(g.dice || 0);
+  if (g.dice) lastLudoDice = g.dice;
+  $('ludoDice').innerHTML = ludoPips(g.dice || lastLudoDice);
+  $('ludoDice').style.opacity = 1;
   flipPlay('#ludoBoard .ludo-token', 'data-key', prevTokens, 300);
   if (g.phase === 'over' && !wasOver) { celebrate(); ludoWasOver = true; }
   if (g.phase !== 'over') ludoWasOver = false;
-  $('ludoDice').style.opacity = g.dice ? 1 : 0.35;
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
   $('ludoTurn').style.color = g.turnColour ? LUDO_C[g.turnColour] : '';
   $('ludoLine').textContent = g.phase === 'over'
     ? (g.winnerName ? g.winnerName + ' got all four home.' : 'Game over.')
     : g.myTurn
       ? (g.phase === 'roll' ? 'Roll the dice. A six brings a token out and gives you another roll.' : (g.moves.length ? 'Tap a ringed token to move it ' + g.dice + '.' : 'No move with that roll.'))
-      : 'Waiting for ' + g.turnName + '.';
+      : 'Waiting for ' + (g.turnName || 'the next player') + '.';
   $('ludoScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
   }).join('');
@@ -2242,9 +2251,13 @@ document.addEventListener('click', function (ev) {
     if (S.state && S.state.ludo && S.state.ludo.phase === 'over') { post('/api/ludo/next', { code: S.code, playerId: S.playerId }); return; }
     Sfx.roll();
     var dz = $('ludoDice'); if (dz) { dz.classList.remove('rolling'); void dz.offsetWidth; dz.classList.add('rolling'); }
+    var spin = spinFace(dz);
     post('/api/ludo/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
+      clearInterval(spin);
+      var face = r.body && r.body.dice;
+      if (face) { lastLudoDice = face; if (dz) dz.innerHTML = ludoPips(face); }
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.skipped) $('ludoMsg').textContent = 'Rolled ' + r.body.dice + '. No legal move, turn passed.';
+      else if (r.body && r.body.skipped) $('ludoMsg').textContent = (face ? 'Rolled ' + face + '. ' : '') + 'No legal move, turn passed.';
       else $('ludoMsg').textContent = '';
     });
     return;
