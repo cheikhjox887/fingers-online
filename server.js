@@ -663,29 +663,57 @@ function c4State(room, pid) {
 // ---- beyti: lebanese property board ------------------------------------
 const PROP_TILES = [
   { kind: 'corner', name: 'Start', note: 'Pass and collect 200' },
-  { kind: 'p', name: 'Achrafie', group: 'Beirut', price: 220, rent: 28 },
-  { kind: 'p', name: 'Hamra', group: 'Beirut', price: 180, rent: 22 },
-  { kind: 'p', name: 'Verdun', group: 'Beirut', price: 200, rent: 25 },
-  { kind: 'fee', name: 'Mazout', amount: 40, note: 'Pay 40' },
-  { kind: 'p', name: 'Jounieh', group: 'Metn', price: 160, rent: 20 },
-  { kind: 'corner', name: 'Matar', amount: 30, note: 'Pay 30' },
-  { kind: 'p', name: 'Kaslik', group: 'Metn', price: 140, rent: 17 },
-  { kind: 'p', name: 'Faraya', group: 'Metn', price: 150, rent: 18 },
-  { kind: 'p', name: 'Byblos', group: 'North', price: 150, rent: 18 },
-  { kind: 'p', name: 'Batroun', group: 'North', price: 130, rent: 16 },
-  { kind: 'p', name: 'Tripoli', group: 'North', price: 120, rent: 14 },
+  { kind: 'p', name: 'Hamra', group: 'Beirut', price: 90, rent: 11 },
+  { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
+  { kind: 'p', name: 'Achrafie', group: 'Beirut', price: 100, rent: 12 },
+  { kind: 'tax', name: 'Mazout', amount: 40, note: 'Pay 40' },
+  { kind: 'st', name: 'Mahatta', price: 200, note: 'The old railway station' },
+  { kind: 'p', name: 'Verdun', group: 'Beirut', price: 110, rent: 13 },
+  { kind: 'p', name: 'Gemmayzeh', group: 'Beirut', price: 120, rent: 15 },
+  { kind: 'ut', name: 'Kahraba', price: 150, note: 'The electricity company' },
+  { kind: 'p', name: 'Kaslik', group: 'Keserwan', price: 130, rent: 16 },
+  { kind: 'corner', name: 'Roumieh', note: 'Just visiting' },
+  { kind: 'p', name: 'Jounieh', group: 'Keserwan', price: 140, rent: 17 },
+  { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
+  { kind: 'p', name: 'Faraya', group: 'Keserwan', price: 150, rent: 18 },
+  { kind: 'p', name: 'Jeita', group: 'Keserwan', price: 160, rent: 20 },
+  { kind: 'st', name: 'Marfa', price: 200, note: 'The port' },
+  { kind: 'p', name: 'Nabatieh', group: 'South', price: 140, rent: 17 },
+  { kind: 'p', name: 'Sour', group: 'South', price: 150, rent: 18 },
+  { kind: 'ut', name: 'Mai', price: 150, note: 'The water company' },
+  { kind: 'p', name: 'Saida', group: 'South', price: 160, rent: 20 },
   { kind: 'corner', name: 'Istiraha', note: 'Nothing happens' },
-  { kind: 'p', name: 'Saida', group: 'South', price: 120, rent: 14 },
-  { kind: 'p', name: 'Sour', group: 'South', price: 110, rent: 13 },
-  { kind: 'p', name: 'Nabatieh', group: 'South', price: 90, rent: 11 },
-  { kind: 'jail', name: 'Chorta', note: 'Go to Roumieh' },
-  { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 130, rent: 16 },
-  { kind: 'corner', name: 'Baladiye', amount: 40, note: 'Pay 40' },
-  { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 140, rent: 17 },
-  { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 100, rent: 12 },
-  { kind: 'p', name: 'Bteddine', group: 'Chouf', price: 140, rent: 17 },
-  { kind: 'p', name: 'Deir Qamar', group: 'Chouf', price: 130, rent: 16 },
-  { kind: 'p', name: 'Aley', group: 'Chouf', price: 150, rent: 18 }
+  { kind: 'p', name: 'Jezzine', group: 'South', price: 170, rent: 21 },
+  { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
+  { kind: 'p', name: 'Bteddine', group: 'Jabal', price: 180, rent: 22 },
+  { kind: 'p', name: 'Deir Qamar', group: 'Jabal', price: 190, rent: 24 },
+  { kind: 'st', name: 'Matar', price: 200, note: 'The airport' },
+  { kind: 'p', name: 'Aley', group: 'Jabal', price: 200, rent: 26 },
+  { kind: 'p', name: 'Barouk', group: 'Jabal', price: 210, rent: 27 },
+  { kind: 'tax', name: 'Jomrok', amount: 60, note: 'Pay 60' },
+  { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 220, rent: 28 },
+  { kind: 'corner', name: 'Chorta', note: 'Go to Roumieh' },
+  { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 240, rent: 30 },
+  { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 260, rent: 34 },
+  { kind: 'hospital', name: 'Mostashfa', amount: 50, note: 'Pay 50' },
+  { kind: 'p', name: 'Anjar', group: 'Bekaa', price: 270, rent: 34 },
+  { kind: 'st', name: 'Cola', price: 200, note: 'The bus hub' },
+  { kind: 'p', name: 'Batroun', group: 'North', price: 220, rent: 28 },
+  { kind: 'p', name: 'Byblos', group: 'North', price: 240, rent: 30 },
+  { kind: 'p', name: 'Ehden', group: 'North', price: 260, rent: 34 },
+  { kind: 'p', name: 'Tripoli', group: 'North', price: 280, rent: 38 }
+];
+const PROP_ST_RENT = [0, 25, 50, 100, 200], PROP_UT_MULT = [0, 4, 10];
+// Sobhiye: the morning coffee visit. Money only, drawn at random, no deck to hold.
+const PROP_SOBHIYE = [
+  { text: 'Teta slipped you an envelope.', cash: 80 },
+  { text: 'The generator bill arrived.', cash: -50 },
+  { text: 'Your cousin is getting married. You pay 20 to each player.', each: -20 },
+  { text: 'It is your name day. Each player pays you 20.', each: 20 },
+  { text: 'A good olive harvest. You collect 20 per property.', perProp: 20 },
+  { text: 'Winter burst the pipes. You pay 15 per property, 90 at most.', perProp: -15, cap: 90 },
+  { text: 'You caught a service to the mountains.', cash: 40 },
+  { text: 'The road is closed and you pay the driver.', cash: -30 }
 ];
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 24, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
 function propInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', pending: null, owner: {}, winner: null, round: 0, log: [], startedAt: 0 }; }
@@ -704,6 +732,13 @@ function propGroupSize(group) { return PROP_TILES.filter(function (t) { return t
 function propGroupCount(g, group, pid) { return PROP_TILES.filter(function (t) { return t.group === group && g.owner[t.name] === pid; }).length; }
 function propSeatOf(g, pid) { return g.seats.filter(function (s) { return s.pid === pid; })[0] || null; }
 function propRelease(g, pid) { Object.keys(g.owner).forEach(function (k) { if (g.owner[k] === pid) delete g.owner[k]; }); }
+// a player's score: cash plus the purchase price of everything they own
+function propWorth(g, pid) {
+  let n = 0;
+  PROP_TILES.forEach(function (t) { if (t.price && g.owner[t.name] === pid) n += t.price; });
+  const seat = propSeatOf(g, pid);
+  return n + (seat ? seat.cash : 0);
+}
 function propNext(g, room) {
   const alive = g.seats.filter(function (s) { return !s.out; });
   if (alive.length <= 1) {
@@ -714,12 +749,38 @@ function propNext(g, room) {
   let guard = 0;
   do { g.turn = (g.turn + 1) % g.seats.length; if (g.turn === 0) g.round++; guard++; } while (g.seats[g.turn].out && guard < 20);
   if (g.round >= PROP_ROUND_LIMIT) {
-    const best = alive.slice().sort(function (a, b) { return b.cash - a.cash; })[0];
+    const best = alive.slice().sort(function (a, b) { return propWorth(g, b.pid) - propWorth(g, a.pid); })[0];
     g.phase = 'over'; g.winner = best ? best.pid : null;
-    propLog(g, 'Last round. The fullest wallet takes it.');
+    propLog(g, 'Last round. The fullest house takes it.');
     return;
   }
   g.phase = 'roll'; g.pending = null;
+}
+function propOwnedCount(g, kind, pid) {
+  return PROP_TILES.filter(function (t) { return t.kind === kind && g.owner[t.name] === pid; }).length;
+}
+function propRent(g, tile, roll) {
+  if (tile.kind === 'st') return PROP_ST_RENT[propOwnedCount(g, 'st', g.owner[tile.name])] || 25;
+  if (tile.kind === 'ut') return (PROP_UT_MULT[propOwnedCount(g, 'ut', g.owner[tile.name])] || 4) * (roll || 1);
+  const full = propGroupCount(g, tile.group, g.owner[tile.name]) === propGroupSize(tile.group);
+  return (tile.rent || 0) * (full ? 2 : 1);
+}
+function propSobhiye(g, room, seat, name) {
+  const card = PROP_SOBHIYE[Math.floor(Math.random() * PROP_SOBHIYE.length)];
+  const others = g.seats.filter(function (s) { return s.pid !== seat.pid && !s.out; });
+  let delta = 0;
+  if (card.cash) delta = card.cash;
+  else if (card.each) {
+    delta = card.each * others.length;
+    others.forEach(function (o) { o.cash -= card.each; });
+  } else if (card.perProp) {
+    const n = PROP_TILES.filter(function (t) { return t.price && g.owner[t.name] === seat.pid; }).length;
+    delta = card.perProp * n;
+    if (card.cap && Math.abs(delta) > card.cap) delta = delta > 0 ? card.cap : -card.cap;
+  }
+  seat.cash += delta;
+  propLog(g, name + ' drew Sobhiye: ' + card.text + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : ''));
+  g.seats.forEach(function (s) { if (s.cash < 0) { s.out = true; propRelease(g, s.pid); propLog(g, propNameOf(room, s.pid) + ' is out of cash.'); } });
 }
 function propRoll(room) {
   const g = propRoom(room);
@@ -745,13 +806,13 @@ function propRoll(room) {
   seat.pos = (seat.pos + roll) % PROP_TILES.length;
   if (before + roll >= PROP_TILES.length) { seat.cash += PROP_PASS_GO; propLog(g, name + ' passed Start and collected ' + PROP_PASS_GO + '.'); }
   const tile = PROP_TILES[seat.pos];
-  if (tile.kind === 'fee' || (tile.kind === 'corner' && tile.amount)) {
+  const buyable = tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut';
+  if (tile.kind === 'tax' || tile.kind === 'hospital' || (tile.kind === 'corner' && tile.amount)) {
     seat.cash -= tile.amount;
     propLog(g, name + ' landed on ' + tile.name + ' and paid ' + tile.amount + '.');
-  } else if (tile.kind === 'bonus') {
-    seat.cash += tile.amount;
-    propLog(g, name + ' landed on ' + tile.name + ' and collected ' + tile.amount + '.');
-  } else if (tile.kind === 'p') {
+  } else if (tile.kind === 'card') {
+    propSobhiye(g, room, seat, name);
+  } else if (buyable) {
     const owner = g.owner[tile.name];
     if (!owner) {
       if (seat.cash >= tile.price) {
@@ -767,11 +828,10 @@ function propRoll(room) {
       if (holder && holder.jail > 0) {
         propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is in Roumieh, so no rent.');
       } else {
-        const full = propGroupCount(g, tile.group, owner) === propGroupSize(tile.group);
-        const rent = tile.rent * (full ? 2 : 1);
+        const rent = propRent(g, tile, roll);
         seat.cash -= rent;
         if (holder) holder.cash += rent;
-        propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (full ? ' (whole group, double).' : '.'));
+        propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (tile.kind === 'p' && propGroupCount(g, tile.group, owner) === propGroupSize(tile.group) ? ' (whole group, double).' : '.'));
       }
     }
   } else if (tile.kind === 'jail') {
@@ -795,9 +855,14 @@ function propState(room, pid) {
     tiles: PROP_TILES.map(function (t, i) {
       const own = g.owner[t.name] || null;
       const os = own ? propSeatOf(g, own) : null;
-      return { i: i, kind: t.kind, name: t.name, group: t.group || '', price: t.price || 0, rent: t.rent || 0, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '' };
+      const full = !!own && t.kind === 'p' && propGroupCount(g, t.group, own) === propGroupSize(t.group);
+      const rentNow = t.kind === 'st' ? (PROP_ST_RENT[propOwnedCount(g, 'st', own)] || 25)
+        : t.kind === 'ut' ? (PROP_UT_MULT[propOwnedCount(g, 'ut', own)] || 4)
+        : (t.rent || 0) * (full ? 2 : 1);
+      const rentLabel = t.kind === 'ut' ? (propOwnedCount(g, 'ut', own) > 1 ? '10×' : '4×') : String(rentNow);
+      return { i: i, kind: t.kind, name: t.name, group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '' };
     }),
-    seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, out: s.out, jail: s.jail || 0 }; }),
+    seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, net: propWorth(g, s.pid), out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? propNameOf(room, turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -1945,7 +2010,7 @@ const server = http.createServer(function (req, res) {
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
       const tile = PROP_TILES[g.pending];
-      if (!tile || tile.kind !== 'p') return json(res, 400, { error: 'not a property' });
+      if (!tile || !(tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut')) return json(res, 400, { error: 'not a property' });
       if (g.owner[tile.name]) return json(res, 400, { error: 'already owned' });
       if (seat.cash < tile.price) return json(res, 400, { error: 'not enough cash' });
       seat.cash -= tile.price;

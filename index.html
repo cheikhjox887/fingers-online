@@ -182,23 +182,70 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .end-pv{color:#ffd166;font-weight:800}
 
 /* beyti: lebanese property board */
-.prop-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px;width:100%;aspect-ratio:1/1}
-.prop-tile{position:relative;border-radius:5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding:2px 2px 3px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-sizing:border-box}
-.prop-tile.corner{background:rgba(255,255,255,.10)}
-.prop-tile.jail{background:linear-gradient(180deg,#4c1030,#24081a);border-top:3px solid #e11d48}
-.prop-tile.mine{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
-.prop-name{font-size:7px;line-height:1.05;font-weight:800;color:#efe9ff;word-break:break-word;max-height:2.2em;overflow:hidden}
-.prop-price{font-size:6.5px;color:#b7aee0;font-weight:800}
-.prop-dots{display:flex;gap:2px;flex-wrap:wrap;min-height:4px}
-.prop-dot{width:4px;height:4px;border-radius:50%}
-.prop-centre{grid-column:2/7;grid-row:2/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:10px;border-radius:10px;background:radial-gradient(circle at 50% 30%,rgba(124,58,237,.20),transparent 70%)}
-.prop-logo{font-size:16px;font-weight:800;letter-spacing:.2em;color:#f2ecff}
-.prop-last{font-size:10px;line-height:1.35;color:#c9bfff}
+#propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;overflow:hidden;border-radius:14px;touch-action:none}
+#propBoard{position:relative;width:374px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
+.prop-grid{display:grid;grid-template-columns:repeat(11,32px);grid-template-rows:repeat(11,32px);gap:1px;width:362px;height:362px}
+.prop-tile{position:relative;border-radius:3px;background-color:#EDE4CF;color:#221C35;overflow:hidden;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35);background-image:radial-gradient(rgba(34,28,53,.055) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.045) 1px,transparent 1.15px);background-size:7px 7px,11px 11px;background-position:0 0,3px 4px}
+.prop-tile.corner{background-color:#221C35;color:#EDE4CF;background-image:radial-gradient(rgba(237,228,207,.06) 1px,transparent 1.15px),radial-gradient(rgba(237,228,207,.05) 1px,transparent 1.15px)}
+.prop-tile.side{background-color:#D8CCB0;background-image:radial-gradient(rgba(34,28,53,.06) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.05) 1px,transparent 1.15px)}
+.prop-tile.chorta{box-shadow:inset 0 0 0 1.5px #221C35,0 1px 0 rgba(0,0,0,.35)}
+.prop-tile.here{box-shadow:inset 0 0 0 2px #ffd166,0 0 6px rgba(255,209,102,.6)}
+.prop-tile.dip{animation:propDip 90ms ease-out}
+@keyframes propDip{0%{transform:translateY(0)}45%{transform:translateY(1px)}100%{transform:translateY(0)}}
+.prop-arch{position:absolute;left:4px;top:3px;width:24px;height:15px;border-radius:12px 12px 2px 2px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1px;box-sizing:border-box}
+.prop-ico{display:block;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6}
+.prop-arch .prop-ico{width:13px;height:13px;stroke:#fff}
+.prop-corner-art{position:absolute;left:0;right:0;top:2px;display:flex;justify-content:center;color:#EDE4CF}
+.prop-tile.corner .prop-ico{width:14px;height:14px;stroke-width:2.5}
+.prop-tile.side .prop-ico{width:13px;height:13px;stroke:#221C35}
+.prop-name{position:absolute;left:0;right:0;top:19px;font-size:5.5px;line-height:1.05;font-weight:700;text-align:center;letter-spacing:0;overflow:hidden;max-height:11px;word-break:break-word;padding:0 1px}
+.prop-tile.corner .prop-name{top:17px;color:#EDE4CF;font-size:5.5px}
+.prop-tile.side .prop-name{top:17px;color:#221C35;font-weight:800}
+.prop-price{position:absolute;left:0;right:0;top:26px;font-size:5px;line-height:1;font-weight:500;text-align:center;color:#6A6280;font-variant-numeric:tabular-nums}
+.prop-tile.corner .prop-price{color:#C9BFA6;top:25px}
+.prop-tile.side .prop-price{color:#221C35;font-weight:800;top:25px}
+.prop-tile.owned .prop-price{font-weight:800;color:#221C35}
+.prop-roof{position:absolute;left:0;top:0;width:32px;height:8px;z-index:3;overflow:visible}
+.prop-centre{grid-column:2/11;grid-row:2/11;position:relative;overflow:hidden;border-radius:5px;background:#221C35;display:flex;align-items:center;justify-content:center;text-align:center}
+.prop-ros{position:absolute;inset:0;width:100%;height:100%;display:block}
+.prop-centre-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px}
+.prop-logo{font-size:26px;font-weight:900;letter-spacing:.14em;color:#EDE4CF;line-height:1;margin-left:.14em}
+.prop-logo-ar{font-size:15px;font-weight:700;color:#EDE4CF;opacity:.85;line-height:1}
+.prop-last{font-size:10px;line-height:1.25;font-weight:500;color:#B9B3D6;max-width:200px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prop-round{font-size:9px;font-weight:600;color:#8E88A8;letter-spacing:.02em}
+.prop-tokens{position:absolute;left:6px;top:6px;width:362px;height:362px;pointer-events:none;z-index:6}
+.prop-token{position:absolute;left:0;top:0;border-radius:50%;box-shadow:0 0 0 1px #fff,0 1px 2px rgba(0,0,0,.45);will-change:transform}
+.prop-token.me{box-shadow:0 0 0 1.5px #fff,0 0 0 3px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.45)}
+.prop-token svg{position:absolute;inset:0;width:100%;height:100%;fill:#221C35;stroke:none}
+.prop-tok-in{position:absolute;inset:0;will-change:transform}
+.prop-tok-in.arc{animation:tokArc 170ms linear}
+@keyframes tokArc{0%{transform:translateY(0) scale(1.12,.86)}18%{transform:translateY(-6px) scale(.94,1.08)}50%{transform:translateY(-16px) scale(1)}84%{transform:translateY(-3px) scale(.96,1.05)}100%{transform:translateY(0) scale(1)}}
+.prop-dice{background:#F4EDDC;border-radius:10px;box-shadow:0 3px 0 #BFB297,0 8px 14px rgba(0,0,0,.4);padding:6px;gap:2px}
+.prop-dice span{border-radius:50%}
+.prop-dice .pip{background:transparent}
+.prop-dice .pip.on{background:#221C35}
+.prop-dice .pip.star{background:#B23A6F;clip-path:polygon(50% 0,64% 26%,100% 50%,64% 74%,50% 100%,36% 74%,0 50%,36% 26%)}
+.prop-dice.spin{animation:propDiceRoll 700ms cubic-bezier(.2,.7,.3,1)}
+@keyframes propDiceRoll{0%{transform:rotate(0) scale(1)}100%{transform:rotate(540deg) scale(1)}}
+.prop-dice.settle{animation:propDiceSettle 140ms cubic-bezier(.2,.9,.3,1.3)}
+@keyframes propDiceSettle{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+.prop-wrow{position:relative;display:flex;align-items:center;gap:8px;font-size:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 10px}
+.prop-cash{color:#8F88A8;font-variant-numeric:tabular-nums}
+.prop-net{color:#ffd166;font-weight:800;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+.prop-chip{position:absolute;right:8px;top:-4px;font-size:13px;font-weight:800;pointer-events:none;animation:propChip 900ms ease-out forwards}
+@keyframes propChip{0%{opacity:0;transform:translateY(6px)}18%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-20px)}}
+.prop-zoom{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:-2px}
+.prop-zoom .lbl{flex:1;font-size:11px;color:#8F88A8;padding-left:2px}
+.prop-zoom button{width:32px;height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.10);color:#EDE4CF;font-size:15px;font-weight:800;line-height:1;cursor:pointer;font-family:inherit}
+.prop-zoom button:active{background:rgba(255,255,255,.24)}
+.prop-zoom .lvl{min-width:36px;text-align:center;font-size:11px;letter-spacing:.04em;color:#B9B3D6;display:flex;align-items:center;justify-content:center}
 
 /* picker icons */
 .visbtn{gap:0}
 .visbtn .pico{display:block;width:24px;height:24px;margin:0 auto 7px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .visbtn[aria-pressed="true"] .pico{opacity:1}
+.visbtn.cat{flex-direction:column;gap:2px;min-width:88px;padding:9px 10px}
+.visbtn.cat .pico{width:22px;height:22px;margin:0 auto 4px}
 
 /* picker cards */
 .chips{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
@@ -436,11 +483,11 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div id="catWrap">
         <label>Choose category</label>
         <div id="catRow" style="display:flex;flex-wrap:wrap;gap:8px">
-          <button class="btn ghost visbtn cat" data-cat="popular" aria-pressed="true" style="padding:10px 12px;font-size:13px">Popular</button>
-          <button class="btn ghost visbtn cat" data-cat="normal" aria-pressed="false" style="padding:10px 12px;font-size:13px">Normal</button>
-          <button class="btn ghost visbtn cat" data-cat="party" aria-pressed="false" style="padding:10px 12px;font-size:13px">Party</button>
-          <button class="btn ghost visbtn cat" data-cat="couple" aria-pressed="false" style="padding:10px 12px;font-size:13px">For Couple</button>
-          <button class="btn ghost visbtn cat" data-cat="teens" aria-pressed="false" style="padding:10px 12px;font-size:13px">Teens</button>
+          <button class="btn ghost visbtn cat" data-cat="popular" aria-pressed="true" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg>Popular</button>
+          <button class="btn ghost visbtn cat" data-cat="normal" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16v9.5H12l-4.5 3.5V16H4z"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".9" fill="currentColor" stroke="none"/></svg>Normal</button>
+          <button class="btn ghost visbtn cat" data-cat="party" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-11 6.8 6.8zM14.6 5.4l1.6 2.2 2.6-.7-.7 2.6 2.2 1.6-2.2 1.6.7 2.6-2.6-.7-1.6 2.2-1.6-2.2-2.6.7.7-2.6L9.9 11l2.2-1.6-.7-2.6 2.6.7z"/></svg>Party</button>
+          <button class="btn ghost visbtn cat" data-cat="couple" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14" r="4.4"/><circle cx="15" cy="14" r="4.4"/><path d="M9 9.6V7a2 2 0 0 1 4 0v1.2"/></svg>For Couple</button>
+          <button class="btn ghost visbtn cat" data-cat="teens" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2c.9 1.4 2 2 3.4 2s2.5-.6 3.4-2"/><circle cx="9.2" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>Teens</button>
         </div>
         <p class="note" id="catNote" style="margin:8px 0 10px">Party and Spicy cards.</p>
       </div>
@@ -754,7 +801,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div id="propView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" style="padding:12px;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div id="propDice" class="dice"></div>
+          <div id="propDice" class="dice prop-dice"></div>
           <div style="flex:1;min-width:0">
             <div id="propTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
             <div id="propLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
@@ -764,7 +811,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div id="propMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       </div>
       <div id="propJail" class="card hidden" style="padding:14px;gap:8px"></div>
-      <div id="propBoard" style="position:relative;width:100%;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);padding:8px;box-sizing:border-box"></div>
+      <div id="propBoardWrap"><div id="propBoard"></div></div>
+      <div class="prop-zoom"><span class="lbl">Pinch or tap to zoom the board</span><button id="propZoomOut" type="button" aria-label="Zoom out">−</button><span class="lvl" id="propZoomLvl">1×</span><button id="propZoomIn" type="button" aria-label="Zoom in">+</button></div>
       <div class="card" style="padding:13px;gap:6px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Wallets</div>
         <div id="propScores" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -2395,43 +2443,320 @@ document.addEventListener('click', function (ev) {
 });
 
 // ---- beyti: lebanese property board ------------------------------------
-var PROP_GC = { Beirut: '#e11d48', Metn: '#f59e0b', North: '#0d9488', South: '#7c3aed', Bekaa: '#22c55e', Chouf: '#38bdf8' };
-var PROP_SC = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+// 40 squares, the floor of an old Lebanese house: painted cement tiles in dark grout
+var PROP_GC = { Beirut: '#B23A6F', Keserwan: '#C2571A', North: '#1F6FB2', South: '#9C7400', Bekaa: '#4F7A28', Jabal: '#4A4E7A' };
+var PROP_SC = { red: '#FF4D5E', amber: '#FFB020', teal: '#2DD4BF', violet: '#9B6BFF' };
+var PROP_INK = '#221C35';
+var PROP_N = 40, PROP_SIDE = 10, PROP_TILE = 32, PROP_STEP = 33, PROP_GRID = 362, PROP_ZOOM_MAX = 2.6;
+// one stroke language: 24x24, stroke only, round caps and joins
+var PROP_ICONS = {
+  start: '<circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v4M21 12v3"/>',
+  hamra: '<path d="M5 10h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h1a2.5 2.5 0 0 1 0 5h-1M9 3v3M13 3v3"/>',
+  achrafie: '<path d="M3 20v-8a3 3 0 0 1 6 0v8M9 12a3 3 0 0 1 6 0v8M15 12a3 3 0 0 1 6 0v8M9 12v8M2 20h20M3 6l9-3 9 3"/>',
+  verdun: '<path d="M5 8h14l-1 13H6zM9 11V7a3 3 0 0 1 6 0v4"/>',
+  gemmayzeh: '<path d="M3 21h3v-3h3v-3h3V9h3V5h5M3 21h18"/>',
+  kaslik: '<path d="M11 3v12M11 4l8 11h-8M8 8l-4 7h4M3 18h18l-3 3H6z"/>',
+  jounieh: '<path d="M2 7l20-4M12 5v6M7 11h10v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM7 15h10"/>',
+  faraya: '<path d="M2 20L9 5l4.5 9L16 10l6 10zM6 11.5l3 2 3-2"/>',
+  jeita: '<path d="M3 21c0-7 4-12 9-12s9 5 9 12M6 21c0-4.5 2.7-8 6-8s6 3.5 6 8M12 13V9M9 9l3-3 3 3M2 21h20"/>',
+  nabatieh: '<path d="M2 21l5-9h10l5 9zM7 12V5h3v3h4V5h3v7"/>',
+  sour: '<path d="M5 17V6h14v11M3 6h18M9 17v-4a3 3 0 0 1 6 0v4M2 21q2.5-3 5 0t5 0 5 0 5 0"/>',
+  saida: '<path d="M3 16V6h3v3h1V6h3v10M10 12h5M15 16V9h5v7M2 20q2.5-3 5 0t5 0 5 0 5 0"/>',
+  jezzine: '<path d="M7 3h10M8 3v10M16 3v10M6 13c0 4.5 2.4 8 6 8s6-3.5 6-8M12 13v8M3 21h18"/>',
+  bteddine: '<path d="M4 14h16c0 3-3 4-8 4s-8-1-8-4zM12 18v3M7 21h10M12 14V5M12 5c-3 0-5 2-5 5M12 5c3 0 5 2 5 5"/>',
+  deirqamar: '<circle cx="18" cy="5.5" r="3"/><path d="M3 21v-9l6-5 6 5v9zM7 21v-4a2 2 0 0 1 4 0v4"/>',
+  aley: '<path d="M12 21V10M12 16l-4-5M12 15l3-4M3 11c0-4 4-7 9-7s9 3 9 7zM8 21h8"/>',
+  barouk: '<path d="M12 3v18M12 7 7 12h3.5L6 17h12l-4.5-5H17zM8 21h8"/>',
+  chtaura: '<path d="M8 3h8v3H8zM9 6l-3 4v9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9l-3-4M6 13h12"/>',
+  zahle: '<circle cx="7" cy="10" r="2.5"/><circle cx="12" cy="10" r="2.5"/><circle cx="17" cy="10" r="2.5"/><circle cx="9.5" cy="14.5" r="2.5"/><circle cx="14.5" cy="14.5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5V4q3 0 5-2"/>',
+  baalbek: '<path d="M3 3h18v4H3zM6 7v13M12 7v13M18 7v13M3 20h18"/>',
+  anjar: '<path d="M3 21V12h4v9M17 21V12h4v9M9 21v-6a3 3 0 0 1 6 0v6M2 21h20M3 12h4M17 12h4"/>',
+  batroun: '<path d="M5 19c-3-3-1-9 3-11.5 2.5-1.5 5-1 7-2.5 2-1 4.5 1 3.5 3.5-1 2 0 4-2 7-2.5 4-7 5.5-9.5 3.5M5 19l-2 2"/>',
+  byblos: '<path d="M5 20V5h3v3h2.5V5h3v3H16V5h3v15M3 20h18M10 20v-4a2 2 0 0 1 4 0v4"/>',
+  ehden: '<path d="M2 21l7-11 4 6 3-4 6 9zM6 21v-3.5h3V21"/>',
+  tripoli: '<path d="M8 21V9h8v12M7 9l5-6 5 6M5 21h14"/><circle cx="12" cy="13.5" r="1.8"/>',
+  mahatta: '<rect x="4" y="5" width="16" height="11" rx="3"/><path d="M4 11h16M8 19l-2 2M16 19l2 2M9 8h6M12 5v6"/>',
+  marfa: '<circle cx="12" cy="5" r="2"/><path d="M12 7v13M5 13a7 7 0 0 0 14 0M3 13h4M17 13h4"/>',
+  matar: '<path d="M12 3c1 0 1.5 1 1.5 2v4l7.5 4.5v2L13.5 13v5l2.5 2v1.5L12 20l-4 1.5V20l2.5-2v-5L3 15.5v-2L10.5 9V5c0-1 .5-2 1.5-2z"/>',
+  cola: '<rect x="3" y="5" width="18" height="11" rx="2"/><path d="M3 11h18M7 16v2M17 16v2M6 8h4M14 8h4"/>',
+  kahraba: '<path d="M8 21 12 3l4 18M6 9h12M7 14h10M9 21h6"/>',
+  mai: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
+  mazout: '<path d="M4 11h11v8H4zM6 19v2M13 19v2M12 11V6a2 2 0 0 1 2-2h6M8 15h3"/>',
+  jomrok: '<path d="M3 8h18v11H3zM3 12h18M9 8v11M15 8v11M7 5h10"/>',
+  mostashfa: '<path d="M4 21V9l8-5 8 5v12M2 21h20M10 21v-5h4v5M12 8v5M9.5 10.5h5"/>',
+  sobhiye: '<path d="M7 9h8l1.5 11H5.5zM15 11h2.5a2.5 2.5 0 0 1 0 5H15M9 5h4v4"/>',
+  chorta: '<path d="M3 9c3-6 15-6 18 0l-2 5H5zM5 14v3h14v-3M7 17c1 5 9 5 10 0"/><circle cx="12" cy="9.5" r="1.2"/>',
+  roumieh: '<path d="M8 7l4-5 4 5M4 7h16v14H4zM9 7v14M15 7v14"/>',
+  istiraha: '<path d="M7 3h10v9H7zM4 14h16M7 14l-2 7M17 14l2 7M10 6v3M14 6v3"/>'
+};
+// tokens: one Lebanese object per player, solid silhouette on a player-colour disc
+var PROP_TOKENS = {
+  red: '<path d="M8 8h6l1.3 11H6.7z"/><rect x="9.6" y="4.6" width="2.8" height="3.2" rx="1"/><path d="M14 10.6h2.4a2.3 2.3 0 0 1 0 4.6H14z"/>',
+  amber: '<path d="M12 4.6c2.6 0 4.3 2.7 4.3 5.4V16a3 3 0 0 1-3 3h-2.6a3 3 0 0 1-3-3V10c0-2.7 1.7-5.4 4.3-5.4z"/><path d="M8.4 9 5.8 7.6 8.2 6.4z"/>',
+  teal: '<ellipse cx="12" cy="15" rx="4.8" ry="5.2"/><rect x="11" y="3.2" width="2" height="7.4" rx="1"/><rect x="9.9" y="2.2" width="4.2" height="2" rx="1"/>',
+  violet: '<path d="M12 6.4c3.8 0 6.4 2.8 6.4 6.4 0 3.8-2.8 6.2-6.4 6.2s-6.4-2.4-6.4-6.2c0-3.6 2.6-6.4 6.4-6.4z"/><path d="M9.6 6.6 10.4 3.2l1.6 1.5L12 2l1.9 2.7 1.7-1.5.8 3.4z"/>'
+};
 var propWasOver = false, propScored = false, lastPropDice = 1;
+var PROP_BUSY = false, PROP_PENDING = null, PROP_SIG = '', PROP_TOK_PREV = null, PROP_CASH = {}, PROP_DICE_SPIN = false, PROP_POSTING = false;
+var PROP_VIEW = { z: 1, x: 0, y: 0 }, PROP_PTRS = {}, PROP_PINCH0 = null;
+function propIconKey(name) { return String(name || '').toLowerCase().replace(/[^a-z]/g, ''); }
+function propIcon(name) {
+  var d = PROP_ICONS[propIconKey(name)];
+  if (!d) return '';
+  return '<svg class="prop-ico" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+}
 function propCell(i) {
-  if (i === 0) return [6, 6];
-  if (i < 6) return [6 - i, 6];
-  if (i === 6) return [0, 6];
-  if (i < 12) return [0, 12 - i];
-  if (i === 12) return [0, 0];
-  if (i < 18) return [i - 12, 0];
-  if (i === 18) return [6, 0];
-  return [6, i - 18];
+  var s = PROP_SIDE;
+  if (i <= s) return [0, s - i];
+  if (i <= 2 * s) return [i - s, 0];
+  if (i <= 3 * s) return [s, i - 2 * s];
+  return [4 * s - i, s];
+}
+function propFitScale() {
+  var wrap = $('propBoardWrap');
+  var w = wrap ? (wrap.clientWidth || 0) : 0;
+  return Math.min(1, w ? w / 374 : 1) || 1;
+}
+function propApplyView() {
+  var wrap = $('propBoardWrap'), board = $('propBoard');
+  if (!wrap || !board) return;
+  var fit = propFitScale();
+  var base = 374 * fit;
+  var disp = base * PROP_VIEW.z;
+  PROP_VIEW.x = Math.min(0, Math.max(base - disp, PROP_VIEW.x));
+  PROP_VIEW.y = Math.min(0, Math.max(base - disp, PROP_VIEW.y));
+  board.style.transform = 'translate(' + PROP_VIEW.x.toFixed(1) + 'px,' + PROP_VIEW.y.toFixed(1) + 'px) scale(' + (fit * PROP_VIEW.z).toFixed(3) + ')';
+  wrap.style.height = base + 'px';
+  wrap.style.touchAction = PROP_VIEW.z > 1 ? 'none' : 'pan-y';
+  var lvl = $('propZoomLvl');
+  if (lvl) lvl.textContent = (Math.round(PROP_VIEW.z * 10) / 10).toFixed(1).replace(/\.0$/, '') + '\u00d7';
+}
+function propSetZoom(z) {
+  var fit = propFitScale(), base = 374 * fit;
+  z = Math.max(1, Math.min(PROP_ZOOM_MAX, z));
+  var cx = (base / 2 - PROP_VIEW.x) / PROP_VIEW.z;
+  var cy = (base / 2 - PROP_VIEW.y) / PROP_VIEW.z;
+  PROP_VIEW.z = z;
+  PROP_VIEW.x = base / 2 - cx * z;
+  PROP_VIEW.y = base / 2 - cy * z;
+  propApplyView();
+}
+function propRosette() {
+  return '<svg class="prop-ros" viewBox="0 0 296 296" aria-hidden="true"><defs><pattern id="propRos" width="74" height="74" patternUnits="userSpaceOnUse">' +
+    '<g fill="none" stroke="#EDE4CF" stroke-width="1.5" opacity=".07">' +
+    '<circle cx="37" cy="37" r="17"/><circle cx="37" cy="37" r="8"/>' +
+    '<path d="M37 3v68M3 37h68"/>' +
+    '<path d="M37 20c9 0 17 8 17 17s-8 17-17 17-17-8-17-17 8-17 17-17"/>' +
+    '</g></pattern></defs><rect width="296" height="296" fill="url(#propRos)"/></svg>';
+}
+function propTileHtml(t) {
+  var rc = propCell(t.i);
+  var gc = PROP_GC[t.group] || '#6B6580';
+  var ownerCol = t.ownerColour ? PROP_SC[t.ownerColour] : '';
+  var cls = 'prop-tile', art = '', fig = '', roof = '';
+  var icon = propIcon(t.name);
+  if (t.kind === 'corner') {
+    cls += ' corner';
+    art = '<div class="prop-corner-art">' + icon + '</div>';
+    if (t.name === 'Start') fig = '+200';
+    else if (t.name === 'Chorta') fig = 'Roumieh';
+  } else if (t.kind === 'p') {
+    art = '<div class="prop-arch" style="background:' + gc + '">' + icon + '</div>';
+    fig = t.owner ? (t.rentLabel || t.rentNow) : t.price;
+  } else if (t.kind === 'st' || t.kind === 'ut') {
+    cls += ' asset';
+    art = '<div class="prop-arch" style="background:#221C35">' + icon + '</div>';
+    fig = t.owner ? (t.rentLabel || t.rentNow) : t.price;
+  } else {
+    cls += ' side' + (t.kind === 'jail' ? ' chorta' : '');
+    art = '<div class="prop-corner-art">' + (t.kind === 'jail' ? propIcon('roumieh') : icon) + '</div>';
+    fig = t.amount ? '\u2212' + t.amount : (t.note ? '' : '');
+  }
+  if (ownerCol) {
+    cls += ' owned' + (t.owner === S.playerId ? ' mine' : '');
+    var chim = t.fullGroup ? '<rect x="18" y="0" width="3" height="4" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' : '';
+    roof = '<svg class="prop-roof" viewBox="0 0 32 8" aria-hidden="true"><path d="M2 7 16 1 30 7Z" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' + chim + '</svg>';
+  }
+  return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + '">' +
+    roof + art +
+    '<div class="prop-name">' + escText(t.name) + '</div>' +
+    (fig ? '<div class="prop-price">' + fig + '</div>' : '') + '</div>';
+}
+function propCentreHtml(g) {
+  var line = (g.last || []).slice(-1)[0] || 'Roll to start.';
+  return '<div class="prop-centre">' + propRosette() +
+    '<div class="prop-centre-in"><div class="prop-logo">BEYTI</div>' +
+    '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' +
+    '<div class="prop-last">' + escText(line) + '</div>' +
+    '<div class="prop-round">Round ' + ((g.round || 0) + 1) + ' of ' + (g.roundLimit || 24) + '</div></div></div>';
+}
+function propTokSize(n) { return n === 1 ? 11 : n === 2 ? 10 : 8; }
+function propTokXY(i, n, slot) {
+  var c = propCell(i), s = propTokSize(n);
+  var cx = c[0] * PROP_STEP + 16 + (slot - (n - 1) / 2) * (s - 1);
+  var cy = c[1] * PROP_STEP + 31 - s / 2;
+  return { x: cx, y: cy, s: s };
+}
+function propTokenEl(seat, n, slot) {
+  var p = propTokXY(seat.pos, n, slot);
+  var el = document.createElement('div');
+  el.className = 'prop-token' + (seat.pid === S.playerId ? ' me' : '');
+  el.setAttribute('data-seat', seat.pid);
+  el.style.width = p.s + 'px';
+  el.style.height = p.s + 'px';
+  el.style.transform = 'translate(' + (p.x - p.s / 2) + 'px,' + (p.y - p.s / 2) + 'px)';
+  el.style.background = PROP_SC[seat.colour] || '#8A83A8';
+  el.innerHTML = '<span class="prop-tok-in"><svg viewBox="0 0 24 24" aria-hidden="true">' + (PROP_TOKENS[seat.colour] || '') + '</svg></span>';
+  return el;
+}
+function propPlaceToken(el, pos, n, slot, ms) {
+  var p = propTokXY(pos, n, slot);
+  el.style.width = p.s + 'px';
+  el.style.height = p.s + 'px';
+  el.style.transition = ms ? 'transform ' + ms + 'ms ease-out' : 'none';
+  el.style.transform = 'translate(' + (p.x - p.s / 2) + 'px,' + (p.y - p.s / 2) + 'px)';
+}
+// 170ms a hop with a crouch, a take-off, an apex and a landing; 130ms once the move is long
+function propHopToken(el, from, to, n, slot, onDone) {
+  var steps = ((to - from) % PROP_N + PROP_N) % PROP_N;
+  if (!steps) { propPlaceToken(el, to, n, slot); if (onDone) onDone(); return; }
+  var ms = steps > 8 ? 130 : 170;
+  var inner = el.querySelector('.prop-tok-in');
+  var k = 0;
+  el.style.zIndex = 9;
+  (function step() {
+    if (k >= steps) {
+      el.style.zIndex = '';
+      propPlaceToken(el, to, n, slot, 120);
+      if (onDone) onDone();
+      return;
+    }
+    k++;
+    var tile = (from + k) % PROP_N;
+    var p = propTokXY(tile, 1, 0);
+    if (inner) {
+      inner.style.animationDuration = ms + 'ms';
+      inner.classList.remove('arc'); void inner.offsetWidth; inner.classList.add('arc');
+    }
+    el.style.transition = 'transform ' + ms + 'ms cubic-bezier(.35,0,.65,1)';
+    el.style.transform = 'translate(' + (p.x - p.s / 2) + 'px,' + (p.y - p.s / 2) + 'px)';
+    Sfx.hop(k);
+    var tileEl = document.querySelector('.prop-tile[data-prop="' + tile + '"]');
+    if (tileEl) { tileEl.classList.remove('dip'); void tileEl.offsetWidth; tileEl.classList.add('dip'); }
+    setTimeout(step, ms);
+  })();
+}
+function propPips(n) {
+  var map = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  var on = map[n] || [], out = '';
+  for (var i = 0; i < 9; i++) out += '<span class="pip' + (on.indexOf(i) > -1 ? ' on' : '') + (n === 1 && i === 4 ? ' star' : '') + '"></span>';
+  return out;
+}
+function propMoneyRows(g) {
+  var head = '<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8F88A8;font-weight:800;padding:0 2px 2px"><span>Player</span><span>Cash \u00b7 Score</span></div>';
+  return head + (g.seats || []).map(function (s) {
+    var net = s.net === undefined ? s.cash : s.net;
+    return '<div class="prop-wrow" data-seat="' + s.pid + '">' +
+      '<span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
+      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' \u00b7 out' : '') + (s.jail > 0 ? ' \u00b7 Roumieh ' + s.jail : '') + '</span>' +
+      '<span class="prop-cash">' + s.cash + '</span>' +
+      '<span class="prop-net">' + net + '</span></div>';
+  }).join('');
+}
+function propMoneyFx(g) {
+  (g.seats || []).forEach(function (s) {
+    var row = document.querySelector('.prop-wrow[data-seat="' + s.pid + '"]');
+    if (!row) return;
+    var netEl = row.querySelector('.prop-net');
+    var cashEl = row.querySelector('.prop-cash');
+    var now = s.net === undefined ? s.cash : s.net;
+    var old = PROP_CASH[s.pid];
+    if (cashEl) cashEl.textContent = s.cash;
+    if (old === undefined) { PROP_CASH[s.pid] = { cash: s.cash, net: now }; return; }
+    if (old.net !== now && netEl) {
+      var d = now - old.net;
+      var dur = Math.min(900, Math.max(300, Math.abs(d) * 4));
+      var from = old.net, to = now, t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+      (function (el, a, b, ms) {
+        function tick(t) {
+          var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+          el.textContent = Math.round(a + (b - a) * e);
+          if (k < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })(netEl, from, to, dur);
+      var chip = document.createElement('span');
+      chip.className = 'prop-chip';
+      chip.style.color = d > 0 ? '#2DD4BF' : '#FF4D5E';
+      chip.textContent = (d > 0 ? '+' : '\u2212') + Math.abs(d);
+      row.appendChild(chip);
+      setTimeout(function () { if (chip.parentNode) chip.parentNode.removeChild(chip); }, 950);
+    }
+    PROP_CASH[s.pid] = { cash: s.cash, net: now };
+  });
 }
 function renderProp(st) {
   var g = st.prop; if (!g) return;
+  if (PROP_BUSY) { PROP_PENDING = st; return; }
+  var board = $('propBoard');
+  if (!board) return;
   var mine = g.turnPid === S.playerId;
-  var html = '<div class="prop-grid">';
-  (g.tiles || []).forEach(function (t) {
-    var rc = propCell(t.i);
-    var gc = t.group ? PROP_GC[t.group] : '#6b6580';
-    var oc = t.ownerColour ? PROP_SC[t.ownerColour] : '';
-    var tint = oc ? 'background:linear-gradient(180deg,' + oc + '55,' + oc + '22);' : '';
-    var dots = (g.seats || []).filter(function (s) { return s.pos === t.i && !s.out; }).map(function (s) {
-      return '<span class="prop-dot" style="background:' + PROP_SC[s.colour] + ';' + (s.pid === S.playerId ? 'box-shadow:0 0 0 1.5px #fff' : '') + '"></span>';
-    }).join('');
-    html += '<div class="prop-tile' + (t.kind === 'corner' ? ' corner' : '') + (t.kind === 'jail' ? ' jail' : '') + (t.owner === S.playerId ? ' mine' : '') + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ';' + tint + 'border-top:3px solid ' + gc + '">' +
-      '<div class="prop-name">' + escText(t.name) + '</div>' +
-      '<div class="prop-price">' + (t.price || t.amount || '') + '</div>' +
-      '<div class="prop-dots">' + dots + '</div></div>';
+  var sig = (g.tiles || []).map(function (t) { return (t.owner || '') + (t.ownerColour || '') + (t.fullGroup ? '1' : ''); }).join(',') + '|' + (g.round || 0) + '|' + ((g.last || []).slice(-1)[0] || '');
+  if (sig !== PROP_SIG) {
+    PROP_SIG = sig;
+    var layer = $('propTokens');
+    var html = '<div class="prop-grid">';
+    (g.tiles || []).forEach(function (t) { html += propTileHtml(t); });
+    html += propCentreHtml(g) + '</div>';
+    board.innerHTML = html;
+    if (!layer) { layer = document.createElement('div'); layer.className = 'prop-tokens'; layer.id = 'propTokens'; }
+    board.appendChild(layer);
+  }
+  propApplyView();
+  var layer2 = $('propTokens');
+  var seats = g.seats || [];
+  var byPos = {}, slotOf = {};
+  seats.forEach(function (s) { (byPos[s.pos] = byPos[s.pos] || []).push(s); });
+  Object.keys(byPos).forEach(function (k) {
+    byPos[k].forEach(function (s, idx) { slotOf[s.pid] = { n: byPos[k].length, slot: idx }; });
   });
-  html += '<div class="prop-centre"><div class="prop-logo">BEYTI</div>' +
-    '<div class="prop-last">' + escText((g.last || []).slice(-1)[0] || 'Roll to start.') + '</div>' +
-    '<div class="prop-last" style="color:#8f88a8">Round ' + ((g.round || 0) + 1) + ' of ' + (g.roundLimit || 24) + '</div></div>';
-  html += '</div>';
-  $('propBoard').innerHTML = html;
+  var prev = PROP_TOK_PREV || {};
+  var moving = [];
+  layer2.innerHTML = '';
+  seats.forEach(function (s) {
+    var sl = slotOf[s.pid] || { n: 1, slot: 0 };
+    var el = propTokenEl(s, sl.n, sl.slot);
+    layer2.appendChild(el);
+    var was = prev[s.pid];
+    if (was !== undefined && was !== s.pos) { propPlaceToken(el, was, sl.n, sl.slot); moving.push({ el: el, seat: s, from: was, sl: sl }); }
+  });
+  var here = {};
+  seats.forEach(function (s) { if (!s.out) here[s.pos] = 1; });
+  Array.prototype.forEach.call(board.querySelectorAll('.prop-tile'), function (el) {
+    el.classList.toggle('here', !!here[Number(el.getAttribute('data-prop'))]);
+  });
+  if (moving.length) {
+    PROP_BUSY = true;
+    var left = moving.length;
+    moving.forEach(function (m) {
+      propHopToken(m.el, m.from, m.seat.pos, m.sl.n, m.sl.slot, function () {
+        left--;
+        if (left <= 0) {
+          PROP_BUSY = false;
+          var pend = PROP_PENDING;
+          PROP_PENDING = null;
+          if (pend) renderProp(pend);
+        }
+      });
+    });
+  }
+  PROP_TOK_PREV = {};
+  seats.forEach(function (s) { PROP_TOK_PREV[s.pid] = s.pos; });
+  if (!PROP_DICE_SPIN) {
+    $('propDice').innerHTML = propPips(g.dice || lastPropDice);
+    $('propDice').style.opacity = 1;
+  }
   if (g.dice) lastPropDice = g.dice;
-  $('propDice').innerHTML = ludoPips(g.dice || lastPropDice);
   $('propTurn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : (g.turnName || 'Next player') + "'s turn");
   $('propTurn').style.color = g.turnColour ? PROP_SC[g.turnColour] : '';
   $('propLine').textContent = g.phase === 'over'
@@ -2440,26 +2765,21 @@ function renderProp(st) {
       : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || []).slice(-1)[0] || 'Tap roll to move.')));
   var acts = '';
   if (g.phase === 'over') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#8f88a8">Game over</div>';
-  else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In Roumieh · ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
+  else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In Roumieh \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
-  else if (mine && g.phase === 'buy') acts = '<button class="btn primary" id="propBuy" style="flex:1;padding:11px;font-size:13px">Buy ' + escText(g.pendingName) + ' · ' + g.pendingPrice + '</button>' +
+  else if (mine && g.phase === 'buy') acts = '<button class="btn primary" id="propBuy" style="flex:1;padding:11px;font-size:13px">Buy ' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + '</button>' +
     '<button class="btn ghost" id="propPass" style="padding:11px 14px;font-size:13px">Pass</button>';
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
   $('propActions').innerHTML = acts;
-  if (!S.propCash) S.propCash = {};
-  $('propScores').innerHTML = (g.seats || []).map(function (s) {
-    return '<div class="end-row" style="padding:6px 9px"><span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
-      '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' · out' : '') + (s.jail > 0 ? ' · Roumieh ' + s.jail : '') + '</span>' +
-      '<span class="end-pv' + (S.propCash[s.pid] !== undefined && S.propCash[s.pid] !== s.cash ? ' coin-pop' : '') + '">' + s.cash + '</span></div>';
-  }).join('');
-  (g.seats || []).forEach(function (s) { S.propCash[s.pid] = s.cash; });
+  $('propScores').innerHTML = propMoneyRows(g);
+  propMoneyFx(g);
   var jailCard = $('propJail');
   var jailedMe = mine && g.myJail > 0 && g.phase !== 'over';
   jailCard.classList.toggle('hidden', !jailedMe);
   if (jailedMe) {
     jailCard.innerHTML = '<div class="end-head"><div class="end-medal" style="background:linear-gradient(160deg,#e11d48,#7f1d1d)"></div>' +
       '<div><div class="end-kicker">Roumieh</div><div class="end-name">You are in Roumieh</div>' +
-      '<div class="end-sub">' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left · a six gets you out, or pay ' + g.jailFee + '</div></div></div>' +
+      '<div class="end-sub">' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left \u00b7 a six gets you out, or pay ' + g.jailFee + '</div></div></div>' +
       '<div style="display:flex;gap:8px"><button class="btn primary" id="propPay" style="flex:1;padding:11px;font-size:13px">Pay ' + g.jailFee + '</button>' +
       '<button class="btn ghost" id="propRoll" style="flex:1;padding:11px;font-size:13px">Roll for a 6</button></div>' +
       '<div style="font-size:11px;color:#8f88a8">Wait ' + g.myJail + (g.myJail === 1 ? ' more turn' : ' more turns') + ' and you walk out automatically.</div>';
@@ -2470,24 +2790,102 @@ function renderProp(st) {
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
     if (!propScored) { bumpScore(g.winnerName); propScored = true; }
-    var ranked = (g.seats || []).slice().sort(function (a, b) { return b.cash - a.cash; });
+    var ranked = (g.seats || []).slice().sort(function (a, b) { return (b.net === undefined ? b.cash : b.net) - (a.net === undefined ? a.cash : a.net); });
     var owned = function (pid) { return (g.tiles || []).filter(function (t) { return t.owner === pid; }).length; };
     end.innerHTML = endScreen({
       facePid: g.winner,
       kicker: g.winner ? 'Winner' : 'Game over',
       name: g.winner ? (g.winner === S.playerId ? 'You own Beirut' : (g.winnerName || 'Nobody') + ' owns Beirut') : 'Nobody went furthest',
-      sub: g.winner ? 'Richest after ' + (g.roundLimit || 24) + ' rounds.' : 'The round limit ran out.',
+      sub: g.winner ? 'Biggest house after ' + (g.roundLimit || 24) + ' rounds: cash plus what you own.' : 'The round limit ran out.',
       rows: ranked.map(function (s) {
-        return { name: s.name + (s.pid === S.playerId ? ' (you)' : ''), colour: PROP_SC[s.colour], value: s.cash + ' · ' + owned(s.pid) + ' deeds' };
+        var n = (s.net === undefined ? s.cash : s.net);
+        return { name: s.name + (s.pid === S.playerId ? ' (you)' : ''), colour: PROP_SC[s.colour], value: n + ' \u00b7 ' + owned(s.pid) + ' deeds' };
       }),
       rematchId: 'propAgain',
       scoreName: g.winnerName
     });
   }
 }
+function propRollNow() {
+  if (PROP_POSTING) return;
+  PROP_POSTING = true;
+  var dz = $('propDice');
+  if (dz) {
+    dz.classList.remove('spin', 'settle'); void dz.offsetWidth; dz.classList.add('spin');
+    PROP_DICE_SPIN = true;
+    var spin = setInterval(function () { dz.innerHTML = propPips(1 + Math.floor(Math.random() * 6)); }, 70);
+    var stopAt = Date.now() + 560;
+    Sfx.roll();
+    post('/api/prop/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
+      var face = r.body && r.body.dice;
+      setTimeout(function () {
+        clearInterval(spin);
+        PROP_DICE_SPIN = false;
+        if (face) { lastPropDice = face; dz.innerHTML = propPips(face); }
+        dz.classList.remove('spin'); void dz.offsetWidth; dz.classList.add('settle');
+        setTimeout(function () { dz.classList.remove('settle'); }, 200);
+        $('propMsg').textContent = r.ok ? '' : ((r.body && r.body.error) || 'Not now.');
+        PROP_POSTING = false;
+      }, Math.max(0, stopAt - Date.now()));
+    });
+  } else {
+    PROP_POSTING = false;
+  }
+}
+function propPost(url, extra) {
+  if (PROP_POSTING) return;
+  PROP_POSTING = true;
+  post(url, { code: S.code, playerId: S.playerId }).then(function (r) {
+    PROP_POSTING = false;
+    $('propMsg').textContent = r.ok ? '' : ((r.body && r.body.error) || 'Not now.');
+    if (r.ok && extra) extra(r.body || {});
+  });
+}
 document.addEventListener('click', function (ev) {
-  if (ev.target && ev.target.id === 'propAgain') { post('/api/prop/next', { code: S.code, playerId: S.playerId }); }
+  var t = ev.target;
+  if (!t || !t.id) return;
+  if (t.id === 'propRoll') { propRollNow(); return; }
+  if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
+  if (t.id === 'propPass') { propPost('/api/prop/pass', function () { Sfx.tap(); }); return; }
+  if (t.id === 'propPay') { propPost('/api/prop/pay', function () { Sfx.coin(); }); return; }
+  if (t.id === 'propAgain') { post('/api/prop/next', { code: S.code, playerId: S.playerId }); return; }
+  if (t.id === 'propZoomIn') { propSetZoom(PROP_VIEW.z * 1.35); return; }
+  if (t.id === 'propZoomOut') { propSetZoom(PROP_VIEW.z / 1.35); return; }
 });
+// pinch to zoom, drag to pan once zoomed in
+(function () {
+  var wrap = $('propBoardWrap');
+  if (!wrap) return;
+  wrap.addEventListener('pointerdown', function (e) {
+    PROP_PTRS[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(PROP_PTRS).length === 2) {
+      var p = Object.keys(PROP_PTRS).map(function (k) { return PROP_PTRS[k]; });
+      PROP_PINCH0 = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), z: PROP_VIEW.z };
+    }
+  });
+  wrap.addEventListener('pointermove', function (e) {
+    if (!PROP_PTRS[e.pointerId]) return;
+    var prev = PROP_PTRS[e.pointerId];
+    PROP_PTRS[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var n = Object.keys(PROP_PTRS).length;
+    if (n === 1 && PROP_VIEW.z > 1) {
+      PROP_VIEW.x += e.clientX - prev.x;
+      PROP_VIEW.y += e.clientY - prev.y;
+      propApplyView();
+    } else if (n === 2 && PROP_PINCH0) {
+      var p = Object.keys(PROP_PTRS).map(function (k) { return PROP_PTRS[k]; });
+      var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (PROP_PINCH0.d > 8) propSetZoom(PROP_PINCH0.z * d / PROP_PINCH0.d);
+    }
+  });
+  function up(e) {
+    delete PROP_PTRS[e.pointerId];
+    if (Object.keys(PROP_PTRS).length < 2) PROP_PINCH0 = null;
+  }
+  wrap.addEventListener('pointerup', up);
+  wrap.addEventListener('pointercancel', up);
+})();
+window.addEventListener('resize', propApplyView);
 // ---- four in a row -----------------------------------------------------
 var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
 function renderC4(st) {
