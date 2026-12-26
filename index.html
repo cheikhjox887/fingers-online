@@ -531,7 +531,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         </button>
         <button class="gcard" id="gameXo" data-cat="party" aria-pressed="false" type="button">
           <span class="gcard-ico" aria-hidden="true"></span>
-          <span class="gcard-name">X O</span>
+          <span class="gcard-name">Secret X O</span>
           <span class="gcard-cat">Party · 2 players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
@@ -1336,7 +1336,7 @@ function render(st) {
       var sp = st.sl.players.filter(function (x) { return x.pid === p.id; })[0];
       if (sp) return 'square ' + sp.pos;
     }
-    if (g === 'xo') return 'X O';
+    if (g === 'xo') return 'Secret X O';
     if (g === 'hang') return 'Hangman';
     if (g === 'odd') return 'Imposter';
     if (g === 'c4') return '4 in a Row';
@@ -2570,7 +2570,7 @@ var PICK_ICONS = {
   gameEsc: '<rect x="5.5" y="3.5" width="13" height="17" rx="1.8"/><circle cx="12" cy="11" r="1.6"/><path d="M12 12.6V16"/>'
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
-var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['escape', 'Escape Room', 'gameEsc']];
+var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'Secret X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['escape', 'Escape Room', 'gameEsc']];
 function gpOpen() {
   var cur = S.state && S.state.game;
   var grid = document.getElementById('gpGrid');
@@ -4190,7 +4190,7 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'Secret X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : 'Never Have I Ever'; }
 function setGame(g) {
   GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
@@ -4406,7 +4406,7 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'X O · two players' : r.game === 'hang' ? 'Hangman · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'Secret X O · two players' : r.game === 'hang' ? 'Hangman · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
       box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
@@ -5044,6 +5044,10 @@ Object.assign(AR, {
   'Dare ': 'تحدي ',
   'IMPOSTER ·': 'الجاسوس ·',
   'IMPOSTER': 'الجاسوس',
+  'Secret X O': 'إكس أو السرّية',
+  'X O': 'إكس أو السرّية',
+  'Secret X O · two players': 'إكس أو السرّية · تنين لاعبين',
+  'X O · two players': 'إكس أو السرّية · تنين لاعبين',
   'PARTNER:': 'شريكك:',
   'Partner:': 'شريكك:',
   'Imposter ·': 'الجاسوس ·',
@@ -5153,8 +5157,8 @@ var LANG_PATS = [
   [/^(.+) was the imposter, and the vote was split\.$/, '$1 كان الجاسوس، والتصويت انقسم.'],
   [/^The word was (.+)\.$/, 'الكلمة كانت $1.'],
   [/^IMPOSTER · (.+)$/, 'الجاسوس · $1'],
-  [/^PARTNER: (\d+) LIVES$/, 'شريكك: \u202a$1\u202c محاولات'],
-  [/^PARTNER: (\d+) LIFE$/, 'شريكك: \u202a$1\u202c محاولة'],
+  [/^PARTNER: (\d+) LIVES$/i, 'شريكك: \u202a$1\u202c محاولات'],
+  [/^PARTNER: (\d+) LIFE$/i, 'شريكك: \u202a$1\u202c محاولة'],
   [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
   [/^(\d+) life left for them$/, 'باقيلن \u202a$1\u202c محاولة'],
   [/^(\d+) wins$/, '$1 فوز'],
