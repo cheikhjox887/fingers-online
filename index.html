@@ -751,8 +751,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
     <div id="callStrip" class="hidden" style="display:flex;gap:8px;overflow-x:auto;padding:2px 0"></div>
     <button class="btn ghost hidden" id="zoomBack" style="position:fixed;left:50%;transform:translateX(-50%);top:calc(62vh + 16px);z-index:71;padding:10px 16px;font-size:13px">Shrink back</button>
     <div id="callBar" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <button class="btn ghost" id="micBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">🎤 Mic on</button>
-      <button class="btn ghost" id="camBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">📷 Camera on</button>
+      <button class="btn ghost" id="micBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
+      <button class="btn ghost" id="camBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="hangBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">Leave call</button>
       <div id="callStatus" style="font-size:12px;color:#9a93b8"></div>
     </div>
@@ -1456,7 +1456,8 @@ function render(st) {
     }
     if (g === 'hang') {
       var hh = st.hang || {};
-      return (hh.lives || 0) + ' tries';
+      var mineLives = p.id === S.playerId ? (hh.lives || 0) : (hh.oppLives || 0);
+      return mineLives + ' tries';
     }
     if (g === 'odd') {
       var oo = st.odd || {};
@@ -1769,8 +1770,11 @@ function renderMix(active) {
   [].forEach.call(row.children, function (b) {
     var on = active.indexOf(b.dataset.deck) > -1;
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.style.opacity = on ? '1' : '.45';
-    b.style.borderColor = on ? 'rgba(124,77,255,.75)' : 'rgba(255,255,255,.1)';
+    b.style.opacity = '1';
+    b.style.background = on ? 'linear-gradient(135deg,#7c4dff,#a855f7)' : 'rgba(255,255,255,.05)';
+    b.style.color = on ? '#fff' : '#cfc7e6';
+    b.style.fontWeight = on ? '800' : '600';
+    b.style.borderColor = on ? 'transparent' : 'rgba(255,255,255,.18)';
   });
 }
 function toggleDeck(deck) {
@@ -1943,6 +1947,22 @@ $('copyBtn').onclick = function () {
 };
 
 var CALL = { on: false, local: null, peers: {}, muted: false, camOff: false };
+function callIcon(kind) {
+  var base = 'width:15px;height:15px;flex:0 0 auto';
+  if (kind === 'mic' || kind === 'mic-off') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" style="' + base + ';fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">' +
+      '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/>' +
+      (kind === 'mic-off' ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+  }
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" style="' + base + ';fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">' +
+    '<rect x="3" y="7" width="12" height="10" rx="2.5"/><path d="M15 11.5l5.5-3.2v7.4L15 12.5"/>' +
+    (kind === 'cam-off' ? '<path d="M3.5 4.5l17 15"/>' : '') + '</svg>';
+}
+function callLabels() {
+  var m = $('micBtn'), c = $('camBtn');
+  if (m) m.innerHTML = callIcon(CALL.muted ? 'mic-off' : 'mic') + '<span>' + (CALL.muted ? 'Mic off' : 'Mic on') + '</span>';
+  if (c) c.innerHTML = callIcon(CALL.camOff ? 'cam-off' : 'cam') + '<span>' + (CALL.camOff ? 'Camera off' : 'Camera on') + '</span>';
+}
 function callStatus(t) { $('callStatus').textContent = t; }
 
 function rtcConfig() {
@@ -1955,7 +1975,7 @@ function addTile(pid, label, stream, isLocal) {
   if (!wrap) {
     wrap = document.createElement('div');
     wrap.id = id;
-    wrap.style.cssText = 'position:relative;flex:0 0 auto;width:96px;height:72px;border-radius:12px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
+    wrap.style.cssText = 'position:relative;flex:0 0 auto;width:64px;height:48px;border-radius:10px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
     var v = document.createElement('video');
     v.autoplay = true; v.muted = !!isLocal; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
     v.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000';
@@ -1973,7 +1993,7 @@ function addTile(pid, label, stream, isLocal) {
   return wrap;
 }
 
-var TILE_CSS = 'position:relative;flex:0 0 auto;width:96px;height:72px;border-radius:12px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
+var TILE_CSS = 'position:relative;flex:0 0 auto;width:64px;height:48px;border-radius:10px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
 function toggleZoom(pid) {
   var wrap = document.getElementById('tile-' + pid);
   if (!wrap) return;
@@ -2069,8 +2089,7 @@ function startCall() {
     CALL.muted = false;
     CALL.camOff = false;
     $('callBtn').classList.add('on');
-    $('micBtn').textContent = '🎤 Mic on';
-    $('camBtn').textContent = '📷 Camera on';
+    CALL.muted = false; CALL.camOff = false; callLabels();
     addTile(S.playerId, 'You', stream, true);
     callStatus('You are on the call. Others can join from their phone.');
     post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' });
@@ -2102,13 +2121,13 @@ $('micBtn').onclick = function () {
   if (!CALL.local) return;
   CALL.muted = !CALL.muted;
   CALL.local.getAudioTracks().forEach(function (t) { t.enabled = !CALL.muted; });
-  $('micBtn').textContent = CALL.muted ? '🔇 Mic off' : '🎤 Mic on';
+  callLabels();
 };
 $('camBtn').onclick = function () {
   if (!CALL.local) return;
   CALL.camOff = !CALL.camOff;
   CALL.local.getVideoTracks().forEach(function (t) { t.enabled = !CALL.camOff; });
-  $('camBtn').textContent = CALL.camOff ? '📷 Camera off' : '📷 Camera on';
+  callLabels();
 };
 
 $('homeBtn').onclick = function () {
@@ -2384,7 +2403,7 @@ function renderHang(st) {
   $('hangOppBar').textContent = setMode ? '' : (h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '');
   $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
   var keys = $('hangKeys'); keys.innerHTML = '';
-  var hangLetters = (st && st.hang && st.hang.arabic && !latinWord) ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
+  var hangLetters = (st && st.hang && st.hang.arabic && !latinWord) ? 'ءابتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
   hangLetters.forEach(function (ch) {
     var hit = h.guessed.indexOf(ch) > -1;
     var used = hit || h.wrong.indexOf(ch) > -1;
@@ -3276,7 +3295,7 @@ function renderProp(st) {
     : (mine && g.myJail > 0 ? 'Roll a six for the power to come back, or pay ' + g.jailFee + ' for the generator.'
       : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || []).slice(-1)[0] || 'Tap roll to move.')));
   var acts = '';
-  if (g.phase === 'over') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#8f88a8">Game over</div>';
+  if (g.phase === 'over') acts = '';
   else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In the dark \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
   else if (mine && g.phase === 'buy') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + ' on the table</div>';
@@ -3302,6 +3321,9 @@ function renderProp(st) {
   if (g.phase !== 'over') { propWasOver = false; propScored = false; }
   var end = $('propEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
+  end.style.cssText = g.phase === 'over'
+    ? 'position:fixed;left:10px;right:10px;top:62px;bottom:14px;z-index:9200;overflow:auto;background:#1b1630;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 70px rgba(0,0,0,.7)'
+    : '';
   if (g.phase === 'over') {
     if (!propScored) { bumpScore(g.winnerName); propScored = true; }
     var ranked = (g.seats || []).slice().sort(function (a, b) { return (b.net === undefined ? b.cash : b.net) - (a.net === undefined ? a.cash : a.net); });
@@ -3321,13 +3343,13 @@ function renderProp(st) {
     var erows = end.querySelectorAll('.end-row');
     Array.prototype.forEach.call(erows, function (r) { r.style.opacity = '0'; r.style.transition = 'opacity .4s ease-out, transform .4s ease-out'; r.style.transform = 'translateY(6px)'; });
     Array.prototype.slice.call(erows).reverse().forEach(function (r, i) {
-      setTimeout(function () { r.style.opacity = '1'; r.style.transform = 'translateY(0)'; }, 500 + i * 900);
+      setTimeout(function () { r.style.opacity = '1'; r.style.transform = 'translateY(0)'; }, 150 + i * 220);
     });
     var rbtn = document.getElementById('propAgain');
     if (rbtn) {
       rbtn.style.opacity = '0';
       rbtn.style.width = '100%';
-      setTimeout(function () { rbtn.style.transition = 'opacity .5s'; rbtn.style.opacity = '1'; }, 600 + erows.length * 900);
+      setTimeout(function () { rbtn.style.transition = 'opacity .5s'; rbtn.style.opacity = '1'; }, 300 + erows.length * 220);
     }
   }
   propOverlays(g, mine);
