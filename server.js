@@ -372,6 +372,89 @@ function oddState(room, pid) {
   };
 }
 
+// ---- colour clash: our own colour and number card game -----------------
+// Four colours, numbers, draw two, skip, reverse, wild and wild draw four.
+// Hands stay on the server: each phone gets only its own cards.
+const CC_COLOURS = ['red', 'amber', 'teal', 'violet'];
+const CC_LABEL = { red: 'Red', amber: 'Amber', teal: 'Teal', violet: 'Violet', wild: 'Wild' };
+const CC_SYM = { skip: 'Skip', rev: 'Reverse', draw2: '+2', wild: 'Wild', wild4: 'Wild +4' };
+let ccSeq = 0;
+function ccDeck() {
+  const out = [];
+  const add = function (c, v) { out.push({ id: 'c' + (++ccSeq), c: c, v: v }); };
+  CC_COLOURS.forEach(function (c) {
+    add(c, '0');
+    for (let n = 1; n <= 9; n++) { add(c, String(n)); add(c, String(n)); }
+    ['skip', 'rev', 'draw2'].forEach(function (v) { add(c, v); add(c, v); });
+  });
+  for (let i = 0; i < 4; i++) { add('wild', 'wild'); add('wild', 'wild4'); }
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
+  return out;
+}
+function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0 }; }
+function ccRoom(room) { if (!room.cc) room.cc = ccInit(); return room.cc; }
+function ccTop(g) { return g.discard[g.discard.length - 1] || null; }
+function ccName(room, id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }
+function ccDraw(g, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (!g.deck.length) {
+      const top = g.discard.pop();
+      g.deck = g.discard.splice(0, Math.max(0, g.discard.length)).map(function (c) { return { id: 'c' + (++ccSeq), c: c.c, v: c.v }; });
+      for (let k = g.deck.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); const t = g.deck[k]; g.deck[k] = g.deck[j]; g.deck[j] = t; }
+      if (top) g.discard = [top];
+      if (!g.deck.length) break;
+    }
+    out.push(g.deck.pop());
+  }
+  return out;
+}
+function ccStart(room) {
+  const g = ccInit();
+  const ids = room.players.map(function (p) { return p.id; });
+  g.order = ids.slice();
+  g.deck = ccDeck();
+  ids.forEach(function (id) { g.hands[id] = ccDraw(g, 7); });
+  let first = g.deck.pop();
+  while (first && (first.v === 'wild4')) { g.deck.unshift(first); first = g.deck.pop(); }
+  g.discard = [first];
+  g.colour = first.c === 'wild' ? CC_COLOURS[Math.floor(Math.random() * 4)] : first.c;
+  g.turn = 0;
+  g.startedAt = Date.now();
+  if (first.v === 'skip') g.turn = 1 % ids.length;
+  if (first.v === 'rev') { g.dir = -1; g.turn = (ids.length - 1) % ids.length; }
+  if (first.v === 'draw2') { g.hands[ids[0]] = g.hands[ids[0]].concat(ccDraw(g, 2)); g.turn = 1 % ids.length; }
+  g.log = [{ t: 'start' }];
+  room.cc = g;
+}
+function ccPlayable(card, g) {
+  if (!card) return false;
+  if (card.c === 'wild') return true;
+  const top = ccTop(g);
+  if (card.c === g.colour) return true;
+  if (!top) return true;
+  return card.v === top.v;
+}
+function ccState(room, pid) {
+  const g = ccRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  const me = pid || ids[0];
+  const turnId = g.order[g.turn] || null;
+  const top = ccTop(g);
+  return {
+    phase: g.phase, winner: g.winner, winnerName: g.winner ? ccName(room, g.winner) : '',
+    colour: g.colour, dir: g.dir,
+    top: top ? { c: top.c, v: top.v } : null,
+    hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g) }; }),
+    counts: ids.map(function (id) { return { id: id, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
+    turnId: turnId, turnName: turnId ? ccName(room, turnId) : '', myTurn: turnId === me,
+    called: !!g.called[me],
+    mustCall: turnId === me && (g.hands[me] || []).length === 2 && !g.called[me],
+    deckLeft: g.deck.length,
+    twoPlayers: ids.length >= 2
+  };
+}
+
 // ---- x o and hangman ---------------------------------------------------
 const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false }; }
@@ -553,6 +636,7 @@ function loadRooms() {
       if (r.game === 'xo' && !r.xo) r.xo = xoInit();
       if (r.game === 'hang' && !r.hang) r.hang = hangInit();
       if (r.game === 'odd' && !r.odd) r.odd = oddInit();
+      if (r.game === 'cc' && !r.cc) r.cc = ccInit();
       if (r.game === 'escape' && r.esc && !r.esc.chapter) r.esc.chapter = 'lighthouse';
       if (r.game === 'escape' && r.esc && !r.esc.valve) r.esc.valve = { keeper: 0, visitor: 0 };
       if (r.game === 'escape' && r.esc && !r.esc.code) r.esc.code = { keeper: false, visitor: false };
@@ -582,7 +666,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, locked: !!r.locked, lockedIn: r.lockedIn || [], started: !!r.started,
-          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null,
+          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null, cc: r.game === 'cc' ? (r.cc || ccInit()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -705,6 +789,7 @@ function publicState(room, forPid) {
     xo: room.game === 'xo' ? xoState(room, forPid) : null,
     hang: room.game === 'hang' ? hangState(room, forPid) : null,
     odd: room.game === 'odd' ? oddState(room, forPid) : null,
+    cc: room.game === 'cc' ? ccState(room, forPid) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -727,9 +812,9 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) return;
-  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd') {
+  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
-    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); }
+    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); }
     return;
   }
   const on = room.players.filter(function (p) { return p.connected; }).length;
@@ -743,7 +828,7 @@ function broadcast(room) {
   maybeStart(room);
   room.lastActive = Date.now();
   saveRooms();
-  if (room.game === 'escape' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd') {
+  if (room.game === 'escape' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc') {
     // each phone gets its own view: the other side's clues and word never leave the server
     room.clients.forEach(function (res) {
       try { res.write('data: ' + JSON.stringify(publicState(room, res.pid)) + '\n\n'); } catch (e) {}
@@ -820,11 +905,15 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
-      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : 'nhie';
+      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : 'nhie';
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit(b.chapter);
+        room.decks = [];
+        room.deck = [];
+      } else if (room.game === 'cc') {
+        room.cc = ccInit();
         room.decks = [];
         room.deck = [];
       } else if (room.game === 'odd') {
@@ -939,7 +1028,7 @@ const server = http.createServer(function (req, res) {
         advanceAt: 0,
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
-        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : snap.game === 'odd' ? 'odd' : 'nhie',
+        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : snap.game === 'odd' ? 'odd' : snap.game === 'cc' ? 'cc' : 'nhie',
         esc: snap.game === 'escape' ? escInit() : null,
         xo: snap.game === 'xo' ? xoInit() : null,
         hang: snap.game === 'hang' ? hangInit() : null,
@@ -1194,6 +1283,99 @@ const server = http.createServer(function (req, res) {
       oddDeal(room);
       broadcast(room);
       return json(res, 200, { ok: true, round: oddRoom(room).round });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/card/play') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
+      const g = ccRoom(room);
+      if (g.phase !== 'play') return json(res, 400, { error: 'the game is over' });
+      const ids = room.players.map(function (x) { return x.id; });
+      if (g.order[g.turn] !== me.id) return json(res, 403, { error: 'not your turn' });
+      const hand = g.hands[me.id] || [];
+      const at = hand.findIndex(function (c) { return c.id === String(b.cardId || ''); });
+      if (at < 0) return json(res, 400, { error: 'that card is not in your hand' });
+      const card = hand[at];
+      if (!ccPlayable(card, g)) return json(res, 400, { error: 'that card does not fit the pile' });
+      let colour = card.c;
+      if (card.c === 'wild') {
+        const want = String(b.colour || '').toLowerCase();
+        if (CC_COLOURS.indexOf(want) === -1) return json(res, 400, { error: 'pick a colour' });
+        colour = want;
+      }
+      hand.splice(at, 1);
+      g.hands[me.id] = hand;
+      g.discard.push(card);
+      g.colour = colour;
+      g.pending = 0;
+      const next = function (step) { g.turn = (g.turn + g.dir * step + g.order.length * 4) % g.order.length; };
+      const victim = function (step) { return g.order[(g.turn + g.dir * step + g.order.length * 4) % g.order.length]; };
+      if (card.v === 'skip') { g.turn = g.turn; g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
+      else if (card.v === 'rev') { g.dir = -g.dir; if (g.order.length === 2) g.turn = (g.turn + 2 + g.order.length * 4) % g.order.length; else next(1); }
+      else if (card.v === 'draw2') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 2)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
+      else if (card.v === 'wild4') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 4)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
+      else next(1);
+      // going out needs the last-card call
+      if ((g.hands[me.id] || []).length === 0) {
+        if (g.called[me.id]) { g.phase = 'over'; g.winner = me.id; }
+        else { g.hands[me.id] = ccDraw(g, 2); g.called[me.id] = false; }
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, won: g.phase === 'over' });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/card/draw') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
+      const g = ccRoom(room);
+      if (g.phase !== 'play') return json(res, 400, { error: 'the game is over' });
+      if (g.order[g.turn] !== me.id) return json(res, 403, { error: 'not your turn' });
+      const got = ccDraw(g, 1);
+      g.hands[me.id] = (g.hands[me.id] || []).concat(got);
+      const drawn = got[0];
+      const playable = drawn && ccPlayable(drawn, g);
+      if (!playable) g.turn = (g.turn + g.dir + g.order.length * 4) % g.order.length;
+      broadcast(room);
+      return json(res, 200, { ok: true, drew: drawn ? { c: drawn.c, v: drawn.v } : null, playable: !!playable, turnEnded: !playable });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/card/call') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
+      const g = ccRoom(room);
+      const n = (g.hands[me.id] || []).length;
+      if (n > 2) return json(res, 400, { error: 'you can only call on your last two cards' });
+      g.called[me.id] = true;
+      broadcast(room);
+      return json(res, 200, { ok: true, called: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/card/next') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
+      ccStart(room);
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 
