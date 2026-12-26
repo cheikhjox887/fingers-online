@@ -19,91 +19,263 @@ const CATEGORIES = {
 };
 function categoryOf(key) { return CATEGORIES[key] || CATEGORIES.popular; }
 
-// ---- escape room: the lamp room ---------------------------------------
-// Two players, two walls. Each phone carries one side of every clue, so the
-// answers only exist in the conversation between them. Answers stay here.
-const ESCAPE = {
-  seconds: Number(process.env.ESCAPE_SECONDS) || 15 * 60,
-  intro: 'The lamp room, ten past four in the morning. The door clicked shut behind you and the handle came away in your hand. The supply boat passes at dawn: light the lamp before it does. Two of you, two walls of the same room, and you can only see your own.',
-  stations: [
-    {
-      id: 'chest',
-      title: 'The sea chest',
-      prompt: 'A three-digit padlock on the chest under the hooks.',
-      keeper: 'Three hooks above the chest, each with a brass tag: WICK 4, OIL 7, LENS 2.',
-      visitor: 'Stencilled on the chest lid: PACKED IN ORDER, OIL then WICK then LENS. The padlock takes the tag numbers in that order.',
-      answer: '742',
-      slot: '3 digits',
-      found: 'The chest opens. Inside: a fuse, wrapped in oilcloth.'
+// ---- escape chapters ---------------------------------------------------
+// Each chapter is its own place, its own story and its own puzzles. Two
+// players, two halves of the same place: every answer exists only in the
+// conversation between them, and the answers never leave this file.
+const CHAPTERS = {
+  lighthouse: {
+    id: 'lighthouse',
+    num: 'I',
+    title: 'The Lighthouse',
+    place: 'Last Watch',
+    eyebrow: 'Chapter I \u00b7 The lighthouse',
+    tagline: 'Ten past four in the lamp room, and a boat that will not wait.',
+    blurb: 'A lamp room above a cold sea. The keeper\u2019s wall and the visitor\u2019s wall, and one light between you.',
+    seconds: 15 * 60,
+    palette: { sky: '#061a26', deep: '#0b3140', glow: '#ffd166', mist: 'rgba(120,190,220,.16)' },
+    intro: 'Ten past four, and the lamp room is cold enough to see your breath. The door shut behind you and the handle came away in your hand. Below, the sea is doing what it always does. At dawn the supply boat comes past the point, and it only comes if the light is turning. Two of you, two sides of the same room, and neither of you can see the other\u2019s wall.',
+    roles: { keeper: 'Keeper\u2019s side', visitor: 'Visitor\u2019s side' },
+    finale: {
+      type: 'sequence',
+      title: 'The lamp',
+      note: 'Four switches around the lamp, two on each side of the room. Set your two in the order of the glasses, and your partner does the same on their side.',
+      seq: { keeper: ['amber', 'green'], visitor: ['blue', 'red'] },
+      labels: { amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' },
+      colors: { amber: '#f59e0b', green: '#22c55e', blue: '#3b82f6', red: '#ef4444' }
     },
-    {
-      id: 'radio',
-      title: 'The ship radio',
-      prompt: 'Four dials for a call sign.',
-      keeper: 'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.',
-      visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
-      answer: 'TIDE',
-      slot: '4 letters',
-      found: 'The radio crackles. The power switch for the lamp is live.'
+    win: 'The lamp is lit, and the boat sees it.',
+    lose: 'The boat passed in the dark.',
+    stations: [
+      {
+        id: 'chest',
+        title: 'The sea chest',
+        prompt: 'A three-digit padlock on the chest under the hooks.',
+        keeper: 'Three hooks above the chest, each with a brass tag: WICK 4, OIL 7, LENS 2.',
+        visitor: 'Stencilled on the chest lid: PACKED IN ORDER, OIL then WICK then LENS. The padlock takes the tag numbers in that order.',
+        answer: '742',
+        slot: '3 digits',
+        found: 'The chest opens. Inside: a fuse, wrapped in oilcloth.'
+      },
+      {
+        id: 'radio',
+        title: 'The ship radio',
+        prompt: 'Four dials for a call sign.',
+        keeper: 'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.',
+        visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
+        answer: 'TIDE',
+        slot: '4 letters',
+        found: 'The radio crackles. The power switch for the lamp is live.'
+      },
+      {
+        id: 'chart',
+        title: 'The chart table',
+        prompt: 'Four spare lamp glasses on the shelf, and a rhyme pinned over the chart.',
+        keeper: 'Four lamp glasses on the shelf, numbered: 1 red, 2 green, 3 blue, 4 amber.',
+        visitor: 'A rhyme in the keeper\u2019s hand, pinned over the chart: "Set the glasses as the day goes: first the sun, then the grass, then the sea, then the warning light."',
+        answer: '4231',
+        slot: '4 digits',
+        found: 'Glass order: amber, green, blue, red.'
+      }
+    ]
+  },
+  train: {
+    id: 'train',
+    num: 'II',
+    title: 'The Night Train',
+    place: 'Carriage Nine',
+    eyebrow: 'Chapter II \u00b7 The night train',
+    tagline: 'The 01:40 sleeper, stopped between stations in the fog.',
+    blurb: 'A sleeper carriage that has stopped moving. Two ends of the same corridor, and a guard who is not coming.',
+    seconds: 15 * 60,
+    palette: { sky: '#0a0d1c', deep: '#1b2140', glow: '#a5b4fc', mist: 'rgba(140,150,200,.14)' },
+    intro: 'The 01:40 sleeper stopped twenty minutes ago and has not moved since. Fog is pressed flat against the glass. The corridor lamp has gone out, and the door at the end of carriage nine is locked from the outside. Somewhere ahead the dining car is dark, and the guard\u2019s rounds are not coming. Two of you, at two ends of the same carriage.',
+    roles: { keeper: 'The rear end', visitor: 'The forward end' },
+    finale: {
+      type: 'together',
+      title: 'The emergency valve',
+      note: 'There is one valve at each end of the carriage. The pressure only holds if both of you pull at the same moment. Count it out loud, then pull together.',
+      labels: { keeper: 'Pull the rear valve', visitor: 'Pull the forward valve' },
+      window: 2500
     },
-    {
-      id: 'chart',
-      title: 'The chart table',
-      prompt: 'Four spare lamp glasses on the shelf, and a rhyme pinned over the chart.',
-      keeper: 'Four lamp glasses on the shelf, numbered: 1 red, 2 green, 3 blue, 4 amber.',
-      visitor: 'A rhyme in the keeper\u2019s hand, pinned over the chart: "Set the glasses as the day goes: first the sun, then the grass, then the sea, then the warning light."',
-      answer: '4231',
-      slot: '4 digits',
-      found: 'Glass order: amber, green, blue, red.'
-    }
-  ],
-  lamp: { keeper: ['amber', 'green'], visitor: ['blue', 'red'] },
-  lampNote: 'Four switches around the lamp, two on each side of the room. Set them in the order of the glasses.'
+    win: 'The brakes let go, and the carriage rolls free of the fog.',
+    lose: 'The fog closes over the carriage for good.',
+    stations: [
+      {
+        id: 'plates',
+        title: 'The brass plates',
+        prompt: 'Three plates riveted above the door, and a lock beneath them.',
+        keeper: 'Three brass plates above the door, stamped: LAMP 6, COAL 3, WATER 9.',
+        visitor: 'Chalked under the plates: "When the whistle goes the order is WATER, then LAMP, then COAL." The lock takes the numbers in that order.',
+        answer: '963',
+        slot: '3 digits',
+        found: 'The lock drops. A guard\u2019s key on a string, still warm.'
+      },
+      {
+        id: 'menu',
+        title: 'The dining car menu',
+        prompt: 'A menu card from the dining car, and a safe under the fold-down table.',
+        keeper: 'The menu card: SOUP 2/6, PIE 1/9, CHEESE 4/1, PORT 7/3.',
+        visitor: 'On the back, in pencil: "The safe takes the second number of the soup, the first of the pie, the second of the cheese, the first of the port."',
+        answer: '6117',
+        slot: '4 digits',
+        found: 'The safe opens. A folded timetable, one line circled in red.'
+      },
+      {
+        id: 'morse',
+        title: 'The corridor lamp',
+        prompt: 'The lamp over the corridor door is blinking, slow and deliberate.',
+        keeper: 'The corridor lamp blinks three groups: dot dot dash dot, then dash dash dash, then dash dash dot.',
+        visitor: 'A morse card in the seat pocket: F is dot dot dash dot, O is dash dash dash, G is dash dash dot. The lock takes the three letters.',
+        answer: 'FOG',
+        slot: '3 letters',
+        found: 'The lamp steadies. The corridor door is unlocked from this side.'
+      }
+    ]
+  },
+  attic: {
+    id: 'attic',
+    num: 'III',
+    title: 'The Clockmaker\u2019s Attic',
+    place: 'Twelve Past Midnight',
+    eyebrow: 'Chapter III \u00b7 The clockmaker\u2019s attic',
+    tagline: 'Every clock in the room stopped at twelve past midnight. One of them is still ticking.',
+    blurb: 'A workshop shut since the night its owner died. Gears, dust, and a door behind the clock face.',
+    seconds: 16 * 60,
+    palette: { sky: '#120c1e', deep: '#2a1c3a', glow: '#e9d5ff', mist: 'rgba(190,160,230,.14)' },
+    intro: 'The workshop has been shut since the night the clockmaker died, and the dust on the bench says so. Every clock in the room is stopped at twelve past midnight, except one, and that one is ticking. The only door out is behind the great clock face, and the face has no handle. Two of you, two halves of a workshop, and a man\u2019s last work still running.',
+    roles: { keeper: 'The bench side', visitor: 'The wall side' },
+    finale: {
+      type: 'code',
+      title: 'The clock face',
+      note: 'The door behind the clock face takes four digits, and neither of you was given all of them. Say your half out loud, then both of you enter the whole code.',
+      answer: '4712',
+      halves: { keeper: '4 7', visitor: '1 2' }
+    },
+    win: 'The clock face swings open on the stair.',
+    lose: 'The ticking stops, and the workshop goes quiet for good.',
+    stations: [
+      {
+        id: 'springs',
+        title: 'The drawer of springs',
+        prompt: 'A shallow drawer of labelled springs, and a brass safe behind it.',
+        keeper: 'A drawer of labelled springs: QUARTER 15, HALF 30, THREE-QUARTER 45, FULL 60. The safe beside it has a dial for minutes, one for hours, one for seconds.',
+        visitor: 'A note pinned inside the drawer: "Minutes in a quarter. Hours in a full turn of the clock. Seconds in half a minute. In that order."',
+        answer: '151230',
+        slot: '6 digits',
+        found: 'The safe clicks. Inside: a brass key, too small for any door here.'
+      },
+      {
+        id: 'gears',
+        title: 'The gear train',
+        prompt: 'Four gears on the bench, each stamped with a tooth count and a letter.',
+        keeper: 'Four gears on the bench, stamped: 8 with R, 12 with I, 24 with N, 40 with G.',
+        visitor: 'Chalk on the bench: "Smallest to largest, the letters spell the lock."',
+        answer: 'RING',
+        slot: '4 letters',
+        found: 'The gear train turns. Something heavy shifts behind the wall.'
+      },
+      {
+        id: 'chime',
+        title: 'The chime barrel',
+        prompt: 'The chime barrel is pinned for a tune that never got played.',
+        keeper: 'The chime barrel is pinned in four places: 3, 7, 1, 9.',
+        visitor: 'A note under the barrel: "Play the pins backwards, then the last two digits of the hour the clock stopped." The lock takes six digits.',
+        answer: '917312',
+        slot: '6 digits',
+        found: 'The barrel turns. The clock face is lit from behind.'
+      }
+    ]
+  }
 };
+const CHAPTER_ORDER = ['lighthouse', 'train', 'attic'];
+function chapterOf(key) { return CHAPTERS[String(key || '').toLowerCase()] || CHAPTERS.lighthouse; }
 
-function escInit() {
-  return { startedAt: 0, solved: [], wrong: 0, pressed: { keeper: [], visitor: [] }, ready: { keeper: false, visitor: false }, wonAt: 0, lostAt: 0 };
+function escInit(chapter) {
+  return {
+    chapter: chapterOf(chapter).id,
+    startedAt: 0, solved: [], wrong: 0,
+    pressed: { keeper: [], visitor: [] },
+    ready: { keeper: false, visitor: false },
+    valve: { keeper: 0, visitor: 0 },
+    code: { keeper: false, visitor: false },
+    wonAt: 0, lostAt: 0
+  };
 }
-function escRoom(room) { if (!room.esc) room.esc = escInit(); return room.esc; }
+function escRoom(room) { if (!room.esc) room.esc = escInit(); if (!room.esc.chapter) room.esc.chapter = 'lighthouse'; return room.esc; }
 function escRole(room, pid) {
   const at = room.players.map(function (p) { return p.id; }).indexOf(pid);
   if (at < 0) return null;
   return at === 0 ? 'keeper' : 'visitor';
 }
+function escRoleLabel(ch, role) { return (ch.roles && ch.roles[role]) || (role === 'keeper' ? 'Keeper\u2019s side' : 'Visitor\u2019s side'); }
 function escDeadline(room) {
   const e = escRoom(room);
-  return e.startedAt ? e.startedAt + ESCAPE.seconds * 1000 : 0;
+  return e.startedAt ? e.startedAt + chapterOf(e.chapter).seconds * 1000 : 0;
+}
+function escWin(room) {
+  const e = escRoom(room);
+  if (e.wonAt) return;
+  e.wonAt = Date.now();
+  if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
 }
 function escState(room, pid) {
   const e = escRoom(room);
+  const ch = chapterOf(e.chapter);
   const role = escRole(room, pid) || 'keeper';
   const other = role === 'keeper' ? 'visitor' : 'keeper';
   const endsAt = escDeadline(room);
   if (!e.wonAt && !e.lostAt && endsAt && Date.now() >= endsAt) e.lostAt = endsAt;
   const stop = e.wonAt || e.lostAt || Date.now();
-  const msLeft = !endsAt ? ESCAPE.seconds * 1000 : Math.max(0, endsAt - stop);
-  return {
-    role: role,
-    roleLabel: role === 'keeper' ? "Keeper's side" : "Visitor's side",
-    intro: ESCAPE.intro,
-    msLeft: msLeft,
-    totalMs: ESCAPE.seconds * 1000,
-    solved: e.solved.slice(),
-    wrong: e.wrong || 0,
-    stations: ESCAPE.stations.map(function (s) {
-      const done = e.solved.indexOf(s.id) > -1;
-      return { id: s.id, title: s.title, prompt: s.prompt, clue: s[role], slot: s.slot, solved: done, found: done ? s.found : '' };
-    }),
-    lamp: {
-      open: e.solved.length >= ESCAPE.stations.length,
-      note: ESCAPE.lampNote,
-      mine: ESCAPE.lamp[role].slice(),
+  const msLeft = !endsAt ? ch.seconds * 1000 : Math.max(0, endsAt - stop);
+  const f = ch.finale;
+  let fin;
+  if (f.type === 'sequence') {
+    fin = {
+      type: 'sequence', title: f.title, note: f.note,
+      mine: (f.seq[role] || []).slice(),
       pressed: e.pressed[role].slice(),
       ready: !!e.ready[role],
       partnerPressed: e.pressed[other].length,
+      partnerTotal: (f.seq[other] || []).length,
       partnerReady: !!e.ready[other],
-      partnerLabel: other === 'keeper' ? "Keeper's side" : "Visitor's side"
+      labels: f.labels, colors: f.colors
+    };
+  } else if (f.type === 'together') {
+    fin = {
+      type: 'together', title: f.title, note: f.note,
+      mineLabel: f.labels[role], window: f.window,
+      pulled: !!e.valve[role], partnerPulled: !!e.valve[other]
+    };
+  } else {
+    fin = {
+      type: 'code', title: f.title, note: f.note,
+      half: f.halves[role], len: String(f.answer).length,
+      myDone: !!e.code[role], partnerDone: !!e.code[other]
+    };
+  }
+  fin.open = e.solved.length >= ch.stations.length;
+  fin.partnerLabel = escRoleLabel(ch, other);
+  return {
+    chapter: {
+      id: ch.id, num: ch.num, title: ch.title, place: ch.place, eyebrow: ch.eyebrow,
+      tagline: ch.tagline, blurb: ch.blurb, palette: ch.palette
     },
+    role: role,
+    roleLabel: escRoleLabel(ch, role),
+    intro: ch.intro,
+    msLeft: msLeft,
+    totalMs: ch.seconds * 1000,
+    solved: e.solved.slice(),
+    total: ch.stations.length,
+    wrong: e.wrong || 0,
+    stations: ch.stations.map(function (s) {
+      const done = e.solved.indexOf(s.id) > -1;
+      return { id: s.id, title: s.title, prompt: s.prompt, clue: s[role], slot: s.slot, solved: done, found: done ? s.found : '' };
+    }),
+    finale: fin,
+    winLine: ch.win,
+    loseLine: ch.lose,
     won: !!e.wonAt,
     lost: !!e.lostAt,
     timeUsed: e.wonAt && e.startedAt ? Math.round((e.wonAt - e.startedAt) / 1000) : 0
@@ -120,6 +292,7 @@ function escScheduleEnd(room) {
     if (!room.esc.wonAt && !room.esc.lostAt) { room.esc.lostAt = Date.now(); broadcast(room); }
   }, Math.min(left, 2147483000));
 }
+
 // ---- x o and hangman ---------------------------------------------------
 const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false }; }
@@ -277,6 +450,9 @@ function loadRooms() {
       if (r.game === 'escape' && !r.esc) r.esc = escInit();
       if (r.game === 'xo' && !r.xo) r.xo = xoInit();
       if (r.game === 'hang' && !r.hang) r.hang = hangInit();
+      if (r.game === 'escape' && r.esc && !r.esc.chapter) r.esc.chapter = 'lighthouse';
+      if (r.game === 'escape' && r.esc && !r.esc.valve) r.esc.valve = { keeper: 0, visitor: 0 };
+      if (r.game === 'escape' && r.esc && !r.esc.code) r.esc.code = { keeper: false, visitor: false };
       if (r.game === 'escape' && r.esc) { if (!r.esc.pressed) r.esc.pressed = { keeper: [], visitor: [] }; if (!r.esc.ready) r.esc.ready = { keeper: false, visitor: false }; }
       if (r.game === 'tod' && !r.piles) r.piles = { truth: (TOD.truths || []).slice(), dare: (TOD.dares || []).slice() };
       if (r.game === 'tod' && r.current === undefined) r.current = null;
@@ -544,7 +720,7 @@ const server = http.createServer(function (req, res) {
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
-        room.esc = escInit();
+        room.esc = escInit(b.chapter);
         room.decks = [];
         room.deck = [];
       } else if (room.game === 'xo' || room.game === 'hang') {
@@ -888,7 +1064,8 @@ const server = http.createServer(function (req, res) {
       const e = escRoom(room);
       if (e.wonAt) return json(res, 200, { ok: true, already: true });
       if (e.lostAt || Date.now() >= escDeadline(room)) return json(res, 400, { error: 'out of time' });
-      const st = ESCAPE.stations.find(function (s) { return s.id === String(b.station || ''); });
+      const ch = chapterOf(e.chapter);
+      const st = ch.stations.find(function (s) { return s.id === String(b.station || ''); });
       if (!st) return json(res, 400, { error: 'no such lock' });
       if (e.solved.indexOf(st.id) > -1) return json(res, 200, { ok: true, already: true });
       const given = String(b.answer || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -903,38 +1080,70 @@ const server = http.createServer(function (req, res) {
     });
   }
 
-  if (req.method === 'POST' && p === '/api/escape/lamp') {
+  if (req.method === 'POST' && p === '/api/escape/finale') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.game !== 'escape') return json(res, 400, { error: 'not an escape room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
-      const e = escRoom(room);
       if (!room.started) return json(res, 400, { error: 'not started' });
-      if (e.wonAt) return json(res, 200, { ok: true, already: true });
+      const e = escRoom(room);
+      const ch = chapterOf(e.chapter);
+      const f = ch.finale;
+      if (e.wonAt) return json(res, 200, { ok: true, already: true, won: true });
       if (e.lostAt || Date.now() >= escDeadline(room)) return json(res, 400, { error: 'out of time' });
-      if (e.solved.length < ESCAPE.stations.length) return json(res, 400, { error: 'the lamp is still dark' });
+      if (e.solved.length < ch.stations.length) return json(res, 400, { error: 'the last lock is still shut' });
       const role = escRole(room, me.id);
-      const want = ESCAPE.lamp[role] || [];
-      if (e.ready[role]) return json(res, 200, { ok: true, already: true });
-      const color = String(b.color || '').toLowerCase();
-      if (color !== want[e.pressed[role].length]) {
-        e.pressed[role] = [];
+      const other = role === 'keeper' ? 'visitor' : 'keeper';
+
+      if (f.type === 'sequence') {
+        const want = f.seq[role] || [];
+        if (e.ready[role]) return json(res, 200, { ok: true, already: true });
+        const color = String(b.color || '').toLowerCase();
+        if (color !== want[e.pressed[role].length]) {
+          e.pressed[role] = [];
+          e.wrong = (e.wrong || 0) + 1;
+          broadcast(room);
+          return json(res, 200, { ok: false, error: 'the switch springs back' });
+        }
+        e.pressed[role].push(color);
+        if (e.pressed[role].length === want.length) {
+          e.ready[role] = true;
+          if (e.ready.keeper && e.ready.visitor) escWin(room);
+        }
+        broadcast(room);
+        return json(res, 200, { ok: true, pressed: e.pressed[role].slice(), ready: !!e.ready[role], won: !!e.wonAt });
+      }
+
+      if (f.type === 'together') {
+        const now = Date.now();
+        const mine = e.valve[role] || 0;
+        const theirs = e.valve[other] || 0;
+        if (mine && now - mine <= f.window) return json(res, 200, { ok: true, waiting: true });
+        if (theirs && now - theirs <= f.window) {
+          e.valve = { keeper: 0, visitor: 0 };
+          escWin(room);
+          broadcast(room);
+          return json(res, 200, { ok: true, won: true });
+        }
+        if (theirs) { e.valve = { keeper: 0, visitor: 0 }; e.wrong = (e.wrong || 0) + 1; }
+        e.valve[role] = now;
+        broadcast(room);
+        return json(res, 200, { ok: true, holding: true, window: f.window });
+      }
+
+      // code: each side holds half, both enter the whole thing
+      const given = String(b.code === undefined ? b.answer : b.code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (given !== f.answer) {
         e.wrong = (e.wrong || 0) + 1;
         broadcast(room);
-        return json(res, 200, { ok: false, error: 'springs back' });
+        return json(res, 200, { ok: false, error: 'the dials spin back' });
       }
-      e.pressed[role].push(color);
-      if (e.pressed[role].length === want.length) {
-        e.ready[role] = true;
-        if (e.ready.keeper && e.ready.visitor && !e.wonAt) {
-          e.wonAt = Date.now();
-          if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
-        }
-      }
+      e.code[role] = true;
+      if (e.code.keeper && e.code.visitor) escWin(room);
       broadcast(room);
-      return json(res, 200, { ok: true, pressed: e.pressed[role].slice(), ready: !!e.ready[role], won: !!e.wonAt });
+      return json(res, 200, { ok: true, mine: true, partner: !!e.code[other], won: !!e.wonAt });
     });
   }
 
@@ -1030,7 +1239,8 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game === 'escape') {
         if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
-        room.esc = escInit();
+        const keepChapter = escRoom(room).chapter;
+        room.esc = escInit(keepChapter);
         if (room.started) { room.esc.startedAt = Date.now(); escScheduleEnd(room); }
         broadcast(room);
         return json(res, 200, { ok: true });
