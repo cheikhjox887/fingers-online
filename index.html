@@ -133,6 +133,13 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .sl-cell.snk{background:rgba(239,68,68,.20);color:rgba(255,210,210,.85)}
 .sl-cell.finish{background:rgba(255,209,102,.3);color:#ffe9a8}
 .sl-token{position:absolute;width:5.4%;height:5.4%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5)}
+
+/* four in a row */
+.c4-col{width:calc(100%/7);height:22px;background:transparent;border:0;color:#ffd166;font-size:11px;padding:0;cursor:pointer}
+.c4-col:disabled{cursor:default;color:transparent}
+.c4-arrow{display:block;line-height:1}
+.c4-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.c4-cell{aspect-ratio:1/1;border-radius:50%;transition:background .15s}
 </style>
 </head>
 <body>
@@ -153,6 +160,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameCc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Last Card</button>
         <button class="btn ghost visbtn grow" id="gameLudo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Ludo</button>
         <button class="btn ghost visbtn grow" id="gameSl" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Snakes &amp; Ladders</button>
+        <button class="btn ghost visbtn grow" id="gameC4" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">4 in a Row</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -494,6 +502,17 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="card hidden" id="slEnd" style="padding:18px;gap:10px"></div>
     </div>
 
+    <div id="c4View" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card" style="padding:12px;gap:8px">
+        <div id="c4Turn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
+        <div id="c4Line" style="font-size:12px;line-height:1.35;color:#cfc7e6"></div>
+        <div id="c4Scores" style="display:flex;gap:14px;flex-wrap:wrap"></div>
+        <div id="c4Msg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      </div>
+      <div id="c4Board" style="position:relative;width:100%;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);padding:8px;box-sizing:border-box"></div>
+      <div class="card hidden" id="c4End" style="padding:18px;gap:10px"></div>
+    </div>
+
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -705,7 +724,8 @@ function render(st) {
   var ccNow = st.game === 'cc';
   var ludoNow = st.game === 'ludo';
   var slNow = st.game === 'sl';
-  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow;
+  var c4Now = st.game === 'c4';
+  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now;
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -738,6 +758,7 @@ function render(st) {
   $('ccView').classList.toggle('hidden', !(started && ccNow));
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
   $('slView').classList.toggle('hidden', !(started && slNow));
+  $('c4View').classList.toggle('hidden', !(started && c4Now));
   $('cqCard').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
@@ -747,7 +768,7 @@ function render(st) {
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -809,8 +830,8 @@ function render(st) {
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>';
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
-    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl')
-      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Last Card' : st.game === 'ludo' ? 'Ludo' : st.game === 'sl' ? 'Snakes & Ladders' : 'Hangman')
+    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4')
+      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Last Card' : st.game === 'ludo' ? 'Ludo' : st.game === 'sl' ? 'Snakes & Ladders' : st.game === 'c4' ? '4 in a Row' : 'Hangman')
       : todNow
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
       : escNow
@@ -851,6 +872,7 @@ function render(st) {
   if (ccNow && started) renderCc(st);
   if (ludoNow && started) renderLudo(st);
   if (slNow && started) renderSl(st);
+  if (c4Now && started) renderC4(st);
   if (hangNow && started) renderHang(st);
 }
 
@@ -1767,6 +1789,58 @@ document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'ccAgain') { post('/api/card/next', { code: S.code, playerId: S.playerId }); }
 });
 
+// ---- four in a row -----------------------------------------------------
+var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+function renderC4(st) {
+  var g = st.c4; if (!g) return;
+  var mine = g.turnPid === S.playerId;
+  var wrap = $('c4Board');
+  var html = '';
+  for (var c = 0; c < 7; c++) {
+    var free = false;
+    for (var r = 0; r < 6; r++) if (!g.board[r][c]) { free = true; break; }
+    html += '<button class="c4-col" data-c4col="' + c + '" ' + (mine && free && g.phase !== 'over' ? '' : 'disabled') + ' aria-label="drop in column ' + (c + 1) + '">' +
+      '<span class="c4-arrow">' + (mine && free && g.phase !== 'over' ? '▼' : '') + '</span></button>';
+  }
+  html += '<div class="c4-grid">';
+  for (var r2 = 0; r2 < 6; r2++) {
+    for (var c2 = 0; c2 < 7; c2++) {
+      var who = g.board[r2][c2];
+      var win = false;
+      if (g.line) g.line.forEach(function (p) { if (p[0] === r2 && p[1] === c2) win = true; });
+      html += '<div class="c4-cell' + (win ? ' win' : '') + '" style="background:' + (who ? C4_C[who] : 'rgba(255,255,255,.06)') + ';box-shadow:' + (win ? '0 0 0 3px #ffd166, inset 0 0 12px rgba(0,0,0,.35)' : 'inset 0 0 10px rgba(0,0,0,.35)') + '"></div>';
+    }
+  }
+  html += '</div>';
+  wrap.innerHTML = html;
+  $('c4Turn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : g.turnName + "'s turn");
+  $('c4Turn').style.color = g.turnColour ? C4_C[g.turnColour] : '';
+  $('c4Line').textContent = g.phase === 'over'
+    ? (g.winnerName ? g.winnerName + ' got four in a row.' : 'Full board, nobody got four. A draw.')
+    : (mine ? 'Tap a column to drop your disc.' : 'Waiting for ' + g.turnName + '.');
+  $('c4Scores').innerHTML = (g.seats || []).map(function (s) {
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + C4_C[s.colour] + ';display:inline-block"></span><span>' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span></div>';
+  }).join('');
+  var end = $('c4End');
+  end.classList.toggle('hidden', g.phase !== 'over');
+  if (g.phase === 'over') {
+    end.innerHTML = '<div style="text-align:center;font-size:22px;font-weight:800">' + (g.winner === S.playerId ? 'You win' : g.winner ? escText(g.winnerName) + ' wins' : 'A draw') + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (g.winner ? 'Four in a row.' : 'Nobody got four.') + '</div>' +
+      '<button class="btn primary" id="c4Again" style="margin-top:10px">New game</button>';
+  }
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target && ev.target.closest ? ev.target.closest('[data-c4col]') : null;
+  if (t) {
+    post('/api/c4/drop', { code: S.code, playerId: S.playerId, col: Number(t.getAttribute('data-c4col')) }).then(function (r) {
+      if (!r.ok) $('c4Msg').textContent = (r.body && r.body.error) || 'Not now.';
+      else $('c4Msg').textContent = '';
+    });
+    return;
+  }
+  if (ev.target && ev.target.id === 'c4Again') { post('/api/c4/next', { code: S.code, playerId: S.playerId }); }
+});
+
 // ---- snakes and ladders -------------------------------------------------
 var SL_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
 var slBuilt = false;
@@ -2387,9 +2461,9 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
@@ -2399,6 +2473,7 @@ function setGame(g) {
   $('gameCc').setAttribute('aria-pressed', GAME === 'cc' ? 'true' : 'false');
   $('gameLudo').setAttribute('aria-pressed', GAME === 'ludo' ? 'true' : 'false');
   $('gameSl').setAttribute('aria-pressed', GAME === 'sl' ? 'true' : 'false');
+  $('gameC4').setAttribute('aria-pressed', GAME === 'c4' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
@@ -2447,6 +2522,7 @@ $('gameOdd').onclick = function () { setGame('odd'); };
 $('gameCc').onclick = function () { setGame('cc'); };
 $('gameLudo').onclick = function () { setGame('ludo'); };
 $('gameSl').onclick = function () { setGame('sl'); };
+$('gameC4').onclick = function () { setGame('c4'); };
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
