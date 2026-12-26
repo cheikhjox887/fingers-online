@@ -726,15 +726,18 @@ const PROP_WAS = [
   { k: 'smile', text: 'Collect with a smile. Your next rent received is half again.', n: 1 },
   { k: 'jomrok', text: 'A word at the jomrok. One tax is cancelled.', n: 2 }
 ];
+const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
 function propInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
+function propCut(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 1) > -1; }
+function propCutNext(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 2) > -1; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
 function propSeats(room) {
   const g = propRoom(room);
   const ids = room.players.map(function (p) { return p.id; }).slice(0, 4);
   if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
   g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0, held: [] }; });
-  g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.pendPrice = 0; g.owner = {}; g.winner = null; g.round = 0; g.log = []; g.sob = null; g.was = null; g.card = null; g.door = null;
+  g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.pendPrice = 0; g.owner = {}; g.winner = null; g.round = 0; g.log = []; g.sob = null; g.was = null; g.card = null; g.door = null; g.gen = {};
   return g.seats;
 }
 function propLog(g, text) { g.log.push({ t: Date.now(), text: text }); if (g.log.length > 40) g.log.shift(); }
@@ -840,7 +843,10 @@ function propWasta(g, room, seat, name) {
 function propResolve(g, room, seat, name, roll, noChain) {
   const tile = PROP_TILES[seat.pos];
   const buyable = tile.kind === 'p' || tile.kind === 'st' || tile.kind === 'ut';
-  if (tile.kind === 'fee') {
+  if (tile.kind === 'fee' && tile.name === 'Zahmeh') {
+    seat.zahmeh = true;
+    propLog(g, name + ' is stuck in Zahmeh traffic. The next roll is halved.');
+  } else if (tile.kind === 'fee') {
     if (propUse(g, seat, 'baladiye') || propUse(g, seat, 'jomrok')) {
       propLog(g, name + ' called in a favour and the ' + tile.name + ' fee is cancelled.');
     } else {
@@ -860,6 +866,17 @@ function propResolve(g, room, seat, name, roll, noChain) {
     }
     if (!noChain && tile.name === 'Mazout') propSobhiye(g, room, seat, name);
     if (!noChain && (tile.name === 'Matar' || tile.name === 'Mostashfa')) propWasta(g, room, seat, name);
+  } else if (tile.name === 'Generator shop') {
+    const owned = PROP_TILES.filter(function (t) { return t.kind === 'p' && g.owner[t.name] === seat.pid && !(g.gen && g.gen[t.name]); });
+    owned.sort(function (a, b) { return (b.rent || 0) - (a.rent || 0); });
+    if (!owned.length) { propLog(g, name + ' stopped at the generator shop, but has no place without one.'); }
+    else if (seat.cash < PROP_GEN_PRICE) { propLog(g, name + ' cannot afford a generator (' + PROP_GEN_PRICE + ').'); }
+    else {
+      g.gen = g.gen || {};
+      g.gen[owned[0].name] = seat.pid;
+      seat.cash -= PROP_GEN_PRICE;
+      propLog(g, name + ' bought a generator for ' + owned[0].name + ' (' + PROP_GEN_PRICE + '). It charges double in a power cut.');
+    }
   } else if (tile.kind === 'card') {
     propSobhiye(g, room, seat, name);
   } else if (buyable) {
@@ -884,6 +901,10 @@ function propResolve(g, room, seat, name, roll, noChain) {
         propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is sitting in the dark, so no rent.');
       } else {
         let rent = propRent(g, tile, roll);
+        if (propCut(g)) {
+          if (g.gen && g.gen[tile.name]) { rent = rent * 2; propLog(g, 'Power cut, but ' + tile.name + ' has a generator: double rent.'); }
+          else { rent = 0; propLog(g, 'Power cut. ' + tile.name + ' has no generator, so no rent.'); }
+        }
         if (propUse(g, seat, 'family')) { rent = Math.round(rent / 2); propLog(g, name + ' called in family: half the rent.'); }
         if (holder && propUse(g, holder, 'smile')) { rent = Math.round(rent * 1.5); propLog(g, propNameOf(room, owner) + ' collects with a smile: half again.'); }
         seat.cash -= rent;
@@ -906,9 +927,16 @@ function propRoll(room) {
   const seats = propSeats(room);
   const seat = seats[g.turn];
   if (!seat || seat.out) { propNext(g, room); return null; }
-  const roll = 1 + Math.floor(Math.random() * 6);
+  let roll = 1 + Math.floor(Math.random() * 6);
   g.dice = roll;
   const name = propNameOf(room, seat.pid);
+  if (seat.zahmeh) {
+    seat.zahmeh = false;
+    const halved = Math.max(1, Math.ceil(roll / 2));
+    propLog(g, name + ' is still in Zahmeh traffic: ' + roll + ' becomes ' + halved + '.');
+    roll = halved;
+    g.dice = roll;
+  }
   if (seat.jail > 0) {
     if (roll === 6) {
       seat.jail = 0;
@@ -955,7 +983,7 @@ function propState(room, pid) {
         : t.kind === 'ut' ? (PROP_UT_MULT[propOwnedCount(g, 'ut', own)] || 4)
         : (t.rent || 0) * (full ? 2 : 1);
       const rentLabel = t.kind === 'ut' ? (propOwnedCount(g, 'ut', own) > 1 ? '10×' : '4×') : String(rentNow);
-      return { i: i, kind: t.kind, name: t.name, group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '' };
+      return { i: i, kind: t.kind, name: t.name, group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]) };
     }),
     seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, net: propWorth(g, s.pid), out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
@@ -977,6 +1005,11 @@ function propState(room, pid) {
     held: seats.map(function (s) { return { pid: s.pid, cards: (s.held || []).map(function (c) { return c.text; }) }; }),
     pendingOwnerName: ownerSeat ? propNameOf(room, ownerSeat.pid) : '',
     round: g.round,
+    cut: propCut(g),
+    cutNext: propCutNext(g),
+    cutRounds: PROP_CUT_ROUNDS,
+    gen: g.gen || {},
+    cutNow: propCut(g),
     roundLimit: PROP_ROUND_LIMIT,
     winner: g.winner,
     winnerName: g.winner ? propNameOf(room, g.winner) : '',
