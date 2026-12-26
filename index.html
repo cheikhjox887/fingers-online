@@ -207,7 +207,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn ghost visbtn" id="room18" aria-pressed="false" style="padding:8px 12px;font-size:12px">18+</button>
     </div>
     <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
+      <div id="mixLabel" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players" id="players"></div>
@@ -395,9 +395,10 @@ function post(url, body) {
 var lastSnap = 0;
 function saveSnap() {
   if (!S.code) return;
-  fetch('/api/full?code=' + encodeURIComponent(S.code)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j) return;
-    try { localStorage.setItem('fingers-snap-' + S.code, JSON.stringify(j)); } catch (e) {}
+  var snapCode = S.code;
+  fetch('/api/full?code=' + encodeURIComponent(snapCode)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !snapCode || S.code !== snapCode) return;
+    try { localStorage.setItem('fingers-snap-' + snapCode, JSON.stringify(j)); } catch (e) {}
     harvestCards(j.custom);
   }).catch(function () {});
 }
@@ -439,6 +440,8 @@ function render(st) {
     ? (st.current ? (st.current.kind === 'dare' ? 'DARE' : 'TRUTH') : 'TRUTH OR DARE')
     : (st.by ? ('ADDED BY ' + String(st.by).toUpperCase()) : (st.tier || '').toUpperCase());
   renderMix(st.decks || []);
+  var catDeck = (st.decks || []).filter(function (d) { return String(d).indexOf('cat:') === 0; })[0];
+  if ($('mixLabel')) $('mixLabel').textContent = catDeck ? (deckName(String(catDeck).slice(4)) + ' deck') : 'Mix';
   if (st.done) {
     var fkey = 'final:' + (st.answeredCards || 0) + ':' + (st.skippedCards || 0);
     if (S.ackKey !== fkey) { buildFinal(st); S.ackKey = fkey; }
@@ -551,7 +554,7 @@ function render(st) {
   $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
 }
 
-var DECKNAME = { warmup: 'Warm-up', party: 'Party', spicy: 'Spicy', deep: 'Deep', yours: 'Your questions' };
+var DECKNAME = { warmup: 'Warm-up', party: 'Party', spicy: 'Spicy', deep: 'Deep', yours: 'Your questions', popular: 'Popular', normal: 'Normal', couple: 'For Couple', teens: 'Teens' };
 function deckName(t) { return DECKNAME[t] || 'Deck'; }
 
 function tally(st) {
@@ -1091,6 +1094,8 @@ $('camBtn').onclick = function () {
 $('homeBtn').onclick = function () {
   if (CALL.on) endCall();
   if (S.es) S.es.close();
+  try { if (S.code) localStorage.removeItem('fingers-snap-' + S.code); } catch (e) {}
+  S.code = '';
   try { localStorage.removeItem('fingers'); } catch (e) {}
   location.href = '/';
 };
@@ -1100,11 +1105,11 @@ window.addEventListener('pagehide', saveSnap);
 
 // ---- categories and saved custom cards --------------------------------
 var CATS = {
-  popular: { label: 'Popular', note: 'Party and Spicy cards.' },
-  normal: { label: 'Normal', note: 'Warm-up and Party cards.' },
-  party: { label: 'Party', note: 'Party, Spicy and Deep cards.' },
-  couple: { label: 'For Couple', note: 'Deep and Spicy cards.' },
-  teens: { label: 'Teens', note: 'Warm-up and Party only. Nothing explicit.' }
+  popular: { label: 'Popular', note: 'Its own deck: the broad, funny, most-playable cards.' },
+  normal: { label: 'Normal', note: 'Its own deck: everyday, relatable cards.' },
+  party: { label: 'Party', note: 'Its own deck: the loud night-out cards.' },
+  couple: { label: 'For Couple', note: 'Its own deck: couples and relationships, nothing explicit.' },
+  teens: { label: 'Teens', note: 'Its own deck: clean and suitable for teenagers.' }
 };
 var CATEGORY = 'popular';
 function setCategory(k) {
@@ -1132,6 +1137,9 @@ function harvestCards(list) {
   list.forEach(function (c) {
     var text = String((c && c.text) || '').trim();
     if (text.length < 6) return;
+    // only ever keep my own cards on my own device
+    if (c.byId) { if (!S.playerId || c.byId !== S.playerId) return; }
+    else if (String(c.by || '') !== String(S.name || '')) return;
     var key = c.kind === 'dare' ? 'dare' : c.kind === 'truth' ? 'truth' : 'nhie';
     var pool = v[key];
     if (pool.some(function (x) { return x.text === text; })) return;
@@ -1230,6 +1238,8 @@ function rememberRoom(code, name, role, game, mature, category) {
 function dropRoom(code) { saveMyRooms(myRooms().filter(function (r) { return r.code !== code; })); }
 function leaveToHome() {
   if (S.es) { try { S.es.close(); } catch (e) {} }
+  try { if (S.code) localStorage.removeItem('fingers-snap-' + S.code); } catch (e) {}
+  S.code = '';
   try { localStorage.removeItem('fingers'); } catch (e) {}
   location.href = '/';
 }
