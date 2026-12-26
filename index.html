@@ -235,6 +235,9 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .p .ready-dot{position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .p.empty{opacity:.65}
 .p.empty .av2{border:2px dashed #4b4368!important;background:transparent!important}
+
+.end-face{width:52px;height:52px;flex:0 0 auto;border-radius:50%;overflow:hidden}
+.end-face>*{width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -1961,13 +1964,20 @@ function renderCc(st) {
   }
 
   if (g.phase === 'over' && !ccWasOver) { celebrate(); ccWasOver = true; }
-  if (g.phase !== 'over') ccWasOver = false;
+  if (g.phase !== 'over') { ccWasOver = false; ccScored = false; }
   var end = $('ccEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
-    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (g.winner === S.playerId ? 'You went out' : escText(g.winnerName) + ' went out') + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (g.winner === S.playerId ? 'Last card called, hand empty.' : 'Next time call your last card before you play it.') + '</div>' +
-      '<button class="btn primary" id="ccAgain" style="margin-top:10px">New game</button>';
+    if (!ccScored) { bumpScore(g.winnerName); ccScored = true; }
+    end.innerHTML = endScreen({
+      facePid: g.winner,
+      kicker: 'Winner',
+      name: g.winner === S.playerId ? 'You went out' : (g.winnerName || 'Nobody') + ' went out',
+      sub: g.winner === S.playerId ? 'Last card called, hand empty.' : 'Hand empty, last card called.',
+      rows: (g.counts || []).map(function (c) { return { name: c.name, colour: '#8b5cf6', value: c.n + ' left' }; }),
+      rematchId: 'ccAgain',
+      scoreName: g.winnerName
+    });
   }
 }
 document.addEventListener('click', function (ev) {
@@ -2013,7 +2023,7 @@ document.addEventListener('click', function (ev) {
 // ---- polish: sound, motion, celebration ---------------------------------
 var SND = { on: true, ctx: null };
 var lastLudoDice = 1, lastSlDice = 1;
-var ludoWasOver = false, slWasOver = false, c4WasOver = false, ccWasOver = false, oddWasOver = false, c4PrevBoard = null;
+var ludoScored = false, ludoWasOver = false, slWasOver = false, c4WasOver = false, c4Scored = false, ccWasOver = false, ccScored = false, oddWasOver = false, c4PrevBoard = null;
 function sndCtx() {
   if (!SND.ctx) {
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -2164,6 +2174,52 @@ var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 1
   }
 })();
 
+
+// ---- shared end screen + scoreboard -----------------------------------
+var SCORES = (function () { try { return JSON.parse(localStorage.getItem('fingers.scores') || '{}'); } catch (e) { return {}; } })();
+function scoreKey() { return (S.code || '') + ':' + ((S.state && S.state.game) || ''); }
+function bumpScore(name) {
+  if (!name) return;
+  var k = scoreKey();
+  SCORES[k] = SCORES[k] || {};
+  SCORES[k][name] = (SCORES[k][name] || 0) + 1;
+  try { localStorage.setItem('fingers.scores', JSON.stringify(SCORES)); } catch (e) {}
+}
+function scoreRowsHtml(winnerName) {
+  var s = SCORES[scoreKey()] || {};
+  var names = Object.keys(s).sort(function (a, b) { return s[b] - s[a]; });
+  if (!names.length) return '';
+  return '<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8f88a8;font-weight:800;margin-top:12px">Tonight</div>' +
+    '<div class="end-rows">' + names.slice(0, 5).map(function (n) {
+      return '<div class="end-row"><span class="end-dot" style="background:' + (n === winnerName ? '#ffd166' : '#6b6386') + '"></span>' +
+        '<span class="end-pn">' + escText(n) + '</span><span class="end-pv">' + s[n] + (s[n] === 1 ? ' win' : ' wins') + '</span></div>';
+    }).join('') + '</div>';
+}
+function playerByPid(pid) {
+  return (S.state && S.state.players || []).filter(function (p) { return p.id === pid; })[0] || null;
+}
+function endScreen(o) {
+  var p = o.facePid ? playerByPid(o.facePid) : null;
+  var face = p ? '<div class="end-face">' + avatarImg(p) + '</div>' : '';
+  var rows = (o.rows || []).length
+    ? '<div class="end-rows">' + o.rows.map(function (r) {
+        return '<div class="end-row"><span class="end-dot" style="background:' + (r.colour || '#6b6386') + '"></span>' +
+          '<span class="end-pn">' + escText(r.name) + '</span><span class="end-pv">' + escText(String(r.value)) + '</span></div>';
+      }).join('') + '</div>'
+    : '';
+  return '<div class="end-head pop-in">' + face +
+      '<div><div class="end-kicker">' + escText(o.kicker || 'Winner') + '</div>' +
+      '<div class="end-name">' + escText(o.name) + '</div>' +
+      '<div class="end-sub">' + escText(o.sub || '') + '</div></div></div>' +
+    rows + scoreRowsHtml(o.scoreName || o.name) +
+    '<div style="display:flex;gap:8px;margin-top:12px">' +
+      '<button class="btn primary" id="' + o.rematchId + '" style="flex:1">Rematch</button>' +
+      '<button class="btn ghost" id="anotherGame" style="flex:1">Another game</button></div>';
+}
+document.addEventListener('click', function (ev) {
+  if (ev.target && ev.target.id === 'anotherGame') { leaveToHome(); }
+});
+
 // ---- beyti: lebanese property board ------------------------------------
 var PROP_GC = { Beirut: '#e11d48', Metn: '#f59e0b', North: '#0d9488', South: '#7c3aed', Bekaa: '#22c55e', Chouf: '#38bdf8' };
 var PROP_SC = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
@@ -2239,60 +2295,22 @@ function renderProp(st) {
   var end = $('propEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
-    var winSeat = null;
-    (g.seats || []).forEach(function (s) { if (s.pid === g.winner) winSeat = s; });
-    var rows = (g.seats || []).slice().sort(function (a, b) { return b.cash - a.cash; }).map(function (s) {
-      return '<div class="end-row"><span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
-        '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span>' +
-        '<span class="end-pv">' + s.cash + '</span></div>';
-    }).join('');
-    var owned = Object.keys ? 0 : 0;
-    end.innerHTML = '<div class="end-head"><div class="end-medal" style="background:' + (winSeat ? PROP_SC[winSeat.colour] : '#8b8b9e') + '"></div>' +
-      '<div><div class="end-kicker">' + (g.winner ? 'Winner' : 'Game over') + '</div>' +
-      '<div class="end-name">' + (g.winner ? (g.winner === S.playerId ? 'You win' : escText(g.winnerName) + ' wins') : 'Nobody left') + '</div>' +
-      '<div class="end-sub">Final wallets</div></div></div>' +
-      '<div class="end-rows">' + rows + '</div>' +
-      '<button class="btn primary" id="propAgain" style="margin-top:4px">New game</button>';
+    if (!c4Scored) { bumpScore(g.winnerName); c4Scored = true; }
+    end.innerHTML = endScreen({
+      facePid: g.winner,
+      kicker: g.winner ? 'Winner' : 'Draw',
+      name: g.winner ? (g.winner === S.playerId ? 'You win' : (g.winnerName || 'Nobody') + ' wins') : 'Nobody got four',
+      sub: g.winner ? 'Four in a row.' : 'The board filled up.',
+      rows: (g.seats || []).map(function (s) {
+        var n = 0;
+        for (var r3 = 0; r3 < 6; r3++) for (var c3 = 0; c3 < 7; c3++) if (g.board[r3][c3] === s.colour) n++;
+        return { name: s.name, colour: C4_C[s.colour], value: n + (n === 1 ? ' disc' : ' discs') };
+      }),
+      rematchId: 'c4Again',
+      scoreName: g.winnerName
+    });
   }
 }
-document.addEventListener('click', function (ev) {
-  var id = ev.target && ev.target.id;
-  if (id === 'propRoll') {
-    Sfx.roll();
-    var pd = $('propDice'); if (pd) { pd.classList.remove('rolling'); void pd.offsetWidth; pd.classList.add('rolling'); }
-    var spin = spinFace(pd);
-    post('/api/prop/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
-      clearInterval(spin);
-      if (r.body && r.body.dice) { lastPropDice = r.body.dice; if (pd) pd.innerHTML = ludoPips(r.body.dice); }
-      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else { Sfx.move(); $('propMsg').textContent = ''; }
-    });
-    return;
-  }
-  if (id === 'propBuy') {
-    post('/api/prop/buy', { code: S.code, playerId: S.playerId }).then(function (r) {
-      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else { Sfx.capture(); $('propMsg').textContent = ''; }
-    });
-    return;
-  }
-  if (id === 'propPay') {
-    post('/api/prop/pay', { code: S.code, playerId: S.playerId }).then(function (r) {
-      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else { Sfx.move(); $('propMsg').textContent = ''; }
-    });
-    return;
-  }
-  if (id === 'propPass') {
-    post('/api/prop/pass', { code: S.code, playerId: S.playerId }).then(function (r) {
-      if (!r.ok) $('propMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else $('propMsg').textContent = '';
-    });
-    return;
-  }
-  if (id === 'propAgain') { post('/api/prop/next', { code: S.code, playerId: S.playerId }); }
-});
-
 // ---- four in a row -----------------------------------------------------
 var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
 function renderC4(st) {
@@ -2347,22 +2365,20 @@ function renderC4(st) {
   var end = $('c4End');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
-    var winSeat = null;
-    (g.seats || []).forEach(function (s) { if (s.pid === g.winner) winSeat = s; });
-    var winCol = winSeat ? C4_C[winSeat.colour] : '#8b8b9e';
-    var rowsHtml = (g.seats || []).map(function (s) {
-      var n = 0;
-      for (var r3 = 0; r3 < 6; r3++) for (var c3 = 0; c3 < 7; c3++) if (g.board[r3][c3] === s.colour) n++;
-      return '<div class="end-row"><span class="end-dot" style="background:' + C4_C[s.colour] + '"></span>' +
-        '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span>' +
-        '<span class="end-pv">' + n + (n === 1 ? ' disc' : ' discs') + '</span></div>';
-    }).join('');
-    end.innerHTML = '<div class="end-head"><div class="end-medal" style="background:' + winCol + '"></div>' +
-      '<div><div class="end-kicker">' + (g.winner ? 'Winner' : 'Draw') + '</div>' +
-      '<div class="end-name">' + (g.winner ? (g.winner === S.playerId ? 'You win' : escText(g.winnerName) + ' wins') : 'Nobody got four') + '</div>' +
-      '<div class="end-sub">' + (g.winner ? 'Four in a row.' : 'The board filled up.') + '</div></div></div>' +
-      '<div class="end-rows">' + rowsHtml + '</div>' +
-      '<button class="btn primary" id="c4Again" style="margin-top:4px">New game</button>';
+    if (!c4Scored) { bumpScore(g.winnerName); c4Scored = true; }
+    end.innerHTML = endScreen({
+      facePid: g.winner,
+      kicker: g.winner ? 'Winner' : 'Draw',
+      name: g.winner ? (g.winner === S.playerId ? 'You win' : (g.winnerName || 'Nobody') + ' wins') : 'Nobody got four',
+      sub: g.winner ? 'Four in a row.' : 'The board filled up.',
+      rows: (g.seats || []).map(function (s) {
+        var n = 0;
+        for (var r3 = 0; r3 < 6; r3++) for (var c3 = 0; c3 < 7; c3++) if (g.board[r3][c3] === s.colour) n++;
+        return { name: s.name, colour: C4_C[s.colour], value: n + (n === 1 ? ' disc' : ' discs') };
+      }),
+      rematchId: 'c4Again',
+      scoreName: g.winnerName
+    });
   }
 }
 document.addEventListener('click', function (ev) {
@@ -2626,7 +2642,7 @@ function renderLudo(st) {
   $('ludoDice').style.opacity = 1;
   flipPlay('#ludoBoard .ludo-token', 'data-key', prevTokens, 300);
   if (g.phase === 'over' && !wasOver) { celebrate(); ludoWasOver = true; }
-  if (g.phase !== 'over') ludoWasOver = false;
+  if (g.phase !== 'over') { ludoWasOver = false; ludoScored = false; }
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
   $('ludoTurn').style.color = g.turnColour ? LUDO_C[g.turnColour] : '';
   $('ludoLine').textContent = g.phase === 'over'
@@ -2647,12 +2663,16 @@ function renderLudo(st) {
   var end = $('ludoEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
-    end.innerHTML = '<div style="text-align:center;font-size:22px;font-weight:800">' + (g.winner === S.playerId ? 'You win' : escText(g.winnerName) + ' wins') + '</div>' +
-      '<div style="font-size:12px;color:#c9bfff;text-align:center;margin-top:6px">Finish order</div>' +
-      '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">' + (g.order || []).map(function (n, i) {
-        return '<div style="display:flex;gap:8px;font-size:13px"><span style="color:#ffd166;font-weight:800">' + (i + 1) + '</span><span>' + escText(n) + '</span></div>';
-      }).join('') + '</div>' +
-      '<button class="btn primary" id="ludoAgain" style="margin-top:10px">New game</button>';
+    if (!ludoScored) { bumpScore(g.winnerName); ludoScored = true; }
+    end.innerHTML = endScreen({
+      facePid: g.winner,
+      kicker: g.winner === S.playerId ? 'Winner' : 'Winner',
+      name: g.winner === S.playerId ? 'You win' : (g.winnerName || 'Nobody') + ' wins',
+      sub: 'All four tokens home.',
+      rows: (g.order || []).map(function (n, i) { return { name: (i + 1) + '. ' + n, value: i === 0 ? 'winner' : 'finished' }; }),
+      rematchId: 'ludoAgain',
+      scoreName: g.winnerName
+    });
   }
 }
 document.addEventListener('click', function (ev) {
