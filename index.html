@@ -2354,7 +2354,7 @@ function ccCardHtml(card, opts) {
   opts = opts || {};
   var cls = 'pcard sm c-' + card.c + (opts.dim ? ' dim' : '') + (opts.pick ? ' pick' : '') + (opts.rise ? ' rise' : '');
   var v = card.v;
-  var label = v === 'skip' ? 'Tannoura' : v === 'rev' ? 'Aaks' : v === 'draw2' ? 'Jomrok' : v === 'wild' ? 'Wasla' : v === 'wild4' ? '2at3a' : v === 'service' ? 'Service' : v;
+  var label = v === 'skip' ? 'Tannoura' : v === 'rev' ? 'U-turn' : v === 'draw2' ? 'Jomrok' : v === 'swap' ? 'Swap' : v === 'wild' ? 'Wasla' : v === 'wild4' ? '2at3a' : v === 'service' ? 'Service' : v;
   var small = isNaN(Number(v)) && v.length > 2;
   var colourLabel = card.c === 'wild' ? 'W' : (CC_COLOUR_INIT[card.c] || '');
   return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
@@ -5265,7 +5265,9 @@ Object.assign(AR, {
   'Mountain': 'جبل',
   'Sun': 'شمس',
   'Tannoura': 'تنّورة',
-  'Aaks': 'عكس',
+  'Aaks': 'كوّع',
+  'U-turn': 'كوّع',
+  'Swap': 'بدّل',
   'Jomrok': 'جمرك',
   'Wasla': 'وصلة',
   'Service': 'سرفيس',
