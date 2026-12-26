@@ -1517,17 +1517,11 @@ function broadcast(room) {
   maybeStart(room);
   room.lastActive = Date.now();
   saveRooms();
-  if (room.game === 'escape' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc') {
-    // each phone gets its own view: the other side's clues and word never leave the server
-    room.clients.forEach(function (res) {
-      try { res.write('data: ' + JSON.stringify(publicState(room, res.pid)) + '\n\n'); } catch (e) {}
-    });
-  } else {
-    const payload = 'data: ' + JSON.stringify(publicState(room)) + '\n\n';
-    room.clients.forEach(function (res) {
-      try { res.write(payload); } catch (e) {}
-    });
-  }
+  // each phone gets its own view: the other side's clues and word never leave the server,
+  // and a player's own guess, cash, vote and turn flags stay attached to them
+  room.clients.forEach(function (res) {
+    try { res.write('data: ' + JSON.stringify(publicState(room, res.pid)) + '\n\n'); } catch (e) {}
+  });
   maybeAdvance(room);
 }
 function maybeAdvance(room) {
