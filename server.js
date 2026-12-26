@@ -120,6 +120,134 @@ function escScheduleEnd(room) {
     if (!room.esc.wonAt && !room.esc.lostAt) { room.esc.lostAt = Date.now(); broadcast(room); }
   }, Math.min(left, 2147483000));
 }
+// ---- x o and hangman ---------------------------------------------------
+const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false }; }
+function xoRoom(room) { if (!room.xo) room.xo = xoInit(); return room.xo; }
+function xoMarks(room) {
+  const x = xoRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  if (ids[0]) x.marks[ids[0]] = 'X';
+  if (ids[1]) x.marks[ids[1]] = 'O';
+  return x.marks;
+}
+function xoState(room, pid) {
+  const x = xoRoom(room);
+  const marks = xoMarks(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  const me = pid || ids[0];
+  const opp = ids.filter(function (i) { return i !== me; })[0] || null;
+  return {
+    board: x.board, round: x.round, winner: x.winner, line: x.line, done: x.done, last: x.last,
+    mark: marks[me] || 'X', oppMark: marks[opp] || 'O',
+    myWins: x.wins[me] || 0, oppWins: x.wins[opp] || 0, matchOver: !!x.matchOver,
+    myPick: x.picks[me] == null ? null : x.picks[me],
+    oppPicked: x.picks[opp] == null ? false : true,
+    twoPlayers: ids.length >= 2
+  };
+}
+function xoCheck(board) {
+  for (let i = 0; i < XO_LINES.length; i++) {
+    const l = XO_LINES[i];
+    if (board[l[0]] && board[l[0]] === board[l[1]] && board[l[0]] === board[l[2]] && board[l[0]] !== '#') return { winner: board[l[0]], line: l };
+  }
+  if (board.every(function (c) { return !!c; })) return { winner: 'draw', line: null };
+  return null;
+}
+function xoResolve(room) {
+  const x = xoRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  if (ids.length < 2) return;
+  if (x.picks[ids[0]] == null || x.picks[ids[1]] == null) return;
+  const a = x.picks[ids[0]], b = x.picks[ids[1]];
+  const marks = xoMarks(room);
+  if (a === b) { if (!x.board[a]) x.board[a] = '#'; x.last = { clash: a }; }
+  else {
+    if (!x.board[a]) x.board[a] = marks[ids[0]];
+    if (!x.board[b]) x.board[b] = marks[ids[1]];
+    x.last = { a: a, b: b };
+  }
+  x.picks = {};
+  x.round += 1;
+  const res = xoCheck(x.board);
+  if (res) {
+    x.winner = res.winner; x.line = res.line; x.done = true;
+    if (res.winner !== 'draw') {
+      const wid = ids.filter(function (i) { return marks[i] === res.winner; })[0];
+      if (wid) x.wins[wid] = (x.wins[wid] || 0) + 1;
+      const other = ids.filter(function (i) { return i !== wid; })[0];
+      if (x.wins[wid] >= 2) x.matchOver = true;
+    }
+  }
+}
+
+const HANG_WORDS = [
+  ['anchor','a thing on a boat'],['baker','a job'],['basket','a thing'],['beacon','a thing by the sea'],['bottle','a thing'],
+  ['bridge','a place'],['butter','a thing in a kitchen'],['candle','a thing'],['canvas','a thing'],['captain','a job'],
+  ['carpet','a thing in a room'],['castle','a place'],['cellar','a place'],['circle','a shape'],['cloud','a thing in the sky'],
+  ['coffee','a drink'],['copper','a metal'],['coral','a thing in the sea'],['cotton','a fabric'],['cricket','an animal or a game'],
+  ['dinner','a meal'],['donkey','an animal'],['dragon','a creature'],['drawer','a thing in a kitchen'],['engine','a machine'],
+  ['fabric','a material'],['feather','a thing on a bird'],['fiddle','an instrument'],['finger','a part of you'],['forest','a place'],
+  ['garden','a place'],['gravel','a material'],['guitar','an instrument'],['hammer','a tool'],['harbor','a place'],
+  ['helmet','a thing you wear'],['island','a place'],['jacket','a thing you wear'],['kettle','a thing in a kitchen'],['ladder','a thing'],
+  ['lantern','a thing that gives light'],['leather','a material'],['lemon','a fruit'],['letter','a thing you send'],['marble','a material or a toy'],
+  ['meadow','a place'],['mitten','a thing you wear'],['monkey','an animal'],['needle','a thing you sew with'],['orange','a fruit'],
+  ['paddle','a thing for a boat'],['pepper','a spice'],['pillow','a thing in a bed'],['pirate','a person'],['planet','a place in the sky'],
+  ['pocket','a part of your clothes'],['potion','a thing in a story'],['puzzle','a game'],['rabbit','an animal'],['ribbon','a thing'],
+  ['rocket','a machine'],['saddle','a thing for a horse'],['sailor','a job'],['school','a place'],['shadow','a thing you cast'],
+  ['shovel','a tool'],['silver','a metal'],['singer','a job'],['socket','a thing on a wall'],['spider','an animal'],
+  ['spring','a season'],['stable','a building'],['stairs','a thing you climb'],['sunset','a time of day'],['table','a thing in a room'],
+  ['tailor','a job'],['teapot','a thing in a kitchen'],['thunder','weather'],['ticket','a thing you buy'],['tiger','an animal'],
+  ['timber','a material'],['tomato','a fruit'],['tower','a building'],['travel','a thing you do'],['tunnel','a place'],
+  ['velvet','a fabric'],['village','a place'],['violin','an instrument'],['voyage','a journey'],['wagon','a thing with wheels'],
+  ['walnut','a nut'],['window','a part of a room'],['winter','a season'],['wizard','a person in a story'],['yellow','a colour']
+];
+function hangInit() { return { words: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0 }; }
+function hangRoom(room) { if (!room.hang) room.hang = hangInit(); return room.hang; }
+function hangWord(used) {
+  const pool = HANG_WORDS.filter(function (w) { return used.indexOf(w[0]) === -1; });
+  const pick = pool[Math.floor(Math.random() * pool.length)] || ['lantern', 'a thing that gives light'];
+  return { word: pick[0], cat: pick[1] };
+}
+function hangSetup(room) {
+  const h = hangRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  if (ids.length < 2) return;
+  if (h.words[ids[0]] && h.words[ids[1]]) return;
+  const w1 = hangWord([]);
+  const w2 = hangWord([w1.word]);
+  h.words[ids[0]] = w1.word;
+  h.words[ids[1]] = w2.word;
+  h.cats = h.cats || {};
+  h.cats[ids[0]] = w1.cat;
+  h.cats[ids[1]] = w2.cat;
+  h.startedAt = h.startedAt || Date.now();
+}
+function hangSolved(h, pid) {
+  const w = h.words[pid] || '';
+  const g = h.guessed[pid] || [];
+  return !!w && w.split('').every(function (ch) { return g.indexOf(ch) > -1; });
+}
+function hangState(room, pid) {
+  const h = hangRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  const me = pid || ids[0];
+  const opp = ids.filter(function (i) { return i !== me; })[0] || null;
+  const w = h.words[me] || '';
+  const g = h.guessed[me] || [];
+  const bad = h.wrong[me] || [];
+  return {
+    word: w ? w.split('').map(function (ch) { return g.indexOf(ch) > -1 ? ch : '_'; }).join('') : '',
+    cat: (h.cats && h.cats[me]) || '',
+    oppRevealed: opp && h.words[opp] ? (h.guessed[opp] || []).filter(function (ch) { return h.words[opp].indexOf(ch) > -1; }).length : 0,
+    oppLen: opp && h.words[opp] ? h.words[opp].length : 0,
+    guessed: g.slice(), wrong: bad.slice(), lives: Math.max(0, 6 - bad.length),
+    oppLives: opp ? Math.max(0, 6 - ((h.wrong[opp] || []).length)) : 6,
+    oppSolved: opp ? hangSolved(h, opp) : false,
+    done: h.done, winner: h.winner, twoPlayers: ids.length >= 2
+  };
+}
+
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
@@ -145,6 +273,8 @@ function loadRooms() {
       if (typeof r.started !== 'boolean') r.started = false;
       if (r.game !== 'tod' && r.game !== 'escape') r.game = 'nhie';
       if (r.game === 'escape' && !r.esc) r.esc = escInit();
+      if (r.game === 'xo' && !r.xo) r.xo = xoInit();
+      if (r.game === 'hang' && !r.hang) r.hang = hangInit();
       if (r.game === 'escape' && r.esc) { if (!r.esc.pressed) r.esc.pressed = { keeper: [], visitor: [] }; if (!r.esc.ready) r.esc.ready = { keeper: false, visitor: false }; }
       if (r.game === 'tod' && !r.piles) r.piles = { truth: (TOD.truths || []).slice(), dare: (TOD.dares || []).slice() };
       if (r.game === 'tod' && r.current === undefined) r.current = null;
@@ -171,7 +301,7 @@ function saveRooms() {
         out[code] = {
           code: r.code, host: r.host, deck: r.deck, decks: r.decks || DECKS.slice(), custom: r.custom || [],
           pinHash: r.pinHash || null, name: r.name || 'Room', public: !!r.public, started: !!r.started,
-          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null,
+          game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
             return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
@@ -243,7 +373,7 @@ function bump(room, tier, kind, playerId) {
   }
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', piles: null, turnId: null, current: null, esc: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
+  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', xo: null, hang: null, piles: null, turnId: null, current: null, esc: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
 function insertCustom(room, text, by, byId) {
   const card = { text: text, tier: 'yours', by: by };
@@ -290,6 +420,8 @@ function publicState(room, forPid) {
     }),
     done: room.game === 'nhie' && started && room.index >= room.deck.length,
     escape: room.game === 'escape' ? escState(room, forPid) : null,
+    xo: room.game === 'xo' ? xoState(room, forPid) : null,
+    hang: room.game === 'hang' ? hangState(room, forPid) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -312,6 +444,11 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) return;
+  if (room.game === 'xo' || room.game === 'hang') {
+    const on = room.players.filter(function (p) { return p.connected; }).length;
+    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); }
+    return;
+  }
   const on = room.players.filter(function (p) { return p.connected; }).length;
   if (on >= 2) {
     room.started = true;
@@ -323,8 +460,8 @@ function broadcast(room) {
   maybeStart(room);
   room.lastActive = Date.now();
   saveRooms();
-  if (room.game === 'escape') {
-    // each phone gets its own wall: the other side's clues never leave the server
+  if (room.game === 'escape' || room.game === 'xo' || room.game === 'hang') {
+    // each phone gets its own view: the other side's clues and word never leave the server
     room.clients.forEach(function (res) {
       try { res.write('data: ' + JSON.stringify(publicState(room, res.pid)) + '\n\n'); } catch (e) {}
     });
@@ -400,11 +537,15 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
-      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : 'nhie';
+      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : 'nhie';
       room.mature = room.game === 'tod' ? !!b.mature : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit();
+        room.decks = [];
+        room.deck = [];
+      } else if (room.game === 'xo' || room.game === 'hang') {
+        if (room.game === 'xo') room.xo = xoInit(); else room.hang = hangInit();
         room.decks = [];
         room.deck = [];
       } else if (room.game !== 'tod') {
@@ -510,8 +651,10 @@ const server = http.createServer(function (req, res) {
         advanceAt: 0,
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
-        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : 'nhie',
+        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : 'nhie',
         esc: snap.game === 'escape' ? escInit() : null,
+        xo: snap.game === 'xo' ? xoInit() : null,
+        hang: snap.game === 'hang' ? hangInit() : null,
         mature: false,
         category: CATEGORIES[snap.category] ? snap.category : 'popular',
         piles: snap.game === 'tod' ? (snap.piles || { truth: (TOD.truths||[]).slice(), dare: (TOD.dares||[]).slice() }) : null,
@@ -636,6 +779,97 @@ const server = http.createServer(function (req, res) {
       if (kind === 'dare') me.dares = (me.dares || 0) + 1; else me.truths = (me.truths || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, card: room.current });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/xo/pick') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'xo') return json(res, 400, { error: 'not an x o room' });
+      if (!room.started) return json(res, 400, { error: 'not started' });
+      const x = xoRoom(room);
+      if (x.done) return json(res, 400, { error: 'game over' });
+      const cell = Number(b.cell);
+      if (!(cell >= 0 && cell <= 8)) return json(res, 400, { error: 'bad square' });
+      if (x.board[cell]) return json(res, 400, { error: 'that square is gone' });
+      if (x.picks[me.id] != null) return json(res, 400, { error: 'already picked' });
+      x.picks[me.id] = cell;
+      xoResolve(room);
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/xo/next') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'xo') return json(res, 400, { error: 'not an x o room' });
+      const x = xoRoom(room);
+      if (!x.done) return json(res, 400, { error: 'round still on' });
+      const wins = x.wins, matchOver = x.matchOver;
+      room.xo = xoInit();
+      room.xo.wins = wins;
+      room.xo.matchOver = matchOver;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/xo/reset') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'xo') return json(res, 400, { error: 'not an x o room' });
+      room.xo = xoInit();
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/hang/guess') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
+      if (!room.started) return json(res, 400, { error: 'not started' });
+      hangSetup(room);
+      const h = hangRoom(room);
+      if (h.done) return json(res, 400, { error: 'game over' });
+      const letter = String(b.letter || '').toLowerCase().slice(0, 1);
+      if (!/^[a-z]$/.test(letter)) return json(res, 400, { error: 'a letter, please' });
+      const g = h.guessed[me.id] = h.guessed[me.id] || [];
+      const bad = h.wrong[me.id] = h.wrong[me.id] || [];
+      if (g.indexOf(letter) > -1 || bad.indexOf(letter) > -1) return json(res, 400, { error: 'already tried' });
+      const word = h.words[me.id] || '';
+      if (word.indexOf(letter) > -1) g.push(letter); else bad.push(letter);
+      if (hangSolved(h, me.id)) { h.done = true; h.winner = me.id; }
+      else if (bad.length >= 6) { h.done = true; h.winner = room.players.filter(function (p) { return p.id !== me.id; }).map(function (p) { return p.id; })[0] || null; }
+      broadcast(room);
+      return json(res, 200, { ok: true, hit: word.indexOf(letter) > -1 });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/hang/reset') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
+      room.hang = hangInit();
+      hangSetup(room);
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 
