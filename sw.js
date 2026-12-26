@@ -1,6 +1,6 @@
 // Fingers service worker: shell cached, API always live, updates take over on open.
 const CACHE = 'fingers-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png'];
+const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png', '/rubik-latin.woff2'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();

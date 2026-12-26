@@ -2473,7 +2473,7 @@ const server = http.createServer(function (req, res) {
   fs.readFile(full, function (err, data) {
     if (err) { res.writeHead(404); return res.end('not found'); }
     const ext = path.extname(full);
-    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff' };
     const headers = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': 'no-cache' };
     if (file === '/sw.js') { headers['service-worker-allowed'] = '/'; headers['cache-control'] = 'no-store'; }
     res.writeHead(200, headers);
