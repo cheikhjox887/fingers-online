@@ -198,8 +198,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
           <div id="roomGame" style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9ff5c7"></div>
           <div id="roomMature" class="hidden" style="font-size:10px;font-weight:800;letter-spacing:.08em;background:#ff3b6b;color:#fff;border-radius:6px;padding:2px 6px">18+</div>
+          <div id="roomLocked" class="hidden" style="font-size:10px;font-weight:800;letter-spacing:.08em;background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5);border-radius:6px;padding:2px 6px">LOCKED</div>
         </div>
       </div>
+      <button class="btn ghost hidden" id="lockBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Lock room</button>
       <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
       <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
       <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
@@ -531,6 +533,10 @@ function render(st) {
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
+  var iAmHost = !!(st.host && st.host === S.playerId);
+  $('lockBtn').classList.toggle('hidden', !iAmHost);
+  $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
+  $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
   $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
@@ -1710,6 +1716,13 @@ $('waitCopy').onclick = function () {
   } else { window.prompt('Copy this link', link); }
 };
 $('waitHome').onclick = function () { leaveToHome(); };
+$('lockBtn').onclick = function () {
+  var locking = !(S.state && S.state.locked);
+  if (locking && !confirm('Lock this room? It disappears from the public list, nobody new can join, and anyone who has left cannot come back. Everyone already inside keeps playing.')) return;
+  post('/api/lock', { code: S.code, playerId: S.playerId, locked: locking }).then(function (r) {
+    if (!r.ok) { alert((r.body && r.body.error) || 'Could not change the lock.'); }
+  });
+};
 $('closeBtn').onclick = function () {
   if (!confirm('Close this room for everyone? It disappears from the public list.')) return;
   post('/api/close', { code: S.code, playerId: S.playerId }).then(function () {
