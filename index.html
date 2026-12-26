@@ -93,7 +93,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .vote{display:flex;gap:10px}
 .vote .btn{flex:1;padding:16px 8px;font-size:14px;letter-spacing:.03em}
 .vote .no{background:rgba(255,255,255,.07);color:#efeaff;border:1px solid var(--line)}
-.vote .yes{background:linear-gradient(120deg,#22c55e,#10b981);color:#04120b}
+.vote .yes{background:rgba(124,77,255,.18);color:#efeaff;border:1px solid var(--line)}
 .vote .btn[disabled]{opacity:.45}
 .note{font-size:12px;color:#6f688c;text-align:center;margin:0}
 .err{color:#fda4af;font-size:13px;min-height:16px}
@@ -193,7 +193,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .end-pv{color:#ffd166;font-weight:800}
 
 /* beyti: lebanese property board */
-#propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;overflow:hidden;border-radius:14px;touch-action:none}
+#propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;margin-inline-start:-10px;overflow:hidden;border-radius:14px;touch-action:none}
 #propBoard.cut{filter:brightness(.55) saturate(.6);transition:filter .5s}
 #propBoard{position:relative;width:374px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
 .prop-grid{display:grid;grid-template-columns:repeat(11,32px);grid-template-rows:repeat(11,32px);gap:1px;width:362px;height:362px;direction:ltr}
@@ -438,6 +438,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .rhead-code{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
 #roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
 #roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;line-height:1.15;max-height:24px;max-width:150px}
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
@@ -452,8 +453,10 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .players.strip .p{width:100%}
 .players.strip .p{min-width:0;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);text-align:left}
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
-.players.strip .p .nm{font-size:11px;font-weight:700;max-width:66px;margin:0}
-.players.strip .p .an{font-size:9px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted);max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.players.strip .p{flex-wrap:wrap}
+.players.strip .p .nm{font-size:11px;font-weight:700;max-width:96px;margin:0}
+.players.strip .p .an{flex:1 0 100%}
+.players.strip .p .an{font-size:9px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted);max-width:128px;white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.15;max-height:21px;overflow-wrap:break-word}
 .players.strip .p .crown{position:static;order:-1;line-height:0}
 .players.strip .p .ready-dot{position:static;width:6px;height:6px;flex:0 0 auto}
 
@@ -717,6 +720,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         <button class="btn ghost iconbtn" id="sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
         <button class="btn ghost iconbtn" id="callBtn" aria-label="Video call" title="Video call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h3.2l1.8 4-2 1.6a9.4 9.4 0 0 0 4.9 4.9l1.6-2 4 1.8V18a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4 6.7 2 2 0 0 1 6 4.5z"/></svg></button>
         <button class="btn ghost iconbtn" id="copyBtn" aria-label="Invite" title="Invite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 7.3"/><path d="M14 10a4 4 0 0 0-5.7 0L6 12.3a4 4 0 0 0 5.7 5.7L13 16.7"/></svg></button>
+        <button class="btn ghost iconbtn" id="reactOpen" aria-label="Reactions" title="Reactions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><circle cx="9.4" cy="10" r=".9"/><circle cx="14.6" cy="10" r=".9"/></svg></button>
         <button class="btn ghost iconbtn" id="moreBtn" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
       </div>
       <div id="moreMenu" class="hidden">
@@ -735,7 +739,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players strip" id="players"></div>
-    <div id="reactBar" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px">
+    <div id="reactBar" class="hidden" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px">
       <button class="btn ghost reactbtn" data-react="يلا" type="button">يلا</button>
       <button class="btn ghost reactbtn" data-react="ولو!" type="button">ولو!</button>
       <button class="btn ghost reactbtn" data-react="يا حرام" type="button">يا حرام</button>
@@ -1288,9 +1292,11 @@ function render(st) {
     S.resClosed = false;
   }
   var started = st.started !== false;
+  var nh0 = st.nhie || {};
   $('waitCard').classList.toggle('hidden', started);
   $('qcard').classList.toggle('hidden', !started || escNow || boardGame);
-  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame);
+  var needGuess = started && st.game !== 'tod' && !escNow && !boardGame && (nh0.guess === null || nh0.guess === undefined) && !(st.nhie || {}).all;
+  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame || needGuess);
   var nh = st.nhie || {};
   var showGuess = started && st.game !== 'tod' && !escNow && !boardGame && !nh.all;
   $('guessRow').classList.toggle('hidden', !showGuess);
@@ -1346,7 +1352,11 @@ function render(st) {
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4' || st.game === 'prop') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  var gameName = gameLabel(st.game);
+  var catName = st.categoryLabel || 'Popular';
+  if (typeof LANG !== 'undefined' && LANG === 'ar') { gameName = langLookup(gameName) || gameName; catName = langLookup(catName) || catName; }
+  var gameLine = gameName;
+  $('roomGame').textContent = gameLine;
   $('roomMature').classList.toggle('hidden', !st.mature);
   if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; ageGate(null); }
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
@@ -1395,7 +1405,7 @@ function render(st) {
     $('waitPin').classList.toggle('hidden', !st.hasPin);
     $('waitPinVal').textContent = S.pin || 'the PIN you set';
   }
-  $('count').textContent = Math.min(st.index + 1, st.total) + ' / ' + st.total;
+  $('count').textContent = '\u202a' + Math.min(st.index + 1, st.total) + ' / ' + st.total + '\u202c';
   $('qcard').dataset.tier = st.tier || 'party';
   var todWho = (st.players.filter(function (p) { return p.id === st.turn; })[0] || {}).name || 'the others';
   $('qtext').textContent = isTod
@@ -1416,7 +1426,8 @@ function render(st) {
       var s = st.prop.seats.filter(function (x) { return x.pid === p.id; })[0];
       if (s) {
         var net = s.net === undefined ? s.cash : s.net;
-        return s.cash + (net !== s.cash ? ' · ' + net : '') + (s.jail > 0 ? ' · dark' : '') + (s.out ? ' · out' : '');
+        var cashWord = (typeof LANG !== 'undefined' && LANG === 'ar') ? '\u0643\u0627\u0634' : 'cash';
+        return s.cash + ' ' + cashWord + (net !== s.cash ? ' \u00b7 ' + net : '') + (s.jail > 0 ? ' \u00b7 dark' : '') + (s.out ? ' \u00b7 out' : '');
       }
     }
     if (g === 'cc' && st.cc && st.cc.counts) {
@@ -2347,11 +2358,15 @@ function renderHang(st) {
   $('hangCat').textContent = setMode
     ? (h.setterName ? ('Word set by ' + h.setterName + (h.hint ? ' · hint: ' + h.hint : '')) : '')
     : (h.cat ? ('Your word is ' + h.cat) : '');
+  var latinWord = /[A-Za-z]/.test(String(h.word || ''));
+  if (latinWord && typeof LANG !== 'undefined' && LANG === 'ar') {
+    $('hangCat').textContent = ($('hangCat').textContent ? $('hangCat').textContent + ' · ' : '') + '\u0627\u0644\u0643\u0644\u0645\u0629 \u0625\u0646\u0643\u0644\u064a\u0632\u064a\u0629';
+  }
   $('hangDraw').innerHTML = gallows(6 - h.lives);
   $('hangOppBar').textContent = setMode ? '' : (h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '');
   $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
   var keys = $('hangKeys'); keys.innerHTML = '';
-  var hangLetters = (st && st.hang && st.hang.arabic) ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
+  var hangLetters = ((st && st.hang && st.hang.arabic) || (typeof LANG !== 'undefined' && LANG === 'ar' && !latinWord)) ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ'.split('') : 'abcdefghijklmnopqrstuvwxyz'.split('');
   hangLetters.forEach(function (ch) {
     var hit = h.guessed.indexOf(ch) > -1;
     var used = hit || h.wrong.indexOf(ch) > -1;
@@ -2804,7 +2819,7 @@ document.addEventListener('click', function (ev) {
 
 // ---- beyti: lebanese property board ------------------------------------
 // 40 squares, the floor of an old Lebanese house: painted cement tiles in dark grout
-var PROP_GC = { Beirut: '#B23A6F', Keserwan: '#C2571A', North: '#1F6FB2', South: '#9C7400', Bekaa: '#4F7A28', Jabal: '#4A4E7A' };
+var PROP_GC = { Beirut: '#B23A6F', Matn: '#2F7D6B', Keserwan: '#C2571A', South: '#8A6A00', Chouf: '#5B4B8A', Bekaa: '#4F7A28', North: '#1F6FB2', Akkar: '#8C3B2E' };
 var PROP_SC = { red: '#FF4D5E', amber: '#FFB020', teal: '#2DD4BF', violet: '#9B6BFF' };
 var PROP_INK = '#221C35';
 var PROP_N = 40, PROP_SIDE = 10, PROP_TILE = 32, PROP_STEP = 33, PROP_GRID = 362, PROP_ZOOM_MAX = 2.6;
@@ -3313,7 +3328,8 @@ document.addEventListener('click', function (ev) {
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
   if (t.id === 'propRoll') { propRollNow(); return; }
-  if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); return; }
+  if (t.id === 'reactOpen') { var rb = document.getElementById('reactBar'); if (rb) rb.classList.toggle('hidden'); return; }
+  if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); var rb2 = document.getElementById('reactBar'); if (rb2) rb2.classList.add('hidden'); return; }
   if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
   if (t.id === 'propPayRent') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: false }); return; }
   if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
@@ -4924,6 +4940,25 @@ var AR = {
   'Done': 'نفّذ',
   'Chickened out': 'انسحب',
   'Start': 'البداية',
+  'Warm-up': 'تسخين',
+  'It goes into that pile for this room. Your name stays on it.': 'بتنزاد على هيك كومة لهالغرفة. اسمك بيضل عليها.',
+  'Truth...': 'صدق...',
+  'Dare...': 'تحدي...',
+  'Party': 'سهرة',
+  'Spicy': 'حار',
+  'Deep': 'غرقان',
+  'Popular': 'المشهور',
+  'Normal': 'عادي',
+  'For Couple': 'للتنين',
+  'Teens': 'مراهقين',
+  'Never have I ever': 'أنا ولا مرة',
+  'Never Have I Ever': 'أنا ولا مرة',
+  'POPULAR': 'المشهور',
+  'NORMAL': 'عادي',
+  'PARTY': 'سهرة',
+  'COUPLE': 'للتنين',
+  'TEENS': 'مراهقين',
+  'Deck': 'الشدّة',
   'Broummana': 'برمانا',
   'Brummana': 'برمانا',
   'Gemmayze': 'الجميزة',
@@ -5007,7 +5042,16 @@ function langApplyText(node) {
   var v = node.nodeValue;
   if (!v || !v.trim()) return;
   if (LANG === 'ar') {
-    if (LANG_AR.get(node) === v) return;
+    if (LANG_AR.get(node) === v) {
+      // text isolated before its translation arrived: try the lookup again
+      if (v.indexOf('\u2068') === -1) return;
+      var late = langLookup(langKey(v));
+      if (!late) return;
+      var lateNext = v.replace(v.trim(), late);
+      LANG_AR.set(node, lateNext);
+      node.nodeValue = lateNext;
+      return;
+    }
     var ar = langLookup(langKey(v));
     if (!ar) {
       // text we have not translated yet: keep it left to right inside the Arabic page
@@ -5056,6 +5100,17 @@ function langWalk(root) {
   while ((n = walker.nextNode())) batch.push(n);
   for (var j = 0; j < batch.length; j++) langApplyText(batch[j]);
 }
+var AR_CARDS = null, AR_CARDS_LOADING = false;
+function langLoadCards() {
+  if (AR_CARDS || AR_CARDS_LOADING) return;
+  AR_CARDS_LOADING = true;
+  fetch('cards-ar.json', { cache: 'force-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+    AR_CARDS = m || {};
+    for (var k in AR_CARDS) { if (!AR[k]) AR[k] = AR_CARDS[k]; }
+    AR_CARDS_LOADING = false;
+    if (LANG === 'ar') langWalk(document.body);
+  }).catch(function () { AR_CARDS_LOADING = false; });
+}
 function langSet(next) {
   LANG = next === 'ar' ? 'ar' : 'en';
   try { localStorage.setItem('fingers-lang', LANG); } catch (e) {}
@@ -5063,6 +5118,7 @@ function langSet(next) {
   html.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
   html.setAttribute('dir', langDir());
   document.body.classList.toggle('ar', LANG === 'ar');
+  if (LANG === 'ar') langLoadCards();
   langWalk(document.body);
   document.querySelectorAll('[data-lang-btn]').forEach(function (b) {
     b.textContent = LANG === 'ar' ? 'EN' : 'عربي';
@@ -5473,6 +5529,7 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^(.+) deck$/i, 'شدّة $1'],
   [/^Haggle \u00b7 (\d+)$/, 'فاصِل · $1'],
   [/^(.+) owes (\d+) at (.+)$/, '$1 عليه $2 بـ $3'],
   [/^Waiting for a third player \((\d)\/3\)$/, 'ناطرين لاعب تالت ($1/3)'],
