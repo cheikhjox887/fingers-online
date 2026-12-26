@@ -278,6 +278,18 @@ input:focus{border-color:rgba(167,139,250,.75)}
 @keyframes doorFall{0%{transform:translateY(-105%)}80%{transform:translateY(2%)}100%{transform:translateY(0)}}
 @keyframes doorRise{0%{transform:translateY(0)}100%{transform:translateY(-105%)}}
 
+/* change game picker */
+#gamePick{position:fixed;inset:0;z-index:9200;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.66)}
+#gamePick.hidden{display:none!important}
+.gp-card{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:#17141f;border:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 34px rgba(0,0,0,.5);animation:psIn 300ms cubic-bezier(.2,.8,.2,1)}
+.gp-title{font-size:18px;font-weight:800}
+.gp-sub{font-size:12px;color:#9a93b8;margin:3px 0 12px;line-height:1.35}
+.gp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gp-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 6px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);color:#efe9ff;font:inherit;font-size:11px;font-weight:700;cursor:pointer;line-height:1.15;text-align:center}
+.gp-item svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.gp-item[aria-pressed="true"]{background:rgba(124,77,255,.22);box-shadow:inset 0 0 0 2px #7c4dff}
+.gp-close{display:block;width:100%;height:46px;margin-top:12px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#c9bfff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+
 /* picker icons */
 .visbtn{gap:0}
 .visbtn .pico{display:block;width:24px;height:24px;margin:0 auto 7px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
@@ -578,6 +590,15 @@ input:focus{border-color:rgba(167,139,250,.75)}
     </div>
   </div>
 
+  <div id="gamePick" class="hidden">
+    <div class="gp-card">
+      <div class="gp-title">Change game</div>
+      <div class="gp-sub">Same room, same players, same code. Only the new game starts fresh.</div>
+      <div class="gp-grid" id="gpGrid"></div>
+      <button class="gp-close" id="gpClose">Cancel</button>
+    </div>
+  </div>
+
   <div id="roomView" class="hidden" style="display:flex;flex-direction:column;gap:12px;flex:1">
     <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
       <div class="grow">
@@ -591,6 +612,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       </div>
       <button class="btn ghost hidden" id="lockBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Lock room</button>
       <button class="btn ghost hidden" id="closeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Close room</button>
+      <button class="btn ghost hidden" id="chgBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Change game</button>
       <button class="btn ghost" id="homeBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Home</button>
       <button class="btn ghost" id="sndBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">Sound on</button>
       <button class="btn ghost" id="callBtn" style="padding:10px 11px;font-size:12px;white-space:nowrap">📹 Call</button>
@@ -1119,6 +1141,7 @@ function render(st) {
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
   var iAmHost = !!(st.host && st.host === S.playerId);
   $('lockBtn').classList.toggle('hidden', !iAmHost);
+  $('chgBtn').classList.toggle('hidden', !iAmHost);
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
@@ -2403,6 +2426,34 @@ var PICK_ICONS = {
   gameEsc: '<rect x="5.5" y="3.5" width="13" height="17" rx="1.8"/><circle cx="12" cy="11" r="1.6"/><path d="M12 12.6V16"/>'
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
+var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['escape', 'Escape Room', 'gameEsc']];
+function gpOpen() {
+  var cur = S.state && S.state.game;
+  var grid = document.getElementById('gpGrid');
+  if (!grid) return;
+  grid.innerHTML = GP_GAMES.map(function (g) {
+    return '<button class="gp-item" type="button" data-gp="' + g[0] + '" aria-pressed="' + (cur === g[0] ? 'true' : 'false') + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (PICK_ICONS[g[2]] || '') + '</svg><span>' + g[1] + '</span></button>';
+  }).join('');
+  document.getElementById('gamePick').classList.remove('hidden');
+}
+function gpClose() { var el = document.getElementById('gamePick'); if (el) el.classList.add('hidden'); }
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t) return;
+  if (t.id === 'chgBtn') { gpOpen(); return; }
+  if (t.id === 'gpClose' || t.id === 'gamePick') { gpClose(); return; }
+  var pick = t.closest ? t.closest('[data-gp]') : null;
+  if (pick) {
+    var g = pick.getAttribute('data-gp');
+    if (g && S.code && S.playerId) {
+      gpClose();
+      post('/api/game', { code: S.code, playerId: S.playerId, game: g }).then(function (r) {
+        if (!r.ok) { var m = document.getElementById('propMsg'); if (m) m.textContent = (r.body && r.body.error) || 'Could not change the game.'; }
+      });
+    }
+  }
+});
 (function () {
   Object.keys(PICK_ICONS).forEach(function (id) {
     var b = document.getElementById(id);

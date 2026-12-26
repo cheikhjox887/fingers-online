@@ -1258,6 +1258,35 @@ function bump(room, tier, kind, playerId) {
     if (kind === 'not') s.players[playerId].not += 1;
   }
 }
+// switch the room to another game, keeping the code and the players
+function propResetGame(room, game) {
+  room.game = game;
+  room.mature = game === 'tod' ? !!room.mature : false;
+  room.started = false;
+  room.startedAt = 0;
+  room.advanceAt = 0;
+  room.index = 0;
+  room.current = null;
+  room.turnId = null;
+  room.answeredCards = 0;
+  room.skippedCards = 0;
+  room.esc = null; room.xo = null; room.hang = null; room.odd = null; room.cc = null;
+  room.ludo = null; room.sl = null; room.c4 = null; room.prop = null;
+  room.piles = null; room.deck = []; room.decks = [];
+  room.players.forEach(function (p) { p.answer = null; p.have = 0; p.not = 0; p.truths = 0; p.dares = 0; });
+  if (game === 'escape') { room.esc = escInit(); }
+  else if (game === 'c4') { room.c4 = c4Init(); }
+  else if (game === 'prop') { room.prop = propInit(); }
+  else if (game === 'sl') { room.sl = slInit(); }
+  else if (game === 'ludo') { room.ludo = ludoInit(); }
+  else if (game === 'cc') { room.cc = ccInit(); }
+  else if (game === 'odd') { room.odd = oddInit(); }
+  else if (game === 'xo') { room.xo = xoInit(); }
+  else if (game === 'hang') { room.hang = hangInit(); }
+  else if (game === 'tod') { const src = room.mature ? TOD18 : TOD; room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) }; }
+  else { room.decks = ['cat:' + (room.category || 'popular')]; room.deck = buildDeck(room.decks); }
+  return room;
+}
 function newRoom(code, hostId) {
   return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', xo: null, hang: null, piles: null, turnId: null, current: null, esc: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
 }
@@ -2607,6 +2636,19 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 404, { error: 'not a player' });
       if (room.locked && (room.lockedIn || []).indexOf(me.id) === -1) return json(res, 403, { error: 'This room is locked.', locked: true });
       return json(res, 200, { ok: true, code: room.code, name: room.name || 'Room' });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/game') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the game' });
+      const game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'nhie' ? 'nhie' : null;
+      if (!game) return json(res, 400, { error: 'unknown game' });
+      propResetGame(room, game);
+      broadcast(room);
+      return json(res, 200, { ok: true, game: room.game, started: !!room.started });
     });
   }
 
