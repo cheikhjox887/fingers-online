@@ -326,7 +326,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="qcard" data-tier="escape">
         <div class="top"><span id="hangLives">6 lives</span><span id="hangOpp"></span></div>
         <div>
-          <div class="eyebrow">Hangman · race your partner</div>
+          <div class="eyebrow" id="hangEyebrow">Hangman · race your partner</div>
           <p class="q" id="hangWord" style="font-size:26px;letter-spacing:.24em;font-weight:800">_ _ _ _ _</p>
         </div>
         <div id="hangWrong" style="font-size:12px;opacity:.9"></div>
@@ -1428,6 +1428,8 @@ function renderHang(st) {
   var iSetIt = setMode && !!h.setterName && iAmSetter;
   $('hangModeRace').setAttribute('aria-pressed', setMode ? 'false' : 'true');
   $('hangModeSet').setAttribute('aria-pressed', setMode ? 'true' : 'false');
+  var eb = $('hangEyebrow');
+  if (eb) eb.textContent = setMode ? (h.setterName ? 'Hangman · ' + h.setterName + ' set your word' : 'Hangman · set the word') : 'Hangman · race your partner';
   $('hangModeNote').textContent = setMode
     ? 'One of you sets the word, the other guesses it. Six misses and the guesser is out.'
     : 'Both of you get your own hidden word and race to solve it.';
