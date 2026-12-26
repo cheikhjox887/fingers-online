@@ -1617,11 +1617,11 @@ const server = http.createServer(function (req, res) {
       if (g.phase !== 'roll') return json(res, 400, { error: 'move a token first' });
       g.dice = 1 + Math.floor(Math.random() * 6);
       g.startedAt = g.startedAt || Date.now();
-      if (!ludoHasMove(g, seat, g.dice)) {
-        const wasSix = g.dice === 6;
+      const rolled = g.dice;
+      if (!ludoHasMove(g, seat, rolled)) {
         ludoNext(room);
         broadcast(room);
-        return json(res, 200, { ok: true, dice: g.dice, skipped: true, six: wasSix });
+        return json(res, 200, { ok: true, dice: rolled, skipped: true, six: rolled === 6 });
       }
       g.phase = 'move';
       broadcast(room);
