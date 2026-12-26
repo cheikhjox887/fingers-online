@@ -28,10 +28,16 @@
 <meta name="apple-mobile-web-app-title" content="Fingers">
 <meta name="application-name" content="Fingers">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="icon" href="/icon192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/appleicon.png">
 <style>
-:root{--bg:#08070f;--ink:#f6f4ff;--muted:#9a93b8;--line:rgba(255,255,255,.1);--panel:rgba(255,255,255,.05)}
+:root{--bg:#08070f;--ink:#f6f4ff;--muted:#9a93b8;--line:rgba(255,255,255,.1);--panel:rgba(255,255,255,.05);
+  --brand:#8b5cf6;--brand-press:#7c3aed;--surface:#171129;--surface-2:#241b3a;
+  --p1:#e11d48;--p2:#f59e0b;--p3:#0d9488;--p4:#7c3aed;
+  --r-card:16px;--r-btn:16px;--h-btn:56px;
+  --t-fast:120ms;--t-mid:240ms;--t-slow:420ms;--ease:cubic-bezier(.2,.8,.25,1);
+  --press:0 3px 0 rgba(0,0,0,.45);--press-down:0 1px 0 rgba(0,0,0,.45)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
@@ -44,10 +50,11 @@ h1{font-size:30px;margin:0;letter-spacing:-.03em;font-weight:800}
 label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
 input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px 16px;font-size:16px;font-family:inherit;outline:none}
 input:focus{border-color:rgba(167,139,250,.75)}
-.btn{border:0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;color:#0b0714;background:#fff}
-.btn.primary{background:linear-gradient(120deg,#a855f7,#ec4899);color:#fff;box-shadow:0 12px 30px rgba(168,85,247,.35)}
-.btn.ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line)}
-.btn:active{transform:scale(.985)}
+.btn{border:0;border-radius:var(--r-btn);min-height:var(--h-btn);padding:15px 18px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;color:#fff;background:var(--surface-2);box-shadow:var(--press);transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),background var(--t-fast) linear}
+.btn.primary{background:var(--brand);color:#fff;box-shadow:var(--press)}
+.btn.ghost{background:var(--surface-2);color:var(--ink);border:0}
+.btn:active{transform:translateY(2px);box-shadow:var(--press-down);background:var(--brand-press)}
+.btn.ghost:active{background:#2f2450}
 .avatars{display:flex;flex-wrap:wrap;gap:8px}
 .av{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:22px;display:grid;place-items:center;cursor:pointer}
 .av[aria-pressed="true"]{border-color:transparent;background:linear-gradient(140deg,#7c3aed,#ec4899)}
@@ -206,12 +213,44 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .gcard .gcard-check{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:#a78bfa;display:none;align-items:center;justify-content:center}
 .gcard .gcard-check svg{width:12px;height:12px;stroke:#1a1130;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .gcard[aria-pressed="true"] .gcard-check{display:flex}
+
+/* shared motion: one timing set */
+@keyframes cardIn{0%{transform:perspective(700px) rotateY(-14deg) translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes popIn{0%{transform:scale(.86);opacity:0}70%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+@keyframes coinPop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.card-in{animation:cardIn var(--t-mid) var(--ease) both}
+.pop-in{animation:popIn var(--t-mid) var(--ease) both}
+.coin-pop{animation:coinPop var(--t-mid) var(--ease)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+}
+
+.brand{display:flex;align-items:center;gap:12px}
+.brandmark{width:44px;height:44px;flex:0 0 auto}
+.brand h1{margin:0}
+
+/* lobby tiles */
+.p{position:relative}
+.p .crown{position:absolute;top:6px;right:8px;line-height:0}
+.p .ready-dot{position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.p.empty{opacity:.65}
+.p.empty .av2{border:2px dashed #4b4368!important;background:transparent!important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="joinView">
-    <h1>Fingers</h1>
+    <div class="brand">
+      <svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="19" y="27" width="27" height="27" rx="10" fill="#8b5cf6"/>
+        <rect x="19.5" y="13" width="6" height="22" rx="3" fill="#e11d48"/>
+        <rect x="27" y="9" width="6" height="26" rx="3" fill="#f59e0b"/>
+        <rect x="34.5" y="13" width="6" height="22" rx="3" fill="#0d9488"/>
+        <rect x="42" y="18" width="6" height="17" rx="3" fill="#7c3aed"/>
+        <rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/>
+      </svg>
+      <h1>Fingers</h1>
+    </div>
     <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
     <div style="height:12px"></div>
@@ -971,6 +1010,12 @@ function render(st) {
   $('qtext').textContent = isTod
     ? (st.current ? st.current.text : (started ? 'Waiting for the pick…' : 'Waiting for players…'))
     : (st.done ? 'That is the whole deck.' : st.question);
+  var qKey = st.done ? 'done' : (isTod ? 't:' + (st.current ? st.current.text : '') : 'q:' + (st.index || 0) + ':' + String(st.question || '').length);
+  if (S.lastQKey !== qKey) {
+    S.lastQKey = qKey;
+    var qc = $('qcard');
+    if (qc) { qc.classList.remove('card-in'); void qc.offsetWidth; qc.classList.add('card-in'); }
+  }
 
   var me = st.players.filter(function (p) { return p.id === S.playerId; })[0];
   var answered = me && me.answer;
@@ -979,10 +1024,17 @@ function render(st) {
 
   var box = $('players');
   box.innerHTML = '';
+  var CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:#ffd166"><path d="M3 8.5l3.6 2.2L9.8 5l2.2 4 2.2-4 3.2 5.7L21 8.5l-1.6 9.2H4.6L3 8.5z"/></svg>';
+  var MAXP = { nhie: 12, tod: 12, xo: 2, hang: 2, odd: 10, cc: 6, ludo: 4, sl: 4, c4: 2, prop: 4, esc: 2 };
+  var seen = S.seenPlayers || (S.seenPlayers = {});
   st.players.forEach(function (p) {
     var d = document.createElement('div');
-    d.className = 'p' + (p.answer === 'have' ? ' have' : p.answer === 'not' ? ' not' : '') + (p.connected ? '' : ' off');
-    d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>';
+    var isNew = !seen[p.id];
+    seen[p.id] = true;
+    d.className = 'p' + (p.answer === 'have' ? ' have' : p.answer === 'not' ? ' not' : '') + (p.connected ? '' : ' off') + (isNew ? ' pop-in' : '');
+    d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>' +
+      (st.host === p.id ? '<div class="crown" title="Host">' + CROWN + '</div>' : '') +
+      (p.connected ? '<div class="ready-dot"></div>' : '');
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4')
@@ -991,9 +1043,19 @@ function render(st) {
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
       : escNow
         ? (p.connected ? (st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side") : 'away')
-        : (p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away'));
+        : (p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? (started ? 'thinking…' : 'ready') : 'away'));
     box.appendChild(d);
   });
+  if (!started) {
+    var cap = MAXP[st.game] || 12;
+    var seats = Math.min(Math.max(cap - st.players.length, 0), 2);
+    for (var sI = 0; sI < seats; sI++) {
+      var e = document.createElement('div');
+      e.className = 'p empty';
+      e.innerHTML = '<div class="av2" style="border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:#6b6386">+</div><div class="nm">Open seat</div><div class="an">waiting</div>';
+      box.appendChild(e);
+    }
+  }
 
   if (CALL.on) {
     (st.players || []).forEach(function (p) {
@@ -1987,6 +2049,12 @@ function sndNoise(dur, vol, filterHz) {
   src.start();
 }
 var Sfx = {
+  tap: function () { sndTone(700, 0.04, 'sine', 0.028); },
+  card: function () { sndNoise(0.09, 0.05, 5200); sndTone(880, 0.05, 'triangle', 0.02, 0.03); },
+  wood: function () { sndTone(190, 0.09, 'square', 0.055); sndNoise(0.06, 0.04, 900); },
+  coin: function () { sndTone(1046, 0.06, 'triangle', 0.05); sndTone(1568, 0.08, 'triangle', 0.04, 0.05); },
+  yourTurn: function () { sndTone(660, 0.1, 'sine', 0.05); sndTone(990, 0.12, 'sine', 0.045, 0.09); },
+  wrong: function () { sndTone(200, 0.14, 'sawtooth', 0.05); sndTone(150, 0.16, 'square', 0.04, 0.08); },
   roll: function () { for (var i = 0; i < 4; i++) sndTone(320 + Math.random() * 260, 0.06, 'square', 0.03, i * 0.07); sndNoise(0.18, 0.03, 2400); },
   move: function () { sndTone(520, 0.09, 'triangle', 0.06); sndTone(700, 0.07, 'triangle', 0.04, 0.05); },
   capture: function () { sndTone(220, 0.18, 'sawtooth', 0.07); sndTone(140, 0.22, 'square', 0.05, 0.06); },
@@ -1994,6 +2062,15 @@ var Sfx = {
   lose: function () { [400, 330, 262].forEach(function (f, i) { sndTone(f, 0.2, 'sine', 0.05, i * 0.1); }); },
   click: function () { sndTone(660, 0.05, 'square', 0.03); }
 };
+// one tap unlocks audio on iOS, then every button gets the tap sound
+document.addEventListener('pointerdown', function () {
+  if (window.AC && AC.state === 'suspended' && AC.resume) AC.resume();
+  var b = window.event && window.event.target;
+}, true);
+document.addEventListener('click', function (ev) {
+  var el = ev.target && ev.target.closest ? ev.target.closest('button, .chip, .gcard') : null;
+  if (el && !el.disabled) Sfx.tap();
+}, true);
 function sndToggle() {
   SND.on = !SND.on;
   var b = $('sndBtn');
@@ -2139,11 +2216,13 @@ function renderProp(st) {
     '<button class="btn ghost" id="propPass" style="padding:11px 14px;font-size:13px">Pass</button>';
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
   $('propActions').innerHTML = acts;
+  if (!S.propCash) S.propCash = {};
   $('propScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div class="end-row" style="padding:6px 9px"><span class="end-dot" style="background:' + PROP_SC[s.colour] + '"></span>' +
       '<span class="end-pn">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.out ? ' · out' : '') + (s.jail > 0 ? ' · Roumieh ' + s.jail : '') + '</span>' +
-      '<span class="end-pv">' + s.cash + '</span></div>';
+      '<span class="end-pv' + (S.propCash[s.pid] !== undefined && S.propCash[s.pid] !== s.cash ? ' coin-pop' : '') + '">' + s.cash + '</span></div>';
   }).join('');
+  (g.seats || []).forEach(function (s) { S.propCash[s.pid] = s.cash; });
   var jailCard = $('propJail');
   var jailedMe = mine && g.myJail > 0 && g.phase !== 'over';
   jailCard.classList.toggle('hidden', !jailedMe);
