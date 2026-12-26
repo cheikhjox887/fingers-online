@@ -1371,7 +1371,7 @@ function renderEscape(st, started) {
   $('escRole').textContent = e.roleLabel || '';
   var tag = $('escChapterTag');
   if (tag) tag.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + ch.title;
-  $('escEyebrow').textContent = ch.eyebrow;
+  $('escEyebrow').style.display = 'none';
   var tb = $('escTitleBig'); if (tb) tb.textContent = ch.title;
   var pl = $('escPlace'); if (pl) pl.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + (ch.place || '');
   var sub = '';
