@@ -3041,7 +3041,7 @@ function propCentreHtml(g) {
     '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' +
     here +
     '<div class="prop-last">' + escText(line) + '</div>' +
-    '<div class="prop-round">Round ' + ((g.round || 0) + 1) + ' of ' + (g.roundLimit || 24) + '</div></div></div>';
+    '<div class="prop-round">Round ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' of ' + (g.roundLimit || 24) + '</div></div></div>';
 }
 function propTokSize(n) { return n === 1 ? 11 : n === 2 ? 10 : 8; }
 function propTokXY(i, n, slot) {
@@ -5655,6 +5655,7 @@ var LANG_PATS = [
   [/^IMPOSTER · (.+)$/, 'الجاسوس · $1'],
   [/^PARTNER: (\d+) LIVES$/i, 'شريكك: \u202a$1\u202c محاولات'],
   [/^PARTNER: (\d+) LIFE$/i, 'شريكك: \u202a$1\u202c محاولة'],
+  [/^You said (\d+)\. (\d+) of (\d+) guessed\.$/, 'قلت \u202a$1\u202c. \u202a$2\u202c من \u202a$3\u202c خمّنوا.'],
   [/^(\d+) lives$/, 'باقي \u202a$1\u202c محاولات'],
   [/^(\d+) life$/, 'باقي \u202a$1\u202c محاولة'],
   [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
