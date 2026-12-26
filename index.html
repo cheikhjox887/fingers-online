@@ -107,7 +107,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 #updBtn{border:0;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;background:#ffd166;color:#211b12;white-space:nowrap}
 
 /* escape scenes */
-.esc-scene{position:relative;overflow:hidden;isolation:isolate;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px !important;gap:6px}
+.esc-scene{position:relative;overflow:hidden;isolation:isolate;min-height:380px;display:flex;flex-direction:column;justify-content:flex-start;padding:16px !important;gap:6px}
 .esc-scene>*:not(.esc-art){position:relative;z-index:2}
 .esc-art{position:absolute;inset:0;z-index:0;pointer-events:none}
 .esc-art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -263,8 +263,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .ps-name{font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
 .ps-sub{font-size:13px;font-weight:500;color:#6A6280;margin-top:3px}
 .ps-rows{margin-top:8px}
-.ps-row{display:flex;align-items:center;justify-content:space-between;height:36px;border-bottom:1px dotted rgba(34,28,53,.25);font-size:14px}
-.ps-row b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.ps-row{display:flex;align-items:center;justify-content:flex-start;height:36px;border-bottom:1px dotted rgba(34,28,53,.25);font-size:14px}
+.ps-row b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto}
 .ps-row.small b{font-size:15px}
 .ps-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
 .ps-chip{font-size:11px;font-weight:700;background:rgba(34,28,53,.07);border-radius:999px;padding:5px 9px;display:inline-flex;align-items:center;gap:5px}
@@ -324,7 +324,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .chip svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .chip.on svg{opacity:1}
 .chip.on{background:#8b5cf6;color:#fff}
-.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
 .gcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 13px 13px;border-radius:16px;border:2px solid transparent;background:#1d1630;color:#efe9ff;font:inherit;cursor:pointer;transition:transform .09s,background .12s,border-color .12s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .gcard:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
 .gcard[aria-pressed="true"]{border-color:#a78bfa;background:#2a1f47}
@@ -438,7 +438,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
 #moreMenu{position:absolute;right:0;top:38px;z-index:40;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 #moreMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start}
-.players.strip{gap:6px;padding:0;align-items:center}
+.players.strip{gap:6px;padding:0;align-items:center;flex-wrap:wrap;overflow:visible}
 .players.strip .p{min-width:0;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);text-align:left}
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
 .players.strip .p .nm{font-size:11px;font-weight:700;max-width:66px;margin:0}
@@ -841,6 +841,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
           <p class="q" id="oddLine" style="font-size:16px;line-height:1.38;font-weight:700">Everyone gets the same secret word. One of you gets nothing and has to bluff.</p>
         </div>
         <div id="oddSub" style="font-size:12px;opacity:.9"></div>
+        <div id="oddNeedMore" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);color:#ffd166">
+          <div style="font-size:14px;font-weight:800">Waiting for a third player</div>
+          <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Imposter needs three. Two of you share a word and one has to bluff, so with two there is nobody to guess.</div>
+        </div>
       </div>
       <div class="flipwrap" id="oddWrap">
         <div class="flip3d" id="odd3d">
@@ -1212,7 +1216,7 @@ function render(st) {
   var c4Now = st.game === 'c4';
   var propNow = st.game === 'prop';
   var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow;
-  $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
+  $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : 'Pick truth or dare') : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
     ? (st.current ? (st.current.kind === 'dare' ? 'DARE' : 'TRUTH') : 'TRUTH OR DARE')
@@ -1281,7 +1285,8 @@ function render(st) {
     var turnName = (st.players.filter(function (p) { return p.id === st.turn; })[0] || {}).name || 'someone';
     $('pickNote').textContent = open
       ? (st.current.by || 'Someone') + ' picked ' + (st.current.kind === 'dare' ? 'a dare' : 'a truth') + '. Tap Next turn when it is done.'
-      : (myTurn ? 'Your turn: pick one.' : 'Waiting for ' + turnName + ' to pick.');
+      : '';
+    $('pickNote').classList.toggle('hidden', !open);
   }
   if (isTod) {
     $('nextBtn').textContent = 'Next turn';
@@ -1325,7 +1330,7 @@ function render(st) {
       var s = st.prop.seats.filter(function (x) { return x.pid === p.id; })[0];
       if (s) {
         var net = s.net === undefined ? s.cash : s.net;
-        return s.cash + ' · ' + net + (s.jail > 0 ? ' · dark' : '') + (s.out ? ' · out' : '');
+        return s.cash + (net !== s.cash ? ' · ' + net : '') + (s.jail > 0 ? ' · dark' : '') + (s.out ? ' · out' : '');
       }
     }
     if (g === 'cc' && st.cc && st.cc.counts) {
@@ -1340,10 +1345,27 @@ function render(st) {
       var sp = st.sl.players.filter(function (x) { return x.pid === p.id; })[0];
       if (sp) return 'square ' + sp.pos;
     }
-    if (g === 'xo') return 'Secret X O';
-    if (g === 'hang') return 'Hangman';
-    if (g === 'odd') return 'Imposter';
-    if (g === 'c4') return '4 in a Row';
+    if (g === 'xo') {
+      var x = st.xo || {};
+      return (x.myWins || 0) + ' \u2013 ' + (x.oppWins || 0) + ' rounds';
+    }
+    if (g === 'hang') {
+      var hh = st.hang || {};
+      var hw = hh.word || '';
+      var got = hw.split('').filter(function (c) { return c && c !== '_'; }).length;
+      return got + ' of ' + hw.length + ' letters \u00b7 ' + (hh.lives || 0) + ' lives';
+    }
+    if (g === 'odd') {
+      var oo = st.odd || {};
+      if (oo.needMore) return 'needs a third player';
+      var sc = (oo.scores && oo.scores[p.id]) || 0;
+      return sc + (sc === 1 ? ' point' : ' points');
+    }
+    if (g === 'c4') {
+      var c4s = st.c4 || {};
+      var mine = c4s.winner === p.id ? 'won' : (c4s.winner ? 'lost' : 'playing');
+      return mine + ' \u00b7 ' + (c4s.myTurn ? 'your move' : 'waiting');
+    }
     if (o.todNow) return (p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares');
     if (o.escNow) return st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side";
     return p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (o.started ? 'thinking…' : 'ready');
@@ -3773,6 +3795,8 @@ function oddShown(st) { return st.odd && oddSeenRound === st.odd.round; }
 function renderOdd(st) {
   var o = st.odd; if (!o) return;
   $('oddRound').textContent = 'Round ' + (o.round || 1);
+  var needMore = !!o.needMore;
+  var nm = $('oddNeedMore'); if (nm) nm.classList.toggle('hidden', !needMore);
   $('oddCat').textContent = o.cat || '';
   $('oddSub').textContent = o.phase === 'clue'
     ? (o.myTurn ? 'Your turn: say one word.' : 'Waiting for the next clue.')
@@ -3834,6 +3858,12 @@ function renderOdd(st) {
       : 'Tap a name. You cannot vote for yourself.';
   }
 
+  if (needMore) {
+    ['oddClueBox', 'oddVoteBox', 'oddCluesCard', 'oddReveal', 'oddWrap', 'oddHide'].forEach(function (id) {
+      var el = $(id); if (el) el.classList.add('hidden');
+    });
+    $('oddSub').textContent = '';
+  }
   if (o.phase === 'reveal' && !oddWasOver) { Sfx.win(); oddWasOver = true; }
   if (o.phase !== 'reveal') oddWasOver = false;
   var rev = $('oddReveal');
@@ -4558,11 +4588,11 @@ var AR = {
   'All': 'كلها',
   'Party': 'سهرة',
   'Board': 'طاولة',
-  'Cards': 'كوتشينة',
+  'Cards': 'شدّة',
   'Party · 2-12 players': 'سهرة · \u202a٢-١٢\u202c لاعب',
   'Party · 2 players': 'سهرة · تنين لاعبين',
   'Party · 3-10 players': 'سهرة · \u202a٣-١٠\u202c لاعبين',
-  'Cards · 2-6 players': 'كوتشينة · \u202a٢-٦\u202c لاعبين',
+  'Cards · 2-6 players': 'شدّة · \u202a٢-٦\u202c لاعبين',
   'Board · 2-4 players': 'طاولة · \u202a٢-٤\u202c لاعبين',
   'Board · 2 players': 'طاولة · لاعبين',
   'Everyone answers each card. Points for confessions.': 'كل واحد يجاوب عالكرت. نقاط عالاعترافات.',
@@ -4644,13 +4674,13 @@ var AR = {
   'Tap to see your card': 'دوس لتشوف كرتك',
   'Hide it again': 'خبّيها',
   'Your own word': 'كلمتك إنت',
-  "Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.": 'اكتب كلمة وتلميح للفريق. الدخيل ما بيشوف ولا واحد منهم. كلماتك بتنضم لدورة هالغرفة.',
+  "Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.": 'اكتب كلمة وتلميح للفريق. الجاسوس ما بيشوف ولا واحد منهم. كلماتك بتنضم لدورة هالغرفة.',
   'Add to this room': 'زيدها لهالغرفة',
   'Your clue': 'تلميحك',
-  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة تناسب الكلمة السرّية، بس مش واضحة كتير تا الدخيل ياخدها.',
+  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة تناسب الكلمة السرّية، بس مش واضحة كتير تا الجاسوس ياخدها.',
   'Say it': 'قولها',
   'Clues so far': 'التلميحات',
-  'Who is the imposter?': 'مين الدخيل؟',
+  'Who is the imposter?': 'مين الجاسوس؟',
   'Your turn': 'دورك',
   'Red': 'أحمر',
   'Last Card · match the colour or the number': 'Last Card · طابق اللون أو الرقم',
@@ -4685,7 +4715,14 @@ var AR = {
   'Next deck': 'الشدّة اللي بعدها',
   'Play again': 'العب مرة تانية',
   'Share as image': 'شارك كصورة',
+  'Pick truth or dare': 'اختار صدق ولا تحدي',
+  'Waiting for a third player': 'ناطرين لاعب تالت',
+  'Imposter needs three. Two of you share a word and one has to bluff, so with two there is nobody to guess.': 'الجاسوس بيلعب تنين غير التنين: التنين بياخدوا نفس الكلمة وواحد بيلفّق، فإذا كنتو تنين ما في حدا يخمّن.',
+  'needs a third player': 'ناطرين لاعب تالت',
+  'Truth': 'صدق',
+  'Dare': 'تحدي',
   'Say something…': 'قول شي…',
+  'No messages yet. This is just for the room.': 'ما في رسائل بعد. هاد للغرفة بس.',
   'Ready': 'جاهز',
   'Open seat': 'مقعد فاضي',
   'Waiting': 'ناطر',

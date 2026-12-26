@@ -380,6 +380,7 @@ function oddState(room, pid) {
     reveal: o.revealed,
     scores: o.scores,
     twoPlayers: ids.length >= 2,
+    needMore: ids.length < 3,
     playerCount: ids.length
   };
 }
