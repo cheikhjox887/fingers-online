@@ -455,6 +455,11 @@ html[dir="rtl"] .prop-centre .ph-name{font-size:11px}
 .iconbtn.off{opacity:.55}
 .langbtn-sm{width:auto!important;min-width:38px;padding:0 8px!important;font-size:12px;font-weight:800}
 
+.ps-row{gap:8px}
+.ps-row span{flex:1;min-width:0;white-space:normal;line-height:1.2}
+.ps-row b{white-space:nowrap;flex:0 0 auto}
+html[dir="rtl"] .ps-row span{font-size:11.5px}
+
 </style>
 </head>
 <body>
@@ -4882,6 +4887,9 @@ var LANG_PATS = [
   [/^(.+) sat out the cut and the power is back\.$/, '$1 قعد بالعتمة ورجعت الكهربا.'],
   [/^(.+) is still in the dark, (\d+) turns? left\.$/, '$1 لسا بالعتمة، باقي $2 دور.'],
   [/^(.+) paid (\d+) at (.+)$/, '$1 دفع $2 عند $3'],
+  [/^(\d+)-(\d+) players$/, '\u202a$1-$2\u202c لاعب'],
+  [/^(\d+) players$/, '\u202a$1\u202c لاعبين'],
+  [/^(\d+) player$/, '\u202a$1\u202c لاعب'],
   [/^(\d+) wins$/, '$1 فوز'],
   [/^Pay (\d+)$/, 'ادفع $1'],
   [/^(\d+) turns? left$/, 'باقي $1 دور'],
