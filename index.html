@@ -115,6 +115,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameTod" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Truth or Dare</button>
         <button class="btn ghost visbtn grow" id="gameXo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">X O</button>
         <button class="btn ghost visbtn grow" id="gameHang" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Hangman</button>
+        <button class="btn ghost visbtn grow" id="gameOdd" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Odd One Out</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -345,6 +346,45 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div id="hangEnd" class="card hidden" style="padding:18px;gap:10px"></div>
     </div>
 
+    <div id="oddView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="qcard" data-tier="escape">
+        <div class="top"><span id="oddRound">Round 1</span><span id="oddCat"></span></div>
+        <div>
+          <div class="eyebrow">Odd One Out · one of you has no word</div>
+          <p class="q" id="oddLine" style="font-size:16px;line-height:1.38;font-weight:700">Everyone gets the same secret word. One of you gets nothing and has to bluff.</p>
+        </div>
+        <div id="oddSub" style="font-size:12px;opacity:.9"></div>
+      </div>
+      <div class="card" id="oddCard" style="padding:0;overflow:hidden">
+        <button class="btn" id="oddFlip" style="width:100%;padding:26px 16px;border-radius:0;background:linear-gradient(160deg,#3b1d6b,#7c4dff);font-weight:800;font-size:15px;letter-spacing:.02em">Tap to see your card</button>
+        <div id="oddFace" class="hidden" style="padding:20px 16px;text-align:center">
+          <div id="oddFaceLabel" style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#ffd166;font-weight:800"></div>
+          <div id="oddFaceWord" style="font-size:30px;font-weight:800;margin-top:6px;letter-spacing:-.01em"></div>
+          <div id="oddFaceNote" style="font-size:12px;color:#c9bfff;margin-top:8px;line-height:1.4"></div>
+        </div>
+        <button class="btn ghost hidden" id="oddHide" style="margin:0 16px 14px;padding:9px 12px;font-size:12px">Hide it again</button>
+      </div>
+      <div class="card hidden" id="oddClueBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your clue</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0" id="oddClueNote">One word that fits the secret word, but not so obvious that the odd one out can copy it.</div>
+        <div style="display:flex;gap:8px">
+          <input id="oddClueInput" maxlength="24" placeholder="one word" autocomplete="off" spellcheck="false" style="margin:0">
+          <button class="btn primary" id="oddClueSend" style="padding:10px 15px;font-size:14px">Say it</button>
+        </div>
+        <div id="oddClueMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      </div>
+      <div class="card hidden" id="oddCluesCard" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Clues so far</div>
+        <div id="oddClues" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="card hidden" id="oddVoteBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Who is the odd one out?</div>
+        <div id="oddVoteRow" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px"></div>
+        <div id="oddVoteMsg" style="font-size:12px;color:#9a93b8"></div>
+      </div>
+      <div class="card hidden" id="oddReveal" style="padding:18px;gap:10px"></div>
+    </div>
+
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -551,7 +591,8 @@ function render(st) {
   var escNow = st.game === 'escape';
   var xoNow = st.game === 'xo';
   var hangNow = st.game === 'hang';
-  var boardGame = xoNow || hangNow;
+  var oddNow = st.game === 'odd';
+  var boardGame = xoNow || hangNow || oddNow;
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -580,6 +621,7 @@ function render(st) {
   $('escView').classList.toggle('hidden', !(started && escNow));
   $('xoView').classList.toggle('hidden', !(started && xoNow));
   $('hangView').classList.toggle('hidden', !(started && hangNow));
+  $('oddView').classList.toggle('hidden', !(started && oddNow));
   $('cqCard').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
@@ -589,7 +631,7 @@ function render(st) {
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -689,6 +731,7 @@ function render(st) {
   $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
   if (escNow) renderEscape(st, started);
   if (xoNow && started) renderXo(st);
+  if (oddNow && started) renderOdd(st);
   if (hangNow && started) renderHang(st);
 }
 
@@ -1507,6 +1550,101 @@ function renderHang(st) {
   }
 }
 
+// ---- odd one out -------------------------------------------------------
+var oddSeenRound = 0;
+function oddShown(st) { return st.odd && oddSeenRound === st.odd.round; }
+function renderOdd(st) {
+  var o = st.odd; if (!o) return;
+  $('oddRound').textContent = 'Round ' + (o.round || 1);
+  $('oddCat').textContent = o.cat || '';
+  $('oddSub').textContent = o.phase === 'clue'
+    ? (o.myTurn ? 'Your turn: say one word.' : 'Waiting for the next clue.')
+    : o.phase === 'vote'
+      ? 'Clues are in. Vote for the player you think has no word.'
+      : o.phase === 'reveal' ? 'The reveal.' : 'Look at your card first.';
+
+  var shown = oddShown(st);
+  var face = $('oddFace'), flip = $('oddFlip'), hide = $('oddHide');
+  face.classList.toggle('hidden', !shown);
+  hide.classList.toggle('hidden', !shown);
+  flip.classList.toggle('hidden', shown);
+  if (shown) {
+    if (o.iAmOdd) {
+      $('oddFaceLabel').textContent = 'You are the odd one out';
+      $('oddFaceWord').textContent = 'No word';
+      $('oddFaceNote').textContent = 'Everyone else has the same secret word. Listen to their clues, bluff one of your own, and do not get voted out.';
+    } else {
+      $('oddFaceLabel').textContent = 'Your secret word';
+      $('oddFaceWord').textContent = o.word || '';
+      $('oddFaceNote').textContent = 'One of you has no word at all. Give a clue that fits, and watch who is guessing.';
+    }
+  }
+
+  // clue input only for the player whose turn it is
+  var clueBox = $('oddClueBox');
+  var canClue = o.phase === 'clue' && o.myTurn && shown;
+  clueBox.classList.toggle('hidden', !canClue);
+  if (canClue) {
+    $('oddClueNote').textContent = o.iAmOdd
+      ? 'You have no word. Say something that sounds like it fits, and keep it short.'
+      : 'One word that fits the secret word, but not so obvious that the odd one out can copy it.';
+  }
+  var cluesCard = $('oddCluesCard');
+  cluesCard.classList.toggle('hidden', !(o.clues && o.clues.length));
+  if (o.clues && o.clues.length) {
+    $('oddClues').innerHTML = o.clues.map(function (c) {
+      return '<div style="display:flex;gap:8px;align-items:baseline"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a93b8;font-weight:800;min-width:64px">' + escText(c.name) + '</div>' +
+        '<div style="font-size:14px;font-weight:700">' + escText(c.text) + '</div></div>';
+    }).join('');
+  }
+
+  var voteBox = $('oddVoteBox');
+  voteBox.classList.toggle('hidden', o.phase !== 'vote');
+  if (o.phase === 'vote') {
+    var row = $('oddVoteRow');
+    row.innerHTML = (o.players || []).filter(function (p) { return p.id !== S.playerId; }).map(function (p) {
+      var on = o.myVote === p.id;
+      return '<button class="btn ghost" data-oddvote="' + p.id + '" style="padding:12px;font-size:14px;font-weight:800;' + (on ? 'border-color:#ffd166;background:rgba(255,209,102,.14)' : '') + '">' + escText(p.name) + '</button>';
+    }).join('');
+    $('oddVoteMsg').textContent = o.myVote
+      ? 'Vote in. ' + o.votesIn + ' of ' + o.playerCount + ' have voted.'
+      : 'Tap a name. You cannot vote for yourself.';
+  }
+
+  var rev = $('oddReveal');
+  rev.classList.toggle('hidden', o.phase !== 'reveal' || !o.reveal);
+  if (o.phase === 'reveal' && o.reveal) {
+    var r = o.reveal;
+    var head = r.caught ? (r.oddName + ' was caught') : (r.oddName + ' got away with it');
+    var mine = r.oddId === S.playerId;
+    rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + escText(r.oddName) + ' had no word' + (r.tie ? ' and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + ' (' + escText(r.cat) + ').</div>' +
+      '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:10px">' + (o.players || []).map(function (p) {
+        return '<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:800">' + (p.score || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + escText(p.name) + '</div></div>';
+      }).join('') + '</div>' +
+      '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>';
+  }
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (t && t.id === 'oddFlip') { if (S.state && S.state.odd) { oddSeenRound = S.state.odd.round; renderOdd(S.state); } return; }
+  if (t && t.id === 'oddHide') { oddSeenRound = -1; renderOdd(S.state); return; }
+  if (t && t.id === 'oddNext') { post('/api/odd/next', { code: S.code, playerId: S.playerId }); return; }
+  if (t && t.id === 'oddClueSend') {
+    var v = ($('oddClueInput').value || '').trim();
+    if (!v) { $('oddClueMsg').textContent = 'Type a word first.'; return; }
+    $('oddClueMsg').textContent = '';
+    post('/api/odd/clue', { code: S.code, playerId: S.playerId, text: v }).then(function (r) {
+      if (!r.ok) { $('oddClueMsg').textContent = (r.body && r.body.error) || 'Not now.'; return; }
+      $('oddClueInput').value = '';
+    });
+    return;
+  }
+  var v2 = t && t.getAttribute && t.getAttribute('data-oddvote');
+  if (v2) { post('/api/odd/vote', { code: S.code, playerId: S.playerId, targetId: v2 }); }
+});
+
 function renderEscape(st, started) {
   var e = st.escape;
   if (!e) return;
@@ -1802,14 +1940,15 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Odd One Out' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
   $('gameXo').setAttribute('aria-pressed', GAME === 'xo' ? 'true' : 'false');
   $('gameHang').setAttribute('aria-pressed', GAME === 'hang' ? 'true' : 'false');
+  $('gameOdd').setAttribute('aria-pressed', GAME === 'odd' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
@@ -1818,6 +1957,8 @@ function setGame(g) {
         ? 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.'
         : GAME === 'hang'
           ? 'Both of you get your own word and race to solve it. Six misses and you are out.'
+          : GAME === 'odd'
+            ? 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.'
           : 'Everyone answers each card. Points for confessions.';
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
   $('chapterPick').classList.toggle('hidden', GAME !== 'escape');
@@ -1852,6 +1993,7 @@ document.addEventListener('click', function (ev) {
 });
 $('gameXo').onclick = function () { setGame('xo'); };
 $('gameHang').onclick = function () { setGame('hang'); };
+$('gameOdd').onclick = function () { setGame('odd'); };
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
