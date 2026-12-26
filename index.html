@@ -66,6 +66,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .qcard[data-tier="warmup"]{background:linear-gradient(150deg,#0e7490,#10b981)}
 .qcard[data-tier="party"]{background:linear-gradient(150deg,#b45309,#e11d48)}
 .qcard[data-tier="spicy"]{background:linear-gradient(150deg,#be123c,#7c3aed)}
+.qcard[data-tier="escape"]{background:linear-gradient(150deg,#0e4f6b,#4c1d95);min-height:0}
 .top{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;opacity:.9}
 .eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.85;font-weight:800;margin-bottom:10px}
 .q{font-size:clamp(22px,6.6vw,30px);line-height:1.18;margin:0;font-weight:800;letter-spacing:-.02em}
@@ -90,14 +91,15 @@ input:focus{border-color:rgba(167,139,250,.75)}
 <div class="wrap">
   <div id="joinView">
     <h1>Fingers</h1>
-    <p class="sub">The never have I ever game, online. Everyone on their own phone, every answer on every screen.</p>
-    <p class="sub" style="margin-top:10px">Make a room, private or open to anyone, and send the invite. Each player answers on their own phone, every answer lands on that player's tile on every screen, the deck moves on when everyone has answered, and there is a video call inside the room if you want faces with it. 610 cards across four decks: Warm-up, Party, Spicy and Deep. A room opens its first card as soon as a second player is in.</p>
+    <p class="sub">Three games for a room full of phones: Never Have I Ever, Truth or Dare, and a two-player escape room.</p>
+    <p class="sub" style="margin-top:10px">Make a room, private or open to anyone, and send the invite. Everyone plays on their own phone, and there is a video call inside the room if you want faces with it. Never Have I Ever has five category decks, 600 cards in all. Truth or Dare gives each player a turn at a truth or a dare, with an optional 18+ deck. The escape room puts each of you on one side of the same room, with half the clues each, so you have to talk. A room starts as soon as a second player is in.</p>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a game</div>
-      <div style="display:flex;gap:10px;margin-top:10px">
-        <button class="btn ghost visbtn grow" id="gameNhie" aria-pressed="true" style="padding:14px 10px;font-size:14px;line-height:1.2">Never Have I Ever</button>
-        <button class="btn ghost visbtn grow" id="gameTod" aria-pressed="false" style="padding:14px 10px;font-size:14px;line-height:1.2">Truth or Dare</button>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn ghost visbtn grow" id="gameNhie" aria-pressed="true" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Never Have I Ever</button>
+        <button class="btn ghost visbtn grow" id="gameTod" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Truth or Dare</button>
+        <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
       <div id="deckPick" class="hidden" style="margin-top:12px">
@@ -223,7 +225,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
     <div class="card hidden" id="waitCard" style="padding:18px;text-align:center">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Waiting for players</div>
       <div id="waitTitle" style="font-size:21px;font-weight:800;margin:8px 0 4px">Room is open</div>
-      <p class="note" style="margin:0">The first card opens as soon as a second player is in.</p>
+      <p class="note" style="margin:0" id="waitNote">The first card opens as soon as a second player is in.</p>
       <div id="waitLink" style="margin-top:12px;font-size:12px;color:#c9bfff;word-break:break-all;line-height:1.4"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn primary grow" id="waitCopy">Copy invite link</button>
@@ -231,6 +233,30 @@ input:focus{border-color:rgba(167,139,250,.75)}
       </div>
       <div id="waitPin" class="hidden" style="margin-top:12px;font-size:13px;color:#ddd8ee">PIN: <b id="waitPinVal"></b></div>
     </div>
+
+    <div id="escView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="qcard" id="escScene" data-tier="escape">
+        <div class="top"><span id="escTimer">15:00</span><span id="escLocks">0 / 3 locks</span></div>
+        <div>
+          <div class="eyebrow" id="escEyebrow">Escape · The lamp room</div>
+          <p class="q" id="escLine" style="font-size:16px;line-height:1.38;font-weight:700"></p>
+        </div>
+        <div id="escSub" style="font-size:12px;opacity:.9"></div>
+      </div>
+      <div class="card" id="escSide" style="padding:14px;gap:10px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div id="escSideTitle" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your side of the room</div>
+          <div style="flex:1"></div>
+          <div id="escRole" style="font-size:11px;font-weight:800;color:#ffd166"></div>
+        </div>
+        <p class="note" style="text-align:left;margin:0">Only your phone shows these. Your partner has the other half of the room.</p>
+        <div id="escClues" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div id="escStations" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="card hidden" id="escLamp" style="padding:14px;gap:10px"></div>
+      <div class="card hidden" id="escEnd" style="padding:18px;gap:10px"></div>
+    </div>
+
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -253,7 +279,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <button class="btn ghost" id="skipBtn">Skip</button>
     </div>
 
-    <div class="card" style="padding:14px">
+    <div class="card" style="padding:14px" id="cqCard">
       <div id="cqTitle" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:8px">Add your own question</div>
       <div id="cqKind" class="hidden" style="display:flex;gap:8px;margin-bottom:8px">
         <button class="btn ghost visbtn grow" id="cqTruth" aria-pressed="true" style="padding:8px 10px;font-size:12px">Truth pile</button>
@@ -280,7 +306,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
       </div>
     </div>
 
-    <p class="note">Every answer shows on every phone. The card moves on when everyone has answered.</p>
+    <p class="note" id="roomFoot">Every answer shows on every phone. The card moves on when everyone has answered.</p>
   </div>
 </div>
 
@@ -434,6 +460,7 @@ function render(st) {
   $('roomCode').textContent = String(st.code).length > 8 ? String(st.code).slice(0, 6) + '…' : String(st.code);
   $('roomCode').title = st.code;
   var todNow = st.game === 'tod';
+  var escNow = st.game === 'escape';
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -456,19 +483,23 @@ function render(st) {
   }
   var started = st.started !== false;
   $('waitCard').classList.toggle('hidden', started);
-  $('qcard').classList.toggle('hidden', !started);
-  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod');
-  $('nextRow').classList.toggle('hidden', !started);
+  $('qcard').classList.toggle('hidden', !started || escNow);
+  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow);
+  $('nextRow').classList.toggle('hidden', !started || escNow);
+  $('escView').classList.toggle('hidden', !(started && escNow));
+  $('cqCard').classList.toggle('hidden', escNow);
+  $('roomFoot').classList.toggle('hidden', escNow);
+  $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = st.game === 'tod' ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
   }
-  $('mixWrap').classList.toggle('hidden', isTod);
+  $('mixWrap').classList.toggle('hidden', isTod || escNow);
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
   $('cqKind').classList.toggle('hidden', !isTod);
   $('cqNote').textContent = isTod
@@ -494,6 +525,9 @@ function render(st) {
     $('skipBtn').textContent = 'Skip';
   }
   if (!started) {
+    $('waitNote').textContent = escNow
+      ? 'The clock starts as soon as a second player is in. This one is for two players.'
+      : 'The first card opens as soon as a second player is in.';
     var link = location.origin + '/?room=' + st.code;
     S.inviteLink = link;
     $('waitTitle').textContent = st.name || 'Room is open';
@@ -522,7 +556,9 @@ function render(st) {
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     d.querySelector('.an').textContent = todNow
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
-      : (p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away'));
+      : escNow
+        ? (p.connected ? (st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side") : 'away')
+        : (p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? 'thinking…' : 'away'));
     box.appendChild(d);
   });
 
@@ -552,6 +588,7 @@ function render(st) {
 
   var waiting = st.players.filter(function (p) { return p.connected && !p.answer; }).length;
   $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
+  if (escNow) renderEscape(st, started);
 }
 
 var DECKNAME = { warmup: 'Warm-up', party: 'Party', spicy: 'Spicy', deep: 'Deep', yours: 'Your questions', popular: 'Popular', normal: 'Normal', couple: 'For Couple', teens: 'Teens' };
@@ -845,7 +882,7 @@ $('createBtn').onclick = function () {
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
     remember();
-    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'tod' ? 'Truth or Dare' : CATS[CATEGORY].label);
+    rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'tod' ? 'Truth or Dare' : GAME === 'escape' ? 'Escape Room' : CATS[CATEGORY].label);
     connect();
   });
 };
@@ -1103,6 +1140,181 @@ $('homeBtn').onclick = function () {
 window.addEventListener('pagehide', saveSnap);
 
 
+// ---- escape room: the lamp room ---------------------------------------
+var ESC_COLOR = { amber: '#f59e0b', green: '#22c55e', blue: '#3b82f6', red: '#ef4444' };
+var ESC_NAME = { amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' };
+var escNotes = {};
+var escLeft = null, escAt = 0, escLast = null;
+
+function escText(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function mmss(ms) {
+  var s = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+}
+function escSetMsg(id, text) {
+  escNotes[id] = text || '';
+  var el = document.getElementById('escMsg-' + id);
+  if (el) { el.textContent = escNotes[id]; el.style.color = '#fda4af'; }
+}
+function escShake(id) {
+  var card = document.getElementById('escCard-' + id);
+  if (!card) return;
+  card.style.transition = 'transform .07s';
+  card.style.transform = 'translateX(-5px)';
+  setTimeout(function () { card.style.transform = 'translateX(5px)'; }, 70);
+  setTimeout(function () { card.style.transform = ''; }, 150);
+  if (navigator.vibrate) navigator.vibrate([12, 40, 12]);
+}
+
+function renderEscape(st, started) {
+  var e = st.escape;
+  if (!e) return;
+  escLeft = e.msLeft; escAt = Date.now();
+  $('escTimer').textContent = mmss(e.msLeft);
+  $('escLocks').textContent = e.solved.length + ' / 3 locks';
+  $('escRole').textContent = e.roleLabel || '';
+  $('escEyebrow').textContent = 'Escape · The lamp room';
+  var sub = '';
+  if (e.won) sub = 'Out with ' + mmss(e.msLeft) + ' to spare.';
+  else if (e.lost) sub = 'The clock ran out.';
+  else if (e.solved.length >= 3) sub = 'The lamp is powered. Set the four switches.';
+  else if (e.solved.length) sub = e.solved.length + ' of 3 open. Keep talking.';
+  else sub = 'Nothing is open yet. Read your wall out to your partner.';
+  $('escSub').textContent = sub;
+  $('escScene').classList.toggle('hidden', !!(e.won || e.lost));
+  $('escLine').textContent = e.won
+    ? 'The lamp is lit, and the boat sees it.'
+    : e.lost
+      ? 'The boat passed in the dark.'
+      : e.solved.length >= 3
+        ? 'Everything in the room is open.'
+        : e.solved.length
+          ? e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.')
+          : e.intro;
+
+  // clues: only the stations still locked, only this side of the room
+  var clues = (e.stations || []).filter(function (s) { return !s.solved; });
+  var box = $('escClues');
+  box.innerHTML = clues.map(function (s, i) {
+    return '<div style="display:flex;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.22)">' +
+      '<div style="flex:0 0 auto;width:22px;height:22px;border-radius:8px;background:rgba(255,209,102,.16);color:#ffd166;font-weight:800;font-size:12px;display:grid;place-items:center">' + (i + 1) + '</div>' +
+      '<div style="min-width:0"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#ffd166;font-weight:800">' + escText(s.title) + '</div>' +
+      '<div style="font-size:13px;line-height:1.4;color:#f2ecff;margin-top:2px">' + escText(s.clue) + '</div></div></div>';
+  }).join('');
+  $('escSide').classList.toggle('hidden', !clues.length || e.won || e.lost);
+  $('escSideTitle').textContent = 'Your side of the room';
+
+  // keep whatever is half-typed in the locks across a re-render
+  var keep = {}, active = document.activeElement, activeInEsc = active && active.id && String(active.id).indexOf('escIn-') === 0;
+  [].forEach.call(document.querySelectorAll('#escStations input'), function (i) { keep[i.id] = i.value; });
+
+  var html = (e.stations || []).map(function (s) {
+    if (s.solved) {
+      return '<div class="card" style="padding:13px;gap:6px;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.07)">' +
+        '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">OPEN ✓</div></div>' +
+        '<div style="font-size:12px;line-height:1.4;color:#c9f7d8">' + escText(s.found) + '</div></div>';
+    }
+    var numeric = String(s.slot || '').indexOf('digit') > -1;
+    return '<div class="card" id="escCard-' + s.id + '" style="padding:13px;gap:8px">' +
+      '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
+      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">LOCKED</div></div>' +
+      '<div style="font-size:12px;line-height:1.4;color:#a9a2c0">' + escText(s.prompt) + '</div>' +
+      '<div style="display:flex;gap:8px">' +
+      '<input id="escIn-' + s.id + '" maxlength="8" placeholder="' + escText(s.slot) + '" ' + (numeric ? 'inputmode="numeric" ' : 'autocapitalize="characters" ') + 'autocomplete="off" spellcheck="false" style="margin:0;letter-spacing:.18em;font-weight:800;text-transform:uppercase">' +
+      '<button class="btn primary" data-esc="' + s.id + '" style="padding:10px 15px;font-size:14px">Unlock</button></div>' +
+      '<div id="escMsg-' + s.id + '" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes[s.id] || '') + '</div></div>';
+  }).join('');
+  $('escStations').innerHTML = html;
+  $('escStations').classList.toggle('hidden', !!(e.won || e.lost));
+  [].forEach.call(document.querySelectorAll('#escStations input'), function (i) { if (keep[i.id]) i.value = keep[i.id]; });
+  if (activeInEsc && document.getElementById(active.id)) {
+    var el = document.getElementById(active.id);
+    el.focus();
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {}
+  }
+
+  // the lamp: two switches on each side, set in the glass order
+  var lamp = $('escLamp');
+  var showLamp = e.lamp && e.lamp.open && !e.won && !e.lost;
+  lamp.classList.toggle('hidden', !showLamp);
+  if (showLamp) {
+    var mine = (e.lamp.mine || []).map(function (c) {
+      var set = e.lamp.pressed.indexOf(c) > -1;
+      return '<button class="btn" data-lamp="' + c + '" ' + (e.lamp.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 10px;font-size:14px;background:' + (set ? ESC_COLOR[c] : 'rgba(255,255,255,.07)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? ESC_COLOR[c] : 'rgba(255,255,255,.18)') + '">' + ESC_NAME[c] + '</button>';
+    }).join('');
+    lamp.innerHTML =
+      '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">The lamp</div><div style="flex:1"></div>' +
+      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (e.lamp.ready ? 'YOUR SIDE SET' : 'TWO SWITCHES') + '</div></div>' +
+      '<div style="font-size:12px;line-height:1.4;color:#a9a2c0">' + escText(e.lamp.note) + '</div>' +
+      '<div style="display:flex;gap:8px">' + mine + '</div>' +
+      '<div style="font-size:12px;color:#9a93b8">Your side: ' + e.lamp.pressed.length + ' of ' + e.lamp.mine.length + ' set · ' + escText(e.lamp.partnerLabel) + ': ' + e.lamp.partnerPressed + ' of 2 set</div>' +
+      '<div id="escMsg-lamp" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes.lamp || '') + '</div>';
+  }
+
+  // the end of the room
+  var end = $('escEnd');
+  var over = !!(e.won || e.lost);
+  end.classList.toggle('hidden', !over);
+  if (over) {
+    end.innerHTML = e.won
+      ? '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#fde68a,#f59e0b 60%,rgba(245,158,11,.15) 72%);box-shadow:0 0 34px rgba(245,158,11,.55)"></div>' +
+        '<div style="font-size:24px;font-weight:800;margin-top:10px">You are out</div>' +
+        '<div style="font-size:13px;color:#c9bfff;margin-top:6px">The lamp is lit with ' + mmss(e.msLeft) + ' to spare.</div></div>' +
+        '<div style="display:flex;gap:10px;text-align:center;margin-top:6px">' +
+        '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Time</div></div>' +
+        '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Wrong tries</div></div>' +
+        '</div>' +
+        '<button class="btn primary" id="escAgain" style="margin-top:4px">Play again</button>'
+      : '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:#1b1830;border:1px solid rgba(255,255,255,.16)"></div>' +
+        '<div style="font-size:24px;font-weight:800;margin-top:10px">Out of time</div>' +
+        '<div style="font-size:13px;color:#c9bfff;margin-top:6px">The boat passed in the dark. The locks reset, the clock starts again.</div></div>' +
+        '<button class="btn primary" id="escAgain" style="margin-top:4px">Try again</button>';
+  }
+}
+
+function escUnlock(id) {
+  var input = $('escIn-' + id);
+  if (!input) return;
+  var v = input.value.trim();
+  if (!v) { escSetMsg(id, 'Type the answer first.'); return; }
+  post('/api/escape/unlock', { code: S.code, playerId: S.playerId, station: id, answer: v }).then(function (r) {
+    if (!r.ok) { escSetMsg(id, (r.body && r.body.error) || 'Not now.'); return; }
+    if (r.body && r.body.ok === false) { escSetMsg(id, 'Not it. Try again.'); escShake(id); input.value = ''; input.focus(); return; }
+    escNotes[id] = '';
+    input.value = '';
+  });
+}
+
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  var un = t && t.getAttribute && t.getAttribute('data-esc');
+  if (un) { escUnlock(un); return; }
+  var lamp = t && t.getAttribute && t.getAttribute('data-lamp');
+  if (lamp) {
+    escNotes.lamp = '';
+    post('/api/escape/lamp', { code: S.code, playerId: S.playerId, color: lamp }).then(function (r) {
+      if (r.ok && r.body && r.body.ok === false) { escNotes.lamp = 'The wheel springs back. That is not the order.'; escShake('lamp'); }
+      else if (!r.ok) escNotes.lamp = (r.body && r.body.error) || 'Not now.';
+    });
+    return;
+  }
+  if (t && t.id === 'escAgain') {
+    escNotes = {};
+    post('/api/restart', { code: S.code, playerId: S.playerId });
+  }
+});
+
+setInterval(function () {
+  var el = $('escTimer');
+  if (!el || escLeft === null || escLeft === undefined) return;
+  if ($('escView').classList.contains('hidden')) return;
+  var left = escLeft - (Date.now() - escAt);
+  el.textContent = mmss(Math.max(0, left));
+}, 500);
+
 // ---- categories and saved custom cards --------------------------------
 var CATS = {
   popular: { label: 'Popular', note: 'Its own deck: the broad, funny, most-playable cards.' },
@@ -1172,16 +1384,19 @@ function savedFor(game) {
 // ---- game choice ------------------------------------------------------
 var GAME = 'nhie';
 var CQ_KIND = 'truth';
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
+  $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
-    : 'Everyone answers each card. Points for confessions.';
+    : GAME === 'escape'
+      ? 'Two players, two walls of the same room. Each phone holds half of every clue, so you have to talk to get out.'
+      : 'Everyone answers each card. Points for confessions.';
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
-  $('catWrap').classList.toggle('hidden', GAME === 'tod');
+  $('catWrap').classList.toggle('hidden', GAME !== 'nhie');
   if (GAME !== 'tod') setDeck(false, true);
 }
 var MATURE = false;
@@ -1204,6 +1419,7 @@ $('room18').onclick = function () {
 };
 $('gameNhie').onclick = function () { setGame('nhie'); };
 $('gameTod').onclick = function () { setGame('tod'); };
+$('gameEsc').onclick = function () { setGame('escape'); };
 function setCqKind(k) {
   CQ_KIND = k === 'dare' ? 'dare' : 'truth';
   $('cqTruth').setAttribute('aria-pressed', CQ_KIND === 'truth' ? 'true' : 'false');
@@ -1307,7 +1523,7 @@ function refreshHomeLists() {
     cnt.style.cssText = 'font-size:12px;color:#a9a2c0;white-space:nowrap;font-weight:700';
     cnt.textContent = '…';
     cnt.dataset.code = r.code;
-    var catLabel = r.game === 'tod' ? 'Truth or Dare' : (r.category || 'Popular');
+    var catLabel = r.game === 'tod' ? 'Truth or Dare' : r.game === 'escape' ? 'Escape Room' : (r.category || 'Popular');
     var row = listRow(r.name || 'Room', catLabel + (r.mature ? ' · 18+' : '') + ' · ' + (r.role === 'host' ? 'you made it' : 'you joined'), cnt, 'Open', function () { openMyRoom(r); });
     box.appendChild(row);
   });
@@ -1339,7 +1555,7 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
       box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
@@ -1421,7 +1637,7 @@ function checkVersion() {
 }
 window.__checkVersion = checkVersion;
 window.__showUpd = showUpd;
-document.getElementById('updBtn').addEventListener('click', function () { location.reload(); });
+document.addEventListener('click', function (e) { if (e.target && e.target.id === 'updBtn') location.reload(); });
 checkVersion();
 setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
