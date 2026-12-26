@@ -99,6 +99,20 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .esc-place{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#ffd166;font-weight:800;text-shadow:0 1px 10px rgba(0,0,0,.8)}
 @keyframes escFog{from{transform:translate3d(-6%,0,0) scale(1)}to{transform:translate3d(6%,-2%,0) scale(1.12)}}
 @media (prefers-reduced-motion: reduce){.esc-fog{animation:none}}
+
+/* colour clash cards */
+.cc-card{border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#0b0714;position:relative;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.5)}
+.cc-card.c-red{background:linear-gradient(160deg,#ff8a8a,#e11d48)}
+.cc-card.c-amber{background:linear-gradient(160deg,#ffd88a,#f59e0b)}
+.cc-card.c-teal{background:linear-gradient(160deg,#8ae6d8,#0d9488)}
+.cc-card.c-violet{background:linear-gradient(160deg,#c9b6ff,#6d28d9);color:#fff}
+.cc-card.c-wild{background:conic-gradient(from 210deg,#e11d48,#f59e0b,#0d9488,#6d28d9,#e11d48);color:#fff}
+.cc-card .v{font-size:26px;line-height:1}
+.cc-card .v.sm{font-size:15px;letter-spacing:.02em;text-align:center;padding:0 4px}
+.cc-card .corner{position:absolute;top:6px;left:8px;font-size:11px;opacity:.85}
+.cc-card.dim{opacity:.45}
+.cc-card.pick{outline:3px solid #ffd166;outline-offset:2px}
+.cc-hand{width:74px;height:106px}
 </style>
 </head>
 <body>
@@ -116,6 +130,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameXo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">X O</button>
         <button class="btn ghost visbtn grow" id="gameHang" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Hangman</button>
         <button class="btn ghost visbtn grow" id="gameOdd" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Odd One Out</button>
+        <button class="btn ghost visbtn grow" id="gameCc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Colour Clash</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -385,6 +400,38 @@ input:focus{border-color:rgba(167,139,250,.75)}
       <div class="card hidden" id="oddReveal" style="padding:18px;gap:10px"></div>
     </div>
 
+    <div id="ccView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="qcard" data-tier="escape" id="ccTable">
+        <div class="top"><span id="ccTurn">Your turn</span><span id="ccColour">Red</span></div>
+        <div style="display:flex;align-items:center;gap:14px;padding:8px 0">
+          <div id="ccTop" class="cc-card" style="width:96px;height:136px"></div>
+          <div style="flex:1">
+            <div class="eyebrow">Colour Clash</div>
+            <div id="ccLine" style="font-size:14px;line-height:1.4;font-weight:700">Match the colour or the number. Wilds go on anything.</div>
+            <div id="ccCounts" style="font-size:12px;color:#9a93b8;margin-top:8px"></div>
+          </div>
+        </div>
+        <div id="ccSub" style="font-size:12px;opacity:.9"></div>
+      </div>
+      <div class="card" id="ccControls" style="padding:13px;gap:8px">
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost grow" id="ccDraw" style="padding:11px 12px;font-size:13px">Draw a card</button>
+          <button class="btn ghost grow" id="ccCall" style="padding:11px 12px;font-size:13px">Last card!</button>
+        </div>
+        <div id="ccMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      </div>
+      <div class="card" id="ccPickBox" style="padding:13px;gap:8px;display:none">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a colour</div>
+        <div id="ccPickRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+      </div>
+      <div class="card" id="ccHandCard" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your hand <span id="ccHandCount"></span></div>
+        <div id="ccHand" style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px"></div>
+        <div style="font-size:11px;color:#6f6890">Only your cards are on your phone. Nobody else sees this row.</div>
+      </div>
+      <div class="card hidden" id="ccEnd" style="padding:18px;gap:10px"></div>
+    </div>
+
     <div class="qcard" id="qcard" data-tier="party">
       <div class="top"><span id="tier">PARTY</span><span id="count">1 / 1</span></div>
       <div>
@@ -592,7 +639,8 @@ function render(st) {
   var xoNow = st.game === 'xo';
   var hangNow = st.game === 'hang';
   var oddNow = st.game === 'odd';
-  var boardGame = xoNow || hangNow || oddNow;
+  var ccNow = st.game === 'cc';
+  var boardGame = xoNow || hangNow || oddNow || ccNow;
   $('eyebrow').textContent = todNow ? 'Truth or dare' : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -622,6 +670,7 @@ function render(st) {
   $('xoView').classList.toggle('hidden', !(started && xoNow));
   $('hangView').classList.toggle('hidden', !(started && hangNow));
   $('oddView').classList.toggle('hidden', !(started && oddNow));
+  $('ccView').classList.toggle('hidden', !(started && ccNow));
   $('cqCard').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
@@ -631,7 +680,7 @@ function render(st) {
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
-  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
+  $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -693,8 +742,8 @@ function render(st) {
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>';
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
-    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang')
-      ? (st.game === 'xo' ? 'X O' : 'Hangman')
+    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc')
+      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Odd One Out' : st.game === 'cc' ? 'Colour Clash' : 'Hangman')
       : todNow
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
       : escNow
@@ -732,6 +781,7 @@ function render(st) {
   if (escNow) renderEscape(st, started);
   if (xoNow && started) renderXo(st);
   if (oddNow && started) renderOdd(st);
+  if (ccNow && started) renderCc(st);
   if (hangNow && started) renderHang(st);
 }
 
@@ -1550,6 +1600,104 @@ function renderHang(st) {
   }
 }
 
+// ---- colour clash ------------------------------------------------------
+var ccPendingWild = null;
+function ccCardHtml(card, opts) {
+  opts = opts || {};
+  var cls = 'cc-card ' + (opts.size === 'hand' ? 'cc-hand ' : '') + 'c-' + card.c + (opts.dim ? ' dim' : '') + (opts.pick ? ' pick' : '');
+  var v = card.v;
+  var label = v === 'skip' ? 'Skip' : v === 'rev' ? 'Rev' : v === 'draw2' ? '+2' : v === 'wild' ? 'Wild' : v === 'wild4' ? 'Wild +4' : v;
+  var small = isNaN(Number(v)) && v.length > 2;
+  var colourLabel = card.c === 'wild' ? 'W' : (CC_COLOUR_INIT[card.c] || '');
+  return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
+    '<div class="corner">' + colourLabel + '</div>' +
+    '<div class="v' + (small ? ' sm' : '') + '">' + escText(label) + '</div></div>';
+}
+var CC_COLOUR_INIT = { red: 'R', amber: 'A', teal: 'T', violet: 'V', wild: 'W' };
+var CC_COLOUR_NAME = { red: 'Red', amber: 'Amber', teal: 'Teal', violet: 'Violet' };
+var CC_COLOUR_HEX = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#6d28d9' };
+
+function renderCc(st) {
+  var g = st.cc; if (!g) return;
+  $('ccTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : (g.turnName || '') + "'s turn");
+  $('ccColour').textContent = 'Colour: ' + (CC_COLOUR_NAME[g.colour] || '');
+  $('ccTop').outerHTML = ccCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { attrs: 'id="ccTop" style="width:96px;height:136px"' });
+  $('ccLine').textContent = g.phase === 'over'
+    ? (g.winnerName ? g.winnerName + ' went out.' : 'Someone went out.')
+    : g.myTurn
+      ? (g.mustCall ? 'Two cards left: press "Last card!" before you play the next one.' : 'Your turn. Tap a card you can play, or draw.')
+      : 'Waiting for ' + (g.turnName || 'the next player') + '.';
+  $('ccCounts').innerHTML = (g.counts || []).map(function (c) {
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>' + escText(c.name) + (c.id === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + c.n + (c.n === 1 ? ' card' : ' cards') + (c.called ? ' · called' : '') + '</span></div>';
+  }).join('');
+  $('ccSub').textContent = g.phase === 'over' ? '' : (g.deckLeft + ' cards left in the pile');
+
+  var hand = $('ccHand');
+  $('ccHandCount').textContent = '(' + (g.hand || []).length + ')';
+  hand.innerHTML = (g.hand || []).map(function (c) {
+    return ccCardHtml(c, { size: 'hand', dim: !c.playable && g.myTurn, attrs: 'data-cc="' + c.id + '"' });
+  }).join('');
+
+  $('ccDraw').disabled = !g.myTurn || g.phase === 'over';
+  $('ccCall').disabled = g.phase === 'over' || (g.counts.filter(function (c) { return c.id === S.playerId; })[0] || {}).n > 2;
+  $('ccCall').style.borderColor = g.called ? 'rgba(34,197,94,.6)' : '';
+  $('ccCall').textContent = g.called ? 'Called' : 'Last card!';
+
+  var pick = $('ccPickBox');
+  pick.style.display = ccPendingWild ? 'flex' : 'none';
+  if (ccPendingWild) {
+    $('ccPickRow').innerHTML = ['red', 'amber', 'teal', 'violet'].map(function (c) {
+      return '<button class="btn ghost" data-cccolour="' + c + '" style="padding:12px 6px;font-size:12px;font-weight:800;background:' + CC_COLOUR_HEX[c] + ';color:#0b0714;border:none">' + CC_COLOUR_NAME[c] + '</button>';
+    }).join('');
+  }
+
+  var end = $('ccEnd');
+  end.classList.toggle('hidden', g.phase !== 'over');
+  if (g.phase === 'over') {
+    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (g.winner === S.playerId ? 'You went out' : escText(g.winnerName) + ' went out') + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (g.winner === S.playerId ? 'Last card called, hand empty.' : 'Next time call your last card before you play it.') + '</div>' +
+      '<button class="btn primary" id="ccAgain" style="margin-top:10px">New game</button>';
+  }
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target && ev.target.closest ? ev.target.closest('[data-cc]') : null;
+  if (t) {
+    var id = t.getAttribute('data-cc');
+    var card = (S.state && S.state.cc && S.state.cc.hand || []).filter(function (c) { return c.id === id; })[0];
+    if (!card || !card.playable || !(S.state.cc.myTurn)) { $('ccMsg').textContent = 'That one does not fit the pile.'; return; }
+    if (card.c === 'wild') { ccPendingWild = id; renderCc(S.state); return; }
+    post('/api/card/play', { code: S.code, playerId: S.playerId, cardId: id }).then(function (r) {
+      if (!r.ok) $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else $('ccMsg').textContent = '';
+    });
+    return;
+  }
+  var col = ev.target && ev.target.closest ? ev.target.closest('[data-cccolour]') : null;
+  if (col) {
+    var colour = col.getAttribute('data-cccolour');
+    var id2 = ccPendingWild;
+    ccPendingWild = null;
+    post('/api/card/play', { code: S.code, playerId: S.playerId, cardId: id2, colour: colour });
+    return;
+  }
+  if (ev.target && ev.target.id === 'ccDraw') {
+    post('/api/card/draw', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r.ok) { $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.'; return; }
+      var b = r.body || {};
+      $('ccMsg').textContent = b.drew ? (b.playable ? 'You drew a card you can play.' : 'Nothing playable. Turn passed.') : 'Nothing left to draw.';
+    });
+    return;
+  }
+  if (ev.target && ev.target.id === 'ccCall') {
+    post('/api/card/call', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r.ok) $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.';
+      else $('ccMsg').textContent = '';
+    });
+    return;
+  }
+  if (ev.target && ev.target.id === 'ccAgain') { post('/api/card/next', { code: S.code, playerId: S.playerId }); }
+});
+
 // ---- odd one out -------------------------------------------------------
 var oddSeenRound = 0;
 function oddShown(st) { return st.odd && oddSeenRound === st.odd.round; }
@@ -1940,15 +2088,16 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Odd One Out' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Odd One Out' : g === 'cc' ? 'Colour Clash' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : 'nhie';
+  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
   $('gameXo').setAttribute('aria-pressed', GAME === 'xo' ? 'true' : 'false');
   $('gameHang').setAttribute('aria-pressed', GAME === 'hang' ? 'true' : 'false');
   $('gameOdd').setAttribute('aria-pressed', GAME === 'odd' ? 'true' : 'false');
+  $('gameCc').setAttribute('aria-pressed', GAME === 'cc' ? 'true' : 'false');
   $('gameNote').textContent = GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
@@ -1994,6 +2143,7 @@ document.addEventListener('click', function (ev) {
 $('gameXo').onclick = function () { setGame('xo'); };
 $('gameHang').onclick = function () { setGame('hang'); };
 $('gameOdd').onclick = function () { setGame('odd'); };
+$('gameCc').onclick = function () { setGame('cc'); };
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
