@@ -764,6 +764,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         <div id="escSub" style="font-size:12px;opacity:.9"></div>
       </div>
       <div class="esc-scroll-hint" id="escScrollHint">Scroll the card for the rest</div>
+      <div class="card hidden" id="escBegin" style="padding:14px;gap:10px">
+        <div id="escBeginNote" style="font-size:12px;color:var(--muted);font-weight:700;line-height:1.4">Read the intro out loud. The 15 minutes start when you both tap Begin.</div>
+        <button class="btn" id="escBeginBtn" type="button">Begin · start the clock</button>
+      </div>
       <div class="card" id="escSide" style="padding:14px;gap:10px">
         <div style="display:flex;align-items:center;gap:8px">
           <div id="escSideTitle" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your side of the room</div>
@@ -1988,7 +1992,7 @@ window.addEventListener('pagehide', saveSnap);
 var ESC_COLOR = { amber: '#f59e0b', green: '#22c55e', blue: '#3b82f6', red: '#ef4444' };
 var ESC_NAME = { amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' };
 var escNotes = {};
-var escLeft = null, escAt = 0, escLast = null;
+var escLeft = null, escAt = 0, escLast = null, escAwait = false;
 var escTyped = {};
 var lastEscape = null;
 var ESC_AUDIO = { on: false, ctx: null, src: null, gain: null, lfo: null, tick: null, chapter: null };
@@ -3875,7 +3879,8 @@ document.addEventListener('click', function (ev) {
 function renderEscape(st, started) {
   var e = st.escape;
   if (!e) return;
-  escLeft = e.msLeft; escAt = Date.now();
+  escAwait = !!e.awaiting;
+  escLeft = escAwait ? e.totalMs : e.msLeft; escAt = Date.now();
   lastEscape = e;
   var ch = e.chapter || { id: 'lighthouse', num: 'I', title: 'The Lighthouse', place: 'Last Watch', eyebrow: 'Chapter I', palette: { sky: '#061a26', deep: '#0b3140' } };
   var scene = $('escScene');
@@ -3883,14 +3888,32 @@ function renderEscape(st, started) {
   scene.style.background = 'linear-gradient(165deg,' + ch.palette.sky + ',' + ch.palette.deep + ')';
   var art = $('escArt');
   if (art && art.getAttribute('data-ch') !== ch.id) { art.innerHTML = escArt(ch.id); art.setAttribute('data-ch', ch.id); }
-  $('escTimer').textContent = mmss(e.msLeft);
+  $('escTimer').textContent = mmss(escLeft);
+  var bw = $('escBegin');
+  if (bw) {
+    bw.classList.toggle('hidden', !escAwait);
+    var bb = $('escBeginBtn');
+    if (bb) {
+      bb.disabled = !!e.myBegin;
+      bb.textContent = e.myBegin ? 'Waiting for your partner…' : 'Begin · start the clock';
+    }
+    var bn = $('escBeginNote');
+    if (bn) bn.textContent = e.myBegin
+      ? 'You are ready. The clock starts when your partner taps Begin.'
+      : (e.partnerBegin ? 'Your partner is ready. Tap Begin and the clock starts.' : 'Read the intro out loud. The 15 minutes start when you both tap Begin.');
+  }
   $('escLocks').textContent = e.solved.length + ' / ' + e.total + ' locks';
   $('escRole').textContent = e.roleLabel || '';
   var tag = $('escChapterTag');
   if (tag) tag.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + ch.title;
   $('escEyebrow').style.display = 'none';
-  var tb = $('escTitleBig'); if (tb) tb.textContent = ch.title;
-  var pl = $('escPlace'); if (pl) pl.textContent = 'Chapter ' + ch.num + ' \u00b7 ' + (ch.place || '');
+  var tb = $('escTitleBig');
+  var titleTxt = (LANG === 'ar' ? (langLookup(langKey(ch.title)) || ch.title) : ch.title);
+  if (tb) tb.textContent = titleTxt;
+  var pl = $('escPlace');
+  var placeTxt = 'Chapter ' + ch.num + ' \u00b7 ' + (ch.place || '');
+  if (LANG === 'ar') placeTxt = langLookup(langKey(placeTxt)) || placeTxt;
+  if (pl) pl.textContent = placeTxt;
   var sub = '';
   if (e.won) sub = 'Out with ' + mmss(e.msLeft) + ' to spare.';
   else if (e.lost) sub = 'The clock ran out.';
@@ -3903,7 +3926,11 @@ function renderEscape(st, started) {
   else if (e.lost) $('escLine').textContent = e.loseLine || 'Out of time.';
   else if (e.solved.length >= e.total) $('escLine').textContent = 'The last lock is open.';
   else if (e.solved.length) $('escLine').textContent = e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.');
-  else escType($('escLine'), e.intro || '');
+  else {
+    var introTxt = e.intro || '';
+    if (LANG === 'ar') introTxt = langLookup(langKey(introTxt)) || introTxt;
+    escType($('escLine'), introTxt);
+  }
 
   var clues = (e.stations || []).filter(function (s) { return !s.solved; });
   var box = $('escClues');
@@ -4055,6 +4082,12 @@ document.addEventListener('click', function (ev) {
     else if (S.code && lastEscape) escSoundStart((lastEscape.chapter && lastEscape.chapter.id) || 'lighthouse');
     return;
   }
+  if (t.id === 'escBeginBtn') {
+    post('/api/escape/begin', { code: S.code, playerId: S.playerId });
+    t.disabled = true;
+    t.textContent = 'Waiting for your partner…';
+    return;
+  }
   if (t && t.id === 'escAgain') {
     escNotes = {};
     escTyped = {};
@@ -4066,7 +4099,7 @@ setInterval(function () {
   var el = $('escTimer');
   if (!el || escLeft === null || escLeft === undefined) return;
   if ($('escView').classList.contains('hidden')) return;
-  var left = escLeft - (Date.now() - escAt);
+  var left = escAwait ? escLeft : escLeft - (Date.now() - escAt);
   el.textContent = mmss(Math.max(0, left));
 }, 500);
 
@@ -4525,7 +4558,7 @@ var AR = {
   'Board': 'طاولة',
   'Cards': 'كوتشينة',
   'Party · 2-12 players': 'سهرة · \u202a٢-١٢\u202c لاعب',
-  'Party · 2 players': 'سهرة · لاعبين',
+  'Party · 2 players': 'سهرة · تنين لاعبين',
   'Party · 3-10 players': 'سهرة · \u202a٣-١٠\u202c لاعبين',
   'Cards · 2-6 players': 'كوتشينة · \u202a٢-٦\u202c لاعبين',
   'Board · 2-4 players': 'طاولة · \u202a٢-٤\u202c لاعبين',
@@ -4968,7 +5001,7 @@ Object.assign(AR, {
   'The barrel turns. The clock face is lit from behind.': 'البرميل دار. وج الساعة صار مضوي من ورا.',
   'Nothing is open yet. Read your side out to your partner.': 'ما في شي مفتوح بعد. اقرا نصّك ع شريكك.',
   'Scroll the card for the rest': 'اسحب الكرت تا تشوف الباقي',
-  'Chapter I · Last Watch': 'الفصل الأول · Last Watch',
+  'Chapter I · Last Watch': 'الفصل الأول · الدورية الأخيرة',
   'Chapter II · Carriage Nine': 'الفصل التاني · Carriage Nine',
   'Chapter III · Twelve Past Midnight': 'الفصل التالت · Twelve Past Midnight',
   'Escape · The lamp room': 'هروب · غرفة الضو',
@@ -4980,8 +5013,16 @@ Object.assign(AR, {
   'Wrong tries': 'غلطات',
   'Type the answer first.': 'اكتب الجواب أول شي.',
   'Not it. Try again.': 'مش هي. جرّب تاني.',
+  'The Lighthouse': 'المنارة',
+  'The Night Train': 'قطار الليل',
+  'The Clockmaker’s Attic': 'عِلّية الساعاتي',
+  'Last Watch': 'الدورية الأخيرة',
+  'Carriage Nine': 'العربة رقم تسعة',
+  'Twelve Past Midnight': '١٢ بعد نص الليل',
   'Chapter I · The Lighthouse': 'الفصل الأول · المنارة',
   'Chapter II · The Night Train': 'الفصل التاني · قطار الليل',
+  'Chapter II · Carriage Nine': 'الفصل التاني · العربة رقم تسعة',
+  'Chapter III · Twelve Past Midnight': 'الفصل التالت · ١٢ بعد نص الليل',
   'Chapter III · The Clockmaker’s Attic': 'الفصل التالت · عِلّية الساعاتي',
   'Keeper’s side': 'جهة الحارس',
   'Visitor’s side': 'جهة الزائر',
@@ -5044,6 +5085,11 @@ Object.assign(AR, {
   'Dare ': 'تحدي ',
   'IMPOSTER ·': 'الجاسوس ·',
   'IMPOSTER': 'الجاسوس',
+  'Begin · start the clock': 'يلا نبلّش · شغّل الوقت',
+  'Waiting for your partner…': 'ناطرين شريكك…',
+  'Read the intro out loud. The 15 minutes start when you both tap Begin.': 'اقرا المقدّمة بصوت عالي. الـ١٥ دقيقة بتبلّش لما انتو التنين تدوسوا يلا نبلّش.',
+  'You are ready. The clock starts when your partner taps Begin.': 'انت جاهز. الوقت بيمشي لما شريكك يدوس يلا نبلّش.',
+  'Your partner is ready. Tap Begin and the clock starts.': 'شريكك جاهز. دوس يلا نبلّش وبيمشي الوقت.',
   'Secret X O': 'إكس أو السرّية',
   'X O': 'إكس أو السرّية',
   'Secret X O · two players': 'إكس أو السرّية · تنين لاعبين',
@@ -5100,6 +5146,7 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^(\d+) \/ (\d+) locks$/, '\u2066$1 / $2\u2069 أقفال'],
   // turns and headings, any game
   [/^(.+)'s turn$/, 'دور $1'],
   [/^Waiting for (.+)\.$/, 'ناطرين $1.'],

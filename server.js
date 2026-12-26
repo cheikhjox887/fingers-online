@@ -197,6 +197,7 @@ function escInit(chapter) {
     startedAt: 0, solved: [], wrong: 0,
     pressed: { keeper: [], visitor: [] },
     ready: { keeper: false, visitor: false },
+    begin: { keeper: false, visitor: false },
     valve: { keeper: 0, visitor: 0 },
     code: { keeper: false, visitor: false },
     wonAt: 0, lostAt: 0
@@ -263,6 +264,9 @@ function escState(room, pid) {
     },
     role: role,
     roleLabel: escRoleLabel(ch, role),
+    awaiting: !e.startedAt && !e.wonAt && !e.lostAt,
+    myBegin: !!(e.begin && e.begin[role]),
+    partnerBegin: !!(e.begin && e.begin[other]),
     intro: ch.intro,
     msLeft: msLeft,
     totalMs: ch.seconds * 1000,
@@ -1395,7 +1399,7 @@ function maybeStart(room) {
   if (on >= 2) {
     room.started = true;
     room.startedAt = Date.now();
-    if (room.game === 'escape') { escRoom(room).startedAt = room.startedAt; escScheduleEnd(room); }
+    if (room.game === 'escape') { escRoom(room).startedAt = 0; }
   }
 }
 function broadcast(room) {
@@ -2398,6 +2402,29 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/escape/begin') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'escape') return json(res, 400, { error: 'not an escape room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (!room.started) return json(res, 400, { error: 'not started' });
+      const e = escRoom(room);
+      const role = escRole(room, me.id);
+      if (!role) return json(res, 403, { error: 'not in room' });
+      if (e.wonAt || e.lostAt) return json(res, 200, { ok: true, already: true });
+      if (!e.begin) e.begin = { keeper: false, visitor: false };
+      e.begin[role] = true;
+      if (!e.startedAt && e.begin.keeper && e.begin.visitor) {
+        e.startedAt = Date.now();
+        escScheduleEnd(room);
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, started: !!e.startedAt });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/escape/unlock') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -2408,7 +2435,7 @@ const server = http.createServer(function (req, res) {
       if (!room.started) return json(res, 400, { error: 'not started' });
       const e = escRoom(room);
       if (e.wonAt) return json(res, 200, { ok: true, already: true });
-      if (e.lostAt || Date.now() >= escDeadline(room)) return json(res, 400, { error: 'out of time' });
+      if (e.lostAt || (escDeadline(room) && Date.now() >= escDeadline(room))) return json(res, 400, { error: 'out of time' });
       const ch = chapterOf(e.chapter);
       const st = ch.stations.find(function (s) { return s.id === String(b.station || ''); });
       if (!st) return json(res, 400, { error: 'no such lock' });
@@ -2438,7 +2465,7 @@ const server = http.createServer(function (req, res) {
       const ch = chapterOf(e.chapter);
       const f = ch.finale;
       if (e.wonAt) return json(res, 200, { ok: true, already: true, won: true });
-      if (e.lostAt || Date.now() >= escDeadline(room)) return json(res, 400, { error: 'out of time' });
+      if (e.lostAt || (escDeadline(room) && Date.now() >= escDeadline(room))) return json(res, 400, { error: 'out of time' });
       if (e.solved.length < ch.stations.length) return json(res, 400, { error: 'the last lock is still shut' });
       const role = escRole(room, me.id);
       const other = role === 'keeper' ? 'visitor' : 'keeper';
@@ -2587,7 +2614,6 @@ const server = http.createServer(function (req, res) {
         if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
         const keepChapter = escRoom(room).chapter;
         room.esc = escInit(keepChapter);
-        if (room.started) { room.esc.startedAt = Date.now(); escScheduleEnd(room); }
         broadcast(room);
         return json(res, 200, { ok: true });
       }
