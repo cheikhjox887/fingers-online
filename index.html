@@ -1355,6 +1355,86 @@ function escSoundStart(chapter) {
   if (b) b.textContent = 'Sound on';
 }
 
+function renderXo(st) {
+  var x = st.xo; if (!x) return;
+  var grid = $('xoGrid'); grid.innerHTML = '';
+  x.board.forEach(function (cell, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    var mine = x.myPick === i;
+    b.style.cssText = 'aspect-ratio:1/1;min-height:64px;border-radius:16px;font-size:30px;font-weight:800;border:1px solid ' + (mine ? '#ffd166' : 'rgba(255,255,255,.14)') + ';background:' + (cell === '#' ? 'rgba(255,255,255,.05)' : (cell ? 'rgba(124,77,255,.16)' : 'rgba(255,255,255,.04)')) + ';color:' + (cell === 'X' ? '#b39dff' : cell === 'O' ? '#4ade80' : cell === '#' ? '#6b6480' : '#f6f4ff') + ';';
+    b.textContent = cell === '#' ? '·' : (cell || (mine ? x.mark : ''));
+    b.disabled = x.done || !!cell || x.myPick != null || !x.twoPlayers;
+    if (x.line && x.line.indexOf(i) > -1) b.style.boxShadow = 'inset 0 0 0 2px #ffd166';
+    b.onclick = function () { post('/api/xo/pick', { code: S.code, playerId: S.playerId, cell: i }); };
+    grid.appendChild(b);
+  });
+  $('xoStatus').textContent = x.done ? 'Finished' : ('Round ' + (x.round + 1));
+  $('xoYou').textContent = 'You ' + x.myWins + ' – ' + x.oppWins + ' them';
+  $('xoLine').textContent = x.done
+    ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
+    : (x.myPick != null ? 'Picked. Waiting for your partner…' : 'Pick a square. Your partner is picking one too. Same square burns.');
+  $('xoSub').textContent = x.twoPlayers ? ('Burned: ' + x.board.filter(function (c) { return c === '#'; }).length) : 'Waiting for a second player.';
+  var end = $('xoEnd');
+  end.classList.toggle('hidden', !x.done);
+  if (x.done) {
+    var head = x.winner === 'draw' ? 'Burned out. Nobody won that round.' : (x.winner === x.mark ? 'You took the round.' : 'Your partner took the round.');
+    var tail = x.matchOver ? (x.myWins > x.oppWins ? 'You win the match ' + x.myWins + '–' + x.oppWins + '.' : 'Your partner wins the match ' + x.oppWins + '–' + x.myWins + '.') : ('Match: you ' + x.myWins + ' – ' + x.oppWins + '. First to two.');
+    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + head + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + tail + '</div>' +
+      '<button class="btn primary" id="xoAgain" style="margin-top:10px">' + (x.matchOver ? 'New match' : 'Next round') + '</button>';
+    $('xoAgain').onclick = function () {
+      post(x.matchOver ? '/api/xo/reset' : '/api/xo/next', { code: S.code, playerId: S.playerId });
+    };
+  }
+}
+
+function gallows(n) {
+  var parts = [
+    '<line x1="14" y1="124" x2="126" y2="124" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="44" y1="124" x2="44" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="44" y1="14" x2="104" y2="14" stroke="#6b6480" stroke-width="5" stroke-linecap="round"/>',
+    '<line x1="104" y1="14" x2="104" y2="30" stroke="#6b6480" stroke-width="4" stroke-linecap="round"/>',
+    '<circle cx="104" cy="44" r="13" stroke="#ff8fa3" stroke-width="4" fill="none"/>',
+    '<line x1="104" y1="57" x2="104" y2="92" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="104" y1="66" x2="86" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="66" x2="122" y2="80" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="88" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/><line x1="104" y1="92" x2="120" y2="112" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/>'
+  ];
+  var show = Math.max(0, Math.min(7, n));
+  return '<svg viewBox="0 0 140 132" width="100%" height="132" fill="none">' + parts.slice(0, show + 1).join('') + '</svg>';
+}
+
+function renderHang(st) {
+  var h = st.hang; if (!h) return;
+  $('hangLives').textContent = h.lives + (h.lives === 1 ? ' life' : ' lives');
+  $('hangOpp').textContent = 'Partner: ' + h.oppLives + ' lives';
+  $('hangWord').textContent = h.word ? h.word.split('').join(' ') : '…';
+  $('hangCat').textContent = h.cat ? ('Your word is ' + h.cat) : '';
+  $('hangDraw').innerHTML = gallows(6 - h.lives);
+  $('hangOppBar').textContent = h.oppLen ? ('Partner has ' + h.oppRevealed + ' of ' + h.oppLen + ' letters') : '';
+  $('hangWrong').textContent = h.wrong.length ? ('Missed: ' + h.wrong.join(' ')) : 'Pick a letter.';
+  var keys = $('hangKeys'); keys.innerHTML = '';
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
+    var hit = h.guessed.indexOf(ch) > -1;
+    var used = hit || h.wrong.indexOf(ch) > -1;
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = ch.toUpperCase();
+    b.style.cssText = 'padding:10px 0;border-radius:10px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
+    b.disabled = used || h.done || !h.twoPlayers;
+    b.onclick = function () { post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }); };
+    keys.appendChild(b);
+  });
+  var end = $('hangEnd');
+  end.classList.toggle('hidden', !h.done);
+  if (h.done) {
+    var won = h.winner === S.playerId;
+    end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + (won ? 'You got it first' : 'Your partner got there first') + '</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">Your word was ' + (h.word || '') + '</div>' +
+      '<button class="btn primary" id="hangAgain" style="margin-top:8px">Play again</button>';
+    $('hangAgain').onclick = function () { post('/api/hang/reset', { code: S.code, playerId: S.playerId }); };
+  }
+}
+
+
 function renderEscape(st, started) {
   var e = st.escape;
   if (!e) return;
