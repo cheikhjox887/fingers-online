@@ -409,6 +409,9 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .flycard{will-change:transform}
 #ccTop.pile-hit{animation:pileHit 260ms cubic-bezier(.34,1.56,.64,1)}
 @keyframes pileHit{0%{transform:scale(1)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
+#pickRow .btn,#voteRow .btn{background:rgba(255,255,255,.07);color:#efeaff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);opacity:1}
+#pickRow .btn:disabled,#voteRow .btn:disabled{opacity:.42}
+#pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
@@ -1169,6 +1172,7 @@ function render(st) {
   var isTod = st.game === 'tod';
   $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4' || st.game === 'prop') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
+  if ($('callBtn')) $('callBtn').classList.toggle('hidden', !!st.public);
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
@@ -1215,8 +1219,9 @@ function render(st) {
   }
   $('count').textContent = Math.min(st.index + 1, st.total) + ' / ' + st.total;
   $('qcard').dataset.tier = st.tier || 'party';
+  var todWho = (st.players.filter(function (p) { return p.id === st.turn; })[0] || {}).name || 'the others';
   $('qtext').textContent = isTod
-    ? (st.current ? st.current.text : (started ? 'Waiting for the pick…' : 'Waiting for players…'))
+    ? (st.current ? st.current.text : (started ? (st.turn === S.playerId ? 'Your turn: pick one.' : 'Waiting for ' + todWho + ' to pick…') : 'Waiting for players…'))
     : (st.done ? 'That is the whole deck.' : st.question);
   var qKey = st.done ? 'done' : (isTod ? 't:' + (st.current ? st.current.text : '') : 'q:' + (st.index || 0) + ':' + String(st.question || '').length);
   if (S.lastQKey !== qKey) { S.lastQKey = qKey; turnCard(); }
@@ -1226,6 +1231,36 @@ function render(st) {
   $('yesBtn').disabled = !!answered || st.done;
   $('noBtn').disabled = !!answered || st.done;
 
+  function tileStatus(st, p, o) {
+    if (!p.connected) return 'away';
+    var g = st.game;
+    if (g === 'prop' && st.prop && st.prop.seats) {
+      var s = st.prop.seats.filter(function (x) { return x.pid === p.id; })[0];
+      if (s) {
+        var net = s.net === undefined ? s.cash : s.net;
+        return s.cash + ' · ' + net + (s.jail > 0 ? ' · Roumieh' : '') + (s.out ? ' · out' : '');
+      }
+    }
+    if (g === 'cc' && st.cc && st.cc.counts) {
+      var c = st.cc.counts.filter(function (x) { return x.id === p.id; })[0];
+      if (c) return c.n + (c.n === 1 ? ' card' : ' cards');
+    }
+    if (g === 'ludo' && st.ludo && st.ludo.tokens) {
+      var home = st.ludo.tokens.filter(function (t) { return t.pid === p.id && t.home; }).length;
+      return home + (home === 1 ? ' token home' : ' tokens home');
+    }
+    if (g === 'sl' && st.sl && st.sl.players) {
+      var sp = st.sl.players.filter(function (x) { return x.pid === p.id; })[0];
+      if (sp) return 'square ' + sp.pos;
+    }
+    if (g === 'xo') return 'X O';
+    if (g === 'hang') return 'Hangman';
+    if (g === 'odd') return 'Imposter';
+    if (g === 'c4') return '4 in a Row';
+    if (o.todNow) return (p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares');
+    if (o.escNow) return st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side";
+    return p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (o.started ? 'thinking…' : 'ready');
+  }
   var box = $('players');
   box.innerHTML = '';
   var CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:#ffd166"><path d="M3 8.5l3.6 2.2L9.8 5l2.2 4 2.2-4 3.2 5.7L21 8.5l-1.6 9.2H4.6L3 8.5z"/></svg>';
@@ -1241,13 +1276,7 @@ function render(st) {
       (p.connected ? '<div class="ready-dot"></div>' : '');
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
-    d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4')
-      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Last Card' : st.game === 'ludo' ? 'Ludo' : st.game === 'sl' ? 'Snakes & Ladders' : st.game === 'c4' ? '4 in a Row' : 'Hangman')
-      : todNow
-      ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
-      : escNow
-        ? (p.connected ? (st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side") : 'away')
-        : (p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (p.connected ? (started ? 'thinking…' : 'ready') : 'away'));
+    d.querySelector('.an').textContent = tileStatus(st, p, { todNow: todNow, escNow: escNow, started: started });
     box.appendChild(d);
   });
   if (!started) {
@@ -3016,8 +3045,10 @@ function propSheetHtml(g, t, mode) {
   var rows = '';
   var groupName = t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : 'Corner');
   if (mode === 'buy') {
+    var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
     rows += '<div class="ps-row"><span>Price</span><b>' + (g.pendingPrice || t.price) + '</b></div>';
-    rows += '<div class="ps-row"><span>Rent</span><b>' + (t.rentLabel || t.rentNow || t.rent || 0) + '</b></div>';
+    rows += '<div class="ps-row"><span>Rent you collect</span><b>' + (t.rentLabel || t.rentNow || t.rent || 0) + '</b></div>';
+    if (mySeat) rows += '<div class="ps-row small"><span>Your cash</span><b>' + mySeat.cash + '</b></div>';
     if (t.group) rows += '<div class="ps-row small"><span>Rent with the whole group</span><b>' + ((t.rent || 0) * 2) + '</b></div>';
     if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2, 3, 4 stations</span><b>50 · 100 · 200</b></div>';
     if (t.kind === 'ut') rows += '<div class="ps-row small"><span>One, both utilities</span><b>4x · 10x dice</b></div>';
@@ -3029,7 +3060,7 @@ function propSheetHtml(g, t, mode) {
     if (t.kind === 'ut') rows += '<div class="ps-row small"><span>One, both utilities</span><b>4x · 10x dice</b></div>';
   }
   var foot = mode === 'buy'
-    ? 'Landing here costs ' + (g.pendingPrice || t.price) + ' and counts toward your score.'
+    ? 'If others land here, they pay you ' + (t.rentLabel || t.rentNow || t.rent || 0) + '.'
     : (t.owner ? (t.owner === S.playerId ? 'Counts ' + (t.price || 0) + ' toward your score.' : 'Land here and you pay ' + (t.rentLabel || t.rentNow || t.rent || 0) + '.') : 'Nobody owns it yet.');
   return '<div class="ps-card">' +
     '<div class="ps-head" style="background:' + gc + '">' + propIcon(t.kind === 'jail' ? 'roumieh' : t.name) + '</div>' +
@@ -4685,6 +4716,16 @@ Object.assign(AR, {
   'Add your own card': 'زيد كرتك',
   'Add your own question': 'زيد سؤالك',
   'Added. It plays after the current deck.': 'انضافت. بتلعب بعد الشدّة الحالية.',
+  'Rent you collect': 'الإيجار اللي بتقبضو',
+  'Your cash': 'كاشك',
+  'thinking…': 'عم يفكر…',
+  'ready': 'جاهز',
+  'away': 'غايب',
+  'I have': 'عملتها',
+  'I have not': 'ما عملتها',
+  "keeper's side": 'جهة الحارس',
+  "visitor's side": 'جهة الزائر',
+  'Your turn: pick one.': 'دورك: اختار وحدة.',
   'Tonight': 'الليلة',
   'It is a tie': 'تعادل',
   'It is a tie.': 'تعادل.',
@@ -4738,6 +4779,13 @@ var LANG_PATS = [
   [/^Waiting for (.+) to pick\.$/, 'ناطرين $1 يختار.'],
   [/^Waiting for (\d+) more…$/, 'ناطرين $1 كمان…'],
   [/^You (\d+) – (\d+) them$/, 'إنت $1 – $2 إلهم'],
+  [/^If others land here, they pay you (\d+)\.$/, 'إذا غيرك وقف هون، بيدفعولك $1.'],
+  [/^(\d+) cards$/, '$1 كروت'],
+  [/^(\d+) card$/, '$1 كرت'],
+  [/^(\d+) tokens home$/, '$1 أحجار بالبيت'],
+  [/^(\d+) token home$/, '$1 حجر بالبيت'],
+  [/^square (\d+)$/, 'مربع $1'],
+  [/^(\d+) truths? · (\d+) dares?$/, '$1 صدق · $2 تحدي'],
   [/^(\d+) wins$/, '$1 فوز'],
   [/^Pay (\d+)$/, 'ادفع $1'],
   [/^(\d+) turns? left$/, 'باقي $1 دور'],
