@@ -1468,7 +1468,7 @@ const server = http.createServer(function (req, res) {
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
       room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : 'nhie';
-      room.mature = room.game === 'tod' ? !!b.mature : false;
+      room.mature = room.game === 'tod' ? (!!b.mature && (b.category || room.category || 'popular') !== 'teens') : false;
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit(b.chapter);
@@ -1706,7 +1706,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.game !== 'tod') return json(res, 400, { error: 'not a truth or dare room' });
       if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the deck' });
-      const mature = !!b.mature;
+      const mature = !!b.mature && (room.category || 'popular') !== 'teens';
       const src = mature ? TOD18 : TOD;
       room.mature = mature;
       room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };

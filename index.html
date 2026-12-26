@@ -1172,7 +1172,7 @@ function render(st) {
   var isTod = st.game === 'tod';
   $('roomGame').textContent = (st.game === 'tod' || st.game === 'escape' || st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4' || st.game === 'prop') ? gameLabel(st.game) : (gameLabel(st.game) + ' · ' + (st.categoryLabel || 'Popular'));
   $('roomMature').classList.toggle('hidden', !st.mature);
-  if ($('callBtn')) $('callBtn').classList.toggle('hidden', !!st.public);
+  if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; ageGate(null); }
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   if (st.game === 'tod' && st.host === S.playerId) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
@@ -1825,6 +1825,7 @@ function handleRtc(m) {
 
 function startCall() {
   if (CALL.on) return;
+  if (S.state && S.state.public && !ageOk()) { ageGate(startCall); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     callStatus('This browser cannot do calls. Try Safari or Chrome.');
     return;
@@ -4726,6 +4727,15 @@ Object.assign(AR, {
   "keeper's side": 'جهة الحارس',
   "visitor's side": 'جهة الزائر',
   'Your turn: pick one.': 'دورك: اختار وحدة.',
+  'Public room · 18+': 'غرفة عامة · ١٨+',
+  'This room is open to strangers': 'هالغرفة مفتوحة للغريب',
+  'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.': 'أي حدا معو الرابط بيقدر يدخل، والكاميرا ممكن تكون مفتوحة. لازم تكون ١٨ سنة أو أكتر تا تكون هون. حط تاريخ ميلادك تا نتأكد.',
+  'Date of birth': 'تاريخ الميلاد',
+  'I am 18 or over': 'عمري ١٨ أو أكتر',
+  'I am under 18': 'عمري أقل من ١٨',
+  'Under 18: leave this room. Public rooms are for adults.': 'أقل من ١٨: اطلع من هالغرفة. الغرف العامة للكبار.',
+  'Put your date of birth first.': 'حط تاريخ ميلادك أول شي.',
+  'This room is 18+ only. You can join a private room instead.': 'هالغرفة ١٨+ بس. فيك تنضم لغرفة خاصة.',
   'Tonight': 'الليلة',
   'It is a tie': 'تعادل',
   'It is a tie.': 'تعادل.',
@@ -4838,6 +4848,20 @@ var LANG_PATS = [
 langSet(LANG);
 </script>
 
+<div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
+  <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
+    <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#ffd166">Public room · 18+</div>
+    <div id="ageTitle" style="font-size:17px;font-weight:800">This room is open to strangers</div>
+    <div style="font-size:13px;line-height:1.45;color:#cfc7e6">Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.</div>
+    <input id="ageDob" type="date" aria-label="Date of birth" style="padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#efeaff;font-size:14px">
+    <div id="ageErr" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn primary" id="ageGo" style="flex:1;padding:12px;font-size:14px">I am 18 or over</button>
+      <button class="btn ghost" id="ageNo" style="flex:1;padding:12px;font-size:14px">I am under 18</button>
+    </div>
+    <div style="font-size:11px;color:#8f88a8">Under 18: leave this room. Public rooms are for adults.</div>
+  </div>
+</div>
 <div id="updBar" role="status" aria-live="polite">
   <div id="updInner">
     <span class="ut">New update — refresh to get it<span class="us">You can finish this round first.</span></span>
