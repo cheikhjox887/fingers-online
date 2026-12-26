@@ -197,6 +197,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 #propBoard.cut{filter:brightness(.55) saturate(.6);transition:filter .5s}
 #propBoard{position:relative;width:356px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
 .prop-grid{display:grid;grid-template-columns:repeat(8,42px);grid-template-rows:repeat(8,42px);gap:1px;width:343px;height:343px}
+.prop-coin{position:fixed;width:14px;height:14px;border-radius:50%;background:linear-gradient(160deg,#ffe08a,#d9a021);color:#7a5200;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:9999;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .prop-gen{position:absolute;top:1px;left:1px;width:11px;height:11px;color:#221C35}
 .prop-gen svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .prop-nm{position:absolute;left:0;right:0;bottom:1px;font-size:9px;line-height:1;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
@@ -846,7 +847,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         </div>
         <div id="oddSub" style="font-size:12px;opacity:.9"></div>
         <div id="oddNeedMore" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);color:#ffd166">
-          <div style="font-size:14px;font-weight:800">Waiting for a third player</div>
+          <div style="font-size:14px;font-weight:800" id="oddNeedMoreT">Waiting for a third player (2/3)</div>
           <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Imposter needs three. Two of you share a word and one has to bluff, so with two there is nobody to guess.</div>
         </div>
       </div>
@@ -1344,7 +1345,7 @@ function render(st) {
     }
     if (g === 'ludo' && st.ludo && st.ludo.tokens) {
       var home = st.ludo.tokens.filter(function (t) { return t.pid === p.id && t.home; }).length;
-      return home + (home === 1 ? ' token home' : ' tokens home');
+      return home + '/4 home';
     }
     if (g === 'sl' && st.sl && st.sl.players) {
       var sp = st.sl.players.filter(function (x) { return x.pid === p.id; })[0];
@@ -1356,15 +1357,13 @@ function render(st) {
     }
     if (g === 'hang') {
       var hh = st.hang || {};
-      var hw = hh.word || '';
-      var got = hw.split('').filter(function (c) { return c && c !== '_'; }).length;
-      return got + ' of ' + hw.length + ' letters \u00b7 ' + (hh.lives || 0) + ' lives';
+      return (hh.lives || 0) + ' tries';
     }
     if (g === 'odd') {
       var oo = st.odd || {};
-      if (oo.needMore) return 'needs a third player';
-      var sc = (oo.scores && oo.scores[p.id]) || 0;
-      return sc + (sc === 1 ? ' point' : ' points');
+      if (oo.needMore) return 'waiting';
+      var mine2 = (oo.players || []).filter(function (x) { return x.id === p.id; })[0] || {};
+      return mine2.hasClued ? 'ready' : 'waiting';
     }
     if (g === 'c4') {
       var c4s = st.c4 || {};
@@ -1375,6 +1374,7 @@ function render(st) {
     if (o.escNow) return st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side";
     return p.answer === 'have' ? 'I have' : p.answer === 'not' ? 'I have not' : (o.started ? 'thinking…' : 'ready');
   }
+  var turnNow = (st.game === 'prop' || st.game === 'ludo' || st.game === 'sl' || st.game === 'c4' || st.game === 'cc' || st.game === 'xo') && st.turnPid;
   var box = $('players');
   box.innerHTML = '';
   var SEAT_COL = ['#FF4D5E', '#FFB020', '#2DD4BF', '#9B6BFF'];
@@ -2964,6 +2964,7 @@ function propMoneyRows(g) {
   }).join('');
 }
 function propMoneyFx(g) {
+  var CASH_MOVES = [];
   (g.seats || []).forEach(function (s) {
     var row = document.querySelector('.prop-wrow[data-seat="' + s.pid + '"]');
     if (!row) return;
@@ -2992,8 +2993,40 @@ function propMoneyFx(g) {
       row.appendChild(chip);
       setTimeout(function () { if (chip.parentNode) chip.parentNode.removeChild(chip); }, 950);
     }
+    if (old.cash !== undefined && s.cash !== old.cash) CASH_MOVES.push({ pid: s.pid, d: s.cash - old.cash });
     PROP_CASH[s.pid] = { cash: s.cash, net: now };
   });
+  if (CASH_MOVES.length) {
+    var payer = CASH_MOVES.filter(function (m) { return m.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
+    var taker = CASH_MOVES.filter(function (m) { return m.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0];
+    if (payer && taker) propFlyCoins(payer.pid, taker.pid);
+  }
+}
+function propFlyCoins(fromPid, toPid) {
+  var a = document.querySelector('.prop-token[data-seat="' + fromPid + '"]');
+  var b = document.querySelector('.prop-token[data-seat="' + toPid + '"]');
+  if (!a || !b) return;
+  var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  var x0 = ra.left + ra.width / 2, y0 = ra.top + ra.height / 2;
+  var x1 = rb.left + rb.width / 2, y1 = rb.top + rb.height / 2;
+  for (var i = 0; i < 5; i++) {
+    (function (k) {
+      var c = document.createElement('div');
+      c.className = 'prop-coin';
+      c.textContent = '\u00a3';
+      document.body.appendChild(c);
+      c.style.left = (x0 - 7) + 'px';
+      c.style.top = (y0 - 7) + 'px';
+      var dx = x1 - x0, dy = y1 - y0;
+      var lift = -34 - Math.random() * 18;
+      setTimeout(function () {
+        c.style.transition = 'transform 500ms cubic-bezier(.3,.7,.4,1), opacity 120ms linear 420ms';
+        c.style.transform = 'translate(' + dx + 'px,' + (dy + lift) + 'px) scale(.9)';
+        c.style.opacity = '0.15';
+      }, k * 45);
+      setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 700 + k * 45);
+    })(i);
+  }
 }
 function renderProp(st) {
   var g = st.prop; if (!g) return;
@@ -3820,6 +3853,7 @@ function renderOdd(st) {
   $('oddRound').textContent = 'Round ' + (o.round || 1);
   var needMore = !!o.needMore;
   var nm = $('oddNeedMore'); if (nm) nm.classList.toggle('hidden', !needMore);
+  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = 'Waiting for a third player (' + (o.playerCount || 2) + '/3)';
   $('oddCat').textContent = o.cat || '';
   $('oddSub').textContent = o.phase === 'clue'
     ? (o.myTurn ? 'Your turn: say one word.' : 'Waiting for the next clue.')
@@ -4612,11 +4646,11 @@ var AR = {
   'Party': 'سهرة',
   'Board': 'طاولة',
   'Cards': 'شدّة',
-  'Party · 2-12 players': 'سهرة · \u202a٢-١٢\u202c لاعب',
+  'Party · 2-12 players': 'سهرة · \u202a2-12\u202c لاعب',
   'Party · 2 players': 'سهرة · تنين لاعبين',
-  'Party · 3-10 players': 'سهرة · \u202a٣-١٠\u202c لاعبين',
-  'Cards · 2-6 players': 'شدّة · \u202a٢-٦\u202c لاعبين',
-  'Board · 2-4 players': 'طاولة · \u202a٢-٤\u202c لاعبين',
+  'Party · 3-10 players': 'سهرة · \u202a3-10\u202c لاعبين',
+  'Cards · 2-6 players': 'شدّة · \u202a2-6\u202c لاعبين',
+  'Board · 2-4 players': 'طاولة · \u202a2-4\u202c لاعبين',
   'Board · 2 players': 'طاولة · لاعبين',
   'Everyone answers each card. Points for confessions.': 'كل واحد يجاوب عالكرت. نقاط عالاعترافات.',
   'Pick a chapter': 'اختار فصل',
@@ -4642,7 +4676,7 @@ var AR = {
   'Public': 'عامة',
   'Private: only people with the invite link can join. You can add a PIN.': 'خاصة: بس اللي معو رابط الدعوة بيقدر ينضم. فيك تحط رمز.',
   'Room PIN (optional)': 'رمز الغرفة (اختياري)',
-  '4 to 8 digits, shared with your friends': '٤ لـ٨ أرقام، بتشاركها مع رفقاتك',
+  '4 to 8 digits, shared with your friends': '4 لـ8 أرقام، بتشاركها مع رفقاتك',
   'Create a room': 'افتح غرفة',
   'No saved custom cards.': 'ما في كروت محفوظة.',
   'Clear': 'مسح',
@@ -4679,11 +4713,11 @@ var AR = {
   'Copy invite link': 'انسخ اللينك',
   'PIN:': 'الرمز:',
   'Chapter': 'الفصل',
-  '0 / 3 locks': '٠ / ٣ أقفال',
+  '0 / 3 locks': '0 / 3 أقفال',
   'The place': 'المكان',
   'Your side of the room': 'نصّك من الغرفة',
   'Only your phone shows these. Your partner has the other half of the room.': 'بس تلفونك بيوري هدول. شريكك عندو النص التاني من الغرفة.',
-  'Round 1': 'الجولة ١',
+  'Round 1': 'الجولة 1',
   'How you play': 'كيف تلعبوا',
   'Race: random words': 'سباق: كلمات عشوائية',
   'Set the word': 'حدّد الكلمة',
@@ -4691,7 +4725,7 @@ var AR = {
   'Set a word for your partner': 'حدّد كلمة لشريكك',
   'Type the word they have to guess. They never see it, only the blanks and the misses.': 'اكتب الكلمة اللي لازم يخمّنها. هو ما بيشوفها، بس الفراغات والغلطات.',
   'Send': 'ابعت',
-  '6 lives': '٦ محاولات',
+  '6 lives': '6 محاولات',
   'Imposter · one of you has no word': 'Imposter · واحد منكن بلا كلمة',
   'Everyone gets the same secret word. One of you gets nothing and has to bluff.': 'كل واحد بياخد نفس الكلمة السرّية. واحد منكن ما بياخد شي ولازم يلفّق.',
   'Tap to see your card': 'دوس لتشوف كرتك',
@@ -4739,6 +4773,9 @@ var AR = {
   'Play again': 'العب مرة تانية',
   'Share as image': 'شارك كصورة',
   'Pick truth or dare': 'اختار صدق ولا تحدي',
+  'Your turn': 'دورك',
+  'waiting': 'ناطر',
+  'ready': 'جاهز',
   'Waiting for a third player': 'ناطرين لاعب تالت',
   'Imposter needs three. Two of you share a word and one has to bluff, so with two there is nobody to guess.': 'الجاسوس بيلعب تنين غير التنين: التنين بياخدوا نفس الكلمة وواحد بيلفّق، فإذا كنتو تنين ما في حدا يخمّن.',
   'needs a third player': 'ناطرين لاعب تالت',
@@ -4875,7 +4912,7 @@ Object.assign(AR, {
   'Roll to start.': 'ارمي تا نبلّش.',
   'You are in Roumieh': 'إنت بروميه',
   'Roumieh': 'روميه',
-  'Roll for a 6': 'ارمي عالـ٦',
+  'Roll for a 6': 'ارمي عالـ6',
   'Pay': 'ادفع',
   'Winner': 'الفايز',
   'Draw': 'تعادل',
@@ -4891,7 +4928,7 @@ Object.assign(AR, {
   'Yours': 'إلك',
   'Rent now': 'الإيجار هلق',
   'Rent with the whole group': 'الإيجار مع المجموعة كاملة',
-  'With 2, 3, 4 stations': 'مع ٢، ٣، ٤ محطات',
+  'With 2, 3, 4 stations': 'مع 2، 3، 4 محطات',
   'One, both utilities': 'وحدة، التنين',
   'Station': 'محطة',
   'Utility': 'شركة',
@@ -4911,11 +4948,11 @@ Object.assign(AR, {
   'out': 'خارج',
   'deeds': 'عقارات',
   'Not now.': 'مش هلق.',
-  'Pass and collect 200': 'مرق وخد ٢٠٠',
+  'Pass and collect 200': 'مرق وخد 200',
   'Draw a Sobhiye card': 'اسحب كرت صبحيّة',
-  'Pay 40': 'ادفع ٤٠',
-  'Pay 50': 'ادفع ٥٠',
-  'Pay 60': 'ادفع ٦٠',
+  'Pay 40': 'ادفع 40',
+  'Pay 50': 'ادفع 50',
+  'Pay 60': 'ادفع 60',
   'The old railway station': 'محطة القطار القديمة',
   'The electricity company': 'شركة الكهربا',
   'The port': 'المرفأ',
@@ -4949,7 +4986,7 @@ Object.assign(AR, {
   'Add your own card': 'زيد كرتك',
   'Add your own question': 'زيد سؤالك',
   'Added. It plays after the current deck.': 'انضافت. بتلعب بعد الشدّة الحالية.',
-  'Roll a six for the power to come back, or pay 100 for the generator.': 'ارمي ٦ تا ترجع الكهربا، أو ادفع ١٠٠ عالمولّد.',
+  'Roll a six for the power to come back, or pay 100 for the generator.': 'ارمي 6 تا ترجع الكهربا، أو ادفع 100 عالمولّد.',
   'Fee': 'رسوم',
   'Power cut': 'قطعة كهربا',
   'The power is out': 'الكهربا مقطوعة',
@@ -4971,15 +5008,15 @@ Object.assign(AR, {
   "keeper's side": 'جهة الحارس',
   "visitor's side": 'جهة الزائر',
   'Your turn: pick one.': 'دورك: اختار وحدة.',
-  'Public room · 18+': 'غرفة عامة · ١٨+',
+  'Public room · 18+': 'غرفة عامة · 18+',
   'This room is open to strangers': 'هالغرفة مفتوحة للغريب',
-  'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.': 'أي حدا معو الرابط بيقدر يدخل، والكاميرا ممكن تكون مفتوحة. لازم تكون ١٨ سنة أو أكتر تا تكون هون. حط تاريخ ميلادك تا نتأكد.',
+  'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.': 'أي حدا معو الرابط بيقدر يدخل، والكاميرا ممكن تكون مفتوحة. لازم تكون 18 سنة أو أكتر تا تكون هون. حط تاريخ ميلادك تا نتأكد.',
   'Date of birth': 'تاريخ الميلاد',
-  'I am 18 or over': 'عمري ١٨ أو أكتر',
-  'I am under 18': 'عمري أقل من ١٨',
-  'Under 18: leave this room. Public rooms are for adults.': 'أقل من ١٨: اطلع من هالغرفة. الغرف العامة للكبار.',
+  'I am 18 or over': 'عمري 18 أو أكتر',
+  'I am under 18': 'عمري أقل من 18',
+  'Under 18: leave this room. Public rooms are for adults.': 'أقل من 18: اطلع من هالغرفة. الغرف العامة للكبار.',
   'Put your date of birth first.': 'حط تاريخ ميلادك أول شي.',
-  'This room is 18+ only. You can join a private room instead.': 'هالغرفة ١٨+ بس. فيك تنضم لغرفة خاصة.',
+  'This room is 18+ only. You can join a private room instead.': 'هالغرفة 18+ بس. فيك تنضم لغرفة خاصة.',
   'Last Card · match the suit or the number': 'آخر كرت · طابق النوع أو الرقم',
   'Pick a suit': 'اختار النوع',
   'Chapter I · The lighthouse': 'الفصل الأول · المنارة',
@@ -4992,17 +5029,17 @@ Object.assign(AR, {
   'The boat passed in the dark.': 'البابور مرق بالعتمة.',
   'The sea chest': 'صندوق البحر',
   'A three-digit padlock on the chest under the hooks.': 'قفل تلات أرقام ع الصندوق اللي تحت الشناكل.',
-  'Three hooks above the chest, each with a brass tag: WICK 4, OIL 7, LENS 2.': 'تلات شناكل فوق الصندوق، وكل واحد معو طاقة نحاس: فتيل ٤، زيت ٧، قزازة ٢.',
+  'Three hooks above the chest, each with a brass tag: WICK 4, OIL 7, LENS 2.': 'تلات شناكل فوق الصندوق، وكل واحد معو طاقة نحاس: فتيل 4، زيت 7، قزازة 2.',
   'Stencilled on the chest lid: PACKED IN ORDER, OIL then WICK then LENS. The padlock takes the tag numbers in that order.': 'محفور ع غطا الصندوق: مرتّبين بالترتيب — الزيت، بعدين الفتيل، بعدين القزازة. القفل بياخد أرقام الطاقات ع هالترتيب.',
   'The chest opens. Inside: a fuse, wrapped in oilcloth.': 'الصندوق انفتح. جوّاتو فيوز ملفوف بقماش زيت.',
   'The ship radio': 'راديو البابور',
   'Four dials for a call sign.': 'أربع دواير تا تطلع إشارة.',
-  'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.': 'أربع دواير ع الراديو. الدهان راح عن تنين: الدايرة ٢ فيها حرف الـ ل، والدايرة ٣ فيها حرف الـ م.',
-  'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."': 'كرت ملزوق تحت الخريطة: "الكلمة هي اللي بيعملو القمر ع البحر مرتين بالنهار. الدايرتين ٢ و٣ فيهم نصّ الكلمة."',
+  'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.': 'أربع دواير ع الراديو. الدهان راح عن تنين: الدايرة 2 فيها حرف الـ ل، والدايرة 3 فيها حرف الـ م.',
+  'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."': 'كرت ملزوق تحت الخريطة: "الكلمة هي اللي بيعملو القمر ع البحر مرتين بالنهار. الدايرتين 2 و3 فيهم نصّ الكلمة."',
   'The radio crackles. The power switch for the lamp is live.': 'الراديو شخشخ. مفتاح ضو اللمبة صار شغّال.',
   'The chart table': 'طاولة الخرايط',
   'Four spare lamp glasses on the shelf, and a rhyme pinned over the chart.': 'أربع قزازات ع الرف، وقافية معلّقة فوق الخريطة.',
-  'Four lamp glasses on the shelf, numbered: 1 red, 2 green, 3 blue, 4 amber.': 'أربع قزازات ع الرف، مرقّمين: ١ أحمر، ٢ أخضر، ٣ أزرق، ٤ عسلي.',
+  'Four lamp glasses on the shelf, numbered: 1 red, 2 green, 3 blue, 4 amber.': 'أربع قزازات ع الرف، مرقّمين: 1 أحمر، 2 أخضر، 3 أزرق، 4 عسلي.',
   'A rhyme in the keeper’s hand, pinned over the chart: "Set the glasses as the day goes: first the sun, then the grass, then the sea, then the warning light."': 'قافية بخط الحارس معلّقة فوق الخريطة: "رتّب القزازات متل ما بيمرق النهار: أول الشمس، بعدا العشب، بعدا البحر، وبالآخر ضو الخطر."',
   'Glass order: amber, green, blue, red.': 'ترتيب القزازات: عسلي، أخضر، أزرق، أحمر.',
   'Amber': 'عسلي',
@@ -5010,9 +5047,9 @@ Object.assign(AR, {
   'Blue': 'أزرق',
   'Red': 'أحمر',
   'Chapter II · The night train': 'الفصل التاني · قطار الليل',
-  'The 01:40 sleeper, stopped between stations in the fog.': 'قطار الـ ٠١:٤٠، واقف بين محطتين بالضباب.',
+  'The 01:40 sleeper, stopped between stations in the fog.': 'قطار الـ 01:40، واقف بين محطتين بالضباب.',
   'A sleeper carriage that has stopped moving. Two ends of the same corridor, and a guard who is not coming.': 'عربة نوم وقفت عن الحركة. تنين أطراف نفس الممر، وحارس ما جايي.',
-  'The 01:40 sleeper stopped twenty minutes ago and has not moved since. Fog is pressed flat against the glass. The corridor lamp has gone out, and the door at the end of carriage nine is locked from the outside. Somewhere ahead the dining car is dark, and the guard’s rounds are not coming. Two of you, at two ends of the same carriage.': 'قطار الـ ٠١:٤٠ وقف من عشرين دقيقة وما تحرّك بعدها. الضباب ملزوق ع القزاز. ضو الممر طفي، والباب بآخر العربة رقم تسعة مقفول من برّا. فوق، عربة الأكل عتمة، ودوريات الحارس ما جايي. تنين، ع تنين أطراف نفس العربة.',
+  'The 01:40 sleeper stopped twenty minutes ago and has not moved since. Fog is pressed flat against the glass. The corridor lamp has gone out, and the door at the end of carriage nine is locked from the outside. Somewhere ahead the dining car is dark, and the guard’s rounds are not coming. Two of you, at two ends of the same carriage.': 'قطار الـ 01:40 وقف من عشرين دقيقة وما تحرّك بعدها. الضباب ملزوق ع القزاز. ضو الممر طفي، والباب بآخر العربة رقم تسعة مقفول من برّا. فوق، عربة الأكل عتمة، ودوريات الحارس ما جايي. تنين، ع تنين أطراف نفس العربة.',
   'The rear end': 'الطرف الخلفي',
   'The forward end': 'الطرف القدّام',
   'The emergency valve': 'صمّام الطوارئ',
@@ -5023,12 +5060,12 @@ Object.assign(AR, {
   'The fog closes over the carriage for good.': 'الضباب سكّر ع العربة للأبد.',
   'The brass plates': 'الصفايح النحاس',
   'Three plates riveted above the door, and a lock beneath them.': 'تلات صفايح مسمرّة فوق الباب، وقفل تحتيهن.',
-  'Three brass plates above the door, stamped: LAMP 6, COAL 3, WATER 9.': 'تلات صفايح نحاس فوق الباب، محفور عليهن: لمبة ٦، فحم ٣، مي ٩.',
+  'Three brass plates above the door, stamped: LAMP 6, COAL 3, WATER 9.': 'تلات صفايح نحاس فوق الباب، محفور عليهن: لمبة 6، فحم 3، مي 9.',
   'Chalked under the plates: "When the whistle goes the order is WATER, then LAMP, then COAL." The lock takes the numbers in that order.': 'مكتوب بالطبشور تحت الصفايح: "لما يصفّر، الترتيب هو المي، بعدين اللمبة، بعدين الفحم." القفل بياخد الأرقام ع هالترتيب.',
   'The lock drops. A guard’s key on a string, still warm.': 'القفل وقع. مفتاح حارس معلّق بخيط، ولسا دافي.',
   'The dining car menu': 'منيو عربة الأكل',
   'A menu card from the dining car, and a safe under the fold-down table.': 'كرت منيو من عربة الأكل، وخزنة تحت الطاولة اللي بتتطبق.',
-  'The menu card: SOUP 2/6, PIE 1/9, CHEESE 4/1, PORT 7/3.': 'كرت المنيو: شوربة ٢/٦، فطيرة ١/٩، جبنة ٤/١، بورتو ٧/٣.',
+  'The menu card: SOUP 2/6, PIE 1/9, CHEESE 4/1, PORT 7/3.': 'كرت المنيو: شوربة 2/6، فطيرة 1/9، جبنة 4/1، بورتو 7/3.',
   'On the back, in pencil: "The safe takes the second number of the soup, the first of the pie, the second of the cheese, the first of the port."': 'ع ظهر الكرت، بالقلم: "الخزنة بتاخد الرقم التاني من الشوربة، والأول من الفطيرة، والتاني من الجبنة، والأول من البورتو."',
   'The safe opens. A folded timetable, one line circled in red.': 'الخزنة انفتحت. جدول مواعيد مطبّق، وعليه سطر محاط بالأحمر.',
   'The corridor lamp': 'ضو الممر',
@@ -5037,9 +5074,9 @@ Object.assign(AR, {
   'A morse card in the seat pocket: F is dot dot dash dot, O is dash dash dash, G is dash dash dot. The lock takes the three letters.': 'كرت مورس بجيبة الكرسي: F هي نقطة نقطة شرطة نقطة، O هي تلات شرطات، G هي شرطتين ونقطة. القفل بياخد التلات حروف.',
   'The lamp steadies. The corridor door is unlocked from this side.': 'الضو وقف يغمز. باب الممر صار مفتوح من هالجهة.',
   'Chapter III · The clockmaker’s attic': 'الفصل التالت · عِلّية الساعاتي',
-  'Every clock in the room stopped at twelve past midnight. One of them is still ticking.': 'كل ساعة بالغرفة وقفت ع ١٢ دقيقة بعد نص الليل. وحدة بس لسا عم تدق.',
+  'Every clock in the room stopped at twelve past midnight. One of them is still ticking.': 'كل ساعة بالغرفة وقفت ع 12 دقيقة بعد نص الليل. وحدة بس لسا عم تدق.',
   'A workshop shut since the night its owner died. Gears, dust, and a door behind the clock face.': 'ورشة مسكّرة من ليلة ما مات صاحبها. ترسات، غبار، وباب ورا وج الساعة.',
-  'The workshop has been shut since the night the clockmaker died, and the dust on the bench says so. Every clock in the room is stopped at twelve past midnight, except one, and that one is ticking. The only door out is behind the great clock face, and the face has no handle. Two of you, two halves of a workshop, and a man’s last work still running.': 'الورشة مسكّرة من ليلة ما مات الساعاتي، والغبار ع الطاولة بيقول هيك. كل ساعة بالغرفة واقفة ع ١٢ دقيقة بعد نص الليل، إلا وحدة، وهي عم تدق. الباب الوحيد للخروج ورا وج الساعة الكبيرة، والوج بلا مقبض. تنين، وتنتين نصص من نفس الورشة، وشغل رجال لسا عم يمشي.',
+  'The workshop has been shut since the night the clockmaker died, and the dust on the bench says so. Every clock in the room is stopped at twelve past midnight, except one, and that one is ticking. The only door out is behind the great clock face, and the face has no handle. Two of you, two halves of a workshop, and a man’s last work still running.': 'الورشة مسكّرة من ليلة ما مات الساعاتي، والغبار ع الطاولة بيقول هيك. كل ساعة بالغرفة واقفة ع 12 دقيقة بعد نص الليل، إلا وحدة، وهي عم تدق. الباب الوحيد للخروج ورا وج الساعة الكبيرة، والوج بلا مقبض. تنين، وتنتين نصص من نفس الورشة، وشغل رجال لسا عم يمشي.',
   'The bench side': 'جهة الطاولة',
   'The wall side': 'جهة الحيط',
   'The clock face': 'وج الساعة',
@@ -5048,17 +5085,17 @@ Object.assign(AR, {
   'The ticking stops, and the workshop goes quiet for good.': 'الدقّ وقف، والورشة سكتت للأبد.',
   'The drawer of springs': 'جارور النوابض',
   'A shallow drawer of labelled springs, and a brass safe behind it.': 'جارور رفيع مليان نوابض مكتوب عليها، وخزنة نحاس وراه.',
-  'A drawer of labelled springs: QUARTER 15, HALF 30, THREE-QUARTER 45, FULL 60. The safe beside it has a dial for minutes, one for hours, one for seconds.': 'جارور نوابض مكتوب عليها: ربع ١٥، نص ٣٠، تلات أرباع ٤٥، كامل ٦٠. والخزنة حدّو فيها قرص للدقايق، وقرص للساعات، وقرص للثواني.',
+  'A drawer of labelled springs: QUARTER 15, HALF 30, THREE-QUARTER 45, FULL 60. The safe beside it has a dial for minutes, one for hours, one for seconds.': 'جارور نوابض مكتوب عليها: ربع 15، نص 30، تلات أرباع 45، كامل 60. والخزنة حدّو فيها قرص للدقايق، وقرص للساعات، وقرص للثواني.',
   'A note pinned inside the drawer: "Minutes in a quarter. Hours in a full turn of the clock. Seconds in half a minute. In that order."': 'ورقة معلّقة جوّا الجارور: "دقايق الربع. ساعات الدورة الكاملة للساعة. ثواني نص الدقيقة. ع هالترتيب."',
   'The safe clicks. Inside: a brass key, too small for any door here.': 'الخزنة طقّت. جوّا: مفتاح نحاس، صغير كتير ع أي باب هون.',
   'The gear train': 'مجموعة الترسات',
   'Four gears on the bench, each stamped with a tooth count and a letter.': 'أربع ترسات ع الطاولة، كل واحد محفور عليه عدد سنانو وحرف.',
-  'Four gears on the bench, stamped: 8 with R, 12 with I, 24 with N, 40 with G.': 'أربع ترسات ع الطاولة، محفورين: ٨ معها R، ١٢ معها I، ٢٤ معها N، ٤٠ معها G.',
+  'Four gears on the bench, stamped: 8 with R, 12 with I, 24 with N, 40 with G.': 'أربع ترسات ع الطاولة، محفورين: 8 معها R، 12 معها I، 24 معها N، 40 معها G.',
   'Chalk on the bench: "Smallest to largest, the letters spell the lock."': 'طبشور ع الطاولة: "من الأصغر للأكبر، الحروف بتعمل كلمة القفل."',
   'The gear train turns. Something heavy shifts behind the wall.': 'الترسات دارت. شي تقيل تحرّك ورا الحيط.',
   'The chime barrel': 'برميل الدقّ',
   'The chime barrel is pinned for a tune that never got played.': 'برميل الدقّ معمول للحن ما انعزف ولا مرة.',
-  'The chime barrel is pinned in four places: 3, 7, 1, 9.': 'برميل الدقّ مزبّز بأربع أماكن: ٣، ٧، ١، ٩.',
+  'The chime barrel is pinned in four places: 3, 7, 1, 9.': 'برميل الدقّ مزبّز بأربع أماكن: 3، 7، 1، 9.',
   'A note under the barrel: "Play the pins backwards, then the last two digits of the hour the clock stopped." The lock takes six digits.': 'ورقة تحت البرميل: "اعزف الزبّات من الآخر، وبعدين آخر رقمين من الساعة اللي وقف عليها الوقت." القفل بياخد ست أرقام.',
   'The barrel turns. The clock face is lit from behind.': 'البرميل دار. وج الساعة صار مضوي من ورا.',
   'Nothing is open yet. Read your side out to your partner.': 'ما في شي مفتوح بعد. اقرا نصّك ع شريكك.',
@@ -5080,11 +5117,11 @@ Object.assign(AR, {
   'The Clockmaker’s Attic': 'عِلّية الساعاتي',
   'Last Watch': 'الدورية الأخيرة',
   'Carriage Nine': 'العربة رقم تسعة',
-  'Twelve Past Midnight': '١٢ بعد نص الليل',
+  'Twelve Past Midnight': '12 بعد نص الليل',
   'Chapter I · The Lighthouse': 'الفصل الأول · المنارة',
   'Chapter II · The Night Train': 'الفصل التاني · قطار الليل',
   'Chapter II · Carriage Nine': 'الفصل التاني · العربة رقم تسعة',
-  'Chapter III · Twelve Past Midnight': 'الفصل التالت · ١٢ بعد نص الليل',
+  'Chapter III · Twelve Past Midnight': 'الفصل التالت · 12 بعد نص الليل',
   'Chapter III · The Clockmaker’s Attic': 'الفصل التالت · عِلّية الساعاتي',
   'Keeper’s side': 'جهة الحارس',
   'Visitor’s side': 'جهة الزائر',
@@ -5169,7 +5206,7 @@ Object.assign(AR, {
   'IMPOSTER': 'الجاسوس',
   'Begin · start the clock': 'يلا نبلّش · شغّل الوقت',
   'Waiting for your partner…': 'ناطرين شريكك يدوس يلا نبلّش…',
-  'Read the intro out loud. The 15 minutes start when you both tap Begin.': 'اقرا المقدّمة بصوت عالي. الـ١٥ دقيقة بتبلّش لما انتو التنين تدوسوا يلا نبلّش.',
+  'Read the intro out loud. The 15 minutes start when you both tap Begin.': 'اقرا المقدّمة بصوت عالي. الـ15 دقيقة بتبلّش لما انتو التنين تدوسوا يلا نبلّش.',
   'You are ready. The clock starts when your partner taps Begin.': 'انت جاهز. الوقت بيمشي لما شريكك يدوس يلا نبلّش.',
   'Your partner is ready. Tap Begin and the clock starts.': 'شريكك جاهز. دوس يلا نبلّش وبيمشي الوقت.',
   'Never Have I Ever': 'أنا ولا مرة',
@@ -5222,12 +5259,12 @@ Object.assign(AR, {
   'Zoom out': 'صغّر',
   'Teta slipped you an envelope.': 'تيتا عطتك ظرف.',
   'The generator bill arrived.': 'وصلت فاتورة المولّد.',
-  'Your cousin is getting married. You pay 20 to each player.': 'ابن عمك بيتزوج. بتدفع ٢٠ لكل لاعب.',
-  'It is your name day. Each player pays you 20.': 'عيد اسمك. كل لاعب بيدفعلك ٢٠.',
+  'Your cousin is getting married. You pay 20 to each player.': 'ابن عمك بيتزوج. بتدفع 20 لكل لاعب.',
+  'It is your name day. Each player pays you 20.': 'عيد اسمك. كل لاعب بيدفعلك 20.',
   'The road is closed. Go back two squares and settle there.': 'الطريق مسكّر. ارجع مربعين ووقّف هناك.',
   'You caught a service. Move up three squares and settle there.': 'لقطت سرفيس. تقدم تلات مربعات ووقّف هناك.',
-  'Winter burst the pipes. You pay 15 per square you own, 90 at most.': 'الشتا فرّطت المواسير. بتدفع ١٥ عن كل مربع بتملكو، ٩٠ كتير.',
-  'A good olive harvest. You collect 20 per square you own.': 'موسم زيتون حلو. بتقبض ٢٠ عن كل مربع بتملكو.',
+  'Winter burst the pipes. You pay 15 per square you own, 90 at most.': 'الشتا فرّطت المواسير. بتدفع 15 عن كل مربع بتملكو، 90 كتير.',
+  'A good olive harvest. You collect 20 per square you own.': 'موسم زيتون حلو. بتقبض 20 عن كل مربع بتملكو.',
   'A cousin at the station. Walk out of Roumieh free.': 'قريب بالمحطة. اطلع من روميه ببلاش.',
   'A friend at the baladiye. One fee is cancelled.': 'صاحب بالبلدية. بتنلغى رسوم وحدة.',
   'We are practically family. Pay half of one rent.': 'نحنا أهل. بتدفع نص إيجار واحد.',
@@ -5238,6 +5275,10 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^Waiting for a third player \((\d)\/3\)$/, 'ناطرين لاعب تالت ($1/3)'],
+  [/^Your turn \u00b7 (.+)$/, 'دورك \u00b7 $1'],
+  [/^(\d+)\/4 home$/, '$1/4 بالبيت'],
+  [/^(\d+) tries$/, '$1 محاولات'],
   [/^Partner has (\d+) of (\d+) letters$/, 'شريكك لقى \u2066$1\u2069 من \u2066$2\u2069 حروف'],
   [/^Your word is (.+)$/, 'كلمتك هي $1'],
   [/^Your word was (.+)$/, 'كلمتك كانت $1'],
@@ -5254,11 +5295,11 @@ var LANG_PATS = [
   [/^(.+) wins\.$/, '$1 فاز.'],
   // beyti: the board header and the turn line
   [/^(.+) takes the board\.$/, '$1 خد اللوح.'],
-  [/^Roll a six to get out, or pay (\d+)\.$/, 'ارمي ٦ تا تطلع، أو ادفع $1.'],
+  [/^Roll a six to get out, or pay (\d+)\.$/, 'ارمي 6 تا تطلع، أو ادفع $1.'],
   [/^Buy (.+) for (\d+)\?$/, 'تشتري $1 بـ$2؟'],
   [/^(.+) · (\d+) on the table$/, '$1 · $2 عالطاولة'],
   [/^In Roumieh · (\d+) turns? left$/, 'بروميه · باقي $1 دور'],
-  [/^(\d+) turns? left · a six gets you out, or pay (\d+)$/, 'باقي $1 دور · ٦ بتطلعك، أو ادفع $2'],
+  [/^(\d+) turns? left · a six gets you out, or pay (\d+)$/, 'باقي $1 دور · 6 بتطلعك، أو ادفع $2'],
   [/^Wait (\d+) more turns? and you walk out automatically\.$/, 'استنى $1 أدوار بتطلع لحالك.'],
   [/^Wait (\d+) more turn and you walk out automatically\.$/, 'استنى $1 دور بتطلع لحالك.'],
   [/^(\d+) win$/, '$1 فوز'],
@@ -5273,10 +5314,10 @@ var LANG_PATS = [
   [/^square (\d+)$/, 'مربع $1'],
   [/^(\d+) truths? · (\d+) dares?$/, '$1 صدق · $2 تحدي'],
   [/^In the dark · (\d+) turns? left$/, 'بالعتمة · باقي $1 دور'],
-  [/^(\d+) turns? in the dark · a six brings it back, or pay (\d+)$/, 'باقي $1 دور بالعتمة · ٦ بترجّع الكهربا، أو ادفع $2'],
+  [/^(\d+) turns? in the dark · a six brings it back, or pay (\d+)$/, 'باقي $1 دور بالعتمة · 6 بترجّع الكهربا، أو ادفع $2'],
   [/^(.+) paid (\d+) at (.+)\.$/, '$1 دفع $2 عند $3.'],
   [/^(.+) hit a power cut and is sitting in the dark for (\d+) turns\.$/, '$1 صادفتو قطعة كهربا وقعد بالعتمة $2 أدوار.'],
-  [/^(.+) rolled a six and the power came back\.$/, '$1 رمى ٦ ورجعت الكهربا.'],
+  [/^(.+) rolled a six and the power came back\.$/, '$1 رمى 6 ورجعت الكهربا.'],
   [/^(.+) sat out the cut and the power is back\.$/, '$1 قعد بالعتمة ورجعت الكهربا.'],
   [/^(.+) is still in the dark, (\d+) turns? left\.$/, '$1 لسا بالعتمة، باقي $2 دور.'],
   [/^(.+) paid (\d+) at (.+)$/, '$1 دفع $2 عند $3'],
@@ -5339,7 +5380,7 @@ var LANG_PATS = [
   [/^(.+) drew Wasta: (.+)$/, '$1 سحب واسطة: $2'],
   [/^(.+) lets a favour go: (.+)$/, '$1 خلّى واسطة تمشي: $2'],
   [/^(.+) passed Start and collected (\d+)\.$/, '$1 مرق ع البداية وخد $2.'],
-  [/^(.+) rolled a six and walked out of Roumieh\.$/, '$1 رمى ٦ وطلع من روميه.'],
+  [/^(.+) rolled a six and walked out of Roumieh\.$/, '$1 رمى 6 وطلع من روميه.'],
   [/^(.+) is still in Roumieh, (\d+) turns? left\.$/, '$1 لسا بروميه، باقي $2 دور.'],
   [/^(.+) served the three turns and is out of Roumieh\.$/, '$1 خلّص التلات أدوار وطلع من روميه.'],
   [/^(.+) is the last one standing\.$/, '$1 ضل وحدو.'],
