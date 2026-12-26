@@ -107,7 +107,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 #updBtn{border:0;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;background:#ffd166;color:#211b12;white-space:nowrap}
 
 /* escape scenes */
-.esc-scene{position:relative;overflow:hidden;isolation:isolate;min-height:380px;display:flex;flex-direction:column;justify-content:flex-start;padding:16px !important;gap:6px}
+.esc-scene{position:relative;overflow:hidden;isolation:isolate;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;padding:16px !important;gap:6px}
 .esc-scene>*:not(.esc-art){position:relative;z-index:2}
 .esc-art{position:absolute;inset:0;z-index:0;pointer-events:none}
 .esc-art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -455,7 +455,7 @@ html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:nowrap;
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
 .players.strip .p{flex-wrap:wrap}
 .players.strip .p .nm{font-size:11px;font-weight:700;max-width:96px;margin:0}
-.players.strip .p .an{flex:1 0 100%;padding-inline-start:32px;box-sizing:border-box}
+.players.strip .p .an{flex:1 0 100%;padding-inline-start:38px;box-sizing:border-box}
 .players.strip .p .an{font-size:9px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted);max-width:128px;white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.15;max-height:21px;overflow-wrap:break-word}
 .players.strip .p .crown{position:static;order:-1;line-height:0}
 .players.strip .p .ready-dot{position:static;width:6px;height:6px;flex:0 0 auto}
@@ -494,7 +494,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 
 @keyframes lockSwing{0%{transform:rotate(0)}30%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}100%{transform:rotate(0)}}
 .swing{animation:lockSwing 900ms ease-in-out}
-.esc-scene{overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
+.esc-scene{overflow:hidden;position:relative}
 .esc-scene:after{content:'';position:sticky;bottom:0;display:block;height:26px;margin-top:-26px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.45));pointer-events:none;border-radius:0 0 14px 14px}
 .esc-scroll-hint{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);text-align:center;padding:2px 0 0}
 
@@ -669,7 +669,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <label>Join with an invite</label>
       <div class="row">
         <input id="code" class="grow" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button class="btn ghost hidden" id="joinBtn">Join</button>
+        <button class="btn primary" id="joinBtn" style="padding:12px 18px;font-size:14px">Join</button>
       </div>
       <div id="joinPinWrap" class="hidden">
         <p class="note" id="joinPinNote" style="margin:8px 0 4px">This room needs its PIN.</p>
@@ -777,7 +777,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div class="qcard esc-scene" id="escScene" data-tier="escape">
         <div class="esc-art" id="escArt" data-ch=""></div>
         <div class="top"><span id="escTimer">15:00</span><span id="escLocks">0 / 3 locks</span></div>
-        <div style="flex:1;min-height:90px"></div>
+        <div style="height:104px"></div>
         <div style="padding:0 2px">
           <div class="esc-place" id="escPlace">Chapter</div>
           <div class="esc-title" id="escTitleBig">The place</div>
@@ -1324,13 +1324,16 @@ function render(st) {
       : ('You said ' + nh.guess + '. ' + nh.guessed + ' of ' + nh.onCount + ' guessed.');
   }
   var dr = st.dare;
+  var iDared = !!(st.current && st.current.byId && st.current.byId === S.playerId);
   var showDare = started && st.game === 'tod' && !!dr && !dr.verdict;
+  var dareBtns = document.querySelector('#dareRow > div:nth-child(3)');
+  if (dareBtns) dareBtns.style.display = iDared ? 'none' : 'flex';
   $('dareRow').classList.toggle('hidden', !showDare);
   if (showDare) {
     var leftMs = Math.max(0, (dr.endsAt || 0) - Date.now());
     $('dareHead').textContent = leftMs > 0 ? ('Ring: ' + Math.ceil(leftMs / 1000) + 's') : 'Time is up. Vote.';
     $('dareBar').style.width = Math.max(0, Math.min(100, (leftMs / 30000) * 100)) + '%';
-    $('dareNote').textContent = dr.myVote ? ('You voted ' + (dr.myVote === 'done' ? 'done' : 'chickened') + '. ' + dr.votesIn + ' of ' + dr.needed + ' voted.') : ('Done ' + dr.done + ' · chickened ' + dr.chickened + '. A tie counts as done.');
+    $('dareNote').textContent = iDared ? ('Your dare. ' + dr.votesIn + ' of ' + dr.needed + ' have voted.') : (dr.myVote ? ('You voted ' + (dr.myVote === 'done' ? 'done' : 'chickened') + '. ' + dr.votesIn + ' of ' + dr.needed + ' voted.') : ('Done ' + dr.done + ' · chickened ' + dr.chickened + '. A tie counts as done.'));
   }
   $('nextRow').classList.toggle('hidden', !started || escNow || boardGame);
   $('escView').classList.toggle('hidden', !(started && escNow));
@@ -1382,7 +1385,7 @@ function render(st) {
     $('dareBtn').disabled = !myTurn || open;
     var turnName = (st.players.filter(function (p) { return p.id === st.turn; })[0] || {}).name || 'someone';
     $('pickNote').textContent = open
-      ? (st.current.by || 'Someone') + ' picked ' + (st.current.kind === 'dare' ? 'a dare' : 'a truth') + '. Tap Next turn when it is done.'
+      ? (st.current.by || 'Someone') + ' picked ' + (st.current.kind === 'dare' ? 'a dare' : 'a truth') + '.'
       : '';
     $('pickNote').classList.toggle('hidden', !open);
   }
@@ -1456,6 +1459,8 @@ function render(st) {
       var oo = st.odd || {};
       if (oo.needMore) return 'waiting';
       var mine2 = (oo.players || []).filter(function (x) { return x.id === p.id; })[0] || {};
+      if (oo.turnId && oo.turnId === p.id) return 'your turn';
+      if (oo.turnId) return 'waiting';
       return mine2.hasClued ? 'ready' : 'waiting';
     }
     if (g === 'c4') {
@@ -3020,7 +3025,10 @@ function propCentreHtml(g) {
   var here = '';
   if (t) {
     var bits = [];
-    if (t.owner) {
+    if (g.phase === 'haggle' && g.haggle) {
+      bits.push(g.haggle.to === S.playerId ? 'yours' : escText(g.haggle.toName));
+      bits.push(g.haggle.rent + ' rent');
+    } else if (t.owner) {
       bits.push(t.owner === S.playerId ? 'yours' : escText(t.ownerName));
       if (t.rentNow) bits.push((t.rentLabel || t.rentNow) + ' rent');
     } else if (t.price) bits.push(t.price);
@@ -3193,11 +3201,11 @@ function renderProp(st) {
   }
   var cutEl = $('propCut');
   if (cutEl) {
-    var cutTxt = g.cutNow ? 'Power cut this round: no rent without a generator, double with one.' : (g.cutNext ? 'Power cut next round. Generators pay double, everything else pays nothing.' : '');
+    var cutTxt = g.cutNow ? 'Power cut this round: rent only from a generator.' : (g.cutNext ? 'Power cut next round.' : '');
     cutEl.textContent = cutTxt;
     cutEl.classList.toggle('hidden', !cutTxt);
   }
-  if (board) board.classList.toggle('cut', !!g.cutNow);
+  if (board) board.classList.remove('cut');
   propApplyView();
   var layer2 = $('propTokens');
   var seats = g.seats || [];
@@ -3255,7 +3263,7 @@ function renderProp(st) {
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
   else if (mine && g.phase === 'buy') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + ' on the table</div>';
   else if (g.phase === 'haggle' && g.haggle) acts = (mine
-    ? '<button class="btn primary" id="propHaggle" style="flex:1;padding:11px;font-size:13px">Haggle \u00b7 ' + g.haggle.rent + '</button><button class="btn ghost" id="propPayRent" style="flex:1;padding:11px;font-size:13px">Pay ' + g.haggle.rent + '</button>'
+    ? '<button class="btn primary" id="propHaggle" style="flex:1;padding:11px;font-size:13px">Haggle: pay ' + Math.round(g.haggle.rent / 2) + ' or ' + Math.round(g.haggle.rent * 1.5) + '</button><button class="btn ghost" id="propPayRent" style="flex:1;padding:11px;font-size:13px">Pay ' + g.haggle.rent + '</button>'
     : '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.haggle.name) + ' owes ' + g.haggle.rent + ' at ' + escText(g.haggle.tile) + '</div>');
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
   $('propActions').innerHTML = acts;
@@ -4020,7 +4028,23 @@ function renderOdd(st) {
   var needMore = !!o.needMore;
   var nm = $('oddNeedMore'); if (nm) nm.classList.toggle('hidden', !needMore);
   var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = 'Waiting for a third player (' + (o.playerCount || 2) + '/3)';
-  $('oddCat').textContent = o.cat || '';
+  var needThird = !!o.needMore;
+  var oddR = $('oddRound'); if (oddR) oddR.style.display = needThird ? 'none' : '';
+  var oddC = $('oddCat'); if (oddC) oddC.style.display = needThird ? 'none' : '';
+  var oddLineEl = $('oddLine'); if (oddLineEl) oddLineEl.style.display = needThird ? 'none' : '';
+  var oddEye = document.querySelector('#oddView .eyebrow'); if (oddEye) oddEye.style.display = needThird ? 'none' : '';
+  var inv = document.getElementById('oddInvite');
+  if (needThird && !inv) {
+    var boxEl = document.getElementById('oddNeedMore');
+    if (boxEl) {
+      var bb = document.createElement('button');
+      bb.className = 'btn primary'; bb.id = 'oddInvite'; bb.style.cssText = 'margin-top:10px;padding:10px 14px;font-size:13px';
+      bb.textContent = 'Invite a third player';
+      bb.onclick = function () { var cb = document.getElementById('copyBtn'); if (cb) cb.click(); };
+      boxEl.appendChild(bb);
+    }
+  } else if (!needThird && inv) { inv.remove(); }
+  $('oddCat').textContent = o.cat ? ('Category: ' + o.cat) : '';
   $('oddSub').textContent = o.phase === 'clue'
     ? (o.myTurn ? 'Your turn: say one word.' : 'Waiting for the next clue.')
     : o.phase === 'vote'
