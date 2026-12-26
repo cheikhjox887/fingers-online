@@ -150,6 +150,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .sl-cell{position:absolute;width:10%;height:10%;border:1px solid rgba(255,255,255,.08);border-radius:2px;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 3px;font-size:8px;font-weight:800;color:rgba(255,255,255,.5);z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.9)}
 .sl-cell.alt{background:rgba(255,255,255,.05)}
 .sl-cell.finish{background:rgba(255,209,102,.35);color:#ffe9a8}
+.sl-cell{position:relative;z-index:2}
 .sl-token{position:absolute;width:5.4%;height:5.4%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5)}
 
 /* four in a row */
@@ -157,7 +158,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .c4-col:disabled{cursor:default;color:transparent}
 .c4-col:not(:disabled){background:rgba(255,209,102,.10)}
 .c4-col:not(:disabled):active{background:rgba(255,209,102,.28)}
-.c4-arrow{display:block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #ffd166}
+.c4-arrow{display:block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid currentColor}
 .c4-col:disabled .c4-arrow{display:none}
 .c4-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .c4-cell{aspect-ratio:1/1;border-radius:50%;transition:background .15s}
@@ -477,6 +478,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #joinView{padding-bottom:88px}
 .homebar.hidden{display:none}
 
+.esc-scene{overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
+.esc-scene:after{content:'';position:sticky;bottom:0;display:block;height:26px;margin-top:-26px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.45));pointer-events:none;border-radius:0 0 14px 14px}
+.esc-scroll-hint{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);text-align:center;padding:2px 0 0}
+
 </style>
 </head>
 <body>
@@ -753,6 +758,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         </div>
         <div id="escSub" style="font-size:12px;opacity:.9"></div>
       </div>
+      <div class="esc-scroll-hint" id="escScrollHint">Scroll the card for the rest</div>
       <div class="card" id="escSide" style="padding:14px;gap:10px">
         <div style="display:flex;align-items:center;gap:8px">
           <div id="escSideTitle" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your side of the room</div>
@@ -1181,6 +1187,7 @@ function render(st) {
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
   if ($('homeBar')) $('homeBar').classList.add('hidden');
+  if ($('sndBtn')) $('sndBtn').classList.toggle('hidden', st.game === 'escape');
   $('roomView').classList.remove('hidden');
   document.title = gameLabel(st.game) + ' · Fingers';
   $('roomCode').textContent = String(st.code);
@@ -2184,9 +2191,10 @@ function renderHang(st) {
     $('hangOpp').textContent = 'You set this one';
     $('hangWord').textContent = (h.word || '').split('').join(' ');
     $('hangCat').textContent = 'Your word' + (h.hint ? ' · hint: ' + h.hint : '');
-    $('hangWrong').textContent = h.done ? 'Round over.' : ('They have ' + h.oppRevealed + ' of ' + h.oppLen + ' letters.');
+    $('hangWrong').textContent = h.done ? 'Round over.' : ('They still have ' + Math.max(0, h.oppLen - h.oppRevealed) + ' of ' + h.oppLen + ' letters to find.');
     $('hangDraw').innerHTML = gallows(6 - h.oppLives);
     $('hangOppBar').textContent = 'Watching your partner guess. No board on this side.';
+  $('hangOppBar').classList.remove('hidden');
     $('hangKeys').innerHTML = '';
     var send = $('hangEnd');
     send.classList.toggle('hidden', !h.done);
@@ -3265,7 +3273,9 @@ function renderC4(st) {
   for (var c = 0; c < 7; c++) {
     var free = false;
     for (var r = 0; r < 6; r++) if (!g.board[r][c]) { free = true; break; }
-    html += '<button class="c4-col" data-c4col="' + c + '" ' + (mine && free && g.phase !== 'over' ? '' : 'disabled') + ' aria-label="drop in column ' + (c + 1) + '">' +
+    var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
+    var arrowCol = mine && mySeat ? C4_C[mySeat.colour] : '#ffd166';
+    html += '<button class="c4-col" data-c4col="' + c + '" ' + (mine && free && g.phase !== 'over' ? '' : 'disabled') + ' style="color:' + arrowCol + '" aria-label="drop in column ' + (c + 1) + '">' +
       '<span class="c4-arrow"></span></button>';
   }
   html += '<div class="c4-grid">';
@@ -3374,15 +3384,15 @@ function slSnakeSvg(from, to) {
   var s = slSnakePath(from, to);
   var hx = s.head[0], hy = s.head[1];
   var tongue = '<g transform="translate(' + hx.toFixed(2) + ',' + hy.toFixed(2) + ') rotate(' + (s.angle + 180).toFixed(1) + ')">' +
-    '<line x1="1.6" y1="0" x2="4.2" y2="0" stroke="#ef4444" stroke-width=".45" stroke-linecap="round"/>' +
-    '<line x1="4.2" y1="0" x2="5.6" y2="-1" stroke="#ef4444" stroke-width=".4" stroke-linecap="round"/>' +
-    '<line x1="4.2" y1="0" x2="5.6" y2="1" stroke="#ef4444" stroke-width=".4" stroke-linecap="round"/>' +
-    '<ellipse cx="0" cy="0" rx="2.1" ry="1.55" fill="#dc2626" stroke="#7f1d1d" stroke-width=".4"/>' +
+    '<line x1="1.6" y1="0" x2="4.2" y2="0" stroke="#a78bfa" stroke-width=".45" stroke-linecap="round"/>' +
+    '<line x1="4.2" y1="0" x2="5.6" y2="-1" stroke="#a78bfa" stroke-width=".4" stroke-linecap="round"/>' +
+    '<line x1="4.2" y1="0" x2="5.6" y2="1" stroke="#a78bfa" stroke-width=".4" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="0" rx="2.1" ry="1.55" fill="#8b5cf6" stroke="#4c1d95" stroke-width=".4"/>' +
     '<circle cx=".55" cy="-.55" r=".34" fill="#fff"/><circle cx=".55" cy=".55" r=".34" fill="#fff"/>' +
     '<circle cx=".62" cy="-.55" r=".16" fill="#111"/><circle cx=".62" cy=".55" r=".16" fill="#111"/>' +
     '</g>';
-  return '<path d="' + s.d + '" fill="none" stroke="#7f1d1d" stroke-width="2.1" stroke-linecap="round" opacity=".55"/>' +
-    '<path d="' + s.d + '" fill="none" stroke="#ef4444" stroke-width="1.15" stroke-linecap="round" stroke-dasharray="2.4 1.6" opacity=".95"/>' +
+  return '<path d="' + s.d + '" fill="none" stroke="#4c1d95" stroke-width="2.1" stroke-linecap="round" opacity=".55"/>' +
+    '<path d="' + s.d + '" fill="none" stroke="#a78bfa" stroke-width="1.15" stroke-linecap="round" stroke-dasharray="2.4 1.6" opacity=".95"/>' +
     tongue;
 }
 function slLadderSvg(from, to) {
@@ -3468,8 +3478,7 @@ function renderSl(st) {
   for (var i = 0; i < olds.length; i++) olds[i].remove();
   var stack = {}, tokEls = {};
   (g.players || []).forEach(function (p) {
-    if (!p.pos) return;
-    var cell = slCellXY(p.pos);
+    var cell = slCellXY(Math.max(1, p.pos || 1));
     var key = p.pos;
     stack[key] = stack[key] || 0;
     var n = stack[key]++;
@@ -4936,9 +4945,11 @@ var LANG_PATS = [
   [/^(\d+)-(\d+) players$/, '\u202a$1-$2\u202c لاعب'],
   [/^(\d+) players$/, '\u202a$1\u202c لاعبين'],
   [/^(\d+) player$/, '\u202a$1\u202c لاعب'],
-  [/^Suit: (.+)$/, 'النوع: $1'],
-  [/^(\d+) cards left in the pile$/, 'باقي $1 كرت بالشدّة'],
+
+  [/^(\d+) cards left in the pile$/, 'باقي \u202a$1\u202c كرت بالشدّة'],
   [/^(.+) went out\.$/, '$1 خلّص كروتو.'],
+  [/^(\d+) cards?$/, '\u202a$1\u202c كرت'],
+  [/^Suit: (.+)$/, 'النوع: \u202a$1\u202c'],
   [/^(\d+) wins$/, '$1 فوز'],
   [/^Pay (\d+)$/, 'ادفع $1'],
   [/^(\d+) turns? left$/, 'باقي $1 دور'],
