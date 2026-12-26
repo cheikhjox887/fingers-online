@@ -130,7 +130,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <button class="btn ghost visbtn grow" id="gameXo" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">X O</button>
         <button class="btn ghost visbtn grow" id="gameHang" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Hangman</button>
         <button class="btn ghost visbtn grow" id="gameOdd" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Imposter</button>
-        <button class="btn ghost visbtn grow" id="gameCc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Colour Clash</button>
+        <button class="btn ghost visbtn grow" id="gameCc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Last Card</button>
         <button class="btn ghost visbtn grow" id="gameEsc" aria-pressed="false" style="padding:13px 8px;font-size:13px;line-height:1.2;flex:1 1 30%">Escape Room</button>
       </div>
       <p class="note" id="gameNote" style="margin:8px 0 0">Everyone answers each card. Points for confessions.</p>
@@ -406,7 +406,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
         <div style="display:flex;align-items:center;gap:14px;padding:8px 0">
           <div id="ccTop" class="cc-card" style="width:96px;height:136px"></div>
           <div style="flex:1">
-            <div class="eyebrow">Colour Clash</div>
+            <div class="eyebrow">Last Card · match the colour or the number</div>
             <div id="ccLine" style="font-size:14px;line-height:1.4;font-weight:700">Match the colour or the number. Wilds go on anything.</div>
             <div id="ccCounts" style="font-size:12px;color:#9a93b8;margin-top:8px"></div>
           </div>
@@ -744,7 +744,7 @@ function render(st) {
     d.querySelector('.av2').innerHTML = avatarImg(p);
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     d.querySelector('.an').textContent = (st.game === 'xo' || st.game === 'hang' || st.game === 'odd' || st.game === 'cc')
-      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Colour Clash' : 'Hangman')
+      ? (st.game === 'xo' ? 'X O' : st.game === 'odd' ? 'Imposter' : st.game === 'cc' ? 'Last Card' : 'Hangman')
       : todNow
       ? ((p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares'))
       : escNow
@@ -2089,7 +2089,7 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Colour Clash' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : 'Never Have I Ever'; }
 function setGame(g) {
   GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
