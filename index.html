@@ -4506,21 +4506,35 @@ var AR = {
 };
 var LANG = 'en';
 try { LANG = localStorage.getItem('fingers-lang') === 'ar' ? 'ar' : 'en'; } catch (e) { LANG = 'en'; }
-var LANG_ORIG = new WeakMap(), LANG_APPLYING = false, LANG_QUEUE = null;
+var LANG_EN = new WeakMap(), LANG_AR = new WeakMap(), LANG_APPLYING = false, LANG_QUEUE = null;
 function langKey(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 function langDir() { return LANG === 'ar' ? 'rtl' : 'ltr'; }
+// exact key first, then the pattern table for lines the game builds out of names and numbers
+function langLookup(k) {
+  if (!k || /[\u0600-\u06FF]/.test(k)) return null;
+  if (AR[k]) return AR[k];
+  for (var i = 0; i < LANG_PATS.length; i++) {
+    var m = LANG_PATS[i][0].exec(k);
+    if (m) return LANG_PATS[i][1].replace(/\$(\d)/g, function (_, n) { return m[Number(n)] || ''; });
+  }
+  return null;
+}
 function langApplyText(node) {
   var v = node.nodeValue;
   if (!v || !v.trim()) return;
-  var k = langKey(v);
   if (LANG === 'ar') {
-    if (AR[k]) {
-      if (!LANG_ORIG.has(node)) LANG_ORIG.set(node, v);
-      node.nodeValue = v.replace(v.trim(), AR[k]);
-    }
-  } else if (LANG_ORIG.has(node)) {
-    node.nodeValue = LANG_ORIG.get(node);
-    LANG_ORIG.delete(node);
+    if (LANG_AR.get(node) === v) return;
+    var ar = langLookup(langKey(v));
+    if (!ar) { LANG_EN.delete(node); LANG_AR.delete(node); return; }
+    var next = v.replace(v.trim(), ar);
+    LANG_EN.set(node, v);
+    LANG_AR.set(node, next);
+    node.nodeValue = next;
+  } else if (LANG_EN.has(node)) {
+    var en = LANG_EN.get(node);
+    LANG_EN.delete(node);
+    LANG_AR.delete(node);
+    if (v !== en) node.nodeValue = en;
   }
 }
 var LANG_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
@@ -4529,9 +4543,9 @@ function langApplyAttrs(el) {
   for (var i = 0; i < LANG_ATTRS.length; i++) {
     var a = LANG_ATTRS[i], v = el.getAttribute(a);
     if (!v || !v.trim()) continue;
-    var k = langKey(v);
     if (LANG === 'ar') {
-      if (AR[k]) { el.setAttribute('data-en-' + a, v); el.setAttribute(a, AR[k]); }
+      var ar = langLookup(langKey(v));
+      if (ar && !el.getAttribute('data-en-' + a)) { el.setAttribute('data-en-' + a, v); el.setAttribute(a, ar); }
     } else if (el.getAttribute('data-en-' + a)) {
       el.setAttribute(a, el.getAttribute('data-en-' + a));
       el.removeAttribute('data-en-' + a);
@@ -4587,6 +4601,192 @@ document.addEventListener('click', function (ev) {
   var t = ev.target && ev.target.closest ? ev.target.closest('[data-lang-btn]') : null;
   if (t) { ev.stopPropagation(); langToggle(); }
 });
+
+// ---- phase 2: Beyti, and the lines every game builds from names and numbers
+Object.assign(AR, {
+  'Game over': 'خلصت اللعبة',
+  'Your turn': 'دورك',
+  'Roll the dice': 'ارمي الزهر',
+  'Tap roll to move.': 'اضغط ارمي تا تتحرك.',
+  'Roll to start.': 'ارمي تا تبلّش.',
+  'You are in Roumieh': 'إنت بروميه',
+  'Roumieh': 'روميه',
+  'Roll for a 6': 'ارمي عالـ٦',
+  'Pay': 'ادفع',
+  'Winner': 'الفايز',
+  'Draw': 'تعادل',
+  'You own Beirut': 'بيروت إلك',
+  'Nobody went furthest': 'ما حدا مشي أبعد',
+  'The round limit ran out.': 'خلص عدد الجولات.',
+  'Player': 'اللاعب',
+  'Cash · Score': 'كاش · مجموع',
+  'Price': 'السعر',
+  'Rent': 'الإيجار',
+  'Owner': 'الصاحب',
+  'Not owned': 'ما حدا مالكها',
+  'Yours': 'إلك',
+  'Rent now': 'الإيجار هلق',
+  'Rent with the whole group': 'الإيجار مع المجموعة كاملة',
+  'With 2, 3, 4 stations': 'مع ٢، ٣، ٤ محطات',
+  'One, both utilities': 'وحدة، التنين',
+  'Station': 'محطة',
+  'Utility': 'شركة',
+  'Tax': 'ضريبة',
+  'Hospital': 'مستشفى',
+  'Sobhiye': 'صبحيّة',
+  'Wasta': 'واسطة',
+  'Corner': 'زاوية',
+  'Close': 'سكّر',
+  'Pass': 'مرق',
+  'Nobody owns it yet.': 'ما حدا مالكها بعد.',
+  'Held · use it when you need it': 'محفوظة · استعملها وقت بدك',
+  'No money moves': 'ما في مصاري تتحرك',
+  'Call your cousin at the station': 'اتصل بقريبك بالمحطة',
+  'Rematch': 'لعبة تانية',
+  'Another game': 'لعبة غيرها',
+  'out': 'خارج',
+  'deeds': 'عقارات',
+  'Not now.': 'مش هلق.',
+  'Pass and collect 200': 'مرق وخد ٢٠٠',
+  'Draw a Sobhiye card': 'اسحب كرت صبحيّة',
+  'Pay 40': 'ادفع ٤٠',
+  'Pay 50': 'ادفع ٥٠',
+  'Pay 60': 'ادفع ٦٠',
+  'The old railway station': 'محطة القطار القديمة',
+  'The electricity company': 'شركة الكهربا',
+  'The port': 'المرفأ',
+  'The water company': 'شركة المي',
+  'The airport': 'المطار',
+  'The bus hub': 'مفرق الباصات',
+  'Just visiting': 'زيارة بس',
+  'Nothing happens': 'ما في شي بيصير',
+  'Go to Roumieh': 'روح ع روميه',
+  'Waiting for players': 'ناطرين اللاعبين',
+  'Waiting for players…': 'ناطرين اللاعبين…',
+  'Waiting for the pick…': 'ناطرين الاختيار…',
+  'Your answer?': 'جوابك؟',
+  'Next card': 'كرت تاني',
+  'Next turn': 'دور تاني',
+  'Next deck': 'شدّة تانية',
+  'Skip': 'تخطّى',
+  'Skip turn': 'تخطّى الدور',
+  'Sound on': 'الصوت مفتوح',
+  'Sound off': 'الصوت مسكّر',
+  'Invite': 'دعوة',
+  'Copied': 'انسخ',
+  'Type a name first.': 'اكتب اسمك أول شي.',
+  'Paste the invite link or the room id.': 'الصق رابط الدعوة أو رمز الغرفة.',
+  'Could not create the room.': 'ما قدرنا نعمل الغرفة.',
+  'Could not join.': 'ما قدرنا ننضم.',
+  'Could not add it.': 'ما قدرنا نضيفها.',
+  'Wrong PIN for that room. Try again.': 'الرمز غلط لهالغرفة. جرّب تاني.',
+  'Your turn: pick one.': 'دورك: اختار واحدة.',
+  'Finished': 'خلصت',
+  'Add your own card': 'زيد كرتك',
+  'Add your own question': 'زيد سؤالك',
+  'Added. It plays after the current deck.': 'انضافت. بتلعب بعد الشدّة الحالية.',
+  'Tonight': 'الليلة',
+  'It is a tie': 'تعادل',
+  'It is a tie.': 'تعادل.',
+  'Nobody answered': 'ما حدا جاوب',
+  'You win': 'ربحت',
+  'Nobody got four': 'ما حدا عمل أربعة',
+  'The board filled up.': 'اللوحة امتلت.',
+  'Four in a row.': 'أربعة عالخط.',
+  'Pinch or tap to zoom the board': 'كبّر اللوحة بإصبعين أو بالزر',
+  'Wallets': 'الجياب',
+  'Zoom in': 'كبّر',
+  'Zoom out': 'صغّر',
+  'Teta slipped you an envelope.': 'تيتا عطتك ظرف.',
+  'The generator bill arrived.': 'وصلت فاتورة المولّد.',
+  'Your cousin is getting married. You pay 20 to each player.': 'ابن عمك بيتزوج. بتدفع ٢٠ لكل لاعب.',
+  'It is your name day. Each player pays you 20.': 'عيد اسمك. كل لاعب بيدفعلك ٢٠.',
+  'The road is closed. Go back two squares and settle there.': 'الطريق مسكّر. ارجع مربعين ووقّف هناك.',
+  'You caught a service. Move up three squares and settle there.': 'لقطت سرفيس. تقدم تلات مربعات ووقّف هناك.',
+  'Winter burst the pipes. You pay 15 per square you own, 90 at most.': 'الشتا فرّطت المواسير. بتدفع ١٥ عن كل مربع بتملكو، ٩٠ كتير.',
+  'A good olive harvest. You collect 20 per square you own.': 'موسم زيتون حلو. بتقبض ٢٠ عن كل مربع بتملكو.',
+  'A cousin at the station. Walk out of Roumieh free.': 'قريب بالمحطة. اطلع من روميه ببلاش.',
+  'A friend at the baladiye. One fee is cancelled.': 'صاحب بالبلدية. بتنلغى رسوم وحدة.',
+  'We are practically family. Pay half of one rent.': 'نحنا أهل. بتدفع نص إيجار واحد.',
+  'One phone call. Roll again after this move.': 'تلفون واحد. ارمي مرة تانية بعد هالحركة.',
+  'The neighbour wants to sell. Buy the square you land on at a quarter off.': 'الجار بدو يبيع. اشتري المربع اللي بتوقف عليه بربع أرخص.',
+  'Collect with a smile. Your next rent received is half again.': 'اقبض وانت مبتسم. أول إيجار بتقبضو بينزل نص تاني زيادة.',
+  'A word at the jomrok. One tax is cancelled.': 'واسطة بالجمرك. بتنلغى ضريبة وحدة.'
+});
+// lines the game assembles at render time: [pattern, arabic with $1..$9]
+var LANG_PATS = [
+  // turns and headings, any game
+  [/^(.+)'s turn$/, 'دور $1'],
+  [/^Waiting for (.+)\.$/, 'ناطرين $1.'],
+  [/^Waiting for (.+)$/, 'ناطرين $1'],
+  [/^(.+) \(you\)$/, '$1 (إنت)'],
+  [/^ROUND (\d+)$/, 'الجولة $1'],
+  [/^Round (\d+)$/, 'الجولة $1'],
+  [/^Round (\d+) of (\d+)$/, 'الجولة $1 من $2'],
+  [/^(.+) wins$/, '$1 فاز'],
+  [/^(.+) wins\.$/, '$1 فاز.'],
+  // beyti: the board header and the turn line
+  [/^(.+) takes the board\.$/, '$1 خد اللوح.'],
+  [/^Roll a six to get out, or pay (\d+)\.$/, 'ارمي ٦ تا تطلع، أو ادفع $1.'],
+  [/^Buy (.+) for (\d+)\?$/, 'تشتري $1 بـ$2؟'],
+  [/^(.+) · (\d+) on the table$/, '$1 · $2 عالطاولة'],
+  [/^In Roumieh · (\d+) turns? left$/, 'بروميه · باقي $1 دور'],
+  [/^(\d+) turns? left · a six gets you out, or pay (\d+)$/, 'باقي $1 دور · ٦ بتطلعك، أو ادفع $2'],
+  [/^Wait (\d+) more turns? and you walk out automatically\.$/, 'استنى $1 أدوار بتطلع لحالك.'],
+  [/^Wait (\d+) more turn and you walk out automatically\.$/, 'استنى $1 دور بتطلع لحالك.'],
+  [/^(\d+) win$/, '$1 فوز'],
+  [/^Waiting for (.+) to pick\.$/, 'ناطرين $1 يختار.'],
+  [/^Waiting for (\d+) more…$/, 'ناطرين $1 كمان…'],
+  [/^You (\d+) – (\d+) them$/, 'إنت $1 – $2 إلهم'],
+  [/^(\d+) wins$/, '$1 فوز'],
+  [/^Pay (\d+)$/, 'ادفع $1'],
+  [/^(\d+) turns? left$/, 'باقي $1 دور'],
+  [/^(\d+) more turns?$/, 'باقي $1 أدوار'],
+  // beyti: the end screen
+  [/^(.+) owns Beirut$/, '$1 بيملك بيروت'],
+  [/^Biggest house after (\d+) rounds: cash plus what you own\.$/, 'أكبر بيت بعد $1 جولة: الكاش مع اللي بتملكو.'],
+  [/^(\d+) · (\d+) deeds$/, '$1 · $2 عقار'],
+  [/^(\d+) deed$/, '$1 عقار'],
+  // beyti: the buy sheet and the tile card
+  [/^Buy for (\d+)$/, 'اشتري بـ$1'],
+  [/^Landing here costs (\d+) and counts toward your score\.$/, 'الوقوف هون بيكلفك $1 وبيتحسب ع مجموعك.'],
+  [/^Counts (\d+) toward your score\.$/, 'بيتحسب $1 ع مجموعك.'],
+  [/^Land here and you pay (\d+)\.$/, 'إذا وقفت هون بتدفع $1.'],
+  [/^(.+) · yours$/, '$1 · إلك'],
+  [/^Sobhiye · (.+)$/, 'صبحيّة · $1'],
+  [/^Wasta · (.+)$/, 'واسطة · $1'],
+  [/^\+(\d+)$/, '+$1'],
+  [/^(\d+) disc$/, '$1 قرص'],
+  [/^(\d+) discs$/, '$1 أقراص'],
+  [/^(.+) · out$/, '$1 · خارج'],
+  [/^(.+) · Roumieh (\d+)$/, '$1 · روميه $2'],
+  // beyti: the log line under the board, built on the server
+  [/^(.+) landed on (.+) and paid (\d+)\.$/, '$1 وقف ع $2 ودفع $3.'],
+  [/^(.+) landed on (.+)\. It is free, (\d+)\.$/, '$1 وقف ع $2. فاضية، $3.'],
+  [/^(.+) landed on (.+) but cannot afford it\.$/, '$1 وقف ع $2 بس ما معو.'],
+  [/^(.+) landed on Chorta and is held in Roumieh for (\d+) turns\.$/, '$1 وقف ع الشورتا وانحبس بروميه $2 أدوار.'],
+  [/^(.+) landed on (.+)\. (.*)$/, '$1 وقف ع $2. $3'],
+  [/^(.+) is home at (.+)\.$/, '$1 ببيتو بـ$2.'],
+  [/^(.+) paid (\d+) rent to (.+) at (.+) \(whole group, double\)\.$/, '$1 دفع $2 إيجار لـ$3 بـ$4 (المجموعة كاملة، دبل).'],
+  [/^(.+) paid (\d+) rent to (.+) at (.+)\.$/, '$1 دفع $2 إيجار لـ$3 بـ$4.'],
+  [/^(.+) moved to (.+)\.$/, '$1 انتقل لـ$2.'],
+  [/^(.+) drew Sobhiye: (.+)$/, '$1 سحب صبحيّة: $2'],
+  [/^(.+) drew Wasta: (.+)$/, '$1 سحب واسطة: $2'],
+  [/^(.+) lets a favour go: (.+)$/, '$1 خلّى واسطة تمشي: $2'],
+  [/^(.+) passed Start and collected (\d+)\.$/, '$1 مرق ع البداية وخد $2.'],
+  [/^(.+) rolled a six and walked out of Roumieh\.$/, '$1 رمى ٦ وطلع من روميه.'],
+  [/^(.+) is still in Roumieh, (\d+) turns? left\.$/, '$1 لسا بروميه، باقي $2 دور.'],
+  [/^(.+) served the three turns and is out of Roumieh\.$/, '$1 خلّص التلات أدوار وطلع من روميه.'],
+  [/^(.+) is the last one standing\.$/, '$1 ضل وحدو.'],
+  [/^Last round\. The fullest house takes it\.$/, 'آخر جولة. أكتر بيت بيملك بيفوز.'],
+  [/^(.+) is out of cash\.$/, '$1 خلصت مصاريو.'],
+  [/^(.+) called in a favour and the (.+) fee is cancelled\.$/, '$1 استعمل واسطة وانلغت رسوم الـ$2.'],
+  [/^(.+) called in family: half the rent\.$/, '$1 حكى قرابة: نص الإيجار.'],
+  [/^(.+) collects with a smile: half again\.$/, '$1 قبض وبيبتسم: نص تاني زيادة.'],
+  [/^(.+) has a neighbour who wants to sell: (.+) drops to (\d+)\.$/, '$1 عندو جار بدو يبيع: $2 نزل لـ$3.'],
+  [/^(.+) used one phone call and rolls again\.$/, '$1 استعمل تلفون وبرمي مرة تانية.'],
+  [/^(.+) is owned by (.+), who is in Roumieh, so no rent\.$/, '$2 مالك $1، وهو بروميه، فما في إيجار.']
+];
 langSet(LANG);
 </script>
 
