@@ -1347,7 +1347,9 @@ function render(st) {
   $('slView').classList.toggle('hidden', !(started && slNow));
   $('c4View').classList.toggle('hidden', !(started && c4Now));
   $('propView').classList.toggle('hidden', !(started && propNow));
-  $('cqCard').classList.toggle('hidden', escNow || boardGame);
+  var pubRoom = !!st.public;
+  $('cqCard').classList.toggle('hidden', escNow || boardGame || pubRoom);
+  if (pubRoom && !escNow && !boardGame) $('roomFoot').textContent = 'Public room: your own cards are off here. Make a private room to add your own.';
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
   $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
@@ -2345,6 +2347,9 @@ function renderHang(st) {
   var iAmSetter = !!h.isSetter;
   var playing = !!(h.word || h.isSetter || (setMode && h.setterName));
   $('hangMode').classList.toggle('hidden', playing);
+  var pubHang = !!(S.state && S.state.public);
+  $('hangModeSet').classList.toggle('hidden', pubHang);
+  if (pubHang && setMode && !playing) { $('hangModeNote').textContent = 'Public room: the words are random here. Make a private room to set your own.'; }
   var iSetIt = setMode && !!h.setterName && iAmSetter;
   $('hangModeRace').setAttribute('aria-pressed', setMode ? 'false' : 'true');
   $('hangModeSet').setAttribute('aria-pressed', setMode ? 'true' : 'false');
@@ -4124,7 +4129,8 @@ function renderOdd(st) {
   var cbox = $('oddCustomBox');
   if (cbox) {
     var iHost = !!(S.state && S.state.host && S.state.host === S.playerId);
-    cbox.classList.toggle('hidden', !iHost);
+    var pubOdd = !!(S.state && S.state.public);
+    cbox.classList.toggle('hidden', !iHost || pubOdd);
     if (iHost) {
       var note = $('oddWordNote');
       if (note && !note.textContent && o.customCount) note.textContent = o.customCount + (o.customCount === 1 ? ' word' : ' words') + ' of your own in the rotation.';
@@ -5027,6 +5033,8 @@ var AR = {
   'You are on the call. Others can join from their phone.': 'إنت عالخط. غيرك فيك ينضم من تلفونه.',
   'Calls are off in public rooms.': 'المكالمات ممنوعة بالغرف العامة.',
   'Calls are 18+ only. Add your date of birth to use them.': 'المكالمات لـ18+. حط تاريخ ميلادك تا تستعملها.',
+  'Public room: your own cards are off here. Make a private room to add your own.': 'غرفة عامة: كروتك الخاصة ممنوعة هون. افتح غرفة خاصة تا تزيد كروتك.',
+  'Public room: the words are random here. Make a private room to set your own.': 'غرفة عامة: الكلمات عشوائية هون. افتح غرفة خاصة تا تحط كلمتك.',
   'This room is 18+ only.': 'هالغرفة لـ18+ بس.',
   'Cash \u00b7 Net worth': 'كاش \u00b7 صافي',
   'You win': 'ربحت',
