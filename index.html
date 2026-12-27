@@ -370,6 +370,9 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 /* a tap presses down: every control gives 1.5px under the finger and dims a touch */
 button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:active,[data-cc]:active,[data-ludo]:active{translate:0 1.5px;filter:brightness(.92)}
 @media (prefers-reduced-motion: reduce){button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:active,[data-cc]:active,[data-ludo]:active{translate:0 0}}
+#oddRevealLine.held{opacity:.55;letter-spacing:.06em}
+#oddRevealLine.landed{animation:oddLand 420ms cubic-bezier(.2,.9,.3,1)}
+@keyframes oddLand{0%{opacity:.2;transform:translateY(4px) scale(.98)}60%{opacity:1;transform:translateY(0) scale(1.02)}100%{transform:none}}
 .brand{display:flex;align-items:center;gap:12px}
 .brandmark{width:44px;height:44px;flex:0 0 auto}
 .brand h1{margin:0}
@@ -4850,7 +4853,7 @@ document.addEventListener('click', function (ev) {
 });
 
 // ---- odd one out -------------------------------------------------------
-var oddSeenRound = 0;
+var oddSeenRound = 0, oddRevealHeld = '';
 function oddShown(st) { return st.odd && oddSeenRound === st.odd.round; }
 function oddRevealBody(r) {
   var ar = LANG === 'ar';
@@ -5020,7 +5023,7 @@ function renderOdd(st) {
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-weight:700">' + escText(b.toName) + (b.right ? ' \u2713' : '') + '</span></div>';
     }).join('');
     rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + oddRevealBody(r) + '</div>' +
+      '<div id="oddRevealLine" style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + oddRevealBody(r) + '</div>' +
       (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
       (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>') +
       (ballots ? '<div style="margin-top:14px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 0 6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
@@ -5042,6 +5045,34 @@ function renderOdd(st) {
         return out;
       })() + '</div>' +
       '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>';
+    // the name lands a beat after the reveal, so the room looks up before it reads who it was
+    var revKey = (o.round || 1) + ':' + (r.word || '') + ':' + (r.mode || '');
+    if (oddRevealHeld !== revKey) {
+      oddRevealHeld = revKey;
+      var lineEl = $('oddRevealLine');
+      if (lineEl) {
+        var fullLine = lineEl.textContent;
+        // the name always arrives: whichever timer fires first lands it, and a lost
+        // timer still lands it late rather than leaving the sentence held forever
+        var landed = false;
+        var land = function () {
+          if (landed) return;
+          landed = true;
+          var el = $('oddRevealLine');
+          if (!el) return;
+          el.textContent = fullLine;
+          window.__revealLandAt = Date.now();
+          el.classList.remove('held');
+          el.classList.add('landed');
+        };
+        lineEl.textContent = LANG === 'ar' ? '\u0627\u0644\u062c\u0627\u0633\u0648\u0633 \u0643\u0627\u0646\u2026' : 'The imposter was\u2026';
+        lineEl.classList.add('held');
+        window.__revealHeldAt = Date.now();
+        Sfx.yourTurn();
+        setTimeout(land, 780);
+        setTimeout(land, 1500);
+      }
+    }
   }
 }
 document.addEventListener('click', function (ev) {
