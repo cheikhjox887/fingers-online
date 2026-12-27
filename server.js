@@ -1148,7 +1148,7 @@ const HANG_WORDS_AR = [
   ['حلاق','شغل'],['طباخ','شغل'],['نجار','شغل'],['سواق','شغل'],['مهندس','شغل'],['ممرضة','شغل'],
   ['زغير','صفة'],['كبير','صفة'],['حلو','صفة'],['سريع','صفة'],['دافي','صفة']
 ];
-function hangInit() { return { mode: 'race', words: {}, cats: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0, setter: null, hint: '' }; }
+function hangInit() { return { mode: 'race', words: {}, cats: {}, guessed: {}, wrong: {}, done: false, winner: null, startedAt: 0, setter: null, lastSetter: null, hint: '' }; }
 function hangRoom(room) { if (!room.hang) room.hang = hangInit(); return room.hang; }
 function hangNormAr(w) {
   return String(w || '')
@@ -1206,6 +1206,7 @@ function hangState(room, pid) {
     return {
       mode: 'set', isSetter: true, twoPlayers: ids.length >= 2,
       setterName: nameOf(setter), guesserName: nameOf(guesser),
+      lastSetter: h.lastSetter || null, iAmLastSetter: !!(h.lastSetter && h.lastSetter === me),
       waiting: !setter, word: h.words[guesser] || '', hint: h.hint || '',
       oppRevealed: guesser && h.words[guesser] ? (h.guessed[guesser] || []).filter(function (ch) { return h.words[guesser].indexOf(ch) > -1; }).length : 0,
       oppLen: guesser && h.words[guesser] ? h.words[guesser].length : 0,
@@ -1217,6 +1218,7 @@ function hangState(room, pid) {
     mode: setMode ? 'set' : 'race',
     isSetter: false,
     setterName: setter ? nameOf(setter) : '',
+    lastSetter: h.lastSetter || null, iAmLastSetter: !!(h.lastSetter && h.lastSetter === me),
     waiting: setMode && !h.words[me],
     hint: setMode ? (h.hint || '') : '',
     word: w ? w.split('').map(function (ch) { return g.indexOf(ch) > -1 ? ch : '_'; }).join('') : '',
@@ -2642,12 +2644,14 @@ const server = http.createServer(function (req, res) {
       if (h.mode !== 'set') return json(res, 400, { error: 'not in set-the-word mode' });
       if (room.players.length < 2) return json(res, 400, { error: 'waiting for a second player' });
       if (h.setter && h.setter !== me.id) return json(res, 409, { error: 'your partner is already setting this one' });
+      if (!h.setter && h.lastSetter === me.id && room.players.length >= 2) return json(res, 409, { error: 'you set the last one, your partner sets this one' });
       const word = hangNormAr(String(b.word || '').toLowerCase().replace(/[^a-z\u0600-\u06FF]/g, ''));
       if (word.length < 3) return json(res, 400, { error: 'at least three letters' });
       if (word.length > 20) return json(res, 400, { error: 'twenty letters at most' });
       const ids = room.players.map(function (p) { return p.id; });
       const guesser = ids.filter(function (i) { return i !== me.id; })[0];
       h.setter = me.id;
+      h.lastSetter = me.id;
       h.words = {}; h.cats = {}; h.guessed = {}; h.wrong = {};
       h.words[guesser] = word;
       h.hint = String(b.hint || '').slice(0, 60);
@@ -2693,9 +2697,12 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
-      const keepMode = hangRoom(room).mode === 'set' ? 'set' : 'race';
+      const prev = hangRoom(room);
+      const keepMode = prev.mode === 'set' ? 'set' : 'race';
+      const prevSetter = prev.setter || prev.lastSetter || null;
       room.hang = hangInit();
       room.hang.mode = keepMode;
+      room.hang.lastSetter = keepMode === 'set' ? prevSetter : null;
       if (keepMode === 'race') hangSetup(room);
       broadcast(room);
       return json(res, 200, { ok: true, mode: keepMode });
