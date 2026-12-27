@@ -202,7 +202,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-coin{position:fixed;width:14px;height:14px;border-radius:50%;background:linear-gradient(160deg,#ffe08a,#d9a021);color:#7a5200;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:9999;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .prop-gen{position:absolute;top:1px;left:1px;width:11px;height:11px;color:#221C35}
 .prop-gen svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.prop-nm{position:absolute;left:1px;right:1px;bottom:1px;font-size:9px;line-height:1.07;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:manual;pointer-events:none;letter-spacing:-.2px;max-height:19px;padding:1px 0 0;background:rgba(237,228,207,.94);z-index:2;border-radius:0 0 2px 2px}
+.prop-nm{position:absolute;left:1px;right:1px;bottom:1px;font-size:9px;line-height:1.07;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:manual;pointer-events:none;letter-spacing:-.3px;max-height:19px;padding:1px 0 0;background:rgba(237,228,207,.94);z-index:2;border-radius:0 0 2px 2px}
 html[dir=rtl] .prop-nm{letter-spacing:0;line-height:1.15;max-height:20px}
 .prop-tile.side .prop-nm{background:rgba(216,204,176,.94)}
 .prop-tile.corner .prop-nm{background:rgba(34,28,53,.94);color:#EDE4CF}
@@ -343,6 +343,15 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .chip svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .chip.on svg{opacity:1}
 .chip.on{background:#8b5cf6;color:#fff}
+.chip[data-cat="all"]{background:rgba(139,92,246,.26);color:#dccdff}
+.chip[data-cat="party"]{background:rgba(236,72,153,.26);color:#ffd3e8}
+.chip[data-cat="board"]{background:rgba(16,185,129,.24);color:#c4f7e7}
+.chip[data-cat="cards"]{background:rgba(245,158,11,.24);color:#ffe3b8}
+.chip[data-cat="all"] svg{stroke:#c9b6ff}
+.chip[data-cat="party"] svg{stroke:#ff9ec8}
+.chip[data-cat="board"] svg{stroke:#6ee7c0}
+.chip[data-cat="cards"] svg{stroke:#ffcf8a}
+.chip.on svg{stroke:currentColor}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
 .gcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 13px 13px;border-radius:16px;border:2px solid transparent;background:#1d1630;color:#efe9ff;font:inherit;cursor:pointer;transition:transform .09s,background .12s,border-color .12s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .gcard:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
@@ -3755,17 +3764,11 @@ function propFitNames(root) {
   var els = root.querySelectorAll('#propBoard .prop-nm');
   for (var i = 0; i < els.length; i++) {
     var el = els[i], txt = String(el.textContent || '');
-    if (txt.indexOf(' ') === -1 && txt.length > 5) {
-      var mid = Math.floor(txt.length / 2), best = -1;
-      for (var k = 2; k < txt.length - 1; k++) {
-        if (/[aeiouy]/i.test(txt.charAt(k - 1)) && !/[aeiouy]/i.test(txt.charAt(k)) && (best < 0 || Math.abs(k - mid) <= Math.abs(best - mid))) best = k;
-      }
-      if (best > 1) el.textContent = txt.slice(0, best) + '\u00AD' + txt.slice(best);
-    }
     var guard = 0, fs = 9;
-    el.style.whiteSpace = 'normal';
+    // a name wraps only at a space; a single word shrinks instead of being cut
+    el.style.whiteSpace = txt.indexOf(' ') > -1 ? 'normal' : 'nowrap';
     el.style.fontSize = fs + 'px';
-    while (fs > 6.5 && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5) && guard++ < 12) {
+    while (fs > 5.5 && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5) && guard++ < 16) {
       fs = Math.round((fs - 0.25) * 100) / 100;
       el.style.fontSize = fs + 'px';
     }
