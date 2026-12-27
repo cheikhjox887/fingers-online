@@ -890,6 +890,12 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
       <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none">
       <input id="galleryInput" type="file" accept="image/*" style="display:none">
       <p class="note" id="selfieNote" style="margin:0">It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.</p>
+      <label>Your age</label>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div id="ageState" style="flex:1;font-size:13px;color:#cfc7e6">Not set</div>
+        <button class="btn ghost" id="ageEdit" type="button" style="padding:10px 12px;font-size:13px">Change</button>
+      </div>
+      <p class="note" id="ageNote" style="margin:0">Saved on this phone only, and it is what the 18+ decks and public rooms check.</p>
       <label>Room name</label>
       <input id="roomName" placeholder="e.g. Friday night" maxlength="24" autocomplete="off">
       <div id="catWrap">
@@ -6468,6 +6474,10 @@ document.addEventListener('click', function (ev) {
 
 // ---- phase 2: Beyti, and the lines every game builds from names and numbers
 Object.assign(AR, {
+  'Your age': 'عمرك',
+  'Not set': 'ما محدد',
+  'Change': 'غيّر',
+  'Saved on this phone only, and it is what the 18+ decks and public rooms check.': 'محفوظة على هالتيلفون بس، وهي اللي بتشيك عليها الكارتات ١٨+ والغرف العامة.',
   'Game over': 'خلصنا',
   'Your turn': 'دورك',
   'Roll the dice': 'ارمي الزهر',
@@ -7077,6 +7087,15 @@ function storedDob() { try { return localStorage.getItem('fingers-dob') || ''; }
 function ageOk() { try { return localStorage.getItem('fingers-age-ok') === '1'; } catch (e) { return false; } }
 var AGE_WAIT = null;
 var CALL_AGE = false;
+var AGE_EDIT = false;
+function paintAge() {
+  var el = document.getElementById('ageState');
+  if (!el) return;
+  var dob = storedDob();
+  if (ageOk()) el.textContent = ccT('18 or over, saved on this phone', '\u0661\u0668 \u0623\u0648 \u0623\u0643\u062a\u0631\u060c \u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646');
+  else if (dob) el.textContent = ccT('Under 18, saved on this phone', '\u062a\u062d\u062a \u0661\u0668\u060c \u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646');
+  else el.textContent = ccT('Not set', '\u0645\u0627 \u0645\u062d\u062f\u062f');
+}
 function ageGate(after) {
   AGE_WAIT = after || null;
   var g = document.getElementById('ageGate');
@@ -7084,14 +7103,16 @@ function ageGate(after) {
   // opened by the call button rather than by walking into a public room
   var forCall = CALL_AGE && !(S.state && S.state.public);
   var eb = document.getElementById('ageEyebrow'), bd = document.getElementById('ageBody'), ft = document.getElementById('ageFoot'), no = document.getElementById('ageNo');
-  if (eb) eb.textContent = forCall ? 'Video call · 18+' : 'Public room · 18+';
+  if (eb) eb.textContent = AGE_EDIT ? ccT('Your age', '\u0639\u0645\u0631\u0643') : (forCall ? 'Video call · 18+' : 'Public room · 18+');
   var tt = document.getElementById('ageTitle');
-  if (tt) tt.textContent = forCall ? 'Calls are for adults' : 'This room is open to strangers';
-  if (bd) bd.textContent = forCall
-    ? 'The camera can be on in a call. You have to be 18 or over to use it. Put your date of birth to confirm.'
-    : 'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.';
-  if (ft) ft.textContent = forCall ? 'Under 18: you can still play, without the call.' : 'Under 18: leave this room. Public rooms are for adults.';
-  if (no) no.textContent = forCall ? 'Not now' : 'I am under 18';
+  if (tt) tt.textContent = AGE_EDIT ? ccT('Change the age saved here', '\u063a\u064a\u0651\u0631 \u0627\u0644\u0639\u0645\u0631 \u0627\u0644\u0645\u062d\u0641\u0648\u0638 \u0647\u0648\u0646') : (forCall ? 'Calls are for adults' : 'This room is open to strangers');
+  if (bd) bd.textContent = AGE_EDIT
+    ? ccT('This phone remembers the age you put, and the 18+ decks and public rooms check it. Put your date of birth to change it.', '\u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646 \u0628\u064a\u062d\u0641\u0638 \u0627\u0644\u0639\u0645\u0631 \u0644\u0644\u064a \u062d\u0637\u064a\u062a\u0648\u060c \u0648\u0627\u0644\u0643\u0627\u0631\u062a\u0627\u062a \u0661\u0668+ \u0648\u0627\u0644\u063a\u0631\u0641 \u0627\u0644\u0639\u0627\u0645\u0629 \u0628\u064a\u0634\u064a\u0643\u0648\u0627 \u0639\u0644\u064a\u0647. \u062d\u0637 \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0645\u064a\u0644\u0627\u062f \u062a\u0627 \u062a\u063a\u064a\u0631\u0648.')
+    : (forCall
+      ? 'The camera can be on in a call. You have to be 18 or over to use it. Put your date of birth to confirm.'
+      : 'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.');
+  if (ft) ft.textContent = AGE_EDIT ? ccT('Saved on this phone only.', '\u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646 \u0628\u0633.') : (forCall ? 'Under 18: you can still play, without the call.' : 'Under 18: leave this room. Public rooms are for adults.');
+  if (no) no.textContent = AGE_EDIT ? ccT('Cancel', '\u0625\u0644\u063a\u0627\u0621') : (forCall ? 'Not now' : 'I am under 18');
   g.classList.remove('hidden');
   var err = document.getElementById('ageErr');
   if (err) err.textContent = '';
@@ -7101,6 +7122,7 @@ function ageGate(after) {
 function ageClose() {
   var g = document.getElementById('ageGate');
   if (g) g.classList.add('hidden');
+  AGE_EDIT = false;
   var after = AGE_WAIT;
   AGE_WAIT = null;
   return after;
@@ -7113,6 +7135,13 @@ function ageSubmit() {
   var age = now.getFullYear() - d.getFullYear();
   var mo = now.getMonth() - d.getMonth();
   if (mo < 0 || (mo === 0 && now.getDate() < d.getDate())) age--;
+  if (AGE_EDIT) {
+    try { localStorage.setItem('fingers-dob', v); if (age >= 18) localStorage.setItem('fingers-age-ok', '1'); else localStorage.removeItem('fingers-age-ok'); } catch (e) {}
+    AGE_EDIT = false;
+    ageClose();
+    paintAge();
+    return;
+  }
   if (age < 18) {
     if (CALL_AGE) { document.getElementById('ageErr').textContent = 'Calls are 18+ only.'; callNote('Calls are 18+ only.'); }
     else document.getElementById('ageErr').textContent = 'This room is 18+ only. You can join a private room instead.';
@@ -7127,6 +7156,13 @@ function ageSubmit() {
   if (after) after();
 }
 function appInit() {
+  var ae = document.getElementById('ageEdit');
+  if (ae) ae.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    AGE_EDIT = true; CALL_AGE = false; AGE_WAIT = null;
+    ageGate(null);
+  });
+  paintAge();
   var m = document.getElementById('moreBtn'), menu = document.getElementById('moreMenu');
   if (m && menu) {
     m.addEventListener('click', function (ev) { ev.stopPropagation(); menu.classList.toggle('hidden'); });
