@@ -757,6 +757,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <button class="btn ghost" id="hangBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">Leave call</button>
       <div id="callStatus" style="font-size:12px;color:#9a93b8"></div>
     </div>
+    <p class="err hidden" id="callNote" style="margin:6px 0 0;font-size:12.5px"></p>
     <div class="card hidden" id="waitCard" style="padding:18px;text-align:center">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Waiting for players</div>
       <div id="waitTitle" style="font-size:21px;font-weight:800;margin:8px 0 4px">Room is open</div>
@@ -1366,7 +1367,7 @@ function render(st) {
   var gameLine = gameName;
   $('roomGame').textContent = gameLine;
   $('roomMature').classList.toggle('hidden', !st.mature);
-  if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; ageGate(null); }
+  if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; CALL_AGE = false; ageGate(null); }
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   $('room18').classList.toggle('hidden', !!st.public);
   if (st.game === 'tod' && st.host === S.playerId) {
@@ -2014,6 +2015,12 @@ function callLabels() {
   if (c) c.innerHTML = callIcon(CALL.camOff ? 'cam-off' : 'cam') + '<span>' + (CALL.camOff ? 'Camera off' : 'Camera on') + '</span>';
 }
 function callStatus(t) { $('callStatus').textContent = t; }
+function callNote(t) {
+  var n = $('callNote');
+  if (!n) return;
+  n.textContent = t || '';
+  n.classList.toggle('hidden', !t);
+}
 
 function rtcConfig() {
   return { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
@@ -2124,7 +2131,7 @@ function handleRtc(m) {
 
 function startCall() {
   if (CALL.on) return;
-  if (S.state && S.state.public && !ageOk()) { ageGate(startCall); return; }
+  if (S.state && S.state.public && !ageOk()) { CALL_AGE = true; ageGate(startCall); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     callStatus('This browser cannot do calls. Try Safari or Chrome.');
     return;
@@ -2140,9 +2147,18 @@ function startCall() {
     $('callBtn').classList.add('on');
     CALL.muted = false; CALL.camOff = false; callLabels();
     addTile(S.playerId, 'You', stream, true);
+    callNote('');
     callStatus('You are on the call. Others can join from their phone.');
     post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' }).then(function (r) {
-      if (r && !r.ok) { callStatus('Calls are 18+ only. Add your date of birth to use them.'); endCall(); }
+      if (r && !r.ok) {
+        endCall();
+        if (storedDob()) { callNote('Calls are 18+ only.'); return; }
+        callNote('Enter your date of birth to use the call.');
+        CALL_AGE = true;
+        ageGate(startCall);
+        return;
+      }
+      callNote('');
     });
     (S.state && S.state.players || []).forEach(function (p) {
       if (p.id !== S.playerId && p.inCall && S.playerId < p.id) connectPeer(p.id, true);
@@ -2164,6 +2180,7 @@ function endCall() {
   $('callStrip').classList.add('hidden');
   $('callBar').classList.add('hidden');
   $('callBtn').classList.remove('on');
+  callStatus('');
   post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'leave' });
 }
 
@@ -5128,6 +5145,13 @@ var AR = {
   'You are on the call. Others can join from their phone.': 'إنت عالخط. غيرك فيك ينضم من تلفونه.',
   'Calls are off in public rooms.': 'المكالمات ممنوعة بالغرف العامة.',
   'Calls are 18+ only. Add your date of birth to use them.': 'المكالمات لـ18+. حط تاريخ ميلادك تا تستعملها.',
+  'Calls are 18+ only.': 'المكالمة لـ18 سنة وما فوق.',
+  'Enter your date of birth to use the call.': 'حط تاريخ ميلادك لتستعمل المكالمة.',
+  'Video call · 18+': 'مكالمة فيديو · 18+',
+  'Calls are for adults': 'المكالمة للكبار',
+  'The camera can be on in a call. You have to be 18 or over to use it. Put your date of birth to confirm.': 'الكاميرا ممكن تكون مفتوحة بالمكالمة. لازم تكون 18 سنة أو أكتر لتستعملها. حط تاريخ ميلادك تا نتأكد.',
+  'Under 18: you can still play, without the call.': 'تحت 18: فيك تلعب بس بلا مكالمة.',
+  'Not now': 'مو هلق',
   'The host removed you from this room.': 'المضيف طلّعك من هالغرفة.',
   'Reported. Thank you.': 'تبلّغنا. شكرا.',
   'Public room: your own cards are off here. Make a private room to add your own.': 'غرفة عامة: كروتك الخاصة ممنوعة هون. افتح غرفة خاصة تا تزيد كروتك.',
@@ -5966,10 +5990,22 @@ function deviceId() {
 function storedDob() { try { return localStorage.getItem('fingers-dob') || ''; } catch (e) { return ''; } }
 function ageOk() { try { return localStorage.getItem('fingers-age-ok') === '1'; } catch (e) { return false; } }
 var AGE_WAIT = null;
+var CALL_AGE = false;
 function ageGate(after) {
   AGE_WAIT = after || null;
   var g = document.getElementById('ageGate');
   if (!g) return;
+  // opened by the call button rather than by walking into a public room
+  var forCall = CALL_AGE && !(S.state && S.state.public);
+  var eb = document.getElementById('ageEyebrow'), bd = document.getElementById('ageBody'), ft = document.getElementById('ageFoot'), no = document.getElementById('ageNo');
+  if (eb) eb.textContent = forCall ? 'Video call · 18+' : 'Public room · 18+';
+  var tt = document.getElementById('ageTitle');
+  if (tt) tt.textContent = forCall ? 'Calls are for adults' : 'This room is open to strangers';
+  if (bd) bd.textContent = forCall
+    ? 'The camera can be on in a call. You have to be 18 or over to use it. Put your date of birth to confirm.'
+    : 'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.';
+  if (ft) ft.textContent = forCall ? 'Under 18: you can still play, without the call.' : 'Under 18: leave this room. Public rooms are for adults.';
+  if (no) no.textContent = forCall ? 'Not now' : 'I am under 18';
   g.classList.remove('hidden');
   var err = document.getElementById('ageErr');
   if (err) err.textContent = '';
@@ -5991,8 +6027,13 @@ function ageSubmit() {
   var age = now.getFullYear() - d.getFullYear();
   var mo = now.getMonth() - d.getMonth();
   if (mo < 0 || (mo === 0 && now.getDate() < d.getDate())) age--;
-  if (age < 18) { document.getElementById('ageErr').textContent = 'This room is 18+ only. You can join a private room instead.'; return; }
+  if (age < 18) {
+    if (CALL_AGE) { document.getElementById('ageErr').textContent = 'Calls are 18+ only.'; callNote('Calls are 18+ only.'); }
+    else document.getElementById('ageErr').textContent = 'This room is 18+ only. You can join a private room instead.';
+    return;
+  }
   try { localStorage.setItem('fingers-age-ok', '1'); localStorage.setItem('fingers-dob', v); } catch (e) {}
+  CALL_AGE = false;
   if (S.code && S.playerId) post('/api/age', { code: S.code, playerId: S.playerId, dob: v }).then(function (r) {
     if (!r.ok) { callStatus('This room is 18+ only.'); }
   });
@@ -6011,6 +6052,7 @@ function appInit() {
   if (go) go.addEventListener('click', ageSubmit);
   if (no) no.addEventListener('click', function () {
     ageClose();
+    if (CALL_AGE) { callNote('Calls are 18+ only.'); CALL_AGE = false; return; }
     location.href = location.pathname;
   });
   var c = document.getElementById('homeCreate'), jn = document.getElementById('homeJoin');
@@ -6029,16 +6071,16 @@ langSet(LANG);
 
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
-    <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#ffd166">Public room · 18+</div>
+    <div id="ageEyebrow" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#ffd166">Public room · 18+</div>
     <div id="ageTitle" style="font-size:17px;font-weight:800">This room is open to strangers</div>
-    <div style="font-size:13px;line-height:1.45;color:#cfc7e6">Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.</div>
+    <div id="ageBody" style="font-size:13px;line-height:1.45;color:#cfc7e6">Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.</div>
     <input id="ageDob" type="date" aria-label="Date of birth" style="padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#efeaff;font-size:14px">
     <div id="ageErr" style="font-size:12px;color:#fda4af;min-height:14px"></div>
     <div style="display:flex;gap:8px">
       <button class="btn primary" id="ageGo" style="flex:1;padding:12px;font-size:14px">I am 18 or over</button>
       <button class="btn ghost" id="ageNo" style="flex:1;padding:12px;font-size:14px">I am under 18</button>
     </div>
-    <div style="font-size:11px;color:#8f88a8">Under 18: leave this room. Public rooms are for adults.</div>
+    <div id="ageFoot" style="font-size:11px;color:#8f88a8">Under 18: leave this room. Public rooms are for adults.</div>
   </div>
 </div>
 <div id="homeBar" class="homebar">
