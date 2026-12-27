@@ -362,8 +362,8 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 
 /* lobby tiles */
 .p{position:relative}
-.p .crown{position:absolute;top:6px;right:8px;line-height:0}
-.p .ready-dot{position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.p .crown{position:absolute;top:6px;inset-inline-end:8px;line-height:0}
+.p .ready-dot{position:absolute;top:8px;inset-inline-start:8px;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .p.empty{opacity:.65}
 .p.empty .av2{border:2px dashed #4b4368!important;background:transparent!important}
 
@@ -1498,11 +1498,11 @@ function render(st) {
     d.querySelector('.av2').innerHTML = avatarImg(p);
     var seatCol = SEAT_COL[st.players.indexOf(p) % SEAT_COL.length];
     d.querySelector('.av2').style.boxShadow = '0 0 0 2px ' + seatCol;
-    d.style.boxShadow = 'inset 3px 0 0 ' + seatCol;
+    d.style.boxShadow = 'inset ' + (LANG === 'ar' ? '-3px' : '3px') + ' 0 0 ' + seatCol;
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     if (p.id !== S.playerId) {
       var acts = document.createElement('div');
-      acts.style.cssText = 'position:absolute;top:2px;right:2px;display:flex;gap:2px';
+      acts.style.cssText = 'position:absolute;top:2px;inset-inline-end:2px;display:flex;gap:2px';
       if (st.host === S.playerId) {
         var kb = document.createElement('button');
         kb.type = 'button'; kb.textContent = '\u00d7';
@@ -6069,6 +6069,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 langSet(LANG);
 </script>
 
+<style>
+#ageGate{background:rgba(6,4,14,.9)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ageGate .card{background:linear-gradient(180deg,#1c1633,#120e1f)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 30px 90px rgba(0,0,0,.72)}
+</style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
     <div id="ageEyebrow" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#ffd166">Public room · 18+</div>
