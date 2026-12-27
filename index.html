@@ -4,30 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="build" content="__BUILD__">
-<title>Fingers — party games with friends, on your own phones</title>
-<meta name="description" content="Play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
+<title>Fingroon — party games with friends, on your own phones</title>
+<meta name="description" content="Fingroon: play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
 <meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
 <link rel="canonical" href="https://fingers-online.onrender.com/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Fingers">
-<meta property="og:title" content="Fingers: 11 party games on your phones">
+<meta property="og:site_name" content="Fingroon">
+<meta property="og:title" content="Fingroon: 11 party games on your phones">
 <meta property="og:description" content="Make a room, send the link, play together.">
 <meta property="og:url" content="https://fingers-online.onrender.com/">
 <meta property="og:image" content="https://fingers-online.onrender.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Fingers, the never have I ever game, with the hand logo">
+<meta property="og:image:alt" content="Fingroon, the never have I ever game, with the hand logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Fingers — Never Have I Ever, online with friends">
+<meta name="twitter:title" content="Fingroon — Never Have I Ever, online with friends">
 <meta name="twitter:description" content="Make a room, send the link, play together.">
 <meta name="twitter:image" content="https://fingers-online.onrender.com/share.png">
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Fingers">
-<meta name="application-name" content="Fingers">
+<meta name="apple-mobile-web-app-title" content="Fingroon">
+<meta name="application-name" content="Fingroon">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="icon" href="/icon192.png" sizes="192x192">
@@ -786,7 +786,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
         <rect x="42" y="18" width="6" height="17" rx="3" fill="#7c3aed"/>
         <rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/>
       </svg>
-      <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingers" title="Reload Fingers">Fingers</h1>
+      <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingroon" title="Reload Fingroon">Fingroon</h1>
       <button class="langbtn" data-lang-btn type="button" aria-label="Switch to Arabic">عربي</button>
     </div>
     <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
@@ -1349,7 +1349,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
           </div>
           <div class="pc-note" id="turnNote"></div>
         </div>
-        <div class="qcard cardback face-back" aria-hidden="true"><span>Fingers</span></div>
+        <div class="qcard cardback face-back" aria-hidden="true"><span>Fingroon</span></div>
       </div>
     </div>
     <div class="vote hidden" id="pickRow">
@@ -1613,7 +1613,7 @@ function render(st) {
   if ($('homeBar')) $('homeBar').classList.add('hidden');
   if ($('sndBtn')) $('sndBtn').classList.toggle('hidden', st.game === 'escape');
   $('roomView').classList.remove('hidden');
-  document.title = gameLabel(st.game) + ' · Fingers';
+  document.title = gameLabel(st.game) + ' · Fingroon';
   $('roomCode').textContent = String(st.code);
   $('roomCode').title = st.code;
   var todNow = st.game === 'tod';
@@ -2146,9 +2146,9 @@ function shareResult() {
   var c = $('resCanvas');
   c.toBlob(function (blob) {
     if (!blob) return;
-    var file = new File([blob], 'fingers-' + (S.code || 'room') + '.png', { type: 'image/png' });
+    var file = new File([blob], 'fingroon-' + (S.code || 'room') + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Fingers results' }).catch(function () {});
+      navigator.share({ files: [file], title: 'Fingroon results' }).catch(function () {});
       return;
     }
     var a = document.createElement('a');
@@ -2356,10 +2356,10 @@ $('selfieClear').onclick = function () {
 
 $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
-  var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
-  if (navigator.share) { navigator.share({ title: 'Fingers', text: text, url: link }).catch(function () {}); return; }
+  var text = 'Fingroon: ' + link + '  (room ' + S.code + ')';
+  if (navigator.share) { navigator.share({ title: 'Fingroon', text: text, url: link }).catch(function () {}); return; }
   if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
-    navigator.share({ title: 'Fingers', text: 'Join my room', url: text }).catch(function () {});
+    navigator.share({ title: 'Fingroon', text: 'Join my room', url: text }).catch(function () {});
     return;
   }
   if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').classList.add('on'); setTimeout(function () { $('copyBtn').classList.remove('on'); }, 1600); }); }
@@ -5818,7 +5818,7 @@ function rememberRoom(code, name, role, game, mature, category) {
 function dropRoom(code) { saveMyRooms(myRooms().filter(function (r) { return r.code !== code; })); }
 function leaveToHome() {
   try { var cf = $('code'); if (cf) cf.value = ''; } catch (e) {}
-  document.title = 'Fingers — party games with friends, on your own phones';
+  document.title = 'Fingroon — party games with friends, on your own phones';
   if (S.es) { try { S.es.close(); } catch (e) {} }
   try { if (S.code) localStorage.removeItem('fingers-snap-' + S.code); } catch (e) {}
   S.code = '';
@@ -5945,7 +5945,7 @@ $('clearRooms').onclick = function () {
 };
 $('waitCopy').onclick = function () {
   var link = S.inviteLink || (location.origin + '/?room=' + S.code);
-  var text = 'Fingers: ' + link + '  (room ' + S.code + ')';
+  var text = 'Fingroon: ' + link + '  (room ' + S.code + ')';
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(function () {
       $('waitCopy').textContent = 'Copied';
@@ -6096,6 +6096,7 @@ setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
 // ---- language: English by default, Arabic on request --------------------
 var AR = {
+  'Fingroon': 'فنغرون',
   'Eleven games for a room full of phones, played together, each of you on your own screen.': 'احد عشرة لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار لعبة و يلا.',
   'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'افتح غرفة، ابعت اللينك، وبلّشو. وفي مكالمة فيديو جوّا إذا بدكن تشوفو بعض.',
   'Pick a game': 'شو بدنا نلعب؟',
@@ -6472,7 +6473,7 @@ function langLoadCards() {
 var AR_ATTR = {
   'e.g. Friday night': 'مثلا ليلة الجمعة',
   'one word': 'كلمة وحدة',
-  'Reload Fingers': 'رجّع تحميل فينجرز',
+  'Reload Fingroon': 'رجّع تحميل فنغرون',
   'Refresh the public rooms list': 'حدّث الغرف العامة',
   'Sound': 'الصوت',
   'Video call': 'مكالمة فيديو',
@@ -7184,7 +7185,7 @@ function ageGate(after) {
     ? ccT('Your age is needed to play', '\u0639\u0645\u0631\u0643 \u0644\u0627\u0632\u0645 \u062a\u0627 \u062a\u0644\u0639\u0628')
     : (AGE_EDIT ? ccT('Change the age saved here', '\u063a\u064a\u0651\u0631 \u0627\u0644\u0639\u0645\u0631 \u0627\u0644\u0645\u062d\u0641\u0648\u0638 \u0647\u0648\u0646') : (forCall ? 'Calls are for adults' : 'This room is open to strangers'));
   if (bd) bd.textContent = AGE_REQUIRED
-    ? ccT('Fingers asks for your date of birth once, and keeps it on this phone. Enter it to carry on.', '\u0627\u0644\u0641\u0646\u062c\u0631\u0632 \u0628\u064a\u0633\u0623\u0644 \u0639\u0646 \u062a\u0627\u0631\u064a\u062e \u0645\u064a\u0644\u0627\u062f\u0643 \u0645\u0631\u0629 \u0648\u062d\u062f\u0629\u060c \u0648\u0628\u064a\u062d\u0641\u0638\u0648 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646. \u062d\u0637\u0648 \u062a\u0627 \u062a\u0643\u0645\u0644.')
+    ? ccT('Fingroon asks for your date of birth once, and keeps it on this phone. Enter it to carry on.', '\u0627\u0644\u0641\u0646\u063a\u0631\u0648\u0646 \u0628\u064a\u0633\u0623\u0644 \u0639\u0646 \u062a\u0627\u0631\u064a\u062e \u0645\u064a\u0644\u0627\u062f\u0643 \u0645\u0631\u0629 \u0648\u062d\u062f\u0629\u060c \u0648\u0628\u064a\u062d\u0641\u0638\u0648 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646. \u062d\u0637\u0648 \u062a\u0627 \u062a\u0643\u0645\u0644.')
     : (AGE_EDIT
     ? ccT('This phone remembers the age you put, and the 18+ decks and public rooms check it. Put your date of birth to change it.', '\u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646 \u0628\u064a\u062d\u0641\u0638 \u0627\u0644\u0639\u0645\u0631 \u0644\u0644\u064a \u062d\u0637\u064a\u062a\u0648\u060c \u0648\u0627\u0644\u0643\u0627\u0631\u062a\u0627\u062a \u0661\u0668+ \u0648\u0627\u0644\u063a\u0631\u0641 \u0627\u0644\u0639\u0627\u0645\u0629 \u0628\u064a\u0634\u064a\u0643\u0648\u0627 \u0639\u0644\u064a\u0647. \u062d\u0637 \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0645\u064a\u0644\u0627\u062f \u062a\u0627 \u062a\u063a\u064a\u0631\u0648.')
     : (forCall
