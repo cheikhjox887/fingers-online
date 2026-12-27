@@ -1595,6 +1595,7 @@ var LAST_REACT_N = 0;
 function showReact(r) {
   if (!r || !r.n || r.n === LAST_REACT_N) return;
   LAST_REACT_N = r.n;
+  if (r.pid !== S.playerId) Sfx.react(r.react);
   var el = document.querySelector('#players .p[data-pid="' + r.pid + '"]') || document.getElementById('players');
   var rect = el ? el.getBoundingClientRect() : { left: 40, top: 120, width: 120, height: 40 };
   var d = document.createElement('div');
@@ -3418,6 +3419,15 @@ function sndCtx() {
   if (SND.ctx.state === 'suspended') { try { SND.ctx.resume(); } catch (e) {} }
   return SND.ctx;
 }
+var SND_UNLOCKED = false;
+function sndUnlock() {
+  if (SND_UNLOCKED) return;
+  var c = sndCtx(); if (!c) return;
+  SND_UNLOCKED = true;
+  try { var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+}
+document.addEventListener('pointerdown', sndUnlock, true);
+document.addEventListener('touchstart', sndUnlock, true);
 function sndTone(freq, dur, type, vol, when) {
   if (!SND.on) return;
   var c = sndCtx(); if (!c) return;
@@ -3457,6 +3467,25 @@ var Sfx = {
   lose: function () { [400, 330, 262].forEach(function (f, i) { sndTone(f, 0.2, 'sine', 0.05, i * 0.1); }); },
   hop: function (i) { sndTone(300 + Math.min(i || 1, 6) * 34, 0.06, 'triangle', 0.045); sndNoise(0.035, 0.025, 900); },
   click: function () { sndTone(660, 0.05, 'square', 0.03); },
+  // quick reactions: one short, soft sound each, never the same blip twice
+  react: function (name) {
+    switch (name) {
+      case '\u064A\u0644\u0627':            // Come on: a small upward nudge
+        sndTone(523, 0.1, 'triangle', 0.05); sndTone(784, 0.14, 'triangle', 0.045, 0.09); break;
+      case '\u0648\u0644\u0648!':           // No way!: two falling notes
+        sndTone(660, 0.1, 'sine', 0.05); sndTone(415, 0.16, 'sine', 0.045, 0.09); break;
+      case '\u064A\u0627 \u062D\u0631\u0627\u0645': // Poor you: a soft, low sigh
+        sndTone(392, 0.14, 'sine', 0.045); sndTone(311, 0.2, 'sine', 0.04, 0.12); break;
+      case '\u0647\u0647\u0647\u0647\u0647': // Hahaha: three little chuckles
+        sndTone(620, 0.05, 'triangle', 0.04); sndTone(700, 0.05, 'triangle', 0.038, 0.08); sndTone(650, 0.06, 'triangle', 0.034, 0.16); break;
+      case '\u063A\u0634\u0651\u0627\u0634': // Cheater: a low, flat tsk
+        sndTone(220, 0.09, 'square', 0.035); sndTone(185, 0.12, 'square', 0.03, 0.08); break;
+      case '\u0628\u0631\u0627\u0641\u0648': // Bravo: a quick rising sparkle
+        [523, 659, 784].forEach(function (f, i) { sndTone(f, 0.09, 'triangle', 0.045, i * 0.06); }); break;
+      default:
+        sndTone(660, 0.08, 'sine', 0.04);
+    }
+  },
   // the last card call: a knock on the table, then two rising notes
   call: function () {
     sndNoise(0.07, 0.055, 1500);
@@ -4304,7 +4333,7 @@ function propPost(url, extra) {
 document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t) return;
-  if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); var rbx = document.getElementById('reactBar'); if (rbx) rbx.classList.add('hidden'); return; }
+  if (t.classList && t.classList.contains('reactbtn')) { var rr = t.getAttribute('data-react'); Sfx.react(rr); post('/api/react', { code: S.code, playerId: S.playerId, react: rr }); var rbx = document.getElementById('reactBar'); if (rbx) rbx.classList.add('hidden'); return; }
   if (!t.id) return;
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
