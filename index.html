@@ -2691,7 +2691,8 @@ var ccHandSeen = 0;
 var ccCountSeen = {};
 var CC_COLOUR_INIT = { cedar: 'C', wave: 'W', mountain: 'M', sun: 'S', wild: '\u2605' };
 var CC_COLOUR_NAME = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun' };
-var CC_COLOUR_HEX = { cedar: '#1F7A4D', wave: '#1F6FB2', mountain: '#7A5C3E', sun: '#E0A21B' };
+var CC_COLOUR_HEX = { cedar: '#D6273C', wave: '#1668A8', mountain: '#1B8A4B', sun: '#E3A008' };
+var CC_COLOUR_INK = { cedar: '#fff', wave: '#fff', mountain: '#fff', sun: '#2a1c02' };
 
 function renderCc(st) {
   var g = st.cc; if (!g) return;
@@ -2763,7 +2764,7 @@ function renderCc(st) {
   pick.style.display = ccPendingWild ? 'flex' : 'none';
   if (ccPendingWild) {
     $('ccPickRow').innerHTML = ['cedar', 'wave', 'mountain', 'sun'].map(function (c) {
-      return '<button class="btn ghost" data-cccolour="' + c + '" style="padding:12px 6px;font-size:12px;font-weight:800;background:' + CC_COLOUR_HEX[c] + ';color:#0b0714;border:none">' + CC_COLOUR_NAME[c] + '</button>';
+      return '<button class="btn ghost" data-cccolour="' + c + '" style="padding:12px 6px;font-size:12px;font-weight:800;background:' + CC_COLOUR_HEX[c] + ';color:' + (CC_COLOUR_INK[c] || '#0b0714') + ';border:none">' + CC_COLOUR_NAME[c] + '</button>';
     }).join('');
   }
 
@@ -4329,6 +4330,20 @@ document.addEventListener('click', function (ev) {
 // ---- odd one out -------------------------------------------------------
 var oddSeenRound = 0;
 function oddShown(st) { return st.odd && oddSeenRound === st.odd.round; }
+function oddRevealBody(r) {
+  var ar = LANG === 'ar';
+  var cat = r.cat ? (ar ? (langLookup(langKey(r.cat)) || r.cat) : r.cat) : '';
+  var W = escText(String(r.word || '').toUpperCase());
+  var bit = '<bdi>' + W + '</bdi>' + (cat ? (ar ? '، من ' + escText(cat) : ' (' + escText(cat) + ')') : '');
+  if (r.mode === 'call') {
+    return escText(r.oddName) + (ar ? ' كان الجاسوس. ' : ' was the imposter. ') +
+      escText(r.callByName || '') + (ar ? ' قال ' : ' called him ') +
+      (r.call === 'odd' ? (ar ? 'إنو جاسوس' : 'the imposter') : (ar ? 'إنو نظيف' : 'clean')) +
+      (ar ? '. الكلمة كانت ' : '. The word was ') + bit + '.';
+  }
+  return escText(r.oddName) + (ar ? ' كان الجاسوس' : ' was the imposter') + (r.tie ? (ar ? '، والتصويت انقسم' : ', and the vote was split') : '') +
+    (ar ? '. الكلمة كانت ' : '. The word was ') + bit + '.';
+}
 function renderOdd(st) {
   var o = st.odd; if (!o) return;
   $('oddRound').textContent = 'Round ' + (o.round || 1);
@@ -4415,7 +4430,7 @@ function renderOdd(st) {
   cluesCard.classList.toggle('hidden', !(o.clues && o.clues.length));
   if (o.clues && o.clues.length) {
     $('oddClues').innerHTML = o.clues.map(function (c) {
-      return '<div style="display:flex;gap:8px;align-items:baseline"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a93b8;font-weight:800;min-width:64px">' + escText(c.name) + '</div>' +
+      return '<div style="display:flex;gap:8px;align-items:baseline"><div style="font-size:12px;color:#9a93b8;font-weight:800;min-width:64px">' + escText(c.name) + '</div>' +
         '<div style="font-size:14px;font-weight:700">' + escText(c.text) + '</div></div>';
     }).join('');
   }
@@ -4481,18 +4496,13 @@ function renderOdd(st) {
         '<span style="flex:1;text-align:right;font-weight:700">' + escText(b.toName) + (b.right ? ' \u2713' : '') + '</span></div>';
     }).join('');
     rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
-      (r.mode === 'call' ? '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (LANG === 'ar'
-        ? escText(r.oddName) + ' كان الجاسوس. ' + escText(r.callByName || '') + ' قال ' + (r.call === 'odd' ? 'إنو جاسوس' : 'إنو نظيف') + '. الكلمة كانت ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(langLookup(langKey(r.cat)) || r.cat) + ')' : '') + '.'
-        : escText(r.oddName) + ' was the imposter. ' + escText(r.callByName || '') + ' called him ' + (r.call === 'odd' ? 'the imposter' : 'clean') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.') + '</div>' : '') +
-      (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (LANG === 'ar'
-        ? escText(r.oddName) + ' كان الجاسوس' + (r.tie ? '، والتصويت انقسم' : '') + '. الكلمة كانت ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(langLookup(langKey(r.cat)) || r.cat) + ')' : '') + '.'
-        : escText(r.oddName) + ' was the imposter' + (r.tie ? ', and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.') + '</div>') +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + oddRevealBody(r) + '</div>' +
       (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
       (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>') +
       (ballots ? '<div style="margin-top:12px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
       '<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-top:12px;text-align:center">Points so far</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px;margin-top:6px">' + (o.players || []).map(function (p) {
-        return '<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:800">' + (p.score || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + escText(p.name) + '</div></div>';
+        return '<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:800">' + (p.score || 0) + '</div><div style="font-size:11px;color:var(--muted);font-weight:800">' + escText(p.name) + '</div></div>';
       }).join('') + '</div>' +
       '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>';
   }
