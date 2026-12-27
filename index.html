@@ -457,6 +457,7 @@ html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;
 .players.strip .p .av2{width:26px;height:26px;margin:0;flex:0 0 auto}
 .players.strip .p{flex-wrap:wrap}
 .players.strip .p .nm{font-size:11px;font-weight:700;max-width:96px;margin:0}
+html[dir="rtl"] .players.strip .p .nm{font-size:12.5px}
 .players.strip .p .an{flex:1 0 100%;padding-inline-start:38px;box-sizing:border-box}
 .players.strip .p .an{font-size:9px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted);max-width:128px;white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.15;max-height:21px;overflow-wrap:break-word}
 .players.strip .p .crown{position:static;order:-1;line-height:0}
@@ -3443,7 +3444,9 @@ document.addEventListener('click', function (ev) {
 // ---- beyti: lebanese property board ------------------------------------
 // 40 squares, the floor of an old Lebanese house: painted cement tiles in dark grout
 var PROP_GC = { Beirut: '#B23A6F', Matn: '#2F7D6B', Keserwan: '#C2571A', South: '#8A6A00', Chouf: '#5B4B8A', Bekaa: '#4F7A28', North: '#1F6FB2', Akkar: '#8C3B2E' };
-var PROP_SC = { red: '#FF4D5E', amber: '#FFB020', teal: '#2DD4BF', violet: '#9B6BFF' };
+// one palette for every game, so a player's colour is the same everywhere
+var SEAT_C = { red: '#FF4D5E', amber: '#FFB020', teal: '#2DD4BF', violet: '#9B6BFF' };
+var PROP_SC = SEAT_C;
 var PROP_INK = '#221C35';
 var PROP_N = 40, PROP_SIDE = 10, PROP_TILE = 32, PROP_STEP = 33, PROP_GRID = 362, PROP_ZOOM_MAX = 2.6;
 // one stroke language: 24x24, stroke only, round caps and joins
@@ -4221,7 +4224,7 @@ document.addEventListener('click', function (ev) {
   }
 });
 // ---- four in a row -----------------------------------------------------
-var C4_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+var C4_C = SEAT_C;
 function renderC4(st) {
   var g = st.c4; if (!g) return;
   var mine = g.turnPid === S.playerId;
@@ -4310,7 +4313,7 @@ document.addEventListener('click', function (ev) {
 });
 
 // ---- snakes and ladders -------------------------------------------------
-var SL_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+var SL_C = SEAT_C;
 var slBuilt = false, SL_PREV = null;
 function slCellXY(n) {
   var row = Math.floor((n - 1) / 10);
@@ -4517,7 +4520,7 @@ document.addEventListener('click', function (ev) {
 });
 
 // ---- ludo --------------------------------------------------------------
-var LUDO_C = { red: '#e11d48', amber: '#f59e0b', teal: '#0d9488', violet: '#7c3aed' };
+var LUDO_C = SEAT_C;
 var LUDO_LOOP_C = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
 var LUDO_HOME_C = { red: [[1,7],[2,7],[3,7],[4,7],[5,7]], amber: [[7,1],[7,2],[7,3],[7,4],[7,5]], teal: [[13,7],[12,7],[11,7],[10,7],[9,7]], violet: [[7,13],[7,12],[7,11],[7,10],[7,9]] };
 var LUDO_START_C = { red: 0, amber: 13, teal: 26, violet: 39 };
