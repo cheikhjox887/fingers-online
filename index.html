@@ -4920,7 +4920,7 @@ function autoJoin(code) {
       if (b.underage) { inviteLine('That room is 18+ only.'); return; }
       if (b.locked) { inviteLine('That room is locked.'); return; }
       if (/full/i.test(b.error || '')) { inviteLine('That room is full.'); return; }
-      inviteLine('That room is gone.');
+      inviteLine("That room doesn't exist any more. Ask for a new link.");
       return;
     }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = name;
@@ -5010,6 +5010,13 @@ var AR = {
   'Join': 'دخول',
   'Room id or invite link': 'حط الرمز أو اللينك',
   'This room needs its PIN.': 'هالغرفة بدها رمز.',
+  'That room needs its PIN.': 'هالغرفة بدها رمز.',
+  'Wrong PIN. Try again.': 'الرمز غلط. جرّب تاني.',
+  'That room is 18+ only.': 'هالغرفة لـ18 سنة وما فوق.',
+  'That room is locked.': 'هالغرفة مقفولة.',
+  'That room is full.': 'هالغرفة مليانة.',
+  "That room doesn't exist any more. Ask for a new link.": 'هالغرفة ما عادت موجودة. اطلب لينك جديد من اللي بعتلك الدعوة.',
+  'Type your name and you are in.': 'كتب اسمك وبتدخل.',
   'Room PIN': 'رمز الغرفة',
   '⭐ My rooms': '⭐ غرفي',
   'Public rooms': 'غرف عامة',
