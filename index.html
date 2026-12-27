@@ -1087,14 +1087,6 @@ body.cc-lock{overflow:hidden}
           <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Two is enough to play: one of you gets the word, the other bluffs, and the one with the word calls it at the end.</div>
         </div>
       </div>
-      <div class="card hidden" id="oddCustomBox" style="padding:13px;gap:8px">
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your own word</div>
-        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.</div>
-        <input id="oddWordInput" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
-        <input id="oddHintInput" maxlength="60" placeholder="hint for the crew, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
-        <button class="btn primary" id="oddAddWord" style="padding:11px;font-size:14px">Add to this room</button>
-        <div id="oddWordNote" style="font-size:12px;color:#7ef0b0;min-height:14px"></div>
-      </div>
       <div class="card" id="oddModeBox" style="padding:12px;gap:8px">
         <div class="modeh">HOW YOU PLAY</div>
         <div style="display:flex;gap:8px">
@@ -1105,7 +1097,7 @@ body.cc-lock{overflow:hidden}
       </div>
       <div class="card hidden" id="oddSetBox" style="padding:13px;gap:8px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Set the word for this round</div>
-        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">You hold the word and the hint goes to the other player. They are the imposter and see nothing. The call at the end decides it.</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">Type the word and the hint. Then choose who holds it: you, or them. Whoever does not hold it is the imposter and sees nothing.</div>
         <input id="oddSetWord" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
         <input id="oddSetHint" maxlength="60" placeholder="hint for the imposter, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
         <div style="display:flex;gap:8px">
@@ -1128,6 +1120,14 @@ body.cc-lock{overflow:hidden}
       </div>
       <div style="display:flex">
         <button class="btn ghost hidden" id="oddHide" style="flex:1;padding:9px 12px;font-size:12px">Hide it again</button>
+      </div>
+      <div class="card hidden" id="oddCustomBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your own word</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.</div>
+        <input id="oddWordInput" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
+        <input id="oddHintInput" maxlength="60" placeholder="hint for the crew, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
+        <button class="btn primary" id="oddAddWord" style="padding:11px;font-size:14px">Add to this room</button>
+        <div id="oddWordNote" style="font-size:12px;color:#7ef0b0;min-height:14px"></div>
       </div>
       <div class="card hidden" id="oddClueBox" style="padding:13px;gap:8px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your clue</div>
@@ -5038,7 +5038,7 @@ function renderOdd(st) {
     $('oddModeDeal').setAttribute('aria-pressed', o.mode === 'set' ? 'false' : 'true');
     $('oddModeSet').setAttribute('aria-pressed', o.mode === 'set' ? 'true' : 'false');
     $('oddModeBoxNote').textContent = o.mode === 'set'
-      ? ccT('You set the word and the hint. The other player is the imposter.', '\u0627\u0646\u062a \u062a\u062d\u0637 \u0627\u0644\u0643\u0644\u0645\u0629 \u0648\u0627\u0644\u062a\u0644\u0645\u064a\u062d. \u0627\u0644\u0644\u0627\u0639\u0628 \u0627\u0644\u062a\u0627\u0646\u064a \u0647\u0648 \u0627\u0644\u062c\u0627\u0633\u0648\u0633.')
+      ? ccT('One of you writes the word, then chooses who holds it. The other is the imposter.', '\u0648\u0627\u062d\u062f \u0645\u0646\u0643\u0646 \u064a\u0643\u062a\u0628 \u0627\u0644\u0643\u0644\u0645\u0629\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u062e\u062a\u0627\u0631 \u0645\u064a\u0646 \u064a\u0627\u062e\u062f\u0647\u0627. \u0627\u0644\u062a\u0627\u0646\u064a \u0647\u0648 \u0627\u0644\u062c\u0627\u0633\u0648\u0633.')
       : ccT('Everyone gets the same word and one of you gets nothing.', '\u0643\u0644\u0646\u0627 \u0646\u0627\u062e\u062f \u0646\u0641\u0633 \u0627\u0644\u0643\u0644\u0645\u0629 \u0648\u0648\u0627\u062d\u062f \u0645\u0646\u0643\u0646 \u0645\u0627 \u0628\u064a\u0627\u062e\u062f \u0634\u064a.');
   }
   var setBox = $('oddSetBox');
