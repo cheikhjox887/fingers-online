@@ -325,8 +325,22 @@ const ODD_WORDS = {
   'Screen': ['subtitle','soundtrack','sequel','trailer','plot twist','cameo','box office','credits','flashback','cliffhanger','pilot','rerun'],
   'Body': ['knuckle','eyelash','shoulder blade','ankle','elbow','jaw','wrist','palm','temple','shin','heel','spine']
 };
+// Arabic rooms get Arabic words under the same category keys, so the client's
+// category lookup keeps working and an Arabic round never ends on an English answer.
+const ODD_WORDS_AR = {
+  'Kitchen': ['طنجرة','ملعقة','شوكة','سكينة','كاسة','صحن','غلاية','خلاط','مبشرة','مصفاة','جرن','فتاحة'],
+  'Places': ['مرفأ','سوق','ملعب','مكتبة','سطح','قبو','رصيف','منارة','مقبرة','مطار','فرن','جسر'],
+  'Animals': ['كلب','قطة','عصفور','حمار','بقر','ديك','جدي','أرنب','فيل','نملة','نحلة','خروف'],
+  'Jobs': ['سبّاك','حلاق','حكم','بياع ورد','خياط','منقذ','قصاب','أمين أرشيف','مساح','حدّاد','مرشد','رسّام خرائط'],
+  'Objects': ['فانوس','قفل','شمسية','بوصلة','آلة كاتبة','ساعة رملية','مغناطيس','مراية','تلسكوب','صفارة','عربة','بطارية'],
+  'Travel': ['معدية','بيت ضيافة','مدرج','شنتة','باسبور','جدول مواعيد','ترانزيت','تذكرة','تلفريك','بطاقة صعود','فان','محطة'],
+  'Party': ['كونفيتي','كاريوكي','بالون','كيكة','شمع','هدية','بوق','رقصة','نخب','بلاي ليست','تصفيق','ضحك'],
+  'Weather': ['رذاذ','برد','ضباب','رعد','صقيع','موجة حر','قوس قزح','ريح','شتوة','شمس حارقة','بركة','نسيم'],
+  'Screen': ['ترجمة','موسيقى','جزء تاني','إعلان','تويست','ظهور خاص','شباك التذاكر','أسماء النهاية','فلاش باك','نهاية معلّقة','حلقة أولى','إعادة'],
+  'Body': ['صبع','ركبة','كوع','كتف','كاحل','فك','ظهر','رقبة','كعب','سن','ضلع','رسغ']
+};
 const ODD_CATS = Object.keys(ODD_WORDS);
-function oddPickWord(used, custom) {
+function oddPickWord(used, custom, isAr) {
   const mine = (custom || []).filter(function (c) { return c && c.word; });
   if (mine.length && Math.random() < 0.34) {
     const c = mine[Math.floor(Math.random() * mine.length)];
@@ -334,7 +348,8 @@ function oddPickWord(used, custom) {
   }
   const cats = ODD_CATS.filter(function (c) { return used.indexOf(c) === -1; });
   const cat = (cats.length ? cats : ODD_CATS)[Math.floor(Math.random() * (cats.length ? cats.length : ODD_CATS.length))];
-  const list = ODD_WORDS[cat];
+  const bank = (isAr && ODD_WORDS_AR[cat]) ? ODD_WORDS_AR : ODD_WORDS;
+  const list = bank[cat];
   return { cat: cat, word: list[Math.floor(Math.random() * list.length)] };
 }
 function oddInit() {
@@ -349,7 +364,7 @@ function oddDeal(room) {
   const o = oddRoom(room);
   const ids = room.players.map(function (p) { return p.id; });
   if (ids.length < 2) return;
-  const pick = oddPickWord(o.usedCats || [], room.oddCustom || []);
+  const pick = oddPickWord(o.usedCats || [], room.oddCustom || [], roomIsAr(room));
   o.usedCats = (o.usedCats || []).concat([pick.cat]).slice(-6);
   o.hint = pick.hint || '';
   o.round = (o.round || 0) + 1;
