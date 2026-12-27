@@ -582,7 +582,7 @@ const LUDO_YARD = {
 };
 const LUDO_SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 const LUDO_FINISH = 56;
-function ludoInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', winner: null, order: [], log: [], startedAt: 0 }; }
+function ludoInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', winner: null, order: [], log: [], startedAt: 0 }; }
 function ludoRoom(room) { if (!room.ludo) room.ludo = ludoInit(); return room.ludo; }
 function ludoSeats(room) {
   const g = ludoRoom(room);
@@ -600,20 +600,25 @@ function ludoTokenPos(seat, r) {
   const c = LUDO_HOME[seat.colour][r - 51];
   return { x: c[0], y: c[1], track: null };
 }
-function ludoLegal(g, seat, tokenIdx, dice) {
+function ludoLegal(g, seat, tokenIdx, dice, six) {
   const r = seat.tokens[tokenIdx];
   if (r >= LUDO_FINISH) return false;
-  if (r < 0) return dice === 6;
+  if (r < 0) return !!six;
   return r + dice <= LUDO_FINISH;
 }
-function ludoHasMove(g, seat, dice) {
-  for (let i = 0; i < 4; i++) if (ludoLegal(g, seat, i, dice)) return true;
+function ludoHasMove(g, seat, dice, six) {
+  for (let i = 0; i < 4; i++) if (ludoLegal(g, seat, i, dice, six)) return true;
   return false;
+}
+function ludoSix(g) {
+  if (g.dice2 && g.dice2.length === 2) return g.dice2[0] === 6 || g.dice2[1] === 6;
+  return g.dice === 6;
 }
 function ludoNext(room) {
   const g = ludoRoom(room);
   g.turn = (g.turn + 1) % g.seats.length;
   g.dice = null;
+  g.dice2 = null;
   g.phase = 'roll';
 }
 function ludoState(room, pid) {
@@ -639,7 +644,7 @@ function ludoState(room, pid) {
   const myTurn = !!turnSeat && turnSeat.pid === (pid || ids[0]);
   const moves = [];
   if (myTurn && g.phase === 'move' && g.dice) {
-    for (let i = 0; i < 4; i++) if (ludoLegal(g, me, i, g.dice)) moves.push(i);
+    for (let i = 0; i < 4; i++) if (ludoLegal(g, me, i, g.dice, ludoSix(g))) moves.push(i);
   }
   return {
     seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
@@ -650,6 +655,7 @@ function ludoState(room, pid) {
     myTurn: myTurn,
     myColour: me ? me.colour : '',
     dice: g.dice,
+    dice2: g.dice2 || null,
     phase: g.phase,
     moves: moves,
     winner: g.winner,
@@ -663,7 +669,7 @@ function ludoState(room, pid) {
 // ---- snakes and ladders -------------------------------------------------
 const SL_LADDERS = { 2: 38, 7: 14, 8: 31, 15: 26, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 78: 98 };
 const SL_SNAKES = { 16: 6, 46: 25, 49: 11, 62: 19, 64: 60, 74: 53, 89: 68, 92: 88, 95: 75, 99: 80 };
-function slInit() { return { players: [], turn: 0, dice: null, phase: 'roll', winner: null, order: [], log: [], startedAt: 0 }; }
+function slInit() { return { players: [], turn: 0, dice: null, dice2: null, phase: 'roll', winner: null, order: [], log: [], startedAt: 0 }; }
 function slRoom(room) { if (!room.sl) room.sl = slInit(); return room.sl; }
 function slSeats(room) {
   const g = slRoom(room);
@@ -687,6 +693,7 @@ function slState(room, pid) {
     turnColour: turnSeat ? turnSeat.colour : '',
     myTurn: !!turnSeat && turnSeat.pid === (pid || ids[0]),
     dice: g.dice,
+    dice2: g.dice2 || null,
     phase: g.phase,
     winner: g.winner,
     winnerName: g.winner ? nameOf(g.winner) : '',
@@ -2455,17 +2462,22 @@ const server = http.createServer(function (req, res) {
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
       if (g.phase !== 'roll') return json(res, 400, { error: 'move a token first' });
-      g.dice = 1 + Math.floor(Math.random() * 6);
+      const l1 = 1 + Math.floor(Math.random() * 6);
+      const l2 = 1 + Math.floor(Math.random() * 6);
+      g.dice = l1 + l2;
+      g.dice2 = [l1, l2];
       g.startedAt = g.startedAt || Date.now();
       const rolled = g.dice;
-      if (!ludoHasMove(g, seat, rolled)) {
+      const faces = [l1, l2];
+      const sixNow = ludoSix(g);
+      if (!ludoHasMove(g, seat, rolled, sixNow)) {
         ludoNext(room);
         broadcast(room);
-        return json(res, 200, { ok: true, dice: rolled, skipped: true, six: rolled === 6 });
+        return json(res, 200, { ok: true, dice: rolled, dice2: faces, skipped: true, six: sixNow });
       }
       g.phase = 'move';
       broadcast(room);
-      return json(res, 200, { ok: true, dice: g.dice });
+      return json(res, 200, { ok: true, dice: g.dice, dice2: faces });
     });
   }
 
@@ -2483,7 +2495,7 @@ const server = http.createServer(function (req, res) {
       if (g.phase !== 'move' || !g.dice) return json(res, 400, { error: 'roll first' });
       const i = Number(b.tokenIdx);
       if (!(i >= 0 && i < 4)) return json(res, 400, { error: 'no such token' });
-      if (!ludoLegal(g, seat, i, g.dice)) return json(res, 400, { error: 'that token cannot move' });
+      if (!ludoLegal(g, seat, i, g.dice, ludoSix(g))) return json(res, 400, { error: 'that token cannot move' });
       const from = seat.tokens[i];
       const to = from < 0 ? 0 : from + g.dice;
       seat.tokens[i] = to;
@@ -2502,7 +2514,7 @@ const server = http.createServer(function (req, res) {
           });
         }
       }
-      const six = g.dice === 6;
+      const six = ludoSix(g);
       const finishedAll = seat.tokens.every(function (r) { return r >= LUDO_FINISH; });
       if (finishedAll && !g.winner) {
         g.winner = seat.pid;
@@ -2511,10 +2523,11 @@ const server = http.createServer(function (req, res) {
         }).map(function (s) { return s.pid; }));
         g.phase = 'over';
         g.dice = null;
+        g.dice2 = null;
         broadcast(room);
         return json(res, 200, { ok: true, won: true, captured: captured });
       }
-      if (six) { g.dice = null; g.phase = 'roll'; }
+      if (six) { g.dice = null; g.dice2 = null; g.phase = 'roll'; }
       else { ludoNext(room); }
       broadcast(room);
       return json(res, 200, { ok: true, captured: captured, six: six });
@@ -2547,8 +2560,11 @@ const server = http.createServer(function (req, res) {
       if (g.phase === 'over') return json(res, 400, { error: 'the game is over' });
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
-      const dice = 1 + Math.floor(Math.random() * 6);
+      const s1 = 1 + Math.floor(Math.random() * 6);
+      const s2 = 1 + Math.floor(Math.random() * 6);
+      const dice = s1 + s2;
       g.dice = dice;
+      g.dice2 = [s1, s2];
       g.startedAt = g.startedAt || Date.now();
       let pos = seat.pos;
       let move = 'moved';
@@ -2559,17 +2575,17 @@ const server = http.createServer(function (req, res) {
         else if (SL_SNAKES[pos]) { pos = SL_SNAKES[pos]; move = 'snake'; }
       }
       seat.pos = pos;
-      g.log.push({ pid: seat.pid, dice: dice, to: pos, move: move });
+      g.log.push({ pid: seat.pid, dice: dice, dice2: [s1, s2], to: pos, move: move });
       if (pos >= 100 && !g.winner) {
         g.winner = seat.pid;
         g.order = [seat.pid].concat(seats.filter(function (s) { return s.pid !== seat.pid; }).sort(function (a, b) { return b.pos - a.pos; }).map(function (s) { return s.pid; }));
         g.phase = 'over';
         broadcast(room);
-        return json(res, 200, { ok: true, dice: dice, won: true, pos: pos });
+        return json(res, 200, { ok: true, dice: dice, dice2: [s1, s2], won: true, pos: pos });
       }
       g.turn = (g.turn + 1) % seats.length;
       broadcast(room);
-      return json(res, 200, { ok: true, dice: dice, pos: pos, move: move });
+      return json(res, 200, { ok: true, dice: dice, dice2: [s1, s2], pos: pos, move: move });
     });
   }
 

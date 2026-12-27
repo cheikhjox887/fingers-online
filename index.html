@@ -1278,7 +1278,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
     <div id="ludoView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" style="padding:12px;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div id="ludoDice" class="dice"></div>
+          <div id="ludoDice" class="dicewrap"></div>
           <div style="flex:1;min-width:0">
             <div id="ludoTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
             <div id="ludoLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
@@ -1298,7 +1298,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
     <div id="slView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" style="padding:12px;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div id="slDice" class="dice"></div>
+          <div id="slDice" class="dicewrap"></div>
           <div style="flex:1;min-width:0">
             <div id="slTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
             <div id="slLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
@@ -3499,7 +3499,7 @@ document.addEventListener('click', function (ev) {
 
 // ---- polish: sound, motion, celebration ---------------------------------
 var SND = { on: true, ctx: null };
-var lastLudoDice = 1, lastSlDice = 1;
+var lastLudoDice = 1, lastSlDice = 1, lastLudoDice2 = [1, 1], lastSlDice2 = [1, 1];
 var ludoScored = false, ludoWasOver = false, slWasOver = false, slScored = false, c4WasOver = false, c4Scored = false, ccWasOver = false, ccScored = false, oddWasOver = false, c4PrevBoard = null;
 function sndCtx() {
   if (!SND.ctx) {
@@ -4467,7 +4467,13 @@ document.addEventListener('click', function (ev) {
   if (!t) return;
   if (t.classList && t.classList.contains('reactbtn')) { var rr = t.getAttribute('data-react'); Sfx.react(rr); post('/api/react', { code: S.code, playerId: S.playerId, react: rr }); var rbx = document.getElementById('reactBar'); if (rbx) rbx.classList.add('hidden'); return; }
   var dzTap = t.closest ? t.closest('.dicewrap') : null;
-  if (dzTap) { if (document.getElementById('propRoll')) propRollNow(); return; }
+  if (dzTap) {
+    var st = S.state || {};
+    if (document.getElementById('propRoll')) propRollNow();
+    else if (st.ludo && st.ludo.myTurn && st.ludo.phase !== 'over') { var lb = document.getElementById('ludoRoll'); if (lb) lb.click(); }
+    else if (st.sl && st.sl.myTurn && st.sl.phase !== 'over') { var sb = document.getElementById('slRoll'); if (sb) sb.click(); }
+    return;
+  }
   if (!t.id) return;
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
@@ -4903,8 +4909,10 @@ function renderSl(st) {
   SL_PREV = {};
   (g.players || []).forEach(function (p) { SL_PREV[p.pid] = p.pos; });
   if (g.dice) lastSlDice = g.dice;
-  $('slDice').innerHTML = ludoPips(g.dice || lastSlDice);
+  if (g.dice2) lastSlDice2 = g.dice2;
+  $('slDice').innerHTML = propDiceHTML(g.dice2 || lastSlDice2);
   $('slDice').style.opacity = 1;
+  $('slDice').classList.toggle('hot', !!(g.turnPid === S.playerId && g.phase !== 'over'));
   if (g.phase === 'over' && !wasSlOver) { slWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); }
   if (g.phase !== 'over') slWasOver = false;
   var mine = g.turnPid === S.playerId;
@@ -4941,15 +4949,21 @@ document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'slRoll') {
     var over = S.state && S.state.sl && S.state.sl.phase === 'over';
     Sfx.roll();
-    var sd = $('slDice'); if (sd) { sd.classList.remove('rolling'); void sd.offsetWidth; sd.classList.add('rolling'); }
-    var spin2 = spinFace(sd);
-    post(over ? '/api/sl/next' : '/api/sl/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
-      clearInterval(spin2);
-      if (!r.ok) $('slMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + r.body.pos + '.';
-      else if (r.body && r.body.move === 'snake') $('slMsg').textContent = 'Snake down to ' + r.body.pos + '.';
+    if (over) { post('/api/sl/next', { code: S.code, playerId: S.playerId }); return; }
+    diceFxStart();
+    post('/api/sl/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
+      var body = r.body || {};
+      var faces = (body.dice2 && body.dice2.length === 2) ? body.dice2 : [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+      diceFxLand(faces);
+      lastSlDice2 = faces;
+      if (body.dice) lastSlDice = body.dice;
+      var sd = $('slDice'); if (sd) { sd.innerHTML = propDiceHTML(faces); sd.classList.remove('hot'); }
+      setTimeout(diceFxStop, 520);
+      if (!r.ok) $('slMsg').textContent = body.error || 'Not now.';
+      else if (body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + body.pos + '.';
+      else if (body.move === 'snake') $('slMsg').textContent = 'Snake down to ' + body.pos + '.';
       else $('slMsg').textContent = '';
-    });
+    }).catch(function () { diceFxStop(); });
     return;
   }
   if (ev.target && ev.target.id === 'slAgain') { post('/api/sl/next', { code: S.code, playerId: S.playerId }); }
@@ -5107,8 +5121,10 @@ function renderLudo(st) {
   LUDO_PREV = {};
   (g.tokens || []).forEach(function (t) { LUDO_PREV[t.pid + '-' + t.i] = { r: t.r, x: t.x, y: t.y }; });
   if (g.dice) lastLudoDice = g.dice;
-  $('ludoDice').innerHTML = ludoPips(g.dice || lastLudoDice);
+  if (g.dice2) lastLudoDice2 = g.dice2;
+  $('ludoDice').innerHTML = propDiceHTML(g.dice2 || lastLudoDice2);
   $('ludoDice').style.opacity = 1;
+  $('ludoDice').classList.toggle('hot', !!(g.myTurn && g.phase !== 'over'));
   if (g.phase === 'over' && !wasOver) { ludoWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); }
   if (g.phase !== 'over') { ludoWasOver = false; ludoScored = false; }
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
@@ -5168,16 +5184,19 @@ document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'ludoRoll') {
     if (S.state && S.state.ludo && S.state.ludo.phase === 'over') { post('/api/ludo/next', { code: S.code, playerId: S.playerId }); return; }
     Sfx.roll();
-    var dz = $('ludoDice'); if (dz) { dz.classList.remove('rolling'); void dz.offsetWidth; dz.classList.add('rolling'); }
-    var spin = spinFace(dz);
+    diceFxStart();
     post('/api/ludo/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
-      clearInterval(spin);
-      var face = r.body && r.body.dice;
-      if (face) { lastLudoDice = face; if (dz) dz.innerHTML = ludoPips(face); }
-      if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.skipped) $('ludoMsg').textContent = (face ? 'Rolled ' + face + '. ' : '') + 'No legal move, turn passed.';
+      var body = r.body || {};
+      var faces = (body.dice2 && body.dice2.length === 2) ? body.dice2 : [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+      diceFxLand(faces);
+      lastLudoDice2 = faces;
+      if (body.dice) lastLudoDice = body.dice;
+      var dz = $('ludoDice'); if (dz) { dz.innerHTML = propDiceHTML(faces); dz.classList.remove('hot'); }
+      setTimeout(diceFxStop, 520);
+      if (!r.ok) $('ludoMsg').textContent = body.error || 'Not now.';
+      else if (body.skipped) $('ludoMsg').textContent = 'Rolled ' + faces[0] + ' + ' + faces[1] + '. No legal move, turn passed.';
       else $('ludoMsg').textContent = '';
-    });
+    }).catch(function () { diceFxStop(); });
     return;
   }
   if (ev.target && ev.target.id === 'ludoAgain') { post('/api/ludo/next', { code: S.code, playerId: S.playerId }); }
