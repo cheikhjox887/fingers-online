@@ -4428,6 +4428,10 @@ function renderOdd(st) {
       var el = $(id); if (el) el.classList.add('hidden');
     });
     $('oddSub').textContent = '';
+  } else {
+    // the room has enough players now: the seats that sat through the waiting screen get their card back
+    var w = $('oddWrap'); if (w) w.classList.remove('hidden');
+    hide.classList.toggle('hidden', !oddShown(st));
   }
   if (o.phase === 'reveal' && !oddWasOver) { Sfx.win(); oddWasOver = true; }
   if (o.phase !== 'reveal') oddWasOver = false;
