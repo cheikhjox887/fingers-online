@@ -2498,7 +2498,12 @@ function connectPeer(pid, initiator) {
   if (!CALL.local) return null;
   var pc = new RTCPeerConnection(rtcConfig());
   CALL.peers[pid] = pc;
-  CALL.local.getTracks().forEach(function (t) { pc.addTrack(t, CALL.local); });
+  CALL.vsend = CALL.vsend || {};
+  CALL.local.getAudioTracks().forEach(function (t) { pc.addTrack(t, CALL.local); });
+  var vs = pc.addTransceiver('video', { direction: 'sendrecv' });
+  CALL.vsend[pid] = vs.sender;
+  var vt0 = camTrack();
+  if (vt0) { try { vs.sender.replaceTrack(vt0); } catch (e) {} }
   pc.onicecandidate = function (e) {
     if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: pid, data: e.candidate });
   };
@@ -2515,11 +2520,11 @@ function connectPeer(pid, initiator) {
       callStatus('Connection dropped. Reconnecting…');
     }
   };
-  pc.onnegotiationneeded = function () {
+  if (initiator) {
     pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
       post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription });
     }).catch(function () {});
-  };
+  }
   return pc;
 }
 
@@ -2555,10 +2560,7 @@ function setCam(on) {
       var t = vs.getVideoTracks()[0];
       if (!CALL.local) { try { t.stop(); } catch (e) {} return; }
       CALL.local.addTrack(t);
-      Object.keys(CALL.peers).forEach(function (k) {
-        var pc = CALL.peers[k];
-        try { pc.addTrack(t, CALL.local); } catch (e) {}
-      });
+      Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(t); } catch (e) {} });
       markTileCam(S.playerId, true);
       post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: true });
     }).catch(function () {
@@ -2571,10 +2573,7 @@ function setCam(on) {
   if (t2) {
     try { t2.stop(); } catch (e) {}
     try { CALL.local.removeTrack(t2); } catch (e) {}
-    Object.keys(CALL.peers).forEach(function (k) {
-      var pc = CALL.peers[k];
-      pc.getSenders().forEach(function (snd) { if (snd.track && snd.track.kind === 'video') { try { pc.removeTrack(snd); } catch (e) {} } });
-    });
+    Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(null); } catch (e) {} });
   }
   markTileCam(S.playerId, false, 'Camera off');
   post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: false });
@@ -2658,6 +2657,7 @@ function startCall() {
 function endCall() {
   Object.keys(CALL.peers).forEach(function (k) { try { CALL.peers[k].close(); } catch (e) {} });
   CALL.peers = {};
+  CALL.vsend = {};
   if (CALL.local) CALL.local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
   CALL.local = null;
   CALL.on = false;
