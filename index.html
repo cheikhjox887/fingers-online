@@ -453,7 +453,7 @@ button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:acti
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
 .rhead{position:relative;display:flex;align-items:center;gap:6px;min-height:0;flex-wrap:nowrap}
 .rhead-code{display:flex;flex-direction:row;align-items:center;gap:5px;min-width:0;overflow:hidden;flex:1 1 auto}
-#roomCode{font-size:12px;font-weight:800;letter-spacing:.08em;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
+#roomCode{font-size:12px;font-weight:800;letter-spacing:.08em;flex:0 0 auto;white-space:nowrap;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .prop-name,.prop-price,.end-pn,.p-name,#waitCode,#waitPinVal,.prop-cash,.prop-net{unicode-bidi:plaintext}
 #roomGame{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9ff5c7;white-space:normal;overflow-wrap:break-word;line-height:1.08;min-width:0;flex:1 1 auto}
 html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;font-size:11px}
@@ -772,7 +772,7 @@ body.cc-lock{overflow:hidden}
         <button class="gcard" id="gameOdd" data-cat="party" aria-pressed="false" type="button">
           <span class="gcard-ico" aria-hidden="true"></span>
           <span class="gcard-name">Imposter</span>
-          <span class="gcard-cat">Party · 3-10 players</span>
+          <span class="gcard-cat">Party · 2-10 players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
         <button class="gcard" id="gameCc" data-cat="cards" aria-pressed="false" type="button">
@@ -1633,8 +1633,8 @@ function render(st) {
   $('roomGame').textContent = gameLine;
   $('roomMature').classList.toggle('hidden', !st.mature);
   if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; CALL_AGE = false; ageGate(null); }
-  $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
-  if (st.game === 'tod' && st.host === S.playerId) {
+  $('roomDeckRow').classList.toggle('hidden', !((st.game === 'tod' || st.game === 'nhie') && st.host === S.playerId));
+  if ((st.game === 'tod' || st.game === 'nhie') && st.host === S.playerId) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
   }
@@ -5888,7 +5888,7 @@ var AR = {
   'Cards': 'شدّة',
   'Party · 2-12 players': 'سهرة · \u202a2-12\u202c لاعبين',
   'Party · 2 players': 'سهرة · ‪2‬ لاعبين',
-  'Party · 3-10 players': 'سهرة · \u202a3-10\u202c لاعبين',
+  'Party · 2-10 players': 'سهرة · \u202a2-10\u202c لاعبين',
   'Cards · 2-6 players': 'شدّة · \u202a2-6\u202c لاعبين',
   'Board · 2-4 players': 'طاولة · \u202a2-4\u202c لاعبين',
   'Board · 2 players': 'طاولة · ‪2‬ لاعبين',
