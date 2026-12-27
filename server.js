@@ -3274,6 +3274,11 @@ const server = http.createServer(function (req, res) {
       res.writeHead(200, headers);
       return res.end(sw);
     }
+    if (file === '/index.html') {
+      headers['cache-control'] = 'no-store';
+      res.writeHead(200, headers);
+      return res.end(data.toString('utf8').replace('__BUILD__', BUILD));
+    }
     res.writeHead(200, headers);
     res.end(data);
   });

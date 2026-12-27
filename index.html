@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build" content="__BUILD__">
 <title>Fingers — party games with friends, on your own phones</title>
 <meta name="description" content="Play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
 <meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
@@ -205,7 +206,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-nm{position:absolute;left:1px;right:1px;bottom:1px;font-size:9px;line-height:1.07;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:manual;pointer-events:none;letter-spacing:-.3px;max-height:19px;padding:1px 0 0;background:rgba(237,228,207,.94);z-index:2;border-radius:0 0 2px 2px}
 html[dir=rtl] .prop-nm{letter-spacing:0;line-height:1.15;max-height:20px}
 .prop-tile.side .prop-nm{background:rgba(216,204,176,.94)}
-.prop-tile.corner .prop-nm{background:rgba(34,28,53,.94);color:#EDE4CF}
+.prop-tile.corner .prop-nm{background:rgba(34,28,53,.94);color:#EDE4CF;left:2px;right:2px;bottom:2px;border-radius:0 0 3px 3px}
 .prop-tile{position:relative;border-radius:3px;background-color:#EDE4CF;color:#221C35;overflow:hidden;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35);background-image:radial-gradient(rgba(34,28,53,.055) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.045) 1px,transparent 1.15px);background-size:7px 7px,11px 11px;background-position:0 0,3px 4px}
 .prop-tile.corner{background-color:#221C35;color:#EDE4CF;background-image:radial-gradient(rgba(237,228,207,.06) 1px,transparent 1.15px),radial-gradient(rgba(237,228,207,.05) 1px,transparent 1.15px)}
 .prop-tile.side{background-color:#D8CCB0;background-image:radial-gradient(rgba(34,28,53,.06) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.05) 1px,transparent 1.15px)}
@@ -724,6 +725,13 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccDrawerBody .card{background:none;border:none;box-shadow:none;padding:0}
 #ccDrawerBody .card>div:first-child{display:none!important}
 body.cc-lock{overflow:hidden}
+/* update strip: shown when the open page is an older build than the server */
+#upStrip{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:10px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(11,8,22,.98);border-top:1px solid rgba(167,139,250,.55);box-shadow:0 -10px 28px rgba(0,0,0,.55)}
+#upStrip.hidden{display:none}
+#upTxt{flex:1;font-size:13px;font-weight:700;color:#d9d1f2;line-height:1.25}
+#upBtn{border:0;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font:inherit;font-size:14px;font-weight:900;padding:11px 18px;min-height:42px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+#upBtn:active{translate:0 1px}
+body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 /* ---- home: colour and bolder imagery (names and paragraphs untouched) ---- */
 #joinView .brand h1{background:linear-gradient(96deg,#ffd166 0%,#f472b6 44%,#a78bfa 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 #joinView .sub{color:#cdc4e6}
@@ -749,6 +757,10 @@ body.cc-lock{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="upStrip" class="hidden" role="status" aria-live="polite">
+  <span id="upTxt">A new version is ready</span>
+  <button id="upBtn" type="button">Update</button>
+</div>
 <div class="wrap">
   <div id="joinView">
     <div class="brand">
@@ -5900,10 +5912,35 @@ if ('serviceWorker' in navigator) {
     reg.update();
     setInterval(function () { reg.update(); }, 60 * 60 * 1000);
   }).catch(function () {});
-  navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (hadController && !window.__swReloaded) { window.__swReloaded = true; location.reload(); }
-  });
+  // a new build never reloads the page on its own: the update strip asks, and reloads on tap
 }
+
+(function () {
+  var strip = document.getElementById('upStrip'), txt = document.getElementById('upTxt'), btn = document.getElementById('upBtn');
+  if (!strip || !btn) return;
+  var meta = document.querySelector('meta[name="build"]');
+  var MY = meta ? String(meta.getAttribute('content') || '') : '';
+  if (!MY || MY === '__BUILD__') return;
+  var showing = false;
+  function check() {
+    fetch('/api/version?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      var newer = !!(j && j.build && j.build !== MY);
+      if (newer === showing) return;
+      showing = newer;
+      if (newer) {
+        txt.textContent = ccT('A new version is ready', '\u0641\u064a \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629');
+        btn.textContent = ccT('Update', '\u062a\u062d\u062f\u064a\u062b');
+      }
+      strip.classList.toggle('hidden', !newer);
+      document.body.classList.toggle('up-on', newer);
+    }).catch(function () {});
+  }
+  btn.addEventListener('click', function () { location.reload(); });
+  window.addEventListener('focus', check);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  setInterval(check, 60000);
+  setTimeout(check, 5000);
+})();
 
 (function () {
   var bw = document.getElementById('brandWord');
