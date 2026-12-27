@@ -1517,7 +1517,19 @@ function maybeStart(room) {
     if (room.game === 'escape') { escRoom(room).startedAt = 0; }
   }
 }
+var BROADCAST_T = null, BROADCAST_Q = new Set();
 function broadcast(room) {
+  if (!room) return;
+  BROADCAST_Q.add(room);
+  if (BROADCAST_T) return;
+  BROADCAST_T = setTimeout(function () {
+    BROADCAST_T = null;
+    const list = Array.from(BROADCAST_Q);
+    BROADCAST_Q.clear();
+    list.forEach(function (r) { broadcastNow(r); });
+  }, 0);
+}
+function broadcastNow(room) {
   maybeStart(room);
   room.lastActive = Date.now();
   saveRooms();
