@@ -199,7 +199,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .c4{--hi:#7cf0d2;--mid:#1fc8a9;--lo:#0e9f8c;--edge:#08695f}
 .c5{--hi:#9dbbff;--mid:#5b7cfa;--lo:#4058d9;--edge:#29379a}
 .c6{--hi:#e6a8ff;--mid:#b566f2;--lo:#9143d1;--edge:#5f2792}
-.bb-cell.ghost{border-radius:22%;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
+.bb-cell.ghost{border-radius:22%;background:var(--mid,#7c3aed);opacity:.42;box-shadow:0 6px 12px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.25);filter:saturate(.9)}
 .bb-cell.pop{animation:bbPop .26s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes bbPop{0%{transform:scale(1.22,.86)}60%{transform:scale(.98,1.04)}100%{transform:scale(1)}}
 .bb-cell.clearing{animation:bbClear .24s ease-out forwards}
@@ -208,6 +208,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 @keyframes bbShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 .bb-particle{position:absolute;width:7px;height:7px;border-radius:2px;pointer-events:none;z-index:5;animation:bbFly .52s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes bbFly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.35) rotate(var(--rot));opacity:0}}
+#bbWash{position:fixed;inset:0;z-index:9250;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,var(--w1,rgba(255,255,255,.5)) 0%,var(--w2,rgba(255,255,255,.18)) 42%,transparent 72%);animation:bbWash .36s ease-out forwards}
+@keyframes bbWash{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
 .bb-gain{position:absolute;z-index:6;font-size:15px;font-weight:900;color:#ffe27a;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;animation:bbGainUp .62s ease-out forwards}
 @keyframes bbGainUp{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-38px);opacity:0}}
 .bb-tray{display:flex;gap:8px;justify-content:center;align-items:center;min-height:96px}
@@ -5330,10 +5332,27 @@ document.addEventListener('click', function (ev) {
 var BB_SEL = -1, BB_DRAG = false, BB_GHOST = null, BB_BUSY = false, BB_OPPJUNK = null, BB_OVER = false, BB_TIMER = 0;
 var BB_PREV = null, BB_LASTSCORE = -1;
 function bbCellClass(v) { return v === 9 ? 'bb-cell junk' : (v > 0 ? 'bb-cell on c' + v : 'bb-cell'); }
+function bbWash(col) {
+  var old = document.getElementById('bbWash');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  var el = document.createElement('div');
+  el.id = 'bbWash';
+  var map = { 1: ['rgba(255,154,139,.55)', 'rgba(244,91,105,.22)'], 2: ['rgba(255,210,122,.55)', 'rgba(255,166,43,.22)'], 3: ['rgba(212,245,126,.5)', 'rgba(155,212,60,.2)'], 4: ['rgba(124,240,210,.5)', 'rgba(31,200,169,.2)'], 5: ['rgba(157,187,255,.55)', 'rgba(91,124,250,.22)'], 6: ['rgba(230,168,255,.55)', 'rgba(181,102,242,.22)'] };
+  var pair = map[col] || map[6];
+  el.style.setProperty('--w1', pair[0]);
+  el.style.setProperty('--w2', pair[1]);
+  document.body.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 380);
+}
 function bbBurst(board, cells) {
   var box = board.getBoundingClientRect();
   var size = (box.width - 16 - 21) / 8;
   var made = 0;
+  var counts = {};
+  cells.forEach(function (c) { counts[c.col] = (counts[c.col] || 0) + 1; });
+  var topCol = 6, best = 0;
+  Object.keys(counts).forEach(function (k) { if (counts[k] > best) { best = counts[k]; topCol = Number(k); } });
+  bbWash(topCol);
   cells.forEach(function (c) {
     if (made >= 40) return;
     var r = Math.floor(c.i / 8), col = c.i % 8;
@@ -5416,7 +5435,7 @@ function bbGhostPaint(r0, c0, piece) {
   for (var k = 0; k < piece.cells.length; k++) {
     var rr = r0 + piece.cells[k][0], cc = c0 + piece.cells[k][1];
     var el = board.children[rr * 8 + cc];
-    if (el) el.classList.add('ghost');
+    if (el) { el.classList.add('ghost', 'c' + (piece.col || 1)); }
   }
 }
 function bbCellFromPoint(x, y) {
