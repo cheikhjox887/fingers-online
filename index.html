@@ -862,6 +862,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 /* in a watch room the call comes first: tiles, then the call controls,
    then the movie, then the chat at the bottom */
 #roomView.watchmode .rhead{order:-10}
+#roomView.watchmode #players{order:-5}
 #roomView.watchmode #callStrip{order:-3}
 #roomView.watchmode #callBar{order:-2}
 #roomView.watchmode #callNote{order:-1}
@@ -1150,6 +1151,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <input type="file" id="watchLocalFile" accept="video/*" style="display:none">
         <button class="btn" id="watchLocalPick" type="button" style="padding:10px 14px;font-size:14px">Pick a video from this phone</button>
         <p class="note" id="watchLocalName" style="margin:0">No video from a phone yet.</p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <p class="note" id="watchLocalSound" style="margin:0"></p>
+          <button class="btn ghost hidden" id="watchLocalSoundBtn" type="button" style="padding:6px 10px;font-size:12px">Tap to hear it</button>
+        </div>
         <div id="watchLocalStage" class="hidden"><video id="watchLocalVideo" playsinline webkit-playsinline style="width:100%;border-radius:12px;background:#000;display:block"></video></div>
         <div style="display:flex;gap:8px;align-items:center">
           <button class="btn primary hidden" id="watchLocalPlay" type="button" style="padding:8px 14px;font-size:13px">Play</button>
@@ -2785,7 +2790,12 @@ function markTileCam(pid, on, label) {
     ph.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:#9a93b8;background:#140f1e;text-align:center;padding:2px;line-height:1.15';
     wrap.appendChild(ph);
   }
-  ph.textContent = label || 'Camera off';
+  ph.textContent = '';
+  String(label || 'Camera off').split('\n').forEach(function (t) {
+    var d = document.createElement('div');
+    d.textContent = t;
+    ph.appendChild(d);
+  });
   ph.style.display = on ? 'none' : 'flex';
   if (v) v.style.visibility = on ? 'visible' : 'hidden';
 }
@@ -3287,18 +3297,30 @@ function lvCapture(v) {
   if (st) st.__stopDraw = function () { stopped = true; };
   return st;
 }
-function lvAudio(stream, v) {
-  if (!stream) return stream;
-  if (stream.getAudioTracks && stream.getAudioTracks().length) return stream;
+function lvAudioContext() {
+  if (LV.ac) return LV.ac;
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return stream;
-    var ctx = new AC();
+    if (!AC) return null;
+    LV.ac = new AC();
+    if (LV.ac.state === 'suspended') LV.ac.resume().catch(function () {});
+  } catch (e) { LV.ac = null; }
+  return LV.ac;
+}
+function lvAudio(stream, v) {
+  if (!stream) return stream;
+  if (stream.getAudioTracks && stream.getAudioTracks().length) { LV.hasAudio = true; return stream; }
+  try {
+    var ctx = LV.ac || lvAudioContext();
+    if (!ctx) return stream;
+    if (ctx.state === 'suspended') ctx.resume().catch(function () {});
     var src = ctx.createMediaElementSource(v);
     var dest = ctx.createMediaStreamDestination();
-    src.connect(dest); src.connect(ctx.destination);
+    src.connect(dest);
+    src.connect(ctx.destination);
     dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
-  } catch (e) {}
+    LV.hasAudio = stream.getAudioTracks().length > 0;
+  } catch (e) { LV.hasAudio = false; }
   return stream;
 }
 function lvConnect(pid, initiator) {
@@ -3353,12 +3375,14 @@ function lvReceive(m) {
       v.src = '';
       v.srcObject = stream;
       v.muted = false;
+      LV.inAudio = !!(stream.getAudioTracks && stream.getAudioTracks().length);
       if ($('watchLocalStage')) $('watchLocalStage').classList.remove('hidden');
       var p = v.play();
       if (p && p.catch) p.catch(function () {
+        lvNeedTap(true);
         v.muted = true;
         var q = v.play(); if (q && q.catch) q.catch(function () {});
-        lvNote(ccT('Tap Play to hear it', 'اضغط شغّل لتسمعه'));
+        renderWatchLocal(S, { local: lvLoc() });
       });
     };
     pc.onconnectionstatechange = function () { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') lvDropRemote(); };
@@ -3405,6 +3429,19 @@ function lvFanout(st) {
   var players = (st && st.players && st.players.length) ? st.players : (((S.state || {}).players) || S.players || []);
   players.forEach(function (p) { if (p.id !== S.playerId && p.connected) lvConnect(p.id, true); });
 }
+function lvNeedTap(on) {
+  LV.needsTap = !!on;
+  if ($('watchLocalSoundBtn')) $('watchLocalSoundBtn').classList.toggle('hidden', !LV.needsTap);
+}
+$('watchLocalSoundBtn').onclick = function () {
+  var v = lvEl();
+  if (!v) return;
+  v.muted = false;
+  var p = v.play(); if (p && p.catch) p.catch(function () {});
+  if (LV.ac && LV.ac.state === 'suspended') LV.ac.resume().catch(function () {});
+  lvNeedTap(false);
+  renderWatchLocal(S, { local: lvLoc() });
+};
 $('watchLocalPick').onclick = function () { if ($('watchLocalFile')) $('watchLocalFile').click(); };
 $('watchLocalFile').onchange = function () {
   var f = this.files && this.files[0];
@@ -3424,11 +3461,12 @@ $('watchLocalFile').onchange = function () {
   v.load();
   if ($('watchLocalStage')) $('watchLocalStage').classList.remove('hidden');
   var go = v.play(); if (go && go.catch) go.catch(function () {});
+  lvAudioContext();
   lvNote(ccT('Starting…', 'عم يبدأ…'));
   v.onloadedmetadata = function () {
     LV.dur = v.duration || 0;
     lvBind();
-    post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'pick', name: f.name, dur: LV.dur }).then(function () {
+    post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'pick', name: f.name, dur: LV.dur, sound: LV.hasAudio !== false }).then(function () {
       LV.stream = lvAudio(lvCapture(v), v);
       if (!LV.stream) { lvNote(ccT('This browser would not let the video be sent.', 'هالمتصفح ما بيسمح يتبعت الفيديو.')); return; }
       LV.applied = (S.state && S.state.watch && S.state.watch.local) ? (S.state.watch.local.seq || 0) : LV.applied;
@@ -3480,6 +3518,12 @@ function renderWatchLocal(st, w) {
     : (loc.name || 'Video') + ccT(' (from ', ' (من ') + (loc.byName || 'them') + ')';
   $('watchLocalPlay').classList.remove('hidden');
   $('watchLocalSeekWrap').classList.remove('hidden');
+  var snd = $('watchLocalSound');
+  if (snd) {
+    var sndOn = mine ? (LV.hasAudio !== false) : (!!LV.inAudio && !LV.needsTap);
+    snd.textContent = sndOn ? ccT('sound: on', 'الصوت: شغّال') : ccT('sound: off', 'الصوت: مطفّي');
+    snd.style.color = sndOn ? '#7ef0b0' : '#fda4af';
+  }
   $('watchLocalPlay').textContent = loc.playing ? ccT('Pause', 'وقّف') : ccT('Play', 'شغّل');
   var dur = Number(loc.dur) || 0;
   var t = lvPos(loc);
@@ -7848,6 +7892,19 @@ var AR = {
   'One video, both phones': 'فيديو واحد، على التلفونين',
   'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
   'Tap for sound': 'دوس للصوت',
+  'You': 'إنت',
+  'Mic on': 'المايك شغّال',
+  'Mic off': 'المايك مطفّي',
+  'Camera on': 'الكاميرا شغّالة',
+  'Camera off': 'الكاميرا مطفّية',
+  'Leave call': 'اطلع من المكالمة',
+  'Connected': 'متّصلين',
+  'Asking for camera and mic…': 'عم يطلب الكاميرا والمايك…',
+  'You are on the call. Others can join from their phone.': 'انت بالمكالمة. غيرك بيقدر ينضم من تلفونه.',
+  'Connection dropped. Reconnecting…': 'الاتصال انقطع. عم يرجع…',
+  'This browser cannot do calls. Try Safari or Chrome.': 'هالمتصفح ما بيعمل مكالمات. جرّب سفاري أو كروم.',
+  '1 other on the call': 'واحد غيرك بالمكالمة',
+  'others on the call': 'غيرك بالمكالمة',
   'Nothing playing yet': 'ما في شي شغّال بعد',
   'Nothing playing': 'ما في شي شغّال',
   'YouTube link': 'لينك يوتيوب',

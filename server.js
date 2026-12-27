@@ -2110,7 +2110,7 @@ function watchState(room) {
     byName: w.byName || '',
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
     share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
-    local: w.local ? { pid: w.local.pid, name: w.local.name || 'Video', dur: w.local.dur || 0, playing: !!w.local.playing, at: Math.round((w.local.at || 0) * 1000) / 1000, atMs: w.local.atMs || 0, seq: w.local.seq || 0, cmd: w.local.cmd || '', byName: w.local.byName || '' } : null,
+    local: w.local ? { sound: w.local.sound !== false, pid: w.local.pid, name: w.local.name || 'Video', dur: w.local.dur || 0, playing: !!w.local.playing, at: Math.round((w.local.at || 0) * 1000) / 1000, atMs: w.local.atMs || 0, seq: w.local.seq || 0, cmd: w.local.cmd || '', byName: w.local.byName || '' } : null,
     link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null,
     search: (w.search && w.search.items && w.search.items.length) ? { q: w.search.q || '', items: w.search.items.slice(0, 8), byName: w.search.byName || '' } : null
   };
@@ -3720,7 +3720,7 @@ const server = http.createServer(function (req, res) {
         const name = String(b.name || 'Video').slice(0, 120);
         const dur = Math.max(0, Math.min(86400, Number(b.dur) || 0));
         const prev = w.local || {};
-        w.local = { pid: me.id, name: name, dur: dur, playing: false, at: 0, atMs: Date.now(), seq: (prev.seq || 0) + 1, cmd: 'pick', by: me.id, byName: me.name || '' };
+        w.local = { pid: me.id, name: name, dur: dur, playing: false, at: 0, atMs: Date.now(), seq: (prev.seq || 0) + 1, cmd: 'pick', by: me.id, byName: me.name || '', sound: b.sound !== false };
         broadcast(room);
         return json(res, 200, { ok: true, seq: w.local.seq });
       }
