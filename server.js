@@ -967,7 +967,7 @@ function propResolve(g, room, seat, name, roll, noChain) {
       }
       if (seat.cash >= price) {
         g.phase = 'buy'; g.pending = seat.pos; g.pendPrice = price;
-        propLog(g, name + ' landed on ' + tile.name + '. It is free, ' + price + '.');
+        propLog(g, name + ' landed on ' + tile.name + '. Nobody owns it yet. ' + price + ' to buy.');
         return 'buy';
       }
       propLog(g, name + ' landed on ' + tile.name + ' but cannot afford it.');
