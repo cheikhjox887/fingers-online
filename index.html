@@ -1546,7 +1546,7 @@ function render(st) {
     if (g === 'c4') {
       var c4s = st.c4 || {};
       var mine = c4s.winner === p.id ? 'won' : (c4s.winner ? 'lost' : 'playing');
-      return mine + ' \u00b7 ' + (c4s.myTurn ? 'your move' : 'waiting');
+      return mine + ' \u00b7 ' + ((c4s.turnPid === p.id) ? 'your move' : 'waiting');
     }
     if (o.todNow) return (p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares');
     if (o.escNow) return st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side";
@@ -5176,6 +5176,8 @@ if ('serviceWorker' in navigator) {
   bw.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); location.reload(); } });
 })();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+// a returning player should not have to type their name again on a second room
+try { var savedName = (localStorage.getItem('fingers-name') || '').trim(); if (savedName && $('name') && !$('name').value) $('name').value = savedName; } catch (e) {}
 function inviteLine(msg) { var e = $('err'); if (e) e.textContent = msg; }
 function autoJoin(code) {
   var saved = '';
