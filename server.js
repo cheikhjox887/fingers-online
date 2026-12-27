@@ -1669,7 +1669,7 @@ setInterval(function () {
   const cutoff = Date.now() - 12 * 60 * 60 * 1000;
   let changed = false;
   rooms.forEach(function (r, code) {
-    if (!r.clients.size && (r.lastActive || 0) < cutoff) { rooms.delete(code); changed = true; }
+    if (!r.clients.size && (r.lastActive || 0) < cutoff) { r.oddCustom = []; r.custom = []; rooms.delete(code); changed = true; }
   });
   if (changed) saveRooms();
 }, 60 * 60 * 1000);
@@ -2148,7 +2148,6 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.game !== 'odd') return json(res, 400, { error: 'not an imposter room' });
-      if (room.public) return json(res, 403, { error: 'custom words are off in public rooms', noCustom: true });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.host !== me.id) return json(res, 403, { error: 'only the host adds words' });
@@ -2809,7 +2808,7 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
-      if (room.public) return json(res, 403, { error: 'your own word is off in public rooms', noCustom: true });
+      // setting the word for one round is allowed in public rooms; only stored custom words are not
       const h = hangRoom(room);
       if (h.mode !== 'set') return json(res, 400, { error: 'not in set-the-word mode' });
       if (room.players.length < 2) return json(res, 400, { error: 'waiting for a second player' });
@@ -3250,6 +3249,8 @@ const server = http.createServer(function (req, res) {
       if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can close the room' });
       const payload = 'data: ' + JSON.stringify({ closed: true }) + '\n\n';
       room.clients.forEach(function (res) { try { res.write(payload); } catch (e) {} });
+      room.oddCustom = [];
+      room.custom = [];
       rooms.delete(code);
       saveRooms();
       return json(res, 200, { ok: true });
