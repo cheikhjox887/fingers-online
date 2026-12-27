@@ -193,7 +193,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .end-pv{color:#ffd166;font-weight:800}
 
 /* beyti: lebanese property board */
-#propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;margin-inline-start:-10px;overflow:hidden;border-radius:14px;touch-action:none}
+#propBoardWrap{position:relative;width:calc(100% + 20px);margin-left:-10px;margin-right:-10px;overflow:hidden;border-radius:14px;touch-action:none;direction:ltr}
 #propBoard.cut{filter:brightness(.55) saturate(.6);transition:filter .5s}
 #propBoard{position:relative;width:374px;padding:6px;box-sizing:border-box;border-radius:14px;background:#2B2538;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:0 0;will-change:transform}
 .prop-grid{display:grid;grid-template-columns:repeat(11,32px);grid-template-rows:repeat(11,32px);gap:1px;width:362px;height:362px;direction:ltr}
@@ -302,7 +302,7 @@ html[dir="rtl"] .logo,html[dir="rtl"] h1,html[dir="rtl"] .gp-title,html[dir="rtl
 html[dir="rtl"] *{letter-spacing:normal !important}
 html[dir="rtl"] .prop-logo,html[dir="rtl"] .brand h1{letter-spacing:.12em !important}
 html[dir="rtl"] .prop-grid{direction:ltr}
-html[dir="rtl"] .prop-name,html[dir="rtl"] .prop-price{font-size:5.5px}
+html[dir="rtl"] .prop-name,html[dir="rtl"] .prop-price{font-size:6.8px;max-height:15px;line-height:1.15}
 html[dir="rtl"] .prop-centre-in{direction:rtl}
 html[dir="rtl"] #updInner{text-align:right}
 html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
@@ -415,7 +415,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 .flipwrap.deal{animation:cardDeal 420ms cubic-bezier(.22,1,.36,1) both}
 @keyframes cardDeal{0%{transform:translateY(18px) scale(.965)}60%{transform:translateY(-2px) scale(1.004)}100%{transform:none}}
 .cardback{background:repeating-linear-gradient(135deg,#2a1f47 0 8px,#241b3a 8px 16px);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 0 0 2px rgba(167,139,250,.35),inset 0 1px 0 rgba(255,255,255,.2)}
-.cardback span{font-size:11px;letter-spacing:.34em;text-transform:uppercase;font-weight:800;color:rgba(233,226,255,.5)}
+.cardback span{font-size:11px;letter-spacing:.34em;text-transform:uppercase;font-weight:800;color:rgba(233,226,255,.5);direction:ltr;unicode-bidi:isolate}
 
 /* token hop, ludo and snakes and ladders */
 .ludo-token.hop,.sl-token.hop{animation:tokHop 155ms ease-in-out}
@@ -436,16 +436,17 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
 .rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px}
 .rhead-code{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;overflow:visible;flex:0 1 auto}
-#roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
+#roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.prop-name,.prop-price,.end-pn,.p-name,#waitCode,#waitPinVal,.prop-cash,.prop-net{unicode-bidi:plaintext}
 #roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:normal;overflow-wrap:break-word;line-height:1.15;flex:0 1 auto;min-width:0;max-width:100%}
 html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:9.5px;max-width:100%}
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
-.rhead-btns{display:flex;gap:4px;margin-left:auto}
-.iconbtn{width:32px;height:32px;min-width:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;border-radius:10px}
+.rhead-btns{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.iconbtn{width:30px;height:30px;min-width:30px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;border-radius:10px}
 .iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
-#moreMenu{position:absolute;right:0;top:38px;z-index:40;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#moreMenu{position:absolute;right:0;top:38px;z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 #moreMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start}
 .reactbtn{padding:5px 10px;font-size:12px;flex:0 0 auto;border-radius:999px;background:rgba(255,255,255,.06)}
 .react-float{position:fixed;z-index:9998;font-size:22px;font-weight:900;padding:6px 12px;border-radius:999px;background:rgba(26,17,48,.92);border:1px solid rgba(167,139,250,.5);color:#f6f4ff;pointer-events:none;transition:transform 1.5s ease-out,opacity 1.5s ease-out}
@@ -739,13 +740,13 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players strip" id="players"></div>
-    <div id="reactBar" class="hidden" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px">
-      <button class="btn ghost reactbtn" data-react="يلا" type="button">يلا</button>
-      <button class="btn ghost reactbtn" data-react="ولو!" type="button">ولو!</button>
-      <button class="btn ghost reactbtn" data-react="يا حرام" type="button">يا حرام</button>
-      <button class="btn ghost reactbtn" data-react="هههههه" type="button">هههههه</button>
-      <button class="btn ghost reactbtn" data-react="غشّاش" type="button">غشّاش</button>
-      <button class="btn ghost reactbtn" data-react="برافو" type="button">برافو</button>
+    <div id="reactBar" class="hidden" style="position:fixed;left:10px;right:10px;bottom:14px;z-index:9300;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:14px;background:rgba(20,16,34,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.6)">
+      <button class="btn ghost reactbtn" data-react="يلا" type="button">Come on</button>
+      <button class="btn ghost reactbtn" data-react="ولو!" type="button">No way!</button>
+      <button class="btn ghost reactbtn" data-react="يا حرام" type="button">Poor you</button>
+      <button class="btn ghost reactbtn" data-react="هههههه" type="button">Hahaha</button>
+      <button class="btn ghost reactbtn" data-react="غشّاش" type="button">Cheater</button>
+      <button class="btn ghost reactbtn" data-react="برافو" type="button">Bravo</button>
     </div>
 
     <div id="callStrip" class="hidden" style="display:flex;gap:8px;overflow-x:auto;padding:2px 0"></div>
@@ -1243,7 +1244,8 @@ function showReact(r) {
   var rect = el ? el.getBoundingClientRect() : { left: 40, top: 120, width: 120, height: 40 };
   var d = document.createElement('div');
   d.className = 'react-float';
-  d.textContent = r.react;
+  var REACT_EN = { 'يلا': 'Come on', 'ولو!': 'No way!', 'يا حرام': 'Poor you', 'هههههه': 'Hahaha', 'غشّاش': 'Cheater', 'برافو': 'Bravo' };
+  d.textContent = (typeof LANG !== 'undefined' && LANG === 'ar') ? r.react : (REACT_EN[r.react] || r.react);
   d.style.left = (rect.left + rect.width / 2 - 30) + 'px';
   d.style.top = (rect.top + 8) + 'px';
   document.body.appendChild(d);
@@ -2643,7 +2645,11 @@ document.addEventListener('click', function (ev) {
 function sndToggle() {
   SND.on = !SND.on;
   var b = $('sndBtn');
-  if (b) b.textContent = SND.on ? 'Sound on' : 'Sound off';
+  if (b) {
+    b.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off');
+    b.title = SND.on ? 'Sound on' : 'Sound off';
+    b.classList.toggle('off', !SND.on);
+  }
   if (SND.on) Sfx.click();
 }
 function celebrate() {
@@ -3293,7 +3299,8 @@ function renderProp(st) {
   $('propLine').textContent = g.phase === 'over'
     ? (g.winner ? escText(g.winnerName) + ' takes the board.' : 'Game over.')
     : (mine && g.myJail > 0 ? 'Roll a six for the power to come back, or pay ' + g.jailFee + ' for the generator.'
-      : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?' : ((g.last || []).slice(-1)[0] || 'Tap roll to move.')));
+      : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?'
+        : ((g.last || []).slice(-1)[0] || (mine ? 'Tap Roll the dice to move.' : escText(g.turnName || 'The other player') + ' is rolling.'))));
   var acts = '';
   if (g.phase === 'over') acts = '';
   else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In the dark \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
@@ -3397,7 +3404,15 @@ document.addEventListener('click', function (ev) {
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
   if (t.id === 'propRoll') { propRollNow(); return; }
-  if (t.id === 'reactOpen') { var rb = document.getElementById('reactBar'); if (rb) rb.classList.toggle('hidden'); return; }
+  if (t.id === 'reactOpen') {
+    var rb = document.getElementById('reactBar');
+    if (rb) {
+      rb.classList.toggle('hidden');
+      clearTimeout(window.REACT_T);
+      if (!rb.classList.contains('hidden')) window.REACT_T = setTimeout(function () { rb.classList.add('hidden'); }, 5000);
+    }
+    return;
+  }
   if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); var rb2 = document.getElementById('reactBar'); if (rb2) rb2.classList.add('hidden'); return; }
   if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
   if (t.id === 'propPayRent') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: false }); return; }
@@ -3562,7 +3577,7 @@ document.addEventListener('click', function (ev) {
   if (t.id === 'propCousin') { propPost('/api/prop/card', function () { Sfx.coin(); }); return; }
   if (t.id === 'propSheet') { if (PROP_SHEET_KEY.indexOf('tile:') === 0) { PROP_SHEET_KEY = ''; propHideSheet(); } return; }
   var tile = t.closest ? t.closest('.prop-tile') : null;
-  if (tile && !PROP_BUSY) {
+  if (tile) {
     var g = S.state && S.state.prop;
     if (!g) return;
     var i = Number(tile.getAttribute('data-prop'));
@@ -4937,6 +4952,13 @@ var AR = {
   'Close room': 'سكّر الغرفة',
   'Home': 'الرئيسية',
   'Sound on': 'الصوت شغّال',
+  'Tap Roll the dice to move.': 'اضغط ارمي الزهر تا تتحرك.',
+  'Come on': 'يلا',
+  'No way!': 'ولو!',
+  'Poor you': 'يا حرام',
+  'Hahaha': 'هههههه',
+  'Cheater': 'غشّاش',
+  'Bravo': 'برافو',
   'Sound off': 'الصوت مكتوم',
   '📹 Call': '📹 مكالمة',
   'Invite': 'دعوة',
@@ -5703,6 +5725,7 @@ var LANG_PATS = [
   [/^PARTNER: (\d+) LIVES$/i, 'شريكك: \u202a$1\u202c محاولات'],
   [/^PARTNER: (\d+) LIFE$/i, 'شريكك: \u202a$1\u202c محاولة'],
   [/^You said (\d+)\. (\d+) of (\d+) guessed\.$/, 'قلت \u202a$1\u202c. \u202a$2\u202c من \u202a$3\u202c خمّنوا.'],
+  [/^(.+) is rolling\.$/, '$1 عم يرمي.'],
   [/^(\d+) lives$/, 'باقي \u202a$1\u202c محاولات'],
   [/^(\d+) life$/, 'باقي \u202a$1\u202c محاولة'],
   [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
