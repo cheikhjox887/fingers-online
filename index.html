@@ -3861,7 +3861,7 @@ function propHopToken(el, from, to, n, slot, onDone) {
       el.style.zIndex = '';
       propPlaceToken(el, to, n, slot, 120);
       // the token lands on the square it stopped on, with a knock of its own
-      if (steps > 0) Sfx.wood();
+      if (steps > 0) { window.__knock = (window.__knock || 0) + 1; Sfx.wood(); }
       if (onDone) onDone();
       return;
     }
@@ -4494,7 +4494,7 @@ function hopSteps(el, cells, ms, onDone) {
       el.style.zIndex = '';
       // the piece lands where it stopped, with a knock of its own, unless this
       // move sent someone home: a capture keeps its own sound and nothing after it
-      if (!LUDO_CAPTURED) Sfx.wood();
+      if (!LUDO_CAPTURED) { window.__knock = (window.__knock || 0) + 1; Sfx.wood(); }
       LUDO_CAPTURED = false;
       if (onDone) onDone();
       return;
