@@ -5781,7 +5781,11 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
-  [/^(.+) deck$/i, 'شدّة $1'],
+  [/^(.+) deck$/i, 'كروت $1'],
+  [/^Room (.+) · (\d+) decks? · Points mode$/, 'غرفة $1 · \u202a$2\u202c كروت · نقاط'],
+  [/^Most confessions across (\d+) decks?$/, 'أكتر اعترافات عبر \u202a$1\u202c كروت'],
+  [/^Room (.+) · this deck only$/, 'غرفة $1 · هالكروت بس'],
+  [/^Tie on this deck\.$/, 'تعادل بهالكروت.'],
   [/^Haggle \u00b7 (\d+)$/, 'فاصل · $1'],
   [/^(.+) owes (\d+) at (.+)$/, '$1 عليه $2 بـ $3'],
   [/^Waiting for a third player \((\d)\/3\)$/, 'ناطرين لاعب تالت ($1/3)'],
