@@ -740,7 +740,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players strip" id="players"></div>
-    <div id="reactBar" class="hidden" style="position:fixed;left:10px;right:10px;bottom:14px;z-index:9300;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:14px;background:rgba(20,16,34,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.6)">
+    <div id="reactBar" class="hidden" style="position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9300;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:14px;background:rgba(20,16,34,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.6)">
       <button class="btn ghost reactbtn" data-react="يلا" type="button">Come on</button>
       <button class="btn ghost reactbtn" data-react="ولو!" type="button">No way!</button>
       <button class="btn ghost reactbtn" data-react="يا حرام" type="button">Poor you</button>
@@ -1492,6 +1492,7 @@ function render(st) {
     var isNew = !seen[p.id];
     seen[p.id] = true;
     d.className = 'p' + (p.answer === 'have' ? ' have' : p.answer === 'not' ? ' not' : '') + (p.connected ? '' : ' off') + (isNew ? ' pop-in' : '');
+    d.setAttribute('data-pid', p.id);
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>' +
       (st.host === p.id ? '<div class="crown" title="Host">' + CROWN + '</div>' : '') +
       (p.connected ? '<div class="ready-dot"></div>' : '');
@@ -2026,6 +2027,51 @@ function rtcConfig() {
   return { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 }
 
+function makeVideo(isLocal) {
+  var v = document.createElement('video');
+  // iOS Safari only renders a live stream inline when all of these are set before the stream arrives
+  v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  v.setAttribute('autoplay', ''); v.setAttribute('muted', ''); v.setAttribute('disablepictureinpicture', '');
+  v.playsInline = true; v.webkitPlaysInline = true; v.autoplay = true; v.controls = false;
+  v.muted = !!isLocal;
+  v.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000';
+  return v;
+}
+// start playback, and if the platform refuses to start it with sound, start it silent and offer a tap
+function playVideo(video, isLocal, wrap) {
+  var start = function () {
+    if (!video.srcObject) return;
+    var p = video.play();
+    if (!p || !p.catch) return;
+    p.catch(function () {
+      video.muted = true;
+      var q = video.play();
+      if (q && q.catch) q.catch(function () {});
+      if (!isLocal) soundChip(wrap, video);
+    });
+  };
+  if (video.readyState >= 1) start();
+  else {
+    video.addEventListener('loadedmetadata', start, { once: true });
+    setTimeout(start, 900);
+  }
+}
+function soundChip(wrap, video) {
+  if (!wrap || wrap.querySelector('.sndchip')) return;
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'sndchip';
+  b.textContent = 'Tap for sound';
+  b.setAttribute('aria-label', 'Turn the sound on');
+  b.style.cssText = 'position:absolute;inset-inline-start:3px;bottom:16px;z-index:2;font-size:9px;font-weight:800;padding:2px 5px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166';
+  b.onclick = function (ev) {
+    ev.stopPropagation();
+    video.muted = false;
+    var p = video.play();
+    if (p && p.catch) p.catch(function () {});
+    b.remove();
+  };
+  wrap.appendChild(b);
+}
 function addTile(pid, label, stream, isLocal) {
   var id = 'tile-' + pid;
   var wrap = document.getElementById(id);
@@ -2033,9 +2079,7 @@ function addTile(pid, label, stream, isLocal) {
     wrap = document.createElement('div');
     wrap.id = id;
     wrap.style.cssText = 'position:relative;flex:0 0 auto;width:64px;height:48px;border-radius:10px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
-    var v = document.createElement('video');
-    v.autoplay = true; v.muted = !!isLocal; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-    v.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000';
+    var v = makeVideo(isLocal);
     var lab = document.createElement('div');
     lab.textContent = label;
     lab.style.cssText = 'position:absolute;left:4px;bottom:3px;font-size:10px;font-weight:800;background:rgba(0,0,0,.5);padding:1px 5px;border-radius:6px';
@@ -2044,9 +2088,10 @@ function addTile(pid, label, stream, isLocal) {
     $('callStrip').appendChild(wrap);
   }
   var video = wrap.querySelector('video');
-  if (stream && video.srcObject !== stream) video.srcObject = stream;
-  var p = video.play();
-  if (p && p.catch) p.catch(function () {});
+  if (stream && video.srcObject !== stream) {
+    video.srcObject = stream;
+    playVideo(video, isLocal, wrap);
+  } else if (stream && video.paused) playVideo(video, isLocal, wrap);
   return wrap;
 }
 
@@ -3470,7 +3515,9 @@ function propPost(url, extra) {
 }
 document.addEventListener('click', function (ev) {
   var t = ev.target;
-  if (!t || !t.id) return;
+  if (!t) return;
+  if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); var rbx = document.getElementById('reactBar'); if (rbx) rbx.classList.add('hidden'); return; }
+  if (!t.id) return;
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
   if (t.id === 'propRoll') { propRollNow(); return; }
@@ -3483,7 +3530,6 @@ document.addEventListener('click', function (ev) {
     }
     return;
   }
-  if (t.classList && t.classList.contains('reactbtn')) { post('/api/react', { code: S.code, playerId: S.playerId, react: t.getAttribute('data-react') }); var rb2 = document.getElementById('reactBar'); if (rb2) rb2.classList.add('hidden'); return; }
   if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
   if (t.id === 'propPayRent') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: false }); return; }
   if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
