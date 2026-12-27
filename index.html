@@ -562,6 +562,72 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccHand .lc.dim{opacity:.42}
 #ccHand .lc:active{transform:translateY(-18px) rotate(0deg) scale(1.05)}
 
+/* ---- Last Card: one screen, no scroll ---- */
+#ccStage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:6px;
+  height:100dvh;max-height:100dvh;box-sizing:border-box;overflow:hidden;
+  padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
+  background:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
+#ccHead{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#ccHeadMid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+#ccTurn{font-size:12px;font-weight:800;letter-spacing:.04em;color:#f6f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ccColour .lc-chip{font-size:10px;letter-spacing:.08em}
+.cc-hbtn{width:36px;height:36px;flex:0 0 auto;border-radius:11px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06);color:#cfc7e6;display:flex;align-items:center;justify-content:center;padding:0}
+.cc-hbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#ccHome svg,#ccMore svg{fill:currentColor;stroke:none}
+.cc-hbtn.off{color:#6f6890}
+#ccOpp{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:56px;padding:0 4px;overflow:hidden}
+#ccOpp .opp{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:68px;flex:1 1 0;min-width:0}
+#ccOpp .oppfan{position:relative;height:40px;width:54px}
+#ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
+#ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
+#ccMid{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:26px;padding:2px 0;min-height:0}
+#ccPileWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+#ccStatus{flex:0 0 auto;text-align:center;min-height:38px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#ccLine{font-size:13px;line-height:1.25;font-weight:700;color:#efeaff}
+#ccMsg{font-size:11px;color:#fda4af;min-height:13px}
+#ccHandWrap{flex:0 0 auto;min-height:150px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#ccStatus{padding:6px 0 4px}
+#ccHandCount{flex:0 0 auto;text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6f6890;font-weight:800;padding-bottom:2px}
+#ccStage .lc.lc-pile{width:118px;height:172px}
+#ccStage .lc.lc-pile .lc-num{font-size:58px}
+#ccStage .lc-back.lc-pile{width:118px;height:172px}
+#ccHand .lc{width:88px;height:128px}
+#ccHand .lc .lc-num{font-size:34px}
+#ccMid{gap:30px;padding:6px 0 2px}
+#ccOpp{min-height:70px}
+#ccOpp .oppfan{height:44px;width:74px}
+#ccOpp .oppfan .lc-back{width:26px;height:38px}
+#ccHand{display:flex!important;align-items:flex-end;justify-content:center;gap:0;padding:18px 4px 6px;min-height:0;overflow:visible!important;overflow-x:visible!important}
+#ccHand .lc.dim{opacity:1!important;filter:brightness(.55)}
+#ccHand .lc.playable{opacity:1!important}
+#ccHand .lc{transform-origin:50% 130%}
+#ccHand.many .lc{width:78px;height:114px}
+#ccHand.many .lc .lc-num{font-size:30px}
+#ccHand.lots .lc{width:68px;height:100px}
+#ccHand.lots .lc .lc-num{font-size:26px}
+#ccStage .lc-badge{direction:ltr;unicode-bidi:isolate}
+#ccHand .lc{margin-left:-16px;transition:transform 180ms ease,filter 180ms ease;filter:brightness(1)}
+#ccHand .lc:first-child{margin-left:0}
+#ccHand .lc.dim{filter:brightness(.55)}
+#ccHand .lc.playable{filter:brightness(1.06)}
+#ccActions{flex:0 0 auto;display:flex;gap:8px;padding-top:2px}
+#ccActions .btn{flex:1;padding:12px 10px;font-size:13px;font-weight:800}
+#ccPickBox{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;display:flex;gap:10px;
+  padding:10px;border-radius:16px;background:rgba(12,9,26,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.6)}
+#ccPickBox.hidden{display:none}
+#ccPickRow{display:flex;gap:8px}
+#ccPickRow .btn{width:52px;height:52px;border-radius:50%;padding:0;font-size:10px;font-weight:800;border:none}
+#ccEnd{position:absolute;left:8px;right:8px;top:8px;bottom:8px;z-index:5;overflow-y:auto;padding:16px}
+#ccEnd.hidden{display:none}
+#ccDrawer{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:76dvh;display:flex;flex-direction:column;
+  background:#100c22;border-top:1px solid rgba(255,255,255,.12);border-radius:18px 18px 0 0;
+  box-shadow:0 -18px 44px rgba(0,0,0,.6);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+#ccDrawer.hidden{display:none}
+#ccDrawerHead{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+#ccDrawerBody{overflow-y:auto}
+body.cc-lock{overflow:hidden}
 </style>
 </head>
 <body>
@@ -980,43 +1046,48 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
       <div class="card hidden" id="oddReveal" style="padding:18px;gap:10px"></div>
     </div>
 
-    <div id="ccView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
-      <div class="qcard" data-tier="escape" id="ccTable">
-        <div class="top"><span id="ccTurn">Your turn</span><span id="ccColour"></span></div>
-        <div class="lc-table">
-          <div class="lc-slot">
-            <button class="lc-drawbtn" id="ccDraw" type="button" aria-label="Draw a card">
-              <span class="lc-back lc-pile" style="width:104px;height:152px"><span class="lc-mark"></span><span class="lc-mono">LC</span></span>
-              <span class="lc-count" id="ccDrawCount">0</span>
-            </button>
+    <div id="ccView" class="hidden">
+      <div id="ccStage">
+        <div id="ccHead">
+          <button class="cc-hbtn" id="ccHome" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20h-5.4v-5.4h-5.2V20H4z"/></svg></button>
+          <div id="ccHeadMid">
+            <div id="ccTurn">Your turn</div>
+            <div id="ccColour"></div>
           </div>
-          <div class="lc-slot">
+          <button class="cc-hbtn" id="ccSound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-3.5v13L7 15H4zM15.5 8.5a4.5 4.5 0 0 1 0 7M18 6a8 8 0 0 1 0 12"/></svg></button>
+          <button class="cc-hbtn" id="ccMore" type="button" aria-label="More" title="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+        </div>
+        <div id="ccOpp"></div>
+        <div id="ccMid">
+          <button class="lc-drawbtn" id="ccDraw" type="button" aria-label="Draw a card">
+            <span class="lc-back lc-pile"><span class="lc-mark"></span><span class="lc-mono">LC</span></span>
+            <span class="lc-count" id="ccDrawCount">0</span>
+          </button>
+          <div id="ccPileWrap">
             <div id="ccTop" class="lc lc-pile c-wild"></div>
+            <div class="lc-dir" id="ccDir"></div>
           </div>
-          <div class="lc-dir" id="ccDir"></div>
         </div>
-        <div class="eyebrow" style="text-align:center;margin-top:6px">Last Card · match the colour or the number</div>
-        <div id="ccLine" style="font-size:14px;line-height:1.4;font-weight:700;text-align:center">Match the colour or the number. Wilds go on anything.</div>
-        <div id="ccCounts" style="font-size:12px;color:#9a93b8;margin-top:8px"></div>
-        <div id="ccSub" style="font-size:12px;opacity:.9;text-align:center"></div>
-      </div>
-      <div class="card" id="ccControls" style="padding:13px;gap:8px">
-        <div style="display:flex;gap:8px">
-          <button class="btn ghost grow" id="ccDraw" style="padding:11px 12px;font-size:13px">Draw a card</button>
-          <button class="btn ghost grow" id="ccCall" style="padding:11px 12px;font-size:13px">Last card!</button>
+        <div id="ccHandWrap">
+          <div id="ccStatus">
+            <div id="ccLine">Match the colour or the number.</div>
+            <div id="ccMsg"></div>
+          </div>
+          <div id="ccHandCount"></div>
+          <div id="ccHand"></div>
         </div>
-        <div id="ccMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+        <div id="ccActions">
+          <button class="btn ghost" data-ccdraw id="ccDrawBtn" type="button">Draw a card</button>
+          <button class="btn ghost" id="ccCall" type="button">Last card!</button>
+        </div>
+        <div id="ccPickBox" class="hidden"><div id="ccPickRow"></div></div>
+        <div id="ccEnd" class="hidden"></div>
+        <div id="ccCounts" style="display:none"></div>
       </div>
-      <div class="card" id="ccPickBox" style="padding:13px;gap:8px;display:none">
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a colour</div>
-        <div id="ccPickRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+      <div id="ccDrawer" class="hidden">
+        <div id="ccDrawerHead"><span>Room</span><button class="cc-hbtn" id="ccDrawerClose" type="button" aria-label="Close">✕</button></div>
+        <div id="ccDrawerBody"></div>
       </div>
-      <div class="card" id="ccHandCard" style="padding:13px;gap:8px">
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your hand <span id="ccHandCount"></span></div>
-        <div id="ccHand" style="display:flex;gap:8px;overflow-x:auto;padding:20px 0 10px"></div>
-        <div style="font-size:11px;color:#6f6890">Only your cards are on your phone. Nobody else sees this row.</div>
-      </div>
-      <div class="card hidden" id="ccEnd" style="padding:18px;gap:10px"></div>
     </div>
 
     <div id="ludoView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
@@ -1416,7 +1487,10 @@ function render(st) {
   $('xoView').classList.toggle('hidden', !(started && xoNow));
   $('hangView').classList.toggle('hidden', !(started && hangNow));
   $('oddView').classList.toggle('hidden', !(started && oddNow));
-  $('ccView').classList.toggle('hidden', !(started && ccNow));
+  var ccLive = !!(started && ccNow);
+  $('ccView').classList.toggle('hidden', !ccLive);
+  document.body.classList.toggle('cc-lock', ccLive);
+  if (!ccLive) { var dr = $('ccDrawer'); if (dr && !dr.classList.contains('hidden')) ccDrawerOpen(false); }
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
   $('slView').classList.toggle('hidden', !(started && slNow));
   $('c4View').classList.toggle('hidden', !(started && c4Now));
@@ -2700,6 +2774,19 @@ function renderCc(st) {
   $('ccTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : (g.turnName || '') + "'s turn");
   $('ccColour').innerHTML = '<span class="lc-chip"><span class="lc-dot" style="background:' + (CC_COLOUR_HEX[g.colour] || '#555') + '"></span>' + escText(CC_COLOUR_NAME[g.colour] || '') + '</span>';
   $('ccTop').outerHTML = lcCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { size: 'pile', attrs: 'id="ccTop"' });
+  var opp = $('ccOpp');
+  if (opp) {
+    opp.innerHTML = (g.counts || []).filter(function (c) { return c.id !== S.playerId; }).map(function (c) {
+      var n = Math.min(c.n, 7), backs = '';
+      for (var i = 0; i < n; i++) {
+        var a = (i - (n - 1) / 2) * 9;
+        backs += '<span class="lc-back" style="transform:translateX(-50%) rotate(' + a + 'deg) translateY(' + Math.abs(i - (n - 1) / 2) * 0.8 + 'px)"></span>';
+      }
+      return '<div class="opp" data-pid="' + c.id + '"><div class="oppfan">' + backs + '</div>' +
+        '<div class="oppname">' + escText(c.name) + '</div>' +
+        '<div class="oppn">' + c.n + (c.called ? ' \u00b7 called' : '') + '</div></div>';
+    }).join('');
+  }
   var dirEl = $('ccDir');
   if (dirEl) dirEl.innerHTML = '<span class="' + (g.dir === 1 ? 'on' : '') + '">\u21bb</span><span class="' + (g.dir === -1 ? 'on' : '') + '">\u21ba</span>';
   var dc = $('ccDrawCount'); if (dc) dc.textContent = g.deckLeft;
@@ -2711,7 +2798,7 @@ function renderCc(st) {
   $('ccCounts').innerHTML = (g.counts || []).map(function (c) {
     return '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>' + escText(c.name) + (c.id === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + c.n + (c.n === 1 ? ' card' : ' cards') + (c.called ? ' · called' : '') + '</span></div>';
   }).join('');
-  $('ccSub').textContent = g.phase === 'over' ? '' : (g.deckLeft + ' cards left in the pile');
+  var ccSubEl = $('ccSub'); if (ccSubEl) ccSubEl.textContent = g.phase === 'over' ? '' : (g.deckLeft + ' cards left in the pile');
   (g.counts || []).forEach(function (c) {
     if (!c.called) return;
     if (!ccSeenCalls[c.id] && c.id !== S.playerId) $('ccMsg').textContent = c.name + ' called last card.';
@@ -2727,14 +2814,28 @@ function renderCc(st) {
     return lcCardHtml(c, { size: 'hand', dim: !c.playable && g.myTurn, playable: !!c.playable && g.myTurn, rise: !!c.playable && g.myTurn, flip: grew && i === handLen - 1, attrs: 'data-cc="' + c.id + '"' });
   }).join('');
   ccHandSeen = handLen;
-  hand.style.justifyContent = handLen <= 8 ? 'center' : 'flex-start';
-  hand.classList.toggle('tight', handLen > 6);
-  if (grew) hand.scrollLeft = hand.scrollWidth;
+  var kids = hand.children;
+  var span = Math.min(40, handLen > 1 ? 250 / (handLen - 1) : 0);
+  var avail = Math.min(358, hand.clientWidth || 358);
+  hand.classList.toggle('many', handLen >= 7 && handLen < 10);
+  hand.classList.toggle('lots', handLen >= 10);
+  var cardW = handLen >= 10 ? 68 : handLen >= 7 ? 78 : 88;
+  var overlap = handLen > 1 ? Math.min(46, Math.max(10, (cardW * handLen - avail) / (handLen - 1))) : 0;
+  for (var hi = 0; hi < kids.length; hi++) {
+    var el = kids[hi];
+    var off = hi - (kids.length - 1) / 2;
+    var rot = off * (span / 9);
+    var lift = Math.abs(off) * Math.abs(off) * 1.5;
+    if (el.classList.contains('playable')) lift -= 12;
+    el.style.transform = 'translateY(' + lift.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
+    el.style.zIndex = String(10 + hi);
+    el.style.marginLeft = hi === 0 ? '0' : ('-' + overlap.toFixed(0) + 'px');
+  }
   // a draw by someone else: a card back leaves the pile and turns down toward their side
   (g.counts || []).forEach(function (c) {
     var prev = ccCountSeen[c.id];
     if (typeof prev === 'number' && c.n > prev && c.id !== S.playerId) {
-      var from = $('ccDraw'); var tile = document.querySelector('#players .p[data-pid="' + c.id + '"]');
+      var from = $('ccDraw'); var tile = document.querySelector('#ccOpp [data-pid="' + c.id + '"]') || document.querySelector('#players .p[data-pid="' + c.id + '"]');
       if (from && tile) {
         var a = from.getBoundingClientRect(), b = tile.getBoundingClientRect();
         if (a.width && b.width) {
@@ -2756,12 +2857,14 @@ function renderCc(st) {
   });
 
   $('ccDraw').disabled = !g.myTurn || g.phase === 'over';
+  var ccDb = $('ccDrawBtn'); if (ccDb) { ccDb.disabled = !g.myTurn || g.phase === 'over'; ccDb.textContent = g.mustDraw ? 'Draw (no fit)' : 'Draw a card'; }
   $('ccCall').disabled = g.phase === 'over' || !g.myTurn || g.called || (g.counts.filter(function (c) { return c.id === S.playerId; })[0] || {}).n !== 2;
   $('ccCall').style.borderColor = g.called ? 'rgba(34,197,94,.6)' : '';
   $('ccCall').textContent = g.called ? 'Called' : 'Last card!';
 
+  var sndB = $('ccSound'); if (sndB) { sndB.classList.toggle('off', !SND.on); sndB.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off'); }
   var pick = $('ccPickBox');
-  pick.style.display = ccPendingWild ? 'flex' : 'none';
+  if (pick) pick.classList.toggle('hidden', !ccPendingWild);
   if (ccPendingWild) {
     $('ccPickRow').innerHTML = ['cedar', 'wave', 'mountain', 'sun'].map(function (c) {
       return '<button class="btn ghost" data-cccolour="' + c + '" style="padding:12px 6px;font-size:12px;font-weight:800;background:' + CC_COLOUR_HEX[c] + ';color:' + (CC_COLOUR_INK[c] || '#0b0714') + ';border:none">' + CC_COLOUR_NAME[c] + '</button>';
@@ -2785,6 +2888,34 @@ function renderCc(st) {
     });
   }
 }
+var ccChatHome = null;
+function ccDrawerOpen(open) {
+  var d = $('ccDrawer'); if (!d) return;
+  var list = document.getElementById('chatList');
+  var card = list ? list.closest('.card') : null;
+  var body = $('ccDrawerBody');
+  if (open) {
+    if (card && body && card.parentNode !== body) {
+      if (!ccChatHome) ccChatHome = { parent: card.parentNode, next: card.nextSibling };
+      body.appendChild(card);
+    }
+    d.classList.remove('hidden');
+  } else {
+    d.classList.add('hidden');
+    if (card && ccChatHome && card.parentNode === body) {
+      if (ccChatHome.next && ccChatHome.next.parentNode === ccChatHome.parent) ccChatHome.parent.insertBefore(card, ccChatHome.next);
+      else ccChatHome.parent.appendChild(card);
+    }
+  }
+}
+document.addEventListener('click', function (ev) {
+  var t2 = ev.target;
+  if (!t2 || !t2.closest) return;
+  if (t2.closest('#ccHome')) { var hb = $('homeBtn'); if (hb) hb.click(); return; }
+  if (t2.closest('#ccSound')) { sndToggle(); return; }
+  if (t2.closest('#ccMore')) { ccDrawerOpen(true); return; }
+  if (t2.closest('#ccDrawerClose')) { ccDrawerOpen(false); return; }
+});
 document.addEventListener('click', function (ev) {
   var t = ev.target && ev.target.closest ? ev.target.closest('[data-cc]') : null;
   if (t) {
@@ -2810,7 +2941,7 @@ document.addEventListener('click', function (ev) {
     post('/api/card/play', { code: S.code, playerId: S.playerId, cardId: id2, colour: colour });
     return;
   }
-  if (ev.target && ev.target.closest && ev.target.closest('#ccDraw')) {
+  if (ev.target && ev.target.closest && ev.target.closest('#ccDraw, [data-ccdraw]')) {
     post('/api/card/draw', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) { $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.'; return; }
       var b = r.body || {};
