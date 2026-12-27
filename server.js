@@ -3555,7 +3555,9 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
       const w = watchRoom(room);
-      if (!w.video) return json(res, 400, { error: 'no video' });
+      // a room driven by the browser extension has no YouTube video of its own;
+      // its page-driven sync must still be accepted
+      if (!w.video && !b.page) return json(res, 400, { error: 'no video' });
       w.playing = !!b.playing;
       w.at = Math.max(0, Math.min(86400, Number(b.t) || 0));
       w.atMs = Date.now();
