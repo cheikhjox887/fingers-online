@@ -520,6 +520,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
   display:flex;align-items:center;justify-content:center;overflow:hidden}
 .lc.c-wild .lc-face{border-color:#2b2350}
 .lc .lc-num{font-size:38px;font-weight:800;color:var(--lc);line-height:1;letter-spacing:-.03em}
+.lc .lc-num,.lc .lc-corner{font-family:Rubik,-apple-system,system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'locl' 0}
 .lc .lc-sym{width:74%;height:74%;color:var(--lc);display:flex;align-items:center;justify-content:center}
 .lc.c-wild .lc-sym{color:#2b2350}
 .lc .lc-badge{position:absolute;bottom:5px;right:5px;font-size:10px;font-weight:800;color:#fff;background:var(--lc);border-radius:6px;padding:1px 4px;z-index:2}
@@ -550,6 +551,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 .pile-hit{animation:lcHit 260ms ease-out}
 #ccHand{display:flex!important;align-items:flex-end;justify-content:flex-start;overflow-x:auto;overflow-y:visible;padding:16px 10px 22px;min-height:176px;scrollbar-width:none}
 #ccHand::-webkit-scrollbar{display:none}
+#ccHand.tight .lc{width:64px;height:96px}
+#ccHand.tight .lc .lc-num{font-size:30px}
 #ccHand .lc{margin-left:-18px;transform-origin:50% 135%;transition:transform 160ms ease,box-shadow 160ms ease,opacity 160ms ease}
 #ccHand .lc:first-child{margin-left:0}
 #ccHand .lc:nth-child(odd){transform:rotate(-3.5deg) translateY(5px)}
@@ -923,6 +926,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
           <p class="q" id="oddLine" style="font-size:16px;line-height:1.38;font-weight:700">Everyone gets the same secret word. One of you gets nothing and has to bluff.</p>
         </div>
         <div id="oddSub" style="font-size:12px;opacity:.9"></div>
+        <div id="oddOrder" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px"></div>
         <div id="oddNeedMore" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);color:#ffd166">
           <div style="font-size:14px;font-weight:800" id="oddNeedMoreT">Waiting for a third player (2/3)</div>
           <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Imposter needs three. Two of you share a word and one has to bluff, so with two there is nobody to guess.</div>
@@ -2678,6 +2682,7 @@ function lcCardHtml(card, opts) {
     '<span class="lc-corner br">' + corner + '</span>' + badge + '</div>';
 }
 var ccHandSeen = 0;
+var ccCountSeen = {};
 var CC_COLOUR_INIT = { cedar: 'C', wave: 'W', mountain: 'M', sun: 'S', wild: '\u2605' };
 var CC_COLOUR_NAME = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun' };
 var CC_COLOUR_HEX = { cedar: '#1F7A4D', wave: '#1F6FB2', mountain: '#7A5C3E', sun: '#E0A21B' };
@@ -2716,6 +2721,32 @@ function renderCc(st) {
   }).join('');
   ccHandSeen = handLen;
   hand.style.justifyContent = handLen <= 8 ? 'center' : 'flex-start';
+  hand.classList.toggle('tight', handLen > 6);
+  if (grew) hand.scrollLeft = hand.scrollWidth;
+  // a draw by someone else: a card back leaves the pile and turns down toward their side
+  (g.counts || []).forEach(function (c) {
+    var prev = ccCountSeen[c.id];
+    if (typeof prev === 'number' && c.n > prev && c.id !== S.playerId) {
+      var from = $('ccDraw'); var tile = document.querySelector('#players .p[data-pid="' + c.id + '"]');
+      if (from && tile) {
+        var a = from.getBoundingClientRect(), b = tile.getBoundingClientRect();
+        if (a.width && b.width) {
+          var el = document.createElement('div');
+          el.className = 'lc-back';
+          el.style.cssText = 'position:fixed;left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px;z-index:9998;pointer-events:none;transition:transform 420ms cubic-bezier(.3,.9,.35,1),opacity 420ms linear';
+          document.body.appendChild(el);
+          requestAnimationFrame(function () {
+            var dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+            var dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+            el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(-14deg) scale(.5)';
+            el.style.opacity = '0.15';
+          });
+          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
+        }
+      }
+    }
+    ccCountSeen[c.id] = c.n;
+  });
 
   $('ccDraw').disabled = !g.myTurn || g.phase === 'over';
   $('ccCall').disabled = g.phase === 'over' || !g.myTurn || g.called || (g.counts.filter(function (c) { return c.id === S.playerId; })[0] || {}).n !== 2;
@@ -4242,7 +4273,7 @@ function renderLudo(st) {
     $('ludoRoll').textContent = 'New game';
   } else {
     $('ludoRoll').disabled = !(g.myTurn && g.phase === 'roll');
-    $('ludoRoll').textContent = g.myTurn && g.phase === 'roll' ? 'Roll the dice' : (g.phase === 'roll' ? 'Waiting…' : 'Move a token');
+    $('ludoRoll').textContent = g.myTurn ? (g.phase === 'roll' ? 'Roll the dice' : 'Move a token') : 'Waiting for ' + (g.turnName || 'the next player');
   }
   var end = $('ludoEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
@@ -4321,6 +4352,22 @@ function renderOdd(st) {
       ? 'Clues are in. Vote for the player you think has no word.'
       : o.phase === 'reveal' ? 'The reveal.' : 'Look at your card first.';
 
+  // who gives a clue, in what order, and whose turn it is right now
+  var ord = $('oddOrder');
+  if (ord) {
+    var inClue = o.phase === 'clue';
+    var clued = {};
+    (o.clues || []).forEach(function (c) { clued[c.pid] = 1; });
+    ord.innerHTML = (o.order || []).map(function (p, i) {
+      var now = inClue && o.turnId === p.id;
+      var done = !!clued[p.id];
+      var style = 'display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:800;border:1px solid ' +
+        (now ? '#ffd166' : done ? 'rgba(34,197,94,.5)' : 'rgba(255,255,255,.14)') + ';background:' +
+        (now ? 'rgba(255,209,102,.18)' : done ? 'rgba(34,197,94,.14)' : 'rgba(255,255,255,.05)') + ';color:' +
+        (now ? '#ffd166' : done ? '#9ae6b4' : '#cfc7e6') + ';' + (now ? 'box-shadow:0 0 0 1px rgba(255,209,102,.5)' : '');
+      return '<span style="' + style + '">' + (i + 1) + '. ' + escText(p.name) + (now ? ' \u2190' : done ? ' \u2713' : '') + '</span>';
+    }).join('');
+  }
   var shown = oddShown(st);
   var hide = $('oddHide');
   flip3dTo($('odd3d'), shown);
@@ -4391,17 +4438,20 @@ function renderOdd(st) {
     var head = r.caught ? 'The crew caught the imposter' : 'The imposter got away';
     var mine = r.oddId === S.playerId;
     var ballots = (r.ballots || []).map(function (b) {
-      return '<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.05)">' +
+      return '<div dir="ltr" style="display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.05)">' +
         '<span style="flex:1">' + escText(b.fromName) + '</span>' +
         '<span style="color:#9a93b8">\u2192</span>' +
         '<span style="flex:1;text-align:right;font-weight:700">' + escText(b.toName) + (b.right ? ' \u2713' : '') + '</span></div>';
     }).join('');
     rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + escText(r.oddName) + ' was the imposter' + (r.tie ? ', and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.</div>' +
+      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (LANG === 'ar'
+        ? escText(r.oddName) + ' كان الجاسوس' + (r.tie ? '، والتصويت انقسم' : '') + '. الكلمة كانت ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(langLookup(langKey(r.cat)) || r.cat) + ')' : '') + '.'
+        : escText(r.oddName) + ' was the imposter' + (r.tie ? ', and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.') + '</div>' +
       (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
       '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>' +
       (ballots ? '<div style="margin-top:12px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
-      '<div style="display:flex;gap:10px;margin-top:10px">' + (o.players || []).map(function (p) {
+      '<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-top:12px;text-align:center">Points so far</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px;margin-top:6px">' + (o.players || []).map(function (p) {
         return '<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:800">' + (p.score || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + escText(p.name) + '</div></div>';
       }).join('') + '</div>' +
       '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>';
@@ -5706,6 +5756,14 @@ Object.assign(AR, {
   'Last Card · match the suit or the number': 'آخر كرت · طابق النوع أو الرقم',
   'Pick a suit': 'اختار اللون',
   'Pick a colour': 'اختار اللون',
+  'Your turn: say one word.': 'دورك: قول كلمة وحدة.',
+  'Waiting for the next clue.': 'ناطرين الكلمة اللي بعدها.',
+  'You voted right.': 'صوّتت صح.',
+  'You voted for someone else.': 'صوّتت لغيرو.',
+  'They saw through you.': 'شافوك.',
+  'You survived the vote.': 'عدّيت التصويت.',
+  'Who voted for whom': 'مين صوّت لمين',
+  'Clues are in. Vote for the player you think has no word.': 'خلصت الكلمات. صوّت للّي بتظن ما عندو كلمة.',
   'Chapter I · The lighthouse': 'الفصل الأول · المنارة',
   'Ten past four in the lamp room, and a boat that will not wait.': 'أربعة وعشر بالغرفة، وبابور ما بينطر.',
   'A lamp room above a cold sea. The keeper’s wall and the visitor’s wall, and one light between you.': 'غرفة ضو فوق بحر بارد. حيطة الحارس وحيطة الزائر، وضو واحد بيناتكن.',
