@@ -768,9 +768,6 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 #gameNhie{--gc:#ec4899}#gameTod{--gc:#f97316}#gameXo{--gc:#38bdf8}#gameHang{--gc:#a3e635}
 #gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}
 #gameC4{--gc:#06b6d4}#gameProp{--gc:#d946ef}#gameEsc{--gc:#6366f1}
-/* an off control reads as off, not only from the note under it */
-#oddCustomBox input:disabled{opacity:.45}
-#oddCustomBox .btn:disabled{opacity:.4;background:#332a4d;color:#a79fc2;box-shadow:none;border:1px dashed rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
@@ -5078,11 +5075,9 @@ function renderOdd(st) {
       var addBtn = $('oddAddWord');
       var wInput = $('oddWordInput');
       var hInput = $('oddHintInput');
-      if (addBtn) addBtn.disabled = pubOdd;
-      if (wInput) wInput.disabled = pubOdd;
-      if (hInput) hInput.disabled = pubOdd;
-      var wNote = $('oddWordNote');
-      if (wNote && pubOdd) wNote.textContent = ccT('Public room: your own words are off here. Make a private room to add them.', '\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629: \u0643\u0644\u0645\u0627\u062a\u0643 \u0645\u0646 \u0639\u0646\u062f\u0643 \u0645\u0633\u0643\u0631\u0629 \u0647\u0648\u0646. \u0627\u0639\u0645\u0644 \u063a\u0631\u0641\u0629 \u062e\u0627\u0635\u0629 \u062a\u0627 \u062a\u0636\u064a\u0641\u0647\u0646.');
+      if (addBtn) addBtn.disabled = false;
+      if (wInput) wInput.disabled = false;
+      if (hInput) hInput.disabled = false;
     }
     if (iHost) {
       var note = $('oddWordNote');
