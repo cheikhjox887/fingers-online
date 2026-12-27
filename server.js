@@ -1532,6 +1532,7 @@ function publicState(room, forPid) {
     sl: room.game === 'sl' ? slState(room, forPid) : null,
     c4: room.game === 'c4' ? c4State(room, forPid) : null,
     prop: room.game === 'prop' ? propState(room, forPid) : null,
+    bb: room.game === 'bb' ? bbState(room, forPid) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -1598,9 +1599,9 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) { if (room.game === 'cc') ccSeatLate(room); return; }
-  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop') {
+  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop' || room.game === 'bb') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
-    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); }
+    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); if (room.game === 'bb') { bbSeats(room); bbStart(room); } }
     return;
   }
   const on = room.players.filter(function (p) { return p.connected; }).length;
@@ -1685,6 +1686,274 @@ setInterval(function () {
   if (changed) saveRooms();
 }, 60 * 60 * 1000);
 
+
+// ---- blast: 8x8 block puzzle, 1v1 attack -------------------------------
+const BB_N = 8;
+const BB_SECONDS = 180;
+const BB_MULT = [0, 1, 1.25, 1.5, 1.75, 2, 2.25];
+const BB_ATTACK = [0, 0, 3, 5, 8];
+const BB_MAX_PENDING = 12;
+const BB_MAX_DELIVER = 6;
+
+function bbShape(rows) {
+  const cells = [];
+  rows.forEach(function (line, r) { for (let c = 0; c < line.length; c++) if (line[c] === '#') cells.push([r, c]); });
+  return cells;
+}
+const BB_FAMILIES = [
+  { id: 'single', cells: 1, w: 2, shapes: [bbShape(['#'])] },
+  { id: 'domino', cells: 2, w: 6, shapes: [bbShape(['##']), bbShape(['#', '#'])] },
+  { id: 'i3', cells: 3, w: 10, shapes: [bbShape(['###']), bbShape(['#', '#', '#'])] },
+  { id: 'corner', cells: 3, w: 12, shapes: [bbShape(['##', '#.']), bbShape(['##', '.#']), bbShape(['.#', '##']), bbShape(['#.', '##'])] },
+  { id: 'i4', cells: 4, w: 8, shapes: [bbShape(['####']), bbShape(['#', '#', '#', '#'])] },
+  { id: 'sq2', cells: 4, w: 12, shapes: [bbShape(['##', '##'])] },
+  { id: 'lj', cells: 4, w: 16, shapes: [bbShape(['#.', '#.', '##']), bbShape(['.#', '.#', '##']), bbShape(['###', '#..']), bbShape(['###', '..#']), bbShape(['##', '#.', '#.']), bbShape(['##', '.#', '.#']), bbShape(['#..', '###']), bbShape(['..#', '###'])] },
+  { id: 't', cells: 4, w: 8, shapes: [bbShape(['###', '.#.']), bbShape(['.#.', '###']), bbShape(['#.', '##', '#.']), bbShape(['.#', '##', '.#'])] },
+  { id: 'sz', cells: 4, w: 8, shapes: [bbShape(['##.', '.##']), bbShape(['.##', '##.']), bbShape(['#.', '##', '.#']), bbShape(['.#', '##', '#.'])] },
+  { id: 'i5', cells: 5, w: 4, shapes: [bbShape(['#####']), bbShape(['#', '#', '#', '#', '#'])] },
+  { id: 'corner3', cells: 5, w: 5, shapes: [bbShape(['###', '#..', '#..']), bbShape(['###', '..#', '..#']), bbShape(['#..', '#..', '###']), bbShape(['..#', '..#', '###'])] },
+  { id: 'r23', cells: 6, w: 7, shapes: [bbShape(['###', '###']), bbShape(['##', '##', '##'])] },
+  { id: 'sq3', cells: 9, w: 2, shapes: [bbShape(['###', '###', '###'])] }
+];
+const BB_TOTAL_W = BB_FAMILIES.reduce(function (a, f) { return a + f.w; }, 0);
+
+function bbRand(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function bbPiece(fam, rnd) {
+  const shape = fam.shapes[Math.floor(rnd() * fam.shapes.length)] || fam.shapes[0];
+  let h = 0, w = 0;
+  shape.forEach(function (c) { if (c[0] + 1 > h) h = c[0] + 1; if (c[1] + 1 > w) w = c[1] + 1; });
+  return { fam: fam.id, cells: shape, w: w, h: h };
+}
+function bbSet(seed, setIndex) {
+  const rnd = bbRand(seed + setIndex * 7919 + 13);
+  function pick() {
+    let x = rnd() * BB_TOTAL_W;
+    for (let i = 0; i < BB_FAMILIES.length; i++) { x -= BB_FAMILIES[i].w; if (x <= 0) return BB_FAMILIES[i]; }
+    return BB_FAMILIES[0];
+  }
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const fams = [], pieces = [];
+    for (let i = 0; i < 3; i++) { const f = pick(); fams.push(f); pieces.push(bbPiece(f, rnd)); }
+    const small = fams.filter(function (f) { return f.cells <= 3; }).length;
+    const big = fams.filter(function (f) { return f.cells >= 5; }).length;
+    const counts = {};
+    fams.forEach(function (f) { counts[f.id] = (counts[f.id] || 0) + 1; });
+    const dup = Object.keys(counts).some(function (k) { return counts[k] > 2; });
+    const hasSq3 = setIndex < 4 && fams.some(function (f) { return f.id === 'sq3'; });
+    if (small < 1 || big > 1 || dup || hasSq3) continue;
+    return pieces;
+  }
+  return [bbPiece(BB_FAMILIES[1], rnd), bbPiece(BB_FAMILIES[2], rnd), bbPiece(BB_FAMILIES[6], rnd)];
+}
+function bbNewPlayer() {
+  return { board: new Array(BB_N * BB_N).fill(0), setIndex: 0, pieces: bbSet(0, 0), used: [false, false, false], score: 0, streak: 0, dry: 0, pending: 0, sent: 0, lines: 0, revive: true, out: false, last: null };
+}
+function bbInit() { return { seed: Math.floor(Math.random() * 1e9), endsAt: 0, over: false, winner: null, state: {} }; }
+function bbRoom(room) { if (!room.bb) room.bb = bbInit(); return room.bb; }
+function bbSeats(room) {
+  const g = bbRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  ids.forEach(function (id) {
+    if (!g.state[id]) { const p = bbNewPlayer(); p.pieces = bbSet(g.seed, 0); g.state[id] = p; }
+  });
+  Object.keys(g.state).forEach(function (id) { if (ids.indexOf(id) === -1) delete g.state[id]; });
+  return g.state;
+}
+function bbStart(room) {
+  const g = bbRoom(room);
+  if (g.endsAt) return;
+  g.seed = g.seed || Math.floor(Math.random() * 1e9);
+  g.endsAt = Date.now() + BB_SECONDS * 1000;
+  const st = bbSeats(room);
+  Object.keys(st).forEach(function (id) { st[id].pieces = bbSet(g.seed, 0); });
+}
+function bbCanPlace(board, piece, r, c) {
+  if (r < 0 || c < 0) return false;
+  for (let i = 0; i < piece.cells.length; i++) {
+    const rr = r + piece.cells[i][0], cc = c + piece.cells[i][1];
+    if (rr < 0 || cc < 0 || rr >= BB_N || cc >= BB_N) return false;
+    if (board[rr * BB_N + cc]) return false;
+  }
+  return true;
+}
+function bbAnyFit(board, piece) {
+  for (let r = 0; r <= BB_N - piece.h; r++) for (let c = 0; c <= BB_N - piece.w; c++) if (bbCanPlace(board, piece, r, c)) return true;
+  return false;
+}
+function bbClearLines(board) {
+  const rows = [], cols = [];
+  for (let r = 0; r < BB_N; r++) { let full = true; for (let c = 0; c < BB_N; c++) if (!board[r * BB_N + c]) { full = false; break; } if (full) rows.push(r); }
+  for (let c = 0; c < BB_N; c++) { let full = true; for (let r = 0; r < BB_N; r++) if (!board[r * BB_N + c]) { full = false; break; } if (full) cols.push(c); }
+  rows.forEach(function (r) { for (let c = 0; c < BB_N; c++) board[r * BB_N + c] = 0; });
+  cols.forEach(function (c) { for (let r = 0; r < BB_N; r++) board[r * BB_N + c] = 0; });
+  return { rows: rows, cols: cols, n: rows.length + cols.length };
+}
+function bbDropJunk(p, n, rnd) {
+  if (n <= 0) return 0;
+  const spots = [];
+  for (let i = 0; i < p.board.length; i++) if (!p.board[i]) spots.push(i);
+  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+  const rowCount = {}, colCount = {};
+  let placed = 0;
+  for (let k = 0; k < spots.length && placed < n; k++) {
+    const idx = spots[k], r = Math.floor(idx / BB_N), c = idx % BB_N;
+    if ((rowCount[r] || 0) >= 2 || (colCount[c] || 0) >= 2) continue;
+    let rowFull = true, colFull = true;
+    for (let cc = 0; cc < BB_N; cc++) { if (cc === c) continue; if (!p.board[r * BB_N + cc]) { rowFull = false; break; } }
+    for (let rr = 0; rr < BB_N; rr++) { if (rr === r) continue; if (!p.board[rr * BB_N + c]) { colFull = false; break; } }
+    if (rowFull || colFull) continue;
+    p.board[idx] = 2;
+    rowCount[r] = (rowCount[r] || 0) + 1;
+    colCount[c] = (colCount[c] || 0) + 1;
+    placed++;
+  }
+  return placed;
+}
+function bbRevive(p) {
+  for (let r = 2; r <= 5; r++) for (let c = 2; c <= 5; c++) p.board[r * BB_N + c] = 0;
+}
+function bbOther(room, pid) {
+  const g = bbRoom(room);
+  return Object.keys(g.state).filter(function (k) { return k !== pid; }).map(function (k) { return { pid: k, p: g.state[k] }; })[0] || null;
+}
+function bbFinish(room, winnerPid) {
+  const g = bbRoom(room);
+  if (g.over) return;
+  g.over = true;
+  g.winner = winnerPid || null;
+  g.endsAt = g.endsAt || Date.now();
+  broadcast(room);
+}
+function bbFinishTime(room) {
+  const g = bbRoom(room);
+  if (g.over) return;
+  const ids = Object.keys(g.state);
+  if (!ids.length) return;
+  const a = g.state[ids[0]], b = g.state[ids[1]];
+  let win = ids[0];
+  if (b) {
+    if (b.score > a.score) win = ids[1];
+    else if (b.score === a.score) {
+      if (b.sent > a.sent) win = ids[1];
+      else if (b.sent === a.sent) win = null;
+    }
+  }
+  bbFinish(room, win);
+}
+function bbPlace(room, pid, pieceIdx, r, c) {
+  const g = bbRoom(room);
+  const st = bbSeats(room);
+  const p = st[pid];
+  if (!p) return { error: 'not in room' };
+  if (g.over) return { error: 'the match is over' };
+  if (p.out) return { error: 'you are out' };
+  if (!(pieceIdx >= 0 && pieceIdx < 3)) return { error: 'no such piece' };
+  if (p.used[pieceIdx]) return { error: 'that piece is already placed' };
+  const piece = p.pieces[pieceIdx];
+  if (!piece) return { error: 'no such piece' };
+  if (!bbCanPlace(p.board, piece, r, c)) return { error: 'it does not fit there' };
+  piece.cells.forEach(function (cell) { p.board[(r + cell[0]) * BB_N + (c + cell[1])] = 1; });
+  p.used[pieceIdx] = true;
+  let gained = piece.cells.length;
+  const cleared = bbClearLines(p.board);
+  let attack = 0, streakBonus = 0, mult = 0;
+  if (cleared.n > 0) {
+    mult = BB_MULT[Math.min(cleared.n, 6)];
+    gained += Math.round(100 * cleared.n * mult);
+    p.streak += 1;
+    p.dry = 0;
+    if (p.streak > 1) streakBonus = Math.min(250, 50 * (p.streak - 1));
+    gained += streakBonus;
+    p.lines += cleared.n;
+    if (p.board.every(function (v) { return !v; })) gained += 300;
+    let cells = BB_ATTACK[Math.min(cleared.n, 4)];
+    const cancel = Math.min(cells, p.pending);
+    p.pending -= cancel;
+    cells -= cancel;
+    const opp = bbOther(room, pid);
+    if (cells > 0 && opp) {
+      opp.p.pending = Math.min(BB_MAX_PENDING, opp.p.pending + cells);
+      p.sent += cells;
+      attack = cells;
+    }
+  } else {
+    p.dry += 1;
+    if (p.dry >= 3) { p.streak = 0; p.dry = 0; }
+  }
+  p.score += gained;
+  let dealt = false, junkIn = 0, revived = false, outNow = false;
+  if (p.used.every(Boolean)) {
+    const rnd = bbRand(g.seed + p.setIndex * 131 + 7777);
+    junkIn = bbDropJunk(p, Math.min(BB_MAX_DELIVER, p.pending), rnd);
+    p.pending -= junkIn;
+    p.setIndex += 1;
+    p.pieces = bbSet(g.seed, p.setIndex);
+    p.used = [false, false, false];
+    dealt = true;
+    const fits = p.pieces.some(function (pc) { return bbAnyFit(p.board, pc); });
+    if (!fits) {
+      if (p.revive) { p.revive = false; bbRevive(p); revived = true; }
+      else { p.out = true; outNow = true; }
+    }
+  }
+  p.last = { gained: gained, lines: cleared.n, attack: attack, junkIn: junkIn, streak: p.streak, revived: revived };
+  if (outNow) {
+    const opp = bbOther(room, pid);
+    bbFinish(room, opp ? opp.pid : null);
+  } else {
+    broadcast(room);
+  }
+  return { ok: true, gained: gained, lines: cleared.n, attack: attack, junkIn: junkIn, streak: p.streak, revived: revived, dealt: dealt, out: outNow };
+}
+function bbState(room, pid) {
+  const g = bbRoom(room);
+  const st = bbSeats(room);
+  const nameOf = function (id) { const pl = room.players.filter(function (x) { return x.id === id; })[0]; return pl ? pl.name : ''; };
+  if (room.started && !g.endsAt) bbStart(room);
+  if (!g.over && g.endsAt && Date.now() >= g.endsAt) bbFinishTime(room);
+  const ids = Object.keys(st);
+  const meId = st[pid] ? pid : ids[0];
+  const me = st[meId] || null;
+  const oppId = ids.filter(function (k) { return k !== meId; })[0];
+  const opp = oppId ? st[oppId] : null;
+  return {
+    n: BB_N,
+    board: me ? me.board.slice() : new Array(BB_N * BB_N).fill(0),
+    oppBoard: opp ? opp.board.slice() : new Array(BB_N * BB_N).fill(0),
+    pieces: me ? me.pieces : [],
+    used: me ? me.used.slice() : [false, false, false],
+    score: me ? me.score : 0,
+    oppScore: opp ? opp.score : 0,
+    pending: me ? me.pending : 0,
+    oppPending: opp ? opp.pending : 0,
+    sent: me ? me.sent : 0,
+    oppSent: opp ? opp.sent : 0,
+    streak: me ? me.streak : 0,
+    lines: me ? me.lines : 0,
+    revive: me ? me.revive : true,
+    out: me ? me.out : false,
+    oppOut: opp ? opp.out : false,
+    setIndex: me ? me.setIndex : 0,
+    endsAt: g.endsAt || 0,
+    seconds: BB_SECONDS,
+    over: g.over,
+    winner: g.winner,
+    winnerName: g.winner ? nameOf(g.winner) : '',
+    myName: nameOf(meId),
+    oppName: oppId ? nameOf(oppId) : '',
+    last: me ? me.last : null
+  };
+}
+
 const server = http.createServer(function (req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -1700,7 +1969,7 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
-      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : 'nhie';
+      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : 'nhie';
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
@@ -1717,6 +1986,10 @@ const server = http.createServer(function (req, res) {
         room.deck = [];
       } else if (room.game === 'sl') {
         room.sl = slInit();
+        room.decks = [];
+        room.deck = [];
+      } else if (room.game === 'bb') {
+        room.bb = bbInit();
         room.decks = [];
         room.deck = [];
       } else if (room.game === 'ludo') {
@@ -3238,7 +3511,7 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
-      const game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'nhie' ? 'nhie' : null;
+      const game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'nhie' ? 'nhie' : null;
       if (!game) return json(res, 400, { error: 'unknown game' });
       propResetGame(room, game);
       broadcast(room);
@@ -3301,6 +3574,34 @@ const server = http.createServer(function (req, res) {
       });
       if (closed) saveRooms();
       return json(res, 200, { ok: true, closed: closed });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/bb/place') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'bb') return json(res, 400, { error: 'not a blast room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const out = bbPlace(room, me.id, Number(b.pieceIdx), Number(b.r), Number(b.c));
+      if (out && out.error) return json(res, 400, out);
+      return json(res, 200, Object.assign({ ok: true }, out));
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/bb/again') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'bb') return json(res, 400, { error: 'not a blast room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      room.bb = bbInit();
+      room.started = false;
+      maybeStart(room);
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 
