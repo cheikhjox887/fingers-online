@@ -2814,7 +2814,7 @@ const server = http.createServer(function (req, res) {
       if (room.players.length < 2) return json(res, 400, { error: 'waiting for a second player' });
       if (h.setter && h.setter !== me.id) return json(res, 409, { error: 'your partner is already setting this one' });
       if (!h.setter && h.lastSetter === me.id && room.players.length >= 2) return json(res, 409, { error: 'you set the last one, your partner sets this one' });
-      const word = hangNormAr(String(b.word || '').toLowerCase().replace(/[^a-z\u0600-\u06FF]/g, ''));
+      const word = hangNormAr(String(b.word || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g, ''));
       if (word.length < 3) return json(res, 400, { error: 'at least three letters' });
       if (word.length > 20) return json(res, 400, { error: 'twenty letters at most' });
       const ids = room.players.map(function (p) { return p.id; });
@@ -2846,7 +2846,7 @@ const server = http.createServer(function (req, res) {
       if (h.mode === 'set' && !h.words[me.id]) return json(res, 400, { error: 'waiting for the word' });
       if (h.done) return json(res, 400, { error: 'game over' });
       const letter = hangNormAr(String(b.letter || '').toLowerCase().slice(0, 1));
-      if (!/^[a-z]$/.test(letter) && !/^[\u0600-\u06FF]$/.test(letter)) return json(res, 400, { error: 'a letter, please' });
+      if (!/^[a-z0-9]$/.test(letter) && !/^[\u0600-\u06FF]$/.test(letter)) return json(res, 400, { error: 'a letter or a number, please' });
       const g = h.guessed[me.id] = h.guessed[me.id] || [];
       const bad = h.wrong[me.id] = h.wrong[me.id] || [];
       if (g.indexOf(letter) > -1 || bad.indexOf(letter) > -1) return json(res, 400, { error: 'already tried' });
@@ -3214,7 +3214,7 @@ const server = http.createServer(function (req, res) {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
-      if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the game' });
+      if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
       const game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'nhie' ? 'nhie' : null;
       if (!game) return json(res, 400, { error: 'unknown game' });
       propResetGame(room, game);
@@ -3227,7 +3227,7 @@ const server = http.createServer(function (req, res) {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
-      if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can lock the room' });
+      if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
       const want = !!b.locked;
       room.locked = want;
       if (want) {
@@ -3246,7 +3246,7 @@ const server = http.createServer(function (req, res) {
       const code = String(b.code || '').toUpperCase();
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room' });
-      if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can close the room' });
+      if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
       const payload = 'data: ' + JSON.stringify({ closed: true }) + '\n\n';
       room.clients.forEach(function (res) { try { res.write(payload); } catch (e) {} });
       room.oddCustom = [];
