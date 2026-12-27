@@ -3728,6 +3728,9 @@ $('resetBtn').onclick = function () {
     Object.keys(LV.peers).forEach(function (k) { try { LV.peers[k].close(); } catch (e) {} });
     LV.peers = {}; LV.stream = null; LV.mine = false; LV.applied = 0;
     if ($('chatList')) $('chatList').innerHTML = '';
+    if ($('watchSound')) $('watchSound').classList.add('hidden');
+    if (typeof watchErr === 'function') watchErr('');
+    if (typeof watchSearchErr === 'function') watchSearchErr('');
     renderWatchLocal(S, { local: null });
   }).catch(function () {});
 };
