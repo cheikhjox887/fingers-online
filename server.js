@@ -1701,7 +1701,7 @@ const server = http.createServer(function (req, res) {
         });
       }
       room.pinHash = isPublic ? null : pinHash(b.pin);
-      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: room.age === undefined ? null : room.age, age18: (room.age === undefined || room.age === null) ? null : room.age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: room.age === undefined ? null : room.age, age18: (room.age === undefined || room.age === null) ? null : room.age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       rooms.set(code, room);
       saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
