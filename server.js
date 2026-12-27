@@ -367,7 +367,7 @@ function oddPickWord(used, custom, isAr) {
   return { cat: cat, word: list[Math.floor(Math.random() * list.length)] };
 }
 function oddInit() {
-  return { round: 0, phase: 'deal', cat: '', word: '', oddId: null, order: [], turnIdx: 0, clues: [], votes: {}, scores: {}, startedAt: 0, revealed: null, usedCats: [] };
+  return { round: 0, phase: 'deal', mode: 'deal', cat: '', word: '', oddId: null, order: [], turnIdx: 0, clues: [], votes: {}, scores: {}, startedAt: 0, revealed: null, usedCats: [], setterId: null };
 }
 function oddRoom(room) { if (!room.odd) room.odd = oddInit(); return room.odd; }
 function oddName(room, id) {
@@ -438,6 +438,9 @@ function oddState(room, pid) {
     votesIn: Object.keys(o.votes || {}).length,
     reveal: o.revealed,
     scores: o.scores,
+    mode: o.mode === 'set' ? 'set' : 'deal',
+    needSet: o.mode === 'set' && o.phase === 'set',
+    setterName: o.setterId ? oddName(room, o.setterId) : '',
     twoPlayers: ids.length >= 2,
     needMore: ids.length < 2,
     callMode: ids.length === 2,
@@ -2159,6 +2162,59 @@ const server = http.createServer(function (req, res) {
       room.oddCustom.push({ word: word, hint: hint, by: me.name });
       broadcast(room);
       return json(res, 200, { ok: true, count: room.oddCustom.length, word: word });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/odd/mode') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'odd') return json(res, 400, { error: 'not an imposter room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const o = oddRoom(room);
+      const ids = room.players.map(function (p) { return p.id; });
+      if (ids.length > 2 && b.mode === 'set') return json(res, 400, { error: 'setting the word is for two players' });
+      o.mode = b.mode === 'set' ? 'set' : 'deal';
+      o.phase = o.mode === 'set' ? 'set' : 'deal';
+      o.word = ''; o.hint = ''; o.oddId = null; o.setterId = null;
+      o.clues = []; o.votes = {}; o.revealed = null; o.round = 0;
+      if (o.mode === 'deal') oddDeal(room);
+      broadcast(room);
+      return json(res, 200, { ok: true, mode: o.mode });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/odd/set') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'odd') return json(res, 400, { error: 'not an imposter room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const o = oddRoom(room);
+      const ids = room.players.map(function (p) { return p.id; });
+      if (ids.length !== 2) return json(res, 400, { error: 'setting the word is for two players' });
+      if (o.mode !== 'set' || o.phase !== 'set') return json(res, 400, { error: 'the round already started' });
+      const word = String(b.word || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+      const hint = String(b.hint || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (word.length < 2) return json(res, 400, { error: 'type a word first' });
+      o.word = word;
+      o.hint = hint;
+      o.cat = '';
+      o.round = (o.round || 0) + 1;
+      o.setterId = me.id;
+      o.oddId = ids.filter(function (id) { return id !== me.id; })[0];
+      o.phase = 'clue';
+      o.order = ids.slice();
+      o.turnIdx = 0;
+      o.clues = [];
+      o.votes = {};
+      o.revealed = null;
+      o.startedAt = o.startedAt || Date.now();
+      ids.forEach(function (id) { if (typeof o.scores[id] !== 'number') o.scores[id] = 0; });
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 
