@@ -1087,6 +1087,35 @@ body.cc-lock{overflow:hidden}
           <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Two is enough to play: one of you gets the word, the other bluffs, and the one with the word calls it at the end.</div>
         </div>
       </div>
+      <div class="card hidden" id="oddCustomBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your own word</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.</div>
+        <input id="oddWordInput" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
+        <input id="oddHintInput" maxlength="60" placeholder="hint for the crew, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
+        <button class="btn primary" id="oddAddWord" style="padding:11px;font-size:14px">Add to this room</button>
+        <div id="oddWordNote" style="font-size:12px;color:#7ef0b0;min-height:14px"></div>
+      </div>
+      <div class="card" id="oddModeBox" style="padding:12px;gap:8px">
+        <div class="modeh">HOW YOU PLAY</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost visbtn grow" id="oddModeDeal" aria-pressed="true" style="padding:10px 12px;font-size:13px">Random word</button>
+          <button class="btn ghost visbtn grow" id="oddModeSet" aria-pressed="false" style="padding:10px 12px;font-size:13px">Set the word</button>
+        </div>
+        <p class="note" id="oddModeBoxNote" style="margin:0">Everyone gets the same word and one of you gets nothing.</p>
+      </div>
+      <div class="card hidden" id="oddSetBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Set the word for this round</div>
+        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">You hold the word and the hint goes to the other player. They are the imposter and see nothing. The call at the end decides it.</div>
+        <input id="oddSetWord" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
+        <input id="oddSetHint" maxlength="60" placeholder="hint for the imposter, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost visbtn grow" id="oddHoldMe" aria-pressed="true" style="padding:10px 12px;font-size:13px">I take the word</button>
+          <button class="btn ghost visbtn grow" id="oddHoldThem" aria-pressed="false" style="padding:10px 12px;font-size:13px">Give it to them</button>
+        </div>
+        <p class="note" id="oddHoldNote" style="margin:0">You hold the word, they bluff. The call at the end decides it.</p>
+        <button class="btn primary" id="oddSetGo" style="padding:11px;font-size:14px">Start the round</button>
+        <div id="oddSetNote" style="font-size:12px;color:#7ef0b0;min-height:14px"></div>
+      </div>
       <div class="flipwrap" id="oddWrap">
         <div class="flip3d" id="odd3d">
           <button class="btn pcard md face-front" id="oddFlip" style="width:100%;justify-content:center;align-items:center;background:repeating-linear-gradient(135deg,#2a1f47 0 8px,#241b3a 8px 16px);font-weight:800;font-size:15px;letter-spacing:.02em;box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 0 0 2px rgba(167,139,250,.35)">Tap to see your card</button>
@@ -1099,14 +1128,6 @@ body.cc-lock{overflow:hidden}
       </div>
       <div style="display:flex">
         <button class="btn ghost hidden" id="oddHide" style="flex:1;padding:9px 12px;font-size:12px">Hide it again</button>
-      </div>
-      <div class="card hidden" id="oddCustomBox" style="padding:13px;gap:8px">
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your own word</div>
-        <div style="font-size:12px;line-height:1.4;color:#a9a2c0">Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.</div>
-        <input id="oddWordInput" maxlength="24" placeholder="the word, e.g. kibbeh" autocomplete="off" spellcheck="false" style="margin:0">
-        <input id="oddHintInput" maxlength="60" placeholder="hint for the crew, e.g. Sunday lunch" autocomplete="off" spellcheck="false" style="margin:0">
-        <button class="btn primary" id="oddAddWord" style="padding:11px;font-size:14px">Add to this room</button>
-        <div id="oddWordNote" style="font-size:12px;color:#7ef0b0;min-height:14px"></div>
       </div>
       <div class="card hidden" id="oddClueBox" style="padding:13px;gap:8px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your clue</div>
@@ -1615,11 +1636,15 @@ function render(st) {
   $('c4View').classList.toggle('hidden', !(started && c4Now));
   $('propView').classList.toggle('hidden', !(started && propNow));
   var pubRoom = !!st.public;
-  $('cqCard').classList.toggle('hidden', escNow || boardGame || pubRoom);
+  $('cqCard').classList.toggle('hidden', escNow || boardGame);
+  var cqIn = $('cqInput'), cqBt = $('cqBtn'), cqN = $('cqNote');
+  if (cqIn) cqIn.disabled = pubRoom;
+  if (cqBt) cqBt.disabled = pubRoom;
+  if (cqN && pubRoom) cqN.textContent = ccT('Public room: your own cards are off here. Make a private room to add them.', '\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629: \u0643\u0631\u0648\u062a\u0643 \u0645\u0646 \u0639\u0646\u062f\u0643 \u0645\u0633\u0643\u0631\u0629 \u0647\u0648\u0646. \u0627\u0639\u0645\u0644 \u063a\u0631\u0641\u0629 \u062e\u0627\u0635\u0629 \u062a\u0627 \u062a\u0636\u064a\u0641\u0647\u0646.');
   if (pubRoom && !escNow && !boardGame) $('roomFoot').textContent = 'Public room: your own cards are off here. Make a private room to add your own.';
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
-  $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId && st.public));
+  $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId));
   var iAmHost = !!(st.host && st.host === S.playerId);
   $('lockBtn').classList.toggle('hidden', !iAmHost);
   $('chgBtn').classList.toggle('hidden', !iAmHost);
@@ -1644,9 +1669,11 @@ function render(st) {
   if (typeof LANG !== 'undefined' && LANG === 'ar') cqPh = langLookup(cqPh) || cqPh;
   $('cqInput').placeholder = cqPh;
   $('cqKind').classList.toggle('hidden', !isTod);
-  $('cqNote').textContent = isTod
-    ? 'It goes into that pile for this room. Your name stays on it.'
-    : "It joins this room's deck, after the deck you are playing now. Your name stays on it.";
+  $('cqNote').textContent = pubRoom
+    ? ccT('Public room: your own cards are off here. Make a private room to add them.', '\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629: \u0643\u0631\u0648\u062a\u0643 \u0645\u0646 \u0639\u0646\u062f\u0643 \u0645\u0633\u0643\u0631\u0629 \u0647\u0648\u0646. \u0627\u0639\u0645\u0644 \u063a\u0631\u0641\u0629 \u062e\u0627\u0635\u0629 \u062a\u0627 \u062a\u0636\u064a\u0641\u0647\u0646.')
+    : (isTod
+      ? 'It goes into that pile for this room. Your name stays on it.'
+      : "It joins this room's deck, after the deck you are playing now. Your name stays on it.");
   $('pickRow').classList.toggle('hidden', !(isTod && started));
   $('pickNote').classList.toggle('hidden', !(isTod && started));
   if (isTod && started) {
@@ -5004,6 +5031,21 @@ function renderOdd(st) {
       }
     }
   }
+  var mBox = $('oddModeBox');
+  if (mBox) {
+    var preRound = o.phase === 'deal' || o.phase === 'set' || (o.phase === 'clue' && (!o.clues || !o.clues.length));
+    mBox.classList.toggle('hidden', !preRound || o.playerCount > 2);
+    $('oddModeDeal').setAttribute('aria-pressed', o.mode === 'set' ? 'false' : 'true');
+    $('oddModeSet').setAttribute('aria-pressed', o.mode === 'set' ? 'true' : 'false');
+    $('oddModeBoxNote').textContent = o.mode === 'set'
+      ? ccT('You set the word and the hint. The other player is the imposter.', '\u0627\u0646\u062a \u062a\u062d\u0637 \u0627\u0644\u0643\u0644\u0645\u0629 \u0648\u0627\u0644\u062a\u0644\u0645\u064a\u062d. \u0627\u0644\u0644\u0627\u0639\u0628 \u0627\u0644\u062a\u0627\u0646\u064a \u0647\u0648 \u0627\u0644\u062c\u0627\u0633\u0648\u0633.')
+      : ccT('Everyone gets the same word and one of you gets nothing.', '\u0643\u0644\u0646\u0627 \u0646\u0627\u062e\u062f \u0646\u0641\u0633 \u0627\u0644\u0643\u0644\u0645\u0629 \u0648\u0648\u0627\u062d\u062f \u0645\u0646\u0643\u0646 \u0645\u0627 \u0628\u064a\u0627\u062e\u062f \u0634\u064a.');
+  }
+  var setBox = $('oddSetBox');
+  if (setBox) {
+    var canSetNow = o.mode === 'set' && o.phase === 'set' && o.playerCount === 2;
+    setBox.classList.toggle('hidden', !canSetNow);
+  }
   var modeLine = $('oddMode');
   if (modeLine) {
     modeLine.textContent = o.callMode
@@ -5583,6 +5625,30 @@ $('gameLudo').onclick = function () { setGame('ludo'); };
 $('gameSl').onclick = function () { setGame('sl'); };
 $('gameC4').onclick = function () { setGame('c4'); };
 $('gameProp').onclick = function () { setGame('prop'); };
+$('oddModeDeal').onclick = function () { if (S.code) post('/api/odd/mode', { code: S.code, playerId: S.playerId, mode: 'deal' }); };
+$('oddModeSet').onclick = function () { if (S.code) post('/api/odd/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
+var ODD_HOLD = 'me';
+function oddHoldSet(hold) {
+  ODD_HOLD = hold === 'them' ? 'them' : 'me';
+  $('oddHoldMe').setAttribute('aria-pressed', ODD_HOLD === 'me' ? 'true' : 'false');
+  $('oddHoldThem').setAttribute('aria-pressed', ODD_HOLD === 'them' ? 'true' : 'false');
+  $('oddHoldNote').textContent = ODD_HOLD === 'me'
+    ? ccT('You hold the word, they bluff. The call at the end decides it.', '\u0627\u0646\u062a \u062a\u0627\u062e\u062f \u0627\u0644\u0643\u0644\u0645\u0629\u060c \u0648\u0647\u0648\u0647 \u064a\u062a\u0645\u0633\u0643\u0646. \u0627\u0644\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0622\u062e\u0631.')
+    : ccT('They hold the word and you are the imposter: bluff as if you never saw it.', '\u0647\u0648\u0647 \u064a\u0627\u062e\u062f \u0627\u0644\u0643\u0644\u0645\u0629 \u0648\u0627\u0646\u062a \u0627\u0644\u062c\u0627\u0633\u0648\u0633: \u062a\u0645\u0633\u0643\u0646 \u0643\u0623\u0646\u0643 \u0645\u0627 \u0634\u0641\u062a\u0647\u0627.');
+}
+$('oddHoldMe').onclick = function () { oddHoldSet('me'); };
+$('oddHoldThem').onclick = function () { oddHoldSet('them'); };
+$('oddSetGo').onclick = function () {
+  if (!S.code) return;
+  var w = ($('oddSetWord').value || '').trim();
+  var h = ($('oddSetHint').value || '').trim();
+  if (w.length < 2) { $('oddSetNote').textContent = ccT('Type a word first.', '\u0627\u0643\u062a\u0628 \u0643\u0644\u0645\u0629 \u0623\u0648\u0644.'); return; }
+  $('oddSetNote').textContent = '';
+  post('/api/odd/set', { code: S.code, playerId: S.playerId, word: w, hint: h, hold: ODD_HOLD }).then(function (r) {
+    if (!r.ok) $('oddSetNote').textContent = (r.body && r.body.error) || ccT('Not now.', '\u0645\u0627 \u0628\u064a\u0635\u064a\u0631 \u0647\u0644\u0623.');
+    else { $('oddSetWord').value = ''; $('oddSetHint').value = ''; }
+  });
+};
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
@@ -5778,7 +5844,7 @@ $('lockBtn').onclick = function () {
 };
 $('sndBtn').onclick = sndToggle;
 $('closeBtn').onclick = function () {
-  if (!confirm('Close this room for everyone? It disappears from the public list.')) return;
+  if (!confirm(ccT('Close this room for everyone?', '\u062a\u0633\u0643\u0651\u0631 \u0627\u0644\u063a\u0631\u0641\u0629 \u0639\u0644\u0649 \u0627\u0644\u0643\u0644\u061f'))) return;
   post('/api/close', { code: S.code, playerId: S.playerId }).then(function () {
     dropRoom(S.code);
     leaveToHome();

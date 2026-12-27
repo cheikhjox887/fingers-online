@@ -2203,8 +2203,12 @@ const server = http.createServer(function (req, res) {
       o.hint = hint;
       o.cat = '';
       o.round = (o.round || 0) + 1;
+      const other = ids.filter(function (id) { return id !== me.id; })[0];
+      // the writer chooses: keep the word, or hand it over and bluff as the imposter
+      const hold = b.hold === 'them' ? 'them' : 'me';
       o.setterId = me.id;
-      o.oddId = ids.filter(function (id) { return id !== me.id; })[0];
+      o.hold = hold;
+      o.oddId = hold === 'me' ? other : me.id;
       o.phase = 'clue';
       o.order = ids.slice();
       o.turnIdx = 0;
