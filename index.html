@@ -135,8 +135,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .cc-hand{width:74px;height:106px}
 
 /* ludo board */
-.ludo-cell{position:absolute;width:6.6667%;height:6.6667%;border:1px solid rgba(255,255,255,.16);border-radius:3px;background:rgba(255,255,255,.08);box-sizing:border-box}
-.ludo-cell.safe{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.ludo-cell{position:absolute;width:6.6667%;height:6.6667%;border:1px solid rgba(255,255,255,.26);border-radius:3px;background:rgba(255,255,255,.19);box-sizing:border-box}
+.ludo-cell.safe{background:rgba(255,255,255,.38);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 .ludo-cell.s-red{background:rgba(225,29,72,.45)}
 .ludo-cell.s-amber{background:rgba(245,158,11,.45)}
 .ludo-cell.s-teal{background:rgba(13,148,136,.45)}
@@ -165,7 +165,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .c4-cell{aspect-ratio:1/1;border-radius:50%;transition:background .15s}
 
 /* polish: dice, motion, celebration */
-.dice{width:46px;height:46px;border-radius:11px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;background:linear-gradient(160deg,#ffffff,#dcd6ef);box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.12);transition:opacity .2s}
+.dice{width:46px;height:46px;border-radius:11px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;box-sizing:border-box;border:2px solid rgba(10,7,18,.7);background:linear-gradient(160deg,#ffffff,#dcd6ef);box-shadow:0 4px 10px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.12);transition:opacity .2s}
 .dice.rolling{animation:diceRoll .55s cubic-bezier(.3,.7,.3,1)}
 @keyframes diceRoll{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-18deg) scale(1.12)}65%{transform:rotate(14deg) scale(1.06)}100%{transform:rotate(0) scale(1)}}
 .celebrate{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
@@ -4615,6 +4615,14 @@ function renderLudo(st) {
   }
   g.myTurn = mine;
   g.moves = myMoves;
+  var myCol = null;
+  (g.tokens || []).forEach(function (t) { if (t.pid === S.playerId) myCol = t.colour; });
+  var rbtn = $('ludoRoll');
+  if (myCol) {
+    rbtn.style.background = LUDO_C[myCol];
+    rbtn.style.color = '#140f1e';
+    rbtn.style.boxShadow = '0 3px 0 rgba(0,0,0,.35), 0 0 18px ' + LUDO_C[myCol] + '55';
+  }
   ludoBuildBoard();
   var board = $('ludoBoard');
   var olds = board.querySelectorAll('.ludo-token');
