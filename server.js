@@ -2118,6 +2118,7 @@ function watchState(room) {
 function watchSetVideo(room, me, video, title, t) {
   const w = watchRoom(room);
   w.link = null;
+  w.local = null;
   w.video = video;
   w.title = watchTitleClean(title);
   w.playing = true;
@@ -3717,6 +3718,12 @@ const server = http.createServer(function (req, res) {
       const w = watchRoom(room);
       const action = String(b.action || '');
       if (action === 'pick') {
+        // one stage: a video from a phone replaces the YouTube one
+        w.video = '';
+        w.title = '';
+        w.playing = false;
+        w.at = 0;
+        w.seq = (w.seq || 0) + 1;
         const name = String(b.name || 'Video').slice(0, 120);
         const dur = Math.max(0, Math.min(86400, Number(b.dur) || 0));
         const prev = w.local || {};

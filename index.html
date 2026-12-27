@@ -866,6 +866,24 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 #roomView.watchmode #callStrip{order:-3}
 #roomView.watchmode #callBar{order:-2}
 #roomView.watchmode #callNote{order:-1}
+/* while a video is playing the call shrinks to a square pinned over the movie,
+   so both people still see each other; tapping it swaps the sizes */
+#roomView.watchplaying #callStrip.floatcall{position:fixed;inset-inline-end:10px;top:66px;width:96px;max-height:60vh;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;overflow:hidden;z-index:66;border-radius:14px;background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55)}
+#roomView.watchplaying #callStrip.floatcall > div[id^="tile-"]{width:100%!important;height:auto!important;aspect-ratio:1/1;flex:0 0 auto;order:0}
+#roomView.watchplaying #callStrip.floatcall #callBar{order:1;position:static;display:flex;flex-direction:row;gap:4px;padding:0;flex-wrap:nowrap;width:100%}
+#roomView.watchplaying #callStrip.floatcall #callBar .btn{flex:1 1 0;font-size:9px!important;padding:5px 3px!important;justify-content:center;white-space:nowrap;min-width:0;overflow:hidden}
+#roomView.watchplaying #callStrip.floatcall #callBar #callStatus{display:none}
+#roomView.watchplaying #callStrip.floatcall #callBar .btn span{display:none}
+#roomView.watchplaying #callStrip.floatcall .cam-off{font-size:7.5px!important;line-height:1.1;padding:1px!important}
+#roomView.watchplaying #callStrip.floatcall > div[id^="tile-"] > div{font-size:7.5px!important;padding:0 3px!important}
+#roomView.watchplaying.callbig #callStrip.floatcall{position:static;width:auto;max-height:none;flex-direction:row;flex-wrap:wrap;align-items:center;overflow:visible;background:transparent;border:0;box-shadow:none;padding:0;gap:8px}
+#roomView.watchplaying.callbig #callStrip.floatcall > div[id^="tile-"]{width:calc(50% - 4px)!important;aspect-ratio:16/9}
+#roomView.watchplaying.callbig #callStrip.floatcall #callBar{width:100%;flex-direction:row;justify-content:center;gap:8px;order:9}
+#roomView.watchplaying.callbig #callStrip.floatcall #callBar .btn{flex:0 0 auto;font-size:12px!important;padding:7px 11px!important}
+#roomView.watchplaying.callbig #callStrip.floatcall #callBar .btn span{display:inline}
+#roomView.watchplaying.callbig #callStrip.floatcall .cam-off{font-size:9.5px!important}
+#roomView.watchplaying.callbig #callStrip.floatcall #callStatus{display:block}
+#roomView.watchplaying.callbig #watchStage{height:20vh;min-height:130px;aspect-ratio:auto}
 #watchShareHead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9a93b8;font-weight:800}
 #watchShareVideo{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;object-fit:contain;display:block}
 #watchShareSound{font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166;align-self:flex-start}
@@ -1134,6 +1152,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
     <div id="watchView" class="hidden" style="display:flex;flex-direction:column;gap:10px">
       <div id="watchStage">
         <div id="ytPlayer"></div>
+        <video id="watchLocalVideo" playsinline webkit-playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none"></video>
         <div id="watchEmpty">
           <div class="watch-eyebrow">Watch together</div>
           <div class="watch-empty-title">One video, both phones</div>
@@ -1155,7 +1174,6 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <p class="note" id="watchLocalSound" style="margin:0"></p>
           <button class="btn ghost hidden" id="watchLocalSoundBtn" type="button" style="padding:6px 10px;font-size:12px">Tap to hear it</button>
         </div>
-        <div id="watchLocalStage" class="hidden"><video id="watchLocalVideo" playsinline webkit-playsinline style="width:100%;border-radius:12px;background:#000;display:block"></video></div>
         <div style="display:flex;gap:8px;align-items:center">
           <button class="btn primary hidden" id="watchLocalPlay" type="button" style="padding:8px 14px;font-size:13px">Play</button>
           <div id="watchLocalSeekWrap" class="hidden" style="display:flex;align-items:center;gap:6px;flex:1">
@@ -2608,6 +2626,7 @@ function callIcon(kind) {
     (kind === 'cam-off' ? '<path d="M3.5 4.5l17 15"/>' : '') + '</svg>';
 }
 function callLabels() {
+  if (typeof watchFloatTick === 'function') setTimeout(watchFloatTick, 0);
   var m = $('micBtn'), c = $('camBtn');
   if (m) m.innerHTML = callIcon(CALL.muted ? 'mic-off' : 'mic') + '<span>' + (CALL.muted ? 'Mic off' : 'Mic on') + '</span>';
   if (c) c.innerHTML = callIcon(CALL.camOff ? 'cam-off' : 'cam') + '<span>' + (CALL.camOff ? 'Camera off' : 'Camera on') + '</span>';
@@ -2688,7 +2707,14 @@ function addTile(pid, label, stream, isLocal) {
     lab.textContent = label;
     lab.style.cssText = 'position:absolute;left:4px;bottom:3px;font-size:10px;font-weight:800;background:rgba(0,0,0,.5);padding:1px 5px;border-radius:6px';
     wrap.appendChild(v); wrap.appendChild(lab);
-    wrap.onclick = function () { toggleZoom(pid); };
+    wrap.onclick = function (ev) {
+      if ($('callStrip') && $('callStrip').classList.contains('floatcall')) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        toggleCallBig();
+        return;
+      }
+      toggleZoom(pid);
+    };
     $('callStrip').appendChild(wrap);
   }
   var video = wrap.querySelector('video');
@@ -2716,6 +2742,39 @@ function unzoom(wrap) {
   wrap.style.cssText = TILE_CSS;
   $('callStrip').appendChild(wrap);
   if (!document.querySelectorAll('.zoomed-tile').length) $('zoomBack').classList.add('hidden');
+}
+function watchIsPlaying() {
+  var w = (S.state && S.state.watch) || {};
+  var yt = !!(w.video && w.playing);
+  var lv = !!(w.local && w.local.playing);
+  return !!(yt || lv);
+}
+function callFloat(on) {
+  var strip = $('callStrip'), bar = $('callBar');
+  if (!strip || !bar) return;
+  if (on) {
+    if (bar.parentNode !== strip) strip.appendChild(bar);
+    strip.classList.add('floatcall');
+  } else {
+    if (bar.parentNode === strip && strip.parentNode) strip.parentNode.insertBefore(bar, strip.nextSibling);
+    strip.classList.remove('floatcall');
+    var rv = $('roomView');
+    if (rv) rv.classList.remove('callbig');
+  }
+}
+function toggleCallBig() {
+  var rv = $('roomView');
+  if (!rv || !rv.classList.contains('watchplaying')) return;
+  rv.classList.toggle('callbig');
+}
+function watchFloatTick() {
+  var rv = $('roomView');
+  if (!rv) return;
+  var hb = $('hangBtn');
+  if (hb) hb.textContent = ($('callStrip') && $('callStrip').classList.contains('floatcall')) ? ccT('End', 'اطلع') : ccT('Leave call', 'اطلع من المكالمة');
+  var on = !!(rv.classList.contains('watchmode') && watchIsPlaying() && (typeof CALL !== 'undefined') && CALL.on);
+  rv.classList.toggle('watchplaying', on);
+  callFloat(on);
 }
 $('zoomBack').onclick = function () {
   var z = document.querySelector('.zoomed-tile');
@@ -2868,6 +2927,7 @@ function handleRtc(m) {
 }
 
 function startCall() {
+  setTimeout(watchFloatTick, 400);
   if (CALL.on) return;
   if (S.state && S.state.public && !ageOk()) { CALL_AGE = true; ageGate(startCall); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2910,6 +2970,7 @@ function startCall() {
 }
 
 function endCall() {
+  setTimeout(watchFloatTick, 300);
   Object.keys(CALL.peers).forEach(function (k) { try { CALL.peers[k].close(); } catch (e) {} });
   CALL.peers = {};
   CALL.vsend = {};
@@ -3084,7 +3145,11 @@ function renderWatch(st) {
   W.recvAt = Date.now();
   var sig = [w.video, w.seq, w.playing ? 1 : 0].join('|');
   if (W.sig !== sig) { W.sig = sig; watchApply(false); }
-  $('watchEmpty').classList.toggle('hidden', !!w.video);
+  $('watchEmpty').classList.toggle('hidden', !!(w.video || w.local));
+  var lvv = $('watchLocalVideo');
+  if (lvv) lvv.style.display = w.local ? 'block' : 'none';
+  var ytp = $('ytPlayer');
+  if (ytp) ytp.style.display = w.local ? 'none' : '';
   renderWatchSearch(w);
   $('watchNowTitle').textContent = w.title || (w.video ? 'YouTube video' : ccT('Nothing playing yet', 'ما في شي شغّال بعد'));
   $('watchNowBy').textContent = (w.video && w.byName) ? (ccT('by ', 'من ') + w.byName) : '';
@@ -3138,6 +3203,7 @@ function renderWatch(st) {
     (st.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
   }
   renderWatchLocal(st, w);
+  watchFloatTick();
 }
 function watchAdd() {
   var v = ($('watchUrl') && $('watchUrl').value || '').trim();
@@ -3460,6 +3526,7 @@ $('watchLocalFile').onchange = function () {
   v.muted = false;
   v.load();
   if ($('watchLocalStage')) $('watchLocalStage').classList.remove('hidden');
+  try { if (W.p && W.p.pauseVideo) W.p.pauseVideo(); } catch (e) {}
   var go = v.play(); if (go && go.catch) go.catch(function () {});
   lvAudioContext();
   lvNote(ccT('Starting…', 'عم يبدأ…'));
@@ -3519,6 +3586,12 @@ function renderWatchLocal(st, w) {
   $('watchLocalPlay').classList.remove('hidden');
   $('watchLocalSeekWrap').classList.remove('hidden');
   var snd = $('watchLocalSound');
+  var wv = $('watchSound');
+  if (wv && loc) wv.classList.add('hidden');
+  if ($('watchNowTitle')) $('watchNowTitle').textContent = loc.name || 'Video';
+  if ($('watchNowBy')) $('watchNowBy').textContent = loc.byName ? ccT('from ', 'من ') + loc.byName : '';
+  if ($('watchSyncText')) $('watchSyncText').textContent = loc.playing ? ccT('Playing on both phones', 'عم يشتغل على التلفونين') : ccT('Paused on both phones', 'موقّف على التلفونين');
+  if ($('watchDot')) $('watchDot').classList.toggle('warn', false);
   if (snd) {
     var sndOn = mine ? (LV.hasAudio !== false) : (!!LV.inAudio && !LV.needsTap);
     snd.textContent = sndOn ? ccT('sound: on', 'الصوت: شغّال') : ccT('sound: off', 'الصوت: مطفّي');
