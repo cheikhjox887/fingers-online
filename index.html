@@ -3860,6 +3860,8 @@ function propHopToken(el, from, to, n, slot, onDone) {
     if (k >= steps) {
       el.style.zIndex = '';
       propPlaceToken(el, to, n, slot, 120);
+      // the token lands on the square it stopped on, with a knock of its own
+      if (steps > 0) Sfx.wood();
       if (onDone) onDone();
       return;
     }
@@ -4481,6 +4483,7 @@ function slLadderSvg(from, to) {
   }
   return out;
 }
+var LUDO_CAPTURED = false;
 function hopSteps(el, cells, ms, onDone) {
   if (!el || !cells.length) return;
   var i = 0;
@@ -4489,6 +4492,10 @@ function hopSteps(el, cells, ms, onDone) {
     if (i >= cells.length) {
       el.classList.remove('hop');
       el.style.zIndex = '';
+      // the piece lands where it stopped, with a knock of its own, unless this
+      // move sent someone home: a capture keeps its own sound and nothing after it
+      if (!LUDO_CAPTURED) Sfx.wood();
+      LUDO_CAPTURED = false;
       if (onDone) onDone();
       return;
     }
@@ -4816,7 +4823,7 @@ document.addEventListener('click', function (ev) {
     var idx = t.getAttribute('data-ludo');
     post('/api/ludo/move', { code: S.code, playerId: S.playerId, tokenIdx: Number(idx) }).then(function (r) {
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.captured) { Sfx.capture(); $('ludoMsg').textContent = 'Token sent home.'; }
+      else if (r.body && r.body.captured) { LUDO_CAPTURED = true; Sfx.capture(); $('ludoMsg').textContent = 'Token sent home.'; }
       else if (r.ok) Sfx.move();
       else $('ludoMsg').textContent = '';
     });
