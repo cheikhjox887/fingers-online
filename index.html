@@ -499,6 +499,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 @keyframes lockSwing{0%{transform:rotate(0)}30%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}100%{transform:rotate(0)}}
 .swing{animation:lockSwing 900ms ease-in-out}
 .esc-scene{overflow:hidden;position:relative}
+.esc-scene.esc-more{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
+.esc-scene.esc-more::-webkit-scrollbar{display:none}
 .esc-scene:after{content:'';position:sticky;bottom:0;display:block;height:26px;margin-top:-26px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.45));pointer-events:none;border-radius:0 0 14px 14px}
 .esc-scroll-hint{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);text-align:center;padding:2px 0 0}
 
@@ -5039,6 +5041,26 @@ function renderEscape(st, started) {
 
   renderFinale(e);
   renderEscEnd(e);
+  escScrollSync();
+}
+function escScrollSync() {
+  var sc = $('escScene'), h = $('escScrollHint');
+  if (!sc || !h) return;
+  var top = sc.getBoundingClientRect().top, last = null;
+  [].forEach.call(sc.children, function (k) {
+    if (getComputedStyle(k).position === 'absolute') return;
+    var b = k.getBoundingClientRect().bottom - top;
+    if (last === null || b > last) last = b;
+  });
+  var over = (last === null ? 0 : last) - sc.clientHeight;
+  var atEnd = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6;
+  sc.classList.toggle('esc-more', over > 4);
+  h.classList.toggle('hidden', over <= 4 || atEnd);
+}
+if (typeof window !== 'undefined' && !window.__escScrollBound) {
+  window.__escScrollBound = true;
+  window.addEventListener('scroll', function () { if (typeof escScrollSync === 'function') escScrollSync(); }, true);
+  window.addEventListener('resize', function () { if (typeof escScrollSync === 'function') escScrollSync(); });
 }
 
 function renderFinale(e) {
@@ -5053,13 +5075,27 @@ function renderFinale(e) {
   var body = '';
 
   if (f.type === 'sequence') {
-    var mine = (f.mine || []).map(function (c) {
+    var all = f.mine || [];
+    var setCols = (f.pressed || []).map(function (c) { return (f.colors && f.colors[c]) || '#7c4dff'; });
+    var beams = setCols.length
+      ? setCols.map(function (c, i) { return c + ' ' + (i * 360 / setCols.length) + 'deg ' + ((i + 1) * 360 / setCols.length) + 'deg'; }).join(',')
+      : 'rgba(255,255,255,.10) 0deg 360deg';
+    var glow = setCols.length ? setCols[setCols.length - 1] : 'rgba(255,255,255,.12)';
+    var slots = all.map(function (c, i) {
+      var on = i < setCols.length;
+      return '<div style="width:22px;height:22px;border-radius:6px;flex:0 0 auto;background:' + (on ? setCols[i] : 'rgba(255,255,255,.06)') + ';border:1px solid ' + (on ? setCols[i] : 'rgba(255,255,255,.18)') + ';box-shadow:' + (on ? '0 0 10px ' + setCols[i] : 'none') + '"></div>';
+    }).join('');
+    var mine = all.map(function (c) {
       var set = f.pressed.indexOf(c) > -1;
       var col = (f.colors && f.colors[c]) || '#7c4dff';
-      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 10px;font-size:14px;background:' + (set ? col : 'rgba(255,255,255,.07)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : 'rgba(255,255,255,.18)') + '">' + escText((f.labels && f.labels[c]) || c) + '</button>';
+      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 8px;font-size:13px;font-weight:800;background:' + (set ? col : 'rgba(255,255,255,.05)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : col + '66') + ';box-shadow:' + (set ? '0 0 14px ' + col + '88' : 'inset 0 0 0 1px rgba(0,0,0,.25)') + '">' + escText((f.labels && f.labels[c]) || c) + '</button>';
     }).join('');
-    body = '<div style="display:flex;gap:8px">' + mine + '</div>' +
-      '<div style="font-size:12px;color:#9a93b8">Your side: ' + f.pressed.length + ' of ' + (f.mine || []).length + ' set \u00b7 ' + escText(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set</div>';
+    body = '<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.10)">' +
+        '<div style="width:44px;height:44px;border-radius:50%;flex:0 0 auto;background:conic-gradient(' + beams + ');border:2px solid rgba(255,255,255,.35);box-shadow:0 0 20px ' + glow + ',inset 0 0 10px rgba(0,0,0,.55)"></div>' +
+        '<div style="min-width:0"><div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;font-weight:800;margin-bottom:4px">Your filters, in order</div>' +
+        '<div style="display:flex;gap:5px">' + slots + '</div></div></div>' +
+      '<div style="display:flex;gap:8px">' + mine + '</div>' +
+      '<div style="font-size:12px;color:#9a93b8">Your side: ' + f.pressed.length + ' of ' + all.length + ' set \u00b7 ' + escText(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set</div>';
   } else if (f.type === 'together') {
     body = '<button class="btn primary" id="escPull" style="padding:15px;font-size:15px;font-weight:800">' + escText(f.mineLabel || 'Pull') + '</button>' +
       '<div style="font-size:12px;color:#9a93b8;line-height:1.45">' + (f.pulled ? 'You are holding it. Your partner has about two seconds to pull.' : (f.partnerPulled ? 'Your partner is holding theirs. Pull now.' : 'Neither valve is pulled. Count it out loud together.')) + '</div>' +
