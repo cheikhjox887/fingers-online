@@ -1546,7 +1546,7 @@ function render(st) {
     if (g === 'c4') {
       var c4s = st.c4 || {};
       var mine = c4s.winner === p.id ? 'won' : (c4s.winner ? 'lost' : 'playing');
-      return mine + ' \u00b7 ' + ((c4s.turnPid === p.id) ? 'your move' : 'waiting');
+      return mine + ' \u00b7 ' + ((c4s.turnPid !== p.id) ? 'waiting' : (p.id === S.playerId ? 'your move' : 'their move'));
     }
     if (o.todNow) return (p.truths || 0) + (p.truths === 1 ? ' truth · ' : ' truths · ') + (p.dares || 0) + (p.dares === 1 ? ' dare' : ' dares');
     if (o.escNow) return st.players[0] && st.players[0].id === p.id ? "keeper's side" : "visitor's side";
@@ -4366,7 +4366,7 @@ function renderOdd(st) {
       boxEl.appendChild(bb);
     }
   } else if (!needThird && inv) { inv.remove(); }
-  $('oddCat').textContent = o.cat ? ('Category: ' + o.cat) : '';
+  $('oddCat').textContent = o.cat ? ((LANG === 'ar' ? 'الفئة: ' : 'Category: ') + (LANG === 'ar' ? (langLookup(langKey(o.cat)) || o.cat) : o.cat)) : '';
   $('oddSub').textContent = o.phase === 'clue'
     ? (o.myTurn ? 'Your turn: say one word.' : 'Waiting for the next clue.')
     : o.phase === 'vote'
@@ -4386,7 +4386,7 @@ function renderOdd(st) {
         (now ? '#ffd166' : done ? 'rgba(34,197,94,.5)' : 'rgba(255,255,255,.14)') + ';background:' +
         (now ? 'rgba(255,209,102,.18)' : done ? 'rgba(34,197,94,.14)' : 'rgba(255,255,255,.05)') + ';color:' +
         (now ? '#ffd166' : done ? '#9ae6b4' : '#cfc7e6') + ';' + (now ? 'box-shadow:0 0 0 1px rgba(255,209,102,.5)' : '');
-      return '<span style="' + style + '">' + (i + 1) + '. ' + escText(p.name) + (now ? ' \u2190' : done ? ' \u2713' : '') + '</span>';
+      return '<span style="' + style + '">' + '<bdi>' + (i + 1) + '.</bdi> <bdi>' + escText(p.name) + '</bdi>' + (now ? ' \u2190' : done ? ' \u2713' : '') + '</span>';
     }).join('');
   }
   var shown = oddShown(st);
@@ -5819,6 +5819,7 @@ Object.assign(AR, {
   'You had the word, so the call is yours.': 'إنت اللي عندك الكلمة، فالقرار إلك.',
   'Two players: no vote. The one who had the word calls it at the end.': 'لاعبين تنتين: بلا تصويت. اللي عندو الكلمة بيقرّر بآخر الجولة.',
   'Three or more: everyone votes for who they think has no word.': 'تلاتة أو أكتر: كل واحد بيصوّت للّي بيظن ما عندو كلمة.',
+  'your turn': 'دورك',
   'You called it right': 'قرّرت صح',
   'You called it wrong': 'قرّرت غلط',
   'You got called out': 'انكشفت',
@@ -6209,6 +6210,9 @@ var LANG_PATS = [
   [/^(\d+) \u2013 (\d+) rounds$/, '\u202a$1\u202c \u2013 \u202a$2\u202c جولات'],
   [/^playing · your move$/, 'عم نلعب · دورك'],
   [/^playing · waiting$/, 'عم نلعب · ناطرين'],
+  [/^playing · their move$/, 'عم نلعب · دورو'],
+  [/^won · their move$/, 'ربحت · دورو'],
+  [/^lost · their move$/, 'خسرت · دورو'],
   [/^won · your move$/, 'ربحت · دورك'],
   [/^won · waiting$/, 'ربحت · ناطرين'],
   [/^lost · your move$/, 'خسرت · دورك'],
