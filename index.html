@@ -141,7 +141,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .ludo-cell.s-amber{background:rgba(245,158,11,.45)}
 .ludo-cell.s-teal{background:rgba(13,148,136,.45)}
 .ludo-cell.s-violet{background:rgba(124,58,237,.45)}
-.ludo-yard{position:absolute;width:36%;height:36%;margin:0;border:2px solid;border-radius:16px;box-sizing:border-box;box-shadow:inset 0 0 24px rgba(0,0,0,.45)}
+.ludo-yard{position:absolute;width:36%;height:36%;margin:0;border:0;border-radius:16px;box-sizing:border-box;box-shadow:inset 0 0 0 2px currentColor,inset 0 0 24px rgba(0,0,0,.45)}
 .ludo-socket{position:absolute;width:21%;height:21%;border-radius:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 2px currentColor,inset 0 2px 6px rgba(0,0,0,.55);opacity:.8;box-sizing:border-box}
 .ludo-centre{position:absolute;width:20%;height:20%;box-shadow:0 0 0 2px rgba(255,255,255,.22),0 6px 16px rgba(0,0,0,.45);background:conic-gradient(from 45deg,#2DD4BF 0 90deg,#9B6BFF 90deg 180deg,#FF4D5E 180deg 270deg,#FFB020 270deg 360deg);border-radius:6px;opacity:.95}
 .ludo-token{position:absolute;width:4.6%;height:4.6%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5);transition:transform .12s}
@@ -1030,8 +1030,8 @@ body.cc-lock{overflow:hidden}
       </div>
       <div class="qcard" data-tier="escape">
         <div class="top"><span id="hangLives">6 lives</span><span id="hangOpp"></span></div>
-        <div>
-          <div class="eyebrow" id="hangEyebrow">Hangman · race your partner</div>
+        <div style="margin-top:10px">
+          <div class="eyebrow" id="hangEyebrow" style="margin-bottom:8px">Hangman · race your partner</div>
           <div id="hangWord" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:22px;font-weight:800;min-height:34px"></div>
         </div>
         <div id="hangDraw" style="width:132px;margin:8px auto 2px;opacity:.95"></div>
@@ -1672,8 +1672,8 @@ function render(st) {
     }
     if (g === 'hang') {
       var hh = st.hang || {};
-      var mineLives = p.id === S.playerId ? (hh.lives || 0) : (hh.oppLives || 0);
-      return mineLives + ' tries';
+      if (p.id === S.playerId) return '';
+      return (hh.oppLives || 0) + ' tries left';
     }
     if (g === 'odd') {
       var oo = st.odd || {};
@@ -2637,6 +2637,10 @@ function renderXo(st) {
   }
 }
 
+function hangCatLabel(c) {
+  var t = String(c || '').trim().replace(/^(a|an|the)\s+/i, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 function hangPips(n) {
   var out = '';
   for (var i = 0; i < 6; i++) {
@@ -2735,12 +2739,12 @@ function renderHang(st) {
     return;
   }
 
-  $('hangLives').innerHTML = hangPips(h.lives) + '<span style="margin-inline-start:7px">' + h.lives + (h.lives === 1 ? ' life' : ' lives') + '</span>';
-  $('hangOpp').textContent = setMode ? '' : ('Partner: ' + h.oppLives + ' lives');
+  $('hangLives').innerHTML = hangPips(h.lives) + '<span style="margin-inline-start:7px">' + h.lives + (h.lives === 1 ? ' try' : ' tries') + '</span>';
+  $('hangOpp').textContent = setMode ? '' : ('Partner: ' + h.oppLives + (h.oppLives === 1 ? ' try' : ' tries'));
   if (!h.waiting) hangWordBoxes(h.word || '');
   $('hangCat').textContent = setMode
     ? (h.setterName ? ('Word set by ' + h.setterName + (h.hint ? ' · hint: ' + h.hint : '')) : '')
-    : (h.cat ? ('Your word is ' + h.cat) : '');
+    : (h.cat ? ((LANG === 'ar' ? '\u0627\u0644\u0641\u0626\u0629: ' : 'Category: ') + hangCatLabel(h.cat)) : '');
   var latinWord = /[A-Za-z]/.test(String(h.word || ''));
   if (latinWord && typeof LANG !== 'undefined' && LANG === 'ar') {
     $('hangCat').textContent = ($('hangCat').textContent ? $('hangCat').textContent + ' · ' : '') + '\u0627\u0644\u0643\u0644\u0645\u0629 \u0625\u0646\u0643\u0644\u064a\u0632\u064a\u0629';
@@ -4549,10 +4553,10 @@ function ludoBuildBoard() {
     { c: 'red', x: 0, y: 0 }, { c: 'amber', x: 9, y: 0 }, { c: 'teal', x: 9, y: 9 }, { c: 'violet', x: 0, y: 9 }
   ];
   var YARD_T = {
-    red: [[1.5, 1.5], [4.5, 1.5], [1.5, 4.5], [4.5, 4.5]],
-    amber: [[10.5, 1.5], [13.5, 1.5], [10.5, 4.5], [13.5, 4.5]],
-    teal: [[10.5, 10.5], [13.5, 10.5], [10.5, 13.5], [13.5, 13.5]],
-    violet: [[1.5, 10.5], [4.5, 10.5], [1.5, 13.5], [4.5, 13.5]]
+    red: [[1, 1], [4, 1], [1, 4], [4, 4]],
+    amber: [[10, 1], [13, 1], [10, 4], [13, 4]],
+    teal: [[10, 10], [13, 10], [10, 13], [13, 13]],
+    violet: [[1, 10], [4, 10], [1, 13], [4, 13]]
   };
   corners.forEach(function (k) {
     var socks = '';
@@ -4561,7 +4565,7 @@ function ludoBuildBoard() {
       var ry = ((t[1] + 0.5) / 15 * 100 - k.y / 15 * 100 - 2) / 36 * 100;
       socks += '<span class="ludo-socket" style="left:' + rx + '%;top:' + ry + '%;color:' + LUDO_C[k.c] + '"></span>';
     });
-    html += '<div class="ludo-yard" style="left:' + (k.x / 15 * 100 + 2) + '%;top:' + (k.y / 15 * 100 + 2) + '%;border-color:' + LUDO_C[k.c] + ';background:' + LUDO_C[k.c] + '22">' + socks + '</div>';
+    html += '<div class="ludo-yard" style="left:' + (k.x / 15 * 100 + 2) + '%;top:' + (k.y / 15 * 100 + 2) + '%;color:' + LUDO_C[k.c] + ';background:' + LUDO_C[k.c] + '22">' + socks + '</div>';
   });
   var START_AT = {};
   Object.keys(LUDO_START_C).forEach(function (c) { START_AT[LUDO_START_C[c]] = c; });
@@ -4923,13 +4927,22 @@ function renderOdd(st) {
       (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>') +
       (ballots ? '<div style="margin-top:14px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 0 6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
       '<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:14px 0 6px">Points so far</div>' +
-      '<div style="display:grid;grid-template-columns:16px minmax(0,1fr) 34px;align-items:center;gap:0 8px;margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08)">' + (o.players || []).slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); }).map(function (p, pi) {
-        var zb = pi % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.015)';
-        var lead = pi === 0 && (p.score || 0) > 0;
-        return '<div style="display:contents"><div style="background:' + zb + ';padding:6px 0 6px 8px;font-size:11px;font-weight:800;color:' + (lead ? '#ffd166' : 'var(--muted)') + ';text-align:center">' + (pi + 1) + '</div>' +
-          '<div style="background:' + zb + ';padding:6px 0;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escText(p.name) + '</div>' +
-          '<div style="background:' + zb + ';padding:6px 8px 6px 0;font-size:15px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;color:' + (lead ? '#ffd166' : '#f6f4ff') + '">' + (p.score || 0) + '</div></div>';
-      }).join('') + '</div>' +
+      '<div style="display:flex;flex-direction:column;margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08)">' + (function () {
+        var ranked = (o.players || []).slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+        var out = '', prev = null, prevRank = 0;
+        ranked.forEach(function (p, pi) {
+          var sc = p.score || 0;
+          var rank = (prev !== null && sc === prev) ? prevRank : pi + 1;
+          prev = sc; prevRank = rank;
+          var zb = pi % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.015)';
+          var lead = rank === 1 && sc > 0;
+          out += '<div dir="ltr" style="display:grid;grid-template-columns:22px minmax(0,1fr) 42px;align-items:center;background:' + zb + '">' +
+            '<div style="padding:6px 0 6px 8px;font-size:11px;font-weight:800;color:' + (lead ? '#ffd166' : 'var(--muted)') + ';text-align:center;font-variant-numeric:tabular-nums">' + rank + '</div>' +
+            '<div dir="auto" style="padding:6px 4px;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start">' + escText(p.name) + '</div>' +
+            '<div style="padding:6px 8px 6px 0;font-size:15px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;color:' + (lead ? '#ffd166' : '#f6f4ff') + '">' + sc + '</div></div>';
+        });
+        return out;
+      })() + '</div>' +
       '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>';
   }
 }
