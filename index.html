@@ -601,6 +601,9 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccHeadMid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 #ccTurn{display:none}
 #ccColour .lc-chip{font-size:10px;letter-spacing:.08em}
+.lc-suit{display:inline-flex;width:12px;height:12px;flex:0 0 auto}
+.lc-suit svg{width:12px;height:12px;display:block}
+.lc-suitlbl{opacity:.6;font-weight:800}
 .cc-hbtn{width:36px;height:36px;flex:0 0 auto;border-radius:11px;border:1px solid rgba(255,255,255,.14);
   background:rgba(255,255,255,.06);color:#cfc7e6;display:flex;align-items:center;justify-content:center;padding:0}
 .cc-hbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -3036,7 +3039,13 @@ function renderCc(st) {
   if (tb) { tb.textContent = g.phase === 'over' ? '' : turnLabel; tb.className = myTurn ? 'mine' : ''; }
   var colHex = CC_COLOUR_HEX[g.colour] || '#555555';
   var colName = ccT(CC_COLOUR_NAME[g.colour] || '', CC_COLOUR_AR[g.colour] || '');
-  $('ccColour').innerHTML = '<span class="lc-chip"><span class="lc-dot" style="background:' + colHex + '"></span>' + escText(colName) + '</span>';
+  var suitGlyph = lcSuitMark(g.colour);
+  $('ccColour').innerHTML = '<span class="lc-chip" title="' + escText(ccT('Active suit', 'اللون الفعلي')) + '">' +
+    '<span class="lc-suitlbl">' + escText(ccT('Suit', 'اللون')) + '</span>' +
+    (suitGlyph
+      ? '<span class="lc-suit" style="color:' + colHex + '">' + suitGlyph + '</span>'
+      : '<span class="lc-dot" style="background:' + colHex + '"></span>') +
+    escText(colName) + '</span>';
   var haloEl = $('ccHalo');
   if (haloEl) haloEl.style.background = 'radial-gradient(circle,' + ccHexRgba(colHex, .58) + ' 0%,' + ccHexRgba(colHex, .2) + ' 46%,' + ccHexRgba(colHex, 0) + ' 72%)';
   var cnEl = $('ccColourName'); if (cnEl) cnEl.textContent = colName;
@@ -3073,7 +3082,7 @@ function renderCc(st) {
     ? (g.winnerName ? ccT(g.winnerName + ' went out.', ccNm(g.winnerName) + ' طلع.') : ccT('Someone went out.', 'حدا طلع.'))
     : myTurn
       ? (g.mustCall ? ccT('Two cards left: press "Last card!" before you play the next one.', 'بقي عندك كرتين: دوس «آخر كرت!» قبل ما تلعب اللي بعدو.')
-                     : ccT('Your turn. Tap a card you can play, or draw.', 'دورك. دوس ع كرت بتقدر تلعبو، أو اسحب كرت.'))
+                     : ccT('Tap a card you can play, or draw.', 'دوس ع كرت بتقدر تلعبو، أو اسحب كرت.'))
       : ccT('Not your turn. Waiting for ' + turnName + '.', 'مش دورك. ناطرين ' + ccNm(turnName) + '.');
   $('ccCounts').innerHTML = (g.counts || []).map(function (c) {
     return '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>' + escText(c.name) + (c.id === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + c.n + (c.n === 1 ? ' card' : ' cards') + (c.called ? ' · called' : '') + '</span></div>';
@@ -6589,7 +6598,7 @@ Object.assign(AR, {
   'Picked. Waiting for your partner…': 'اخترت. ناطرين شريكك…',
   'Burned: ': 'محروق: ',
   'Round ': 'الجولة ',
-  'Your turn. Tap a card you can play, or draw.': 'دورك. دوس ع كرت بتقدر تلعبو، أو اسحب واحد.',
+  'Your turn. Tap a card you can play, or draw.': 'دوس ع كرت بتقدر تلعبو، أو اسحب كرت.',
   'Truth': 'صدق',
   'Dare': 'تحدي',
   'Dare ': 'تحدي ',
@@ -6637,7 +6646,7 @@ Object.assign(AR, {
   'Last card!': 'آخر كرت!',
   'Called': 'ناديت',
   'Draw a card': 'اسحب كرت',
-  'Your turn. Tap a card you can play, or draw.': 'دورك. دوس ع كرت بتقدر تلعبو، أو اسحب واحد.',
+  'Your turn. Tap a card you can play, or draw.': 'دوس ع كرت بتقدر تلعبو، أو اسحب كرت.',
   'Two cards left: press "Last card!" before you play the next one.': 'باقي كرتين: دوس "آخر كرت!" قبل ما تلعب اللي بعدو.',
   'Only your cards are on your phone. Nobody else sees this row.': 'بس كروتك على تلفونك. ما حدا بيشوف هالصف.',
   'Tonight': 'الليلة',
