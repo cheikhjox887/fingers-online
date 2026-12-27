@@ -202,8 +202,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .prop-coin{position:fixed;width:14px;height:14px;border-radius:50%;background:linear-gradient(160deg,#ffe08a,#d9a021);color:#7a5200;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:9999;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .prop-gen{position:absolute;top:1px;left:1px;width:11px;height:11px;color:#221C35}
 .prop-gen svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.prop-nm{position:absolute;left:1px;right:1px;bottom:1px;font-size:6.5px;line-height:1.05;text-align:center;font-weight:700;color:#221C35;overflow:hidden;white-space:nowrap;pointer-events:none;letter-spacing:-.15px;max-height:14px;background:rgba(237,228,207,.94);z-index:2;border-radius:0 0 2px 2px}
-html[dir=rtl] .prop-nm{letter-spacing:0}
+.prop-nm{position:absolute;left:1px;right:1px;bottom:1px;font-size:9px;line-height:1.07;text-align:center;font-weight:800;color:#221C35;overflow:hidden;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:manual;pointer-events:none;letter-spacing:-.2px;max-height:19px;padding:1px 0 0;background:rgba(237,228,207,.94);z-index:2;border-radius:0 0 2px 2px}
+html[dir=rtl] .prop-nm{letter-spacing:0;line-height:1.15;max-height:20px}
 .prop-tile.side .prop-nm{background:rgba(216,204,176,.94)}
 .prop-tile.corner .prop-nm{background:rgba(34,28,53,.94);color:#EDE4CF}
 .prop-tile{position:relative;border-radius:3px;background-color:#EDE4CF;color:#221C35;overflow:hidden;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35);background-image:radial-gradient(rgba(34,28,53,.055) 1px,transparent 1.15px),radial-gradient(rgba(34,28,53,.045) 1px,transparent 1.15px);background-size:7px 7px,11px 11px;background-position:0 0,3px 4px}
@@ -213,9 +213,9 @@ html[dir=rtl] .prop-nm{letter-spacing:0}
 .prop-tile.here{box-shadow:inset 0 0 0 2px #ffd166,0 0 6px rgba(255,209,102,.6)}
 .prop-tile.dip{animation:propDip 90ms ease-out}
 @keyframes propDip{0%{transform:translateY(0)}45%{transform:translateY(1px)}100%{transform:translateY(0)}}
-.prop-arch{position:absolute;left:4px;top:3px;width:24px;height:15px;border-radius:12px 12px 2px 2px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1px;box-sizing:border-box}
+.prop-arch{position:absolute;left:4px;top:2px;width:24px;height:12px;border-radius:11px 11px 2px 2px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:0;box-sizing:border-box}
 .prop-ico{display:block;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6}
-.prop-arch .prop-ico{width:13px;height:13px;stroke:#fff}
+.prop-arch .prop-ico{width:10px;height:10px;stroke:#fff}
 .prop-corner-art{position:absolute;left:0;right:0;top:2px;display:flex;justify-content:center;color:#EDE4CF}
 .prop-tile.corner .prop-ico{width:14px;height:14px;stroke-width:2.5}
 .prop-tile.side .prop-ico{width:13px;height:13px;stroke:#221C35}
@@ -715,6 +715,28 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccDrawerBody .card{background:none;border:none;box-shadow:none;padding:0}
 #ccDrawerBody .card>div:first-child{display:none!important}
 body.cc-lock{overflow:hidden}
+/* ---- home: colour and bolder imagery (names and paragraphs untouched) ---- */
+#joinView .brand h1{background:linear-gradient(96deg,#ffd166 0%,#f472b6 44%,#a78bfa 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+#joinView .sub{color:#cdc4e6}
+#joinView .card{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));border-color:rgba(255,255,255,.12)}
+.chip[data-cat="all"].on{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.chip[data-cat="party"].on{background:linear-gradient(135deg,#ec4899,#be123c)}
+.chip[data-cat="board"].on{background:linear-gradient(135deg,#10b981,#0d9488)}
+.chip[data-cat="cards"].on{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.gcard{--gc:#8b5cf6;overflow:hidden;background:#1b142c;border:1px solid rgba(255,255,255,.08);padding:15px 13px 14px;box-shadow:0 4px 0 rgba(0,0,0,.42)}
+.gcard::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;background:radial-gradient(118px 80px at 92% -8%,var(--gc),transparent 72%),radial-gradient(92px 72px at -12% 110%,var(--gc),transparent 76%)}
+.gcard[aria-pressed="true"]{border-color:var(--gc);background:#241a3c}
+.gcard[aria-pressed="true"]::before{opacity:.66}
+.gcard .gcard-ico{position:relative;width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:linear-gradient(150deg,var(--gc),rgba(0,0,0,.44));box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 8px 18px -6px var(--gc)}
+.gcard .gcard-ico svg{width:26px;height:26px;stroke:#fff;stroke-width:2}
+.gcard .gcard-name{position:relative;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.gcard .gcard-cat{position:relative;color:#b3a9cf;font-weight:700}
+#gameNhie{--gc:#ec4899}#gameTod{--gc:#f97316}#gameXo{--gc:#38bdf8}#gameHang{--gc:#a3e635}
+#gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}
+#gameC4{--gc:#06b6d4}#gameProp{--gc:#d946ef}#gameEsc{--gc:#6366f1}
+/* an off control reads as off, not only from the note under it */
+#oddCustomBox input:disabled{opacity:.45}
+#oddCustomBox .btn:disabled{opacity:.4;background:#332a4d;color:#a79fc2;box-shadow:none;border:1px dashed rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
@@ -3732,11 +3754,18 @@ function propFitNames(root) {
   if (!root || !root.querySelectorAll) return;
   var els = root.querySelectorAll('#propBoard .prop-nm');
   for (var i = 0; i < els.length; i++) {
-    var el = els[i], guard = 0, fs = 6.5;
+    var el = els[i], txt = String(el.textContent || '');
+    if (txt.indexOf(' ') === -1 && txt.length > 5) {
+      var mid = Math.floor(txt.length / 2), best = -1;
+      for (var k = 2; k < txt.length - 1; k++) {
+        if (/[aeiouy]/i.test(txt.charAt(k - 1)) && !/[aeiouy]/i.test(txt.charAt(k)) && (best < 0 || Math.abs(k - mid) <= Math.abs(best - mid))) best = k;
+      }
+      if (best > 1) el.textContent = txt.slice(0, best) + '\u00AD' + txt.slice(best);
+    }
+    var guard = 0, fs = 9;
+    el.style.whiteSpace = 'normal';
     el.style.fontSize = fs + 'px';
-    if (String(el.textContent || '').indexOf(' ') > -1) { el.style.whiteSpace = 'normal'; continue; }
-    el.style.whiteSpace = 'nowrap';
-    while (fs > 4.5 && el.scrollWidth > el.clientWidth + 0.5 && guard++ < 14) {
+    while (fs > 6.5 && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5) && guard++ < 12) {
       fs = Math.round((fs - 0.25) * 100) / 100;
       el.style.fontSize = fs + 'px';
     }
