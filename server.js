@@ -775,6 +775,9 @@ function propGroupCount(g, group, pid) { return PROP_TILES.filter(function (t) {
 function propSeatOf(g, pid) { return g.seats.filter(function (s) { return s.pid === pid; })[0] || null; }
 function propRelease(g, pid) { Object.keys(g.owner).forEach(function (k) { if (g.owner[k] === pid) delete g.owner[k]; }); }
 // a player's score: cash plus the purchase price of everything they own
+function propLogIfAny(room, text) {
+  try { if (room && room.game === 'prop' && room.prop) { room.prop.log = room.prop.log || []; room.prop.log.push({ text: text }); if (room.prop.log.length > 40) room.prop.log.shift(); } } catch (e) {}
+}
 function propWorth(g, pid) {
   let n = 0;
   PROP_TILES.forEach(function (t) { if (t.price && g.owner[t.name] === pid) n += t.price; });
@@ -1698,6 +1701,9 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room with that code' });
       if (room.locked) return json(res, 403, { error: 'This room is locked. The host has to unlock it.', locked: true });
+      if (Array.isArray(room.kicked) && room.kicked.length && b.device && room.kicked.indexOf(String(b.device)) > -1) {
+        return json(res, 403, { error: 'you were removed from this room', kicked: true });
+      }
       // a public room is open to anyone: it never asks for a PIN, whatever was stored
       const needsPin = !!room.pinHash && !room.public;
       if (needsPin) {
@@ -1710,7 +1716,7 @@ const server = http.createServer(function (req, res) {
       if (room.mature && age !== null && age < 18) return json(res, 403, { error: '18+ only', underage: true });
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
-      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
     });
@@ -1828,6 +1834,64 @@ const server = http.createServer(function (req, res) {
       if (b.answer === 'have') me.have = (me.have || 0) + 1; else me.not = (me.not || 0) + 1;
       bump(room, tierOf(room, room.index), b.answer, me.id);
       broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/kick') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.host !== me.id) return json(res, 403, { error: 'only the host can remove a player' });
+      const target = room.players.find(function (x) { return x.id === b.target; });
+      if (!target) return json(res, 404, { error: 'no such player' });
+      if (target.id === me.id) return json(res, 400, { error: 'that is you' });
+      room.kicked = Array.isArray(room.kicked) ? room.kicked : [];
+      if (room.kicked.indexOf(target.id) === -1) room.kicked.push(target.id);
+      if (target.device && room.kicked.indexOf(target.device) === -1) room.kicked.push(target.device);
+      sendTo(room, target.id, { kicked: true, by: me.name || 'The host' });
+      room.players = room.players.filter(function (x) { return x.id !== target.id; });
+      if (room.turnId === target.id) room.turnId = room.players[0] ? room.players[0].id : null;
+      if (room.prop) {
+        const g = room.prop;
+        if (g.seats) g.seats = g.seats.filter(function (s) { return s.pid !== target.id; });
+        if (g.seats && g.seats.length) {
+          const wasTurn = g.turn >= g.seats.length;
+          if (wasTurn) g.turn = 0;
+          const seat = g.seats[g.turn];
+          if (seat && g.phase !== 'over') { g.phase = 'roll'; g.pending = null; g.pendPrice = 0; }
+        }
+      }
+      if (room.xo || room.hang || room.odd || room.cc) { /* those games read room.players live */ }
+      propLogIfAny(room, (target.name || 'A player') + ' was removed by the host.');
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/report') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const target = room.players.find(function (x) { return x.id === b.target; });
+      if (!target) return json(res, 404, { error: 'no such player' });
+      const rec = {
+        at: new Date().toISOString(),
+        code: room.code,
+        room: room.name || 'Room',
+        public: !!room.public,
+        game: room.game || 'nhie',
+        reporter: { id: me.id, name: me.name || 'Player' },
+        reported: { id: target.id, name: target.name || 'Player' },
+        reason: String(b.reason || '').slice(0, 200),
+        message: String(b.message || '').slice(0, 500)
+      };
+      try { fs.appendFileSync(path.join(__dirname, 'reports.jsonl'), JSON.stringify(rec) + '\n'); } catch (e) {}
+      console.log('report', rec.code, rec.reporter.name, '->', rec.reported.name);
       return json(res, 200, { ok: true });
     });
   }
@@ -1998,6 +2062,7 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.game !== 'odd') return json(res, 400, { error: 'not an imposter room' });
+      if (room.public) return json(res, 403, { error: 'custom words are off in public rooms', noCustom: true });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.host !== me.id) return json(res, 403, { error: 'only the host adds words' });
@@ -2572,6 +2637,7 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'hang') return json(res, 400, { error: 'not a hangman room' });
+      if (room.public) return json(res, 403, { error: 'your own word is off in public rooms', noCustom: true });
       const h = hangRoom(room);
       if (h.mode !== 'set') return json(res, 400, { error: 'not in set-the-word mode' });
       if (room.players.length < 2) return json(res, 400, { error: 'waiting for a second player' });
@@ -2778,6 +2844,7 @@ const server = http.createServer(function (req, res) {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
+      if (room.public) return json(res, 403, { error: 'custom cards are off in public rooms', noCustom: true });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       let text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
