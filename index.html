@@ -11,7 +11,7 @@
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fingroon">
-<meta property="og:title" content="Fingroon: 11 party games on your phones">
+<meta property="og:title" content="Fingroon: __GAMECOUNT__ party games on your phones">
 <meta property="og:description" content="Make a room, send the link, play together.">
 <meta property="og:url" content="https://fingroon.onrender.com/">
 <meta property="og:image" content="https://fingroon.onrender.com/share.png">
@@ -170,33 +170,66 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .dice{width:46px;height:46px;border-radius:11px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;flex:0 0 auto;box-sizing:border-box;border:2px solid rgba(10,7,18,.7);background:linear-gradient(160deg,#ffffff,#dcd6ef);box-shadow:0 4px 10px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.12);transition:opacity .2s}
 .dice.rolling{animation:diceRoll .55s cubic-bezier(.3,.7,.3,1)}
 @keyframes diceRoll{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-18deg) scale(1.12)}65%{transform:rotate(14deg) scale(1.06)}100%{transform:rotate(0) scale(1)}}
-.bb-board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:linear-gradient(180deg,#1d1533,#150f26);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:8px;touch-action:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.35)}
-.bb-cell{aspect-ratio:1/1;border-radius:6px;background:rgba(255,255,255,.045);transition:background .12s}
-.bb-cell.on{background:linear-gradient(160deg,#b9a3ff,#7c3aed);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28),0 2px 6px rgba(124,58,237,.35)}
-.bb-cell.junk{background:linear-gradient(160deg,#a1616b,#5b2a34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
-.bb-cell.ghost{background:rgba(167,139,250,.4);box-shadow:inset 0 0 0 2px rgba(199,180,255,.85)}
+.bb-title{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#a996d6}
+.bb-hud{display:flex;align-items:stretch;gap:10px}
+.bb-card{flex:1;min-width:0;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,#3a2861,#291b47);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 0 #170f2b;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.bb-card.lead{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 0 #170f2b,0 0 0 2px #ffc94a}
+.bb-card-r{align-items:flex-end;text-align:right}
+.bb-lbl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#a996d6}
+.bb-num{font-size:32px;font-weight:800;color:#fff6e5;line-height:1.02;text-shadow:0 3px 0 #5a3d8c;font-variant-numeric:tabular-nums}
+.bb-num-r{font-size:26px;color:#d8ccf5;text-shadow:0 2px 0 #3b2860}
+.bb-num.pop{animation:bbNumPop .18s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes bbNumPop{0%{transform:scale(1)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+.bb-vs{align-self:center;font-size:11px;font-weight:900;letter-spacing:.08em;color:#8f7fbd}
+.bb-sub{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:#c9b8f0}
+.bb-sub #bbTimer{font-size:20px;font-weight:900;color:#ffd166;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.bb-line{font-size:12px;line-height:1.35;color:#bfb2e0;min-height:16px}
+.bb-msg{font-size:12px;color:#fda4af;min-height:14px}
+.bb-warn{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;color:#ffd7d7;background:linear-gradient(90deg,rgba(239,68,68,.28),rgba(239,68,68,.08));border:1px solid rgba(248,113,113,.55);animation:bbWarnPulse 1s ease-in-out infinite}
+.bb-warn i{width:8px;height:8px;border-radius:50%;background:#f87171;box-shadow:0 0 10px #ef4444}
+@keyframes bbWarnPulse{0%,100%{opacity:1}50%{opacity:.55}}
+.bb-board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:8px;border-radius:18px;background:#140d26;touch-action:none;box-shadow:inset 0 3px 10px rgba(0,0,0,.7),0 0 0 3px #4b3675,0 0 0 4px #7a62ae,0 8px 0 4px #22163c,0 18px 30px 4px rgba(0,0,0,.45)}
+.bb-cell{position:relative;aspect-ratio:1/1;border-radius:22%;background:#22183a;box-shadow:inset 0 2px 3px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.07)}
+.bb-cell.on{border-radius:22%;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 2px 0 0 rgba(255,255,255,.18),inset -2px 0 0 rgba(0,0,0,.14),inset 0 -4px 0 var(--edge),0 2px 3px rgba(8,4,20,.55);background:radial-gradient(120% 70% at 28% 6%,rgba(255,255,255,.45),transparent 55%),linear-gradient(180deg,var(--hi) 0%,var(--mid) 42%,var(--lo) 100%)}
+.bb-cell.on:after{content:"";position:absolute;inset:14% 14% 20% 14%;border-radius:30%;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0));box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.bb-cell.junk{border-radius:22%;background:radial-gradient(120% 70% at 28% 6%,rgba(255,255,255,.28),transparent 55%),linear-gradient(180deg,#8e8aa3 0%,#625d78 42%,#4a465e 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -4px 0 #2e2b3d,0 2px 3px rgba(8,4,20,.55)}
+.c1{--hi:#ff9a8b;--mid:#f45b69;--lo:#d63d5c;--edge:#9e2545}
+.c2{--hi:#ffd27a;--mid:#ffa62b;--lo:#e9820c;--edge:#a95705}
+.c3{--hi:#d4f57e;--mid:#9bd43c;--lo:#74b21f;--edge:#4c7a10}
+.c4{--hi:#7cf0d2;--mid:#1fc8a9;--lo:#0e9f8c;--edge:#08695f}
+.c5{--hi:#9dbbff;--mid:#5b7cfa;--lo:#4058d9;--edge:#29379a}
+.c6{--hi:#e6a8ff;--mid:#b566f2;--lo:#9143d1;--edge:#5f2792}
+.bb-cell.ghost{border-radius:22%;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
 .bb-cell.pop{animation:bbPop .26s cubic-bezier(.2,.9,.3,1.4)}
-@keyframes bbPop{0%{transform:scale(1.22)}100%{transform:scale(1)}}
-.bb-board.clearflash{animation:bbFlash .34s ease-out}
-@keyframes bbFlash{0%{box-shadow:0 0 0 0 rgba(255,255,255,0),inset 0 0 0 0 rgba(255,255,255,.9)}30%{box-shadow:0 0 26px 6px rgba(199,180,255,.55),inset 0 0 34px 8px rgba(255,255,255,.35)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0),inset 0 0 0 0 rgba(255,255,255,0)}}
+@keyframes bbPop{0%{transform:scale(1.22,.86)}60%{transform:scale(.98,1.04)}100%{transform:scale(1)}}
+.bb-cell.clearing{animation:bbClear .24s ease-out forwards}
+@keyframes bbClear{0%{filter:brightness(1.9)}55%{transform:scale(1.16);opacity:.85}100%{transform:scale(.2);opacity:0}}
 .bb-board.shake{animation:bbShake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes bbShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
-.bb-tray{display:flex;gap:10px;justify-content:center;align-items:center;min-height:104px;flex-wrap:wrap}
-.bb-piece{display:grid;gap:3px;padding:8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);touch-action:none;cursor:grab}
-.bb-piece.sel{border-color:#a78bfa;box-shadow:0 0 0 2px rgba(167,139,250,.55),0 8px 18px rgba(124,58,237,.35)}
-.bb-pc{width:16px;height:16px;border-radius:4px;background:transparent}
-.bb-pc.on{background:linear-gradient(160deg,#b9a3ff,#7c3aed);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
-.bb-opp{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:104px;padding:4px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}
-.bb-opp .bb-cell{border-radius:2px;aspect-ratio:1/1}
-.bb-opp .bb-cell.on{background:#7c3aed;box-shadow:none}
-.bb-opp .bb-cell.junk{background:#8a4450;box-shadow:none}
+.bb-particle{position:absolute;width:7px;height:7px;border-radius:2px;pointer-events:none;z-index:5;animation:bbFly .52s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes bbFly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.35) rotate(var(--rot));opacity:0}}
+.bb-gain{position:absolute;z-index:6;font-size:15px;font-weight:900;color:#ffe27a;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;animation:bbGainUp .62s ease-out forwards}
+@keyframes bbGainUp{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-38px);opacity:0}}
+.bb-tray{display:flex;gap:8px;justify-content:center;align-items:center;min-height:96px}
+.bb-slot{flex:1;min-width:0;height:88px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);touch-action:none;cursor:grab}
+.bb-slot.sel{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 2px rgba(167,139,250,.75)}
+.bb-slot.used{opacity:.28}
+.bb-piece{display:grid;gap:2px}
+.bb-tile{width:22px;height:22px;border-radius:22%;background:radial-gradient(120% 70% at 28% 6%,rgba(255,255,255,.45),transparent 55%),linear-gradient(180deg,var(--hi) 0%,var(--mid) 42%,var(--lo) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 var(--edge),0 2px 2px rgba(8,4,20,.5)}
+.bb-tile.off{background:transparent;box-shadow:none}
+.bb-drag{position:fixed;z-index:9400;pointer-events:none;display:grid;gap:3px;filter:drop-shadow(0 14px 16px rgba(0,0,0,.45));transform-origin:50% 50%}
+.bb-drag .bb-tile{width:38px;height:38px;border-radius:22%}
+.bb-drag.lift{animation:bbLift .12s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bbLift{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.bb-opp{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:72px;flex:0 0 auto;padding:4px;border-radius:10px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.bb-opp .bb-cell{border-radius:22%;aspect-ratio:1/1;box-shadow:none}
 .bb-opp.crash{animation:bbCrash .5s cubic-bezier(.2,.9,.3,1.3)}
-@keyframes bbCrash{0%{transform:translateY(-16px) scale(1.06);filter:brightness(1.9)}55%{transform:translateY(2px) scale(1)}100%{transform:translateY(0)}}
-.bb-meters{display:flex;gap:8px;align-items:center;font-size:12px}
+@keyframes bbCrash{0%{transform:translateY(-16px) scale(1.08);filter:brightness(2)}55%{transform:translateY(2px) scale(1)}100%{transform:translateY(0)}}
+.bb-meters{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;color:#c9b8f0}
 .bb-junkbar{flex:1;height:9px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
 .bb-junkbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#f87171,#ef4444);transition:width .25s}
-.bb-banner{position:fixed;left:0;right:0;top:34%;z-index:9300;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:34px;font-weight:900;letter-spacing:.02em;color:#fff;text-shadow:0 6px 24px rgba(124,58,237,.9),0 2px 0 rgba(0,0,0,.5);animation:bbBanner .9s cubic-bezier(.2,.9,.3,1.3) forwards}
-@keyframes bbBanner{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.08)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02) translateY(-18px)}}
+.bb-banner{position:fixed;left:0;right:0;top:32%;z-index:9300;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:40px;font-weight:900;color:#ffe27a;text-shadow:0 6px 26px rgba(124,58,237,.95),0 3px 0 rgba(0,0,0,.45);animation:bbBanner .95s cubic-bezier(.2,.9,.3,1.3) forwards}
+@keyframes bbBanner{0%{opacity:0;transform:scale(.55)}22%{opacity:1;transform:scale(1.12)}68%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03) translateY(-20px)}}
 .dicewrap{display:flex;gap:6px;flex:0 0 auto;align-items:center;cursor:pointer}
 .dicewrap .dice{width:42px;height:42px;border-radius:10px;padding:6px;gap:2px}
 .dicewrap.hot .dice{box-shadow:0 0 0 2px rgba(167,139,250,.7),0 6px 16px rgba(0,0,0,.5)}
@@ -827,7 +860,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
       <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingroon" title="Reload Fingroon">Fingroon</h1>
       <button class="langbtn" data-lang-btn type="button" aria-label="Switch to Arabic">عربي</button>
     </div>
-    <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
+    <p class="sub" id="heroSub">Games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
     <p class="sub" id="tagline" style="margin-top:10px;font-size:12.5px;opacity:.72">Fingroon: play Never Have I Ever online with friends.</p>
     <div style="height:12px"></div>
@@ -1385,37 +1418,35 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
     </div>
 
     <div id="bbView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
-      <div class="card" style="padding:12px;gap:8px">
-        <div style="display:flex;align-items:center;gap:10px">
-          <div style="flex:1;min-width:0">
-            <div id="bbTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Blast</div>
-            <div id="bbLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
-          </div>
-          <div id="bbTimer" style="font-size:22px;font-weight:900;color:#ffd166;font-variant-numeric:tabular-nums">3:00</div>
+      <div id="bbTurn" class="bb-title">BLAST</div>
+      <div class="bb-hud">
+        <div class="bb-card" id="bbMyCard">
+          <div class="bb-lbl" id="bbYou">YOU</div>
+          <div class="bb-num" id="bbScore">0</div>
         </div>
-        <div style="display:flex;align-items:center;gap:12px">
-          <div style="flex:1;min-width:0">
-            <div id="bbYou" style="font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:800">YOU</div>
-            <div id="bbScore" style="font-size:24px;font-weight:900;line-height:1.05">0</div>
-            <div id="bbCombo" style="font-size:11px;font-weight:800;color:#a78bfa;min-height:14px"></div>
-          </div>
-          <div style="flex:0 0 auto"><div id="bbOppMini" class="bb-opp"></div></div>
-          <div style="flex:1;min-width:0;text-align:right">
-            <div id="bbOppName" style="font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:800">THEM</div>
-            <div id="bbOppScore" style="font-size:24px;font-weight:900;line-height:1.05">0</div>
-            <div id="bbOppSent" style="font-size:11px;font-weight:800;color:#fca5a5;min-height:14px"></div>
-          </div>
+        <div class="bb-vs">VS</div>
+        <div class="bb-card bb-card-r" id="bbOppCard">
+          <div class="bb-lbl" id="bbOppName">THEM</div>
+          <div class="bb-num bb-num-r" id="bbOppScore">0</div>
         </div>
-        <div class="bb-meters">
-          <span id="bbPendingTxt" style="font-weight:800;color:#fca5a5">0</span>
-          <div class="bb-junkbar"><i id="bbJunkBar"></i></div>
-          <span id="bbStreak" style="font-weight:800;color:#a78bfa"></span>
-        </div>
-        <div id="bbMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       </div>
+      <div class="bb-sub">
+        <span id="bbTimer">3:00</span>
+        <span id="bbCombo"></span>
+        <span id="bbOppSent" style="margin-left:auto"></span>
+        <div id="bbOppMini" class="bb-opp"></div>
+      </div>
+      <div class="bb-warn hidden" id="bbWarn"><i></i><span id="bbWarnTxt">Junk incoming</span></div>
+      <div class="bb-meters">
+        <span id="bbPendingTxt">no junk</span>
+        <div class="bb-junkbar"><i id="bbJunkBar"></i></div>
+        <span id="bbStreak"></span>
+      </div>
+      <div id="bbLine" class="bb-line"></div>
       <div id="bbBanner" class="bb-banner hidden"></div>
       <div id="bbBoard" class="bb-board"></div>
       <div id="bbTray" class="bb-tray"></div>
+      <div id="bbMsg" class="bb-msg"></div>
       <div class="card hidden" id="bbEnd" style="padding:18px;gap:10px"></div>
     </div>
 
@@ -3797,6 +3828,14 @@ var PICK_ICONS = {
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
 var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'Secret X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['escape', 'Escape Room', 'gameEsc']];
+function paintHeroCount() {
+  var el = document.getElementById('heroSub');
+  if (!el) return;
+  var n = (window.GP_GAMES && GP_GAMES.length) ? GP_GAMES.length : 0;
+  if (!n) return;
+  el.textContent = ccT(n + ' games for a room full of phones, played together, each of you on your own screen.',
+    n + ' لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار لعبة و يلا.');
+}
 function gpOpen() {
   var cur = S.state && S.state.game;
   var grid = document.getElementById('gpGrid');
@@ -5289,38 +5328,79 @@ document.addEventListener('click', function (ev) {
 
 // ---- blast: 8x8 block puzzle with attack --------------------------------
 var BB_SEL = -1, BB_DRAG = false, BB_GHOST = null, BB_BUSY = false, BB_OPPJUNK = null, BB_OVER = false, BB_TIMER = 0;
-function bbCellClass(v) { return v === 1 ? 'bb-cell on' : v === 2 ? 'bb-cell junk' : 'bb-cell'; }
+var BB_PREV = null, BB_LASTSCORE = -1;
+function bbCellClass(v) { return v === 9 ? 'bb-cell junk' : (v > 0 ? 'bb-cell on c' + v : 'bb-cell'); }
+function bbBurst(board, cells) {
+  var box = board.getBoundingClientRect();
+  var size = (box.width - 16 - 21) / 8;
+  var made = 0;
+  cells.forEach(function (c) {
+    if (made >= 40) return;
+    var r = Math.floor(c.i / 8), col = c.i % 8;
+    var cx = 8 + col * (size + 3) + size / 2;
+    var cy = 8 + r * (size + 3) + size / 2;
+    for (var k = 0; k < 3 && made < 40; k++, made++) {
+      var pt = document.createElement('div');
+      pt.className = 'bb-particle c' + (c.col >= 1 && c.col <= 6 ? c.col : 1);
+      pt.style.left = (cx - 3.5) + 'px';
+      pt.style.top = (cy - 3.5) + 'px';
+      pt.style.background = 'var(--mid)';
+      var ang = Math.random() * Math.PI * 2, dist = 26 + Math.random() * 38;
+      pt.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      pt.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+      pt.style.setProperty('--rot', Math.round(Math.random() * 360) + 'deg');
+      board.appendChild(pt);
+      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 560); })(pt);
+    }
+  });
+}
 function bbPaintBoard(board, g) {
   var n = g.n * g.n;
   if (board.childElementCount !== n) {
     var html = '';
     for (var i = 0; i < n; i++) html += '<div class="' + bbCellClass(g.board[i]) + '"></div>';
     board.innerHTML = html;
+    BB_PREV = g.board.slice();
     return;
   }
+  var cleared = [];
   for (var k = 0; k < n; k++) {
     var el = board.children[k];
     var want = bbCellClass(g.board[k]);
+    var was = BB_PREV ? BB_PREV[k] : 0;
     if (el.className !== want) {
       el.className = want;
-      if (g.board[k]) {
+      if (g.board[k] && !was) {
         el.classList.add('pop');
         (function (e) { setTimeout(function () { e.classList.remove('pop'); }, 300); })(el);
       }
     }
+    if (was > 0 && !g.board[k]) cleared.push({ i: k, col: was });
   }
+  BB_PREV = g.board.slice();
+  if (cleared.length) bbBurst(board, cleared);
 }
 function bbPieceHTML(piece, idx, used, sel) {
-  if (!piece) return '';
-  var cells = '';
+  if (!piece) return '<div class="bb-slot used"></div>';
+  var tiles = '';
   for (var r = 0; r < piece.h; r++) {
     for (var c = 0; c < piece.w; c++) {
       var on = false;
       for (var i = 0; i < piece.cells.length; i++) if (piece.cells[i][0] === r && piece.cells[i][1] === c) { on = true; break; }
-      cells += '<div class="bb-pc' + (on ? ' on' : '') + '" style="' + (on ? '' : 'visibility:hidden') + '"></div>';
+      tiles += '<div class="bb-tile' + (on ? ' c' + (piece.col || 1) : ' off') + '"></div>';
     }
   }
-  return '<div class="bb-piece' + (used ? ' used' : '') + (sel ? ' sel' : '') + '" data-bbp="' + idx + '" style="grid-template-columns:repeat(' + piece.w + ',16px);' + (used ? 'opacity:.2' : '') + '">' + cells + '</div>';
+  return '<div class="bb-slot' + (used ? ' used' : '') + (sel ? ' sel' : '') + '" data-bbp="' + idx + '">' +
+    '<div class="bb-piece" style="grid-template-columns:repeat(' + piece.w + ',22px)">' + tiles + '</div></div>';
+}
+function bbGainFloat(board, text) {
+  var el = document.createElement('div');
+  el.className = 'bb-gain';
+  el.textContent = text;
+  el.style.left = '50%';
+  el.style.top = '46%';
+  board.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 660);
 }
 function bbGhostClear() {
   var gs = document.querySelectorAll('#bbBoard .bb-cell.ghost');
@@ -5380,11 +5460,15 @@ function bbPlace(pieceIdx, r, c) {
     BB_SEL = -1;
     $('bbMsg').textContent = '';
     Sfx.bbPlace();
+    if (b.gained > 0) {
+      var bd0 = $('bbBoard');
+      if (bd0) bbGainFloat(bd0, '+' + b.gained);
+    }
     if (b.lines > 0) {
       bbFlash();
       if (b.lines > 1) { Sfx.bbCombo(b.lines); bbBanner(ccT(b.lines + ' lines!', b.lines + ' سطور!')); }
       else { Sfx.bbClear(1); }
-      if (b.attack > 0) $('bbMsg').textContent = ccT('You sent ' + b.attack + ' junk.', 'بعتت ' + b.attack + ' قوالب.');
+      if (b.attack > 0) $('bbMsg').textContent = b.attack === 1 ? ccT('You sent 1 block.', 'بعتت قالب واحد.') : ccT('You sent ' + b.attack + ' blocks.', 'بعتت ' + b.attack + ' قوالب.');
     }
     if (b.revived) { bbBanner(ccT('Saved!', 'نجيت!')); $('bbMsg').textContent = ccT('Your board was full. The middle opened up.', 'اللوح كان معبي. الوسط انفتح.'); }
     if (b.out) { var bd = $('bbBoard'); bd.classList.remove('shake'); void bd.offsetWidth; bd.classList.add('shake'); }
@@ -5405,7 +5489,18 @@ function renderBb(st) {
   if ($('bbTurn')) $('bbTurn').textContent = ccT('BLAST', 'بلاست');
   if ($('bbYou')) $('bbYou').textContent = ccT('YOU', 'انت');
   $('bbScore').textContent = g.score;
+  if (BB_LASTSCORE >= 0 && g.score > BB_LASTSCORE) {
+    var se = $('bbScore');
+    se.classList.remove('pop'); void se.offsetWidth; se.classList.add('pop');
+  }
+  BB_LASTSCORE = g.score;
   $('bbOppScore').textContent = g.oppScore;
+  if ($('bbMyCard')) $('bbMyCard').classList.toggle('lead', g.score > g.oppScore);
+  if ($('bbOppCard')) $('bbOppCard').classList.toggle('lead', g.oppScore > g.score);
+  if ($('bbWarn')) {
+    $('bbWarn').classList.toggle('hidden', !(g.pending > 0));
+    if ($('bbWarnTxt')) $('bbWarnTxt').textContent = ccT(g.pending + ' junk on the way', g.pending + ' قالب عالطريق');
+  }
   $('bbOppName').textContent = String(g.oppName || 'THEM').toUpperCase();
   $('bbOppSent').textContent = g.oppSent ? ccT('sent ' + g.oppSent, 'بعت ' + g.oppSent) : '';
   $('bbCombo').textContent = g.streak > 1 ? ccT('streak ' + g.streak + 'x', 'ستريك ' + g.streak + '\u00d7') : '';
@@ -5476,36 +5571,79 @@ setInterval(function () {
   if (!v || v.classList.contains('hidden')) return;
   if (S.state && S.state.bb) bbTick(S.state.bb);
 }, 500);
+function bbDragMake(piece, x, y) {
+  bbDragKill();
+  var el = document.createElement('div');
+  el.className = 'bb-drag lift';
+  el.id = 'bbDrag';
+  el.style.gridTemplateColumns = 'repeat(' + piece.w + ',38px)';
+  var tiles = '';
+  for (var r = 0; r < piece.h; r++) {
+    for (var c = 0; c < piece.w; c++) {
+      var on = false;
+      for (var i = 0; i < piece.cells.length; i++) if (piece.cells[i][0] === r && piece.cells[i][1] === c) { on = true; break; }
+      tiles += '<div class="bb-tile' + (on ? ' c' + (piece.col || 1) : ' off') + '"></div>';
+    }
+  }
+  el.innerHTML = tiles;
+  document.body.appendChild(el);
+  bbDragMove(x, y);
+  return el;
+}
+function bbDragMove(x, y) {
+  var el = document.getElementById('bbDrag');
+  if (!el) return;
+  var w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.round(x - w / 2) + 'px';
+  el.style.top = Math.round(y - h - 72) + 'px';
+}
+function bbDragKill() {
+  var el = document.getElementById('bbDrag');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
 document.addEventListener('pointerdown', function (ev) {
   var view = document.getElementById('bbView');
   if (!view || view.classList.contains('hidden')) return;
   var pc = ev.target && ev.target.closest ? ev.target.closest('#bbTray [data-bbp]') : null;
   if (!pc) return;
   var idx = Number(pc.getAttribute('data-bbp'));
-  if (S.state && S.state.bb && (S.state.bb.used || [])[idx]) return;
+  var g = S.state && S.state.bb;
+  if (!g || (g.used || [])[idx] || !g.pieces[idx]) return;
   BB_SEL = idx;
   BB_DRAG = true;
   var tray = $('bbTray');
-  if (tray) {
-    for (var i = 0; i < tray.children.length; i++) tray.children[i].classList.toggle('sel', i === idx);
-  }
+  if (tray) for (var i = 0; i < tray.children.length; i++) tray.children[i].classList.toggle('sel', i === idx);
+  bbDragMake(g.pieces[idx], ev.clientX, ev.clientY);
   if (ev.preventDefault) ev.preventDefault();
 });
 document.addEventListener('pointermove', function (ev) {
   if (!BB_DRAG || BB_SEL < 0) return;
   var g = S.state && S.state.bb;
   if (!g || !g.pieces || !g.pieces[BB_SEL]) return;
-  var cell = bbCellFromPoint(ev.clientX, ev.clientY);
+  bbDragMove(ev.clientX, ev.clientY);
+  var piece = g.pieces[BB_SEL];
+  var drag = document.getElementById('bbDrag');
+  var anchor = null;
+  if (drag) {
+    var box = drag.getBoundingClientRect();
+    anchor = bbCellFromPoint(box.left + 19, box.top + 19);
+  }
   bbGhostClear();
   BB_GHOST = null;
-  if (cell) { bbGhostPaint(cell.r, cell.c, g.pieces[BB_SEL]); BB_GHOST = cell; }
+  if (anchor) { bbGhostPaint(anchor.r, anchor.c, piece); BB_GHOST = anchor; }
 });
 document.addEventListener('pointerup', function (ev) {
   if (!BB_DRAG) return;
   BB_DRAG = false;
-  var cell = bbCellFromPoint(ev.clientX, ev.clientY);
+  var drag = document.getElementById('bbDrag');
+  var anchor = null;
+  if (drag) {
+    var box = drag.getBoundingClientRect();
+    anchor = bbCellFromPoint(box.left + 19, box.top + 19);
+  }
+  bbDragKill();
   bbGhostClear();
-  if (cell && BB_SEL >= 0) bbPlace(BB_SEL, cell.r, cell.c);
+  if (anchor && BB_SEL >= 0) bbPlace(BB_SEL, anchor.r, anchor.c);
 });
 document.addEventListener('click', function (ev) {
   var view = document.getElementById('bbView');
@@ -6482,6 +6620,8 @@ $('closeBtn').onclick = function () {
 };
 setVis(false);
 setGame('nhie');
+paintHeroCount();
+if (window.MutationObserver) { new MutationObserver(paintHeroCount).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']}); }
 setCategory('popular');
 refreshSaved();
 setDeck(false, true);
@@ -6609,7 +6749,6 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 var AR = {
   'Fingroon: play Never Have I Ever online with friends.': 'فنغرون: العب أنا ولا مرة أونلاين مع أصحابك.',
   'Fingroon': 'فنغرون',
-  'Eleven games for a room full of phones, played together, each of you on your own screen.': 'احد عشرة لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار لعبة و يلا.',
   'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'افتح غرفة، ابعت اللينك، وبلّشو. وفي مكالمة فيديو جوّا إذا بدكن تشوفو بعض.',
   'Pick a game': 'شو بدنا نلعب؟',
   'All': 'كلها',

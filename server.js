@@ -36,6 +36,8 @@ function everyone18(room) {
   return room.players.length > 0 && room.players.every(function (p) { return p.age18 === true; });
 }
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
+const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape'];
+const GAME_COUNT = GAME_KEYS.length;
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const CATEGORIES = {
   popular: { label: 'Popular', decks: ['party', 'spicy'] },
@@ -1691,9 +1693,10 @@ setInterval(function () {
 const BB_N = 8;
 const BB_SECONDS = 180;
 const BB_MULT = [0, 1, 1.25, 1.5, 1.75, 2, 2.25];
-const BB_ATTACK = [0, 0, 3, 5, 8];
-const BB_MAX_PENDING = 12;
-const BB_MAX_DELIVER = 6;
+const BB_ATTACK = [0, 1, 4, 7, 11];
+const BB_MAX_PENDING = 18;
+const BB_MAX_DELIVER = 8;
+const BB_ATTACK_CAP = 12;
 
 function bbShape(rows) {
   const cells = [];
@@ -1715,6 +1718,7 @@ const BB_FAMILIES = [
   { id: 'r23', cells: 6, w: 7, shapes: [bbShape(['###', '###']), bbShape(['##', '##', '##'])] },
   { id: 'sq3', cells: 9, w: 2, shapes: [bbShape(['###', '###', '###'])] }
 ];
+BB_FAMILIES.forEach(function (f, i) { f.col = (i % 6) + 1; });
 const BB_TOTAL_W = BB_FAMILIES.reduce(function (a, f) { return a + f.w; }, 0);
 
 function bbRand(seed) {
@@ -1731,7 +1735,7 @@ function bbPiece(fam, rnd) {
   const shape = fam.shapes[Math.floor(rnd() * fam.shapes.length)] || fam.shapes[0];
   let h = 0, w = 0;
   shape.forEach(function (c) { if (c[0] + 1 > h) h = c[0] + 1; if (c[1] + 1 > w) w = c[1] + 1; });
-  return { fam: fam.id, cells: shape, w: w, h: h };
+  return { fam: fam.id, cells: shape, w: w, h: h, col: (fam.col || 1) };
 }
 function bbSet(seed, setIndex) {
   const rnd = bbRand(seed + setIndex * 7919 + 13);
@@ -1799,22 +1803,43 @@ function bbClearLines(board) {
 }
 function bbDropJunk(p, n, rnd) {
   if (n <= 0) return 0;
-  const spots = [];
-  for (let i = 0; i < p.board.length; i++) if (!p.board[i]) spots.push(i);
-  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
-  const rowCount = {}, colCount = {};
   let placed = 0;
-  for (let k = 0; k < spots.length && placed < n; k++) {
-    const idx = spots[k], r = Math.floor(idx / BB_N), c = idx % BB_N;
-    if ((rowCount[r] || 0) >= 2 || (colCount[c] || 0) >= 2) continue;
+  const rowCount = {}, colCount = {};
+  function cellFree(idx) {
+    const r = Math.floor(idx / BB_N), c = idx % BB_N;
+    if (p.board[idx]) return false;
+    if ((rowCount[r] || 0) >= 2 || (colCount[c] || 0) >= 2) return false;
     let rowFull = true, colFull = true;
     for (let cc = 0; cc < BB_N; cc++) { if (cc === c) continue; if (!p.board[r * BB_N + cc]) { rowFull = false; break; } }
     for (let rr = 0; rr < BB_N; rr++) { if (rr === r) continue; if (!p.board[rr * BB_N + c]) { colFull = false; break; } }
-    if (rowFull || colFull) continue;
-    p.board[idx] = 2;
+    if (rowFull || colFull) return false;
+    return true;
+  }
+  function put(idx) {
+    p.board[idx] = 9;
+    const r = Math.floor(idx / BB_N), c = idx % BB_N;
     rowCount[r] = (rowCount[r] || 0) + 1;
     colCount[c] = (colCount[c] || 0) + 1;
     placed++;
+  }
+  if (n >= 6) {
+    const spots2 = [];
+    for (let r = 0; r <= BB_N - 2; r++) for (let c = 0; c <= BB_N - 2; c++) {
+      const q = [r * BB_N + c, r * BB_N + c + 1, (r + 1) * BB_N + c, (r + 1) * BB_N + c + 1];
+      if (q.every(function (i) { return !p.board[i]; })) spots2.push(q);
+    }
+    if (spots2.length) {
+      const q = spots2[Math.floor(rnd() * spots2.length)];
+      q.forEach(function (i) { if (placed < n) put(i); });
+    }
+  }
+  const spots = [];
+  for (let i = 0; i < p.board.length; i++) if (!p.board[i]) spots.push(i);
+  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+  for (let k = 0; k < spots.length && placed < n; k++) {
+    const idx = spots[k];
+    if (!cellFree(idx)) continue;
+    put(idx);
   }
   return placed;
 }
@@ -1861,7 +1886,7 @@ function bbPlace(room, pid, pieceIdx, r, c) {
   const piece = p.pieces[pieceIdx];
   if (!piece) return { error: 'no such piece' };
   if (!bbCanPlace(p.board, piece, r, c)) return { error: 'it does not fit there' };
-  piece.cells.forEach(function (cell) { p.board[(r + cell[0]) * BB_N + (c + cell[1])] = 1; });
+  piece.cells.forEach(function (cell) { p.board[(r + cell[0]) * BB_N + (c + cell[1])] = piece.col || 1; });
   p.used[pieceIdx] = true;
   let gained = piece.cells.length;
   const cleared = bbClearLines(p.board);
@@ -1876,6 +1901,8 @@ function bbPlace(room, pid, pieceIdx, r, c) {
     p.lines += cleared.n;
     if (p.board.every(function (v) { return !v; })) gained += 300;
     let cells = BB_ATTACK[Math.min(cleared.n, 4)];
+    cells += Math.min(3, Math.max(0, p.streak - 1));
+    cells = Math.min(BB_ATTACK_CAP, cells);
     const cancel = Math.min(cells, p.pending);
     p.pending -= cancel;
     cells -= cancel;
@@ -3664,7 +3691,7 @@ const server = http.createServer(function (req, res) {
     if (file === '/index.html') {
       headers['cache-control'] = 'no-store';
       res.writeHead(200, headers);
-      return res.end(data.toString('utf8').replace('__BUILD__', BUILD));
+      return res.end(data.toString('utf8').replace(/__BUILD__/g, BUILD).replace(/__GAMECOUNT__/g, String(GAME_COUNT)));
     }
     res.writeHead(200, headers);
     res.end(data);
