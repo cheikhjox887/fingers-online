@@ -748,6 +748,22 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 .gcard .gcard-ico svg{width:26px;height:26px;stroke:#fff;stroke-width:2}
 .gcard .gcard-name{position:relative;font-size:15px;font-weight:800;letter-spacing:-.01em}
 .gcard .gcard-cat{position:relative;color:#b3a9cf;font-weight:700}
+.cat[data-cat="popular"]{background:rgba(245,158,11,.26);color:#ffe3b8}
+.cat[data-cat="normal"]{background:rgba(56,189,248,.24);color:#cdeeff}
+.cat[data-cat="party"]{background:rgba(236,72,153,.26);color:#ffd3e8}
+.cat[data-cat="couple"]{background:rgba(244,63,94,.26);color:#ffd5dd}
+.cat[data-cat="teens"]{background:rgba(163,230,53,.24);color:#e8ffc9}
+.cat[data-cat="popular"] .pico{stroke:#ffcf8a}
+.cat[data-cat="normal"] .pico{stroke:#8fd8ff}
+.cat[data-cat="party"] .pico{stroke:#ff9ec8}
+.cat[data-cat="couple"] .pico{stroke:#ff9fb0}
+.cat[data-cat="teens"] .pico{stroke:#c8f57a}
+.cat[data-cat="popular"][aria-pressed="true"]{background:linear-gradient(135deg,#f59e0b,#d97706);color:#241300}
+.cat[data-cat="normal"][aria-pressed="true"]{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#031c2b}
+.cat[data-cat="party"][aria-pressed="true"]{background:linear-gradient(135deg,#ec4899,#be123c);color:#fff}
+.cat[data-cat="couple"][aria-pressed="true"]{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+.cat[data-cat="teens"][aria-pressed="true"]{background:linear-gradient(135deg,#a3e635,#65a30d);color:#152300}
+.cat[aria-pressed="true"] .pico{stroke:currentColor}
 #gameNhie{--gc:#ec4899}#gameTod{--gc:#f97316}#gameXo{--gc:#38bdf8}#gameHang{--gc:#a3e635}
 #gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}
 #gameC4{--gc:#06b6d4}#gameProp{--gc:#d946ef}#gameEsc{--gc:#6366f1}
@@ -7125,7 +7141,11 @@ function ageGate(after) {
   var err = document.getElementById('ageErr');
   if (err) err.textContent = '';
   var inp = document.getElementById('ageDob');
-  if (inp) inp.value = '';
+  if (inp) {
+    inp.value = '';
+    var sv = storedDob();
+    if (sv && /^\d{4}-\d{2}-\d{2}$/.test(sv)) inp.value = sv.slice(8, 10) + '/' + sv.slice(5, 7) + '/' + sv.slice(0, 4);
+  }
 }
 function ageClose() {
   var g = document.getElementById('ageGate');
@@ -7135,14 +7155,25 @@ function ageClose() {
   AGE_WAIT = null;
   return after;
 }
+function ageMask(el) {
+  var digits = String(el.value || '').replace(/[^0-9]/g, '').slice(0, 8);
+  var out = digits.slice(0, 2);
+  if (digits.length > 2) out += '/' + digits.slice(2, 4);
+  if (digits.length > 4) out += '/' + digits.slice(4, 8);
+  el.value = out;
+}
 function ageSubmit() {
-  var v = (document.getElementById('ageDob') || {}).value || '';
-  var d = v ? new Date(v + 'T00:00:00') : null;
-  if (!d || isNaN(d.getTime())) { document.getElementById('ageErr').textContent = 'Put your date of birth first.'; return; }
+  var v = ((document.getElementById('ageDob') || {}).value || '').trim();
+  var m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) { document.getElementById('ageErr').textContent = ccT('Put the date as dd/mm/yyyy, like 28/10/1998.', '\u062d\u0637 \u0627\u0644\u062a\u0627\u0631\u064a\u062e \u064a\u0648\u0645/\u0634\u0647\u0631/\u0633\u0646\u0629\u060c \u0645\u062a\u0644 \u0662\u0668/\u0661\u0660/\u0661\u0669\u0669\u0668.'); return; }
+  var dd = parseInt(m[1], 10), mm = parseInt(m[2], 10), yy = parseInt(m[3], 10);
+  var d = new Date(yy, mm - 1, dd);
+  if (d.getFullYear() !== yy || d.getMonth() !== mm - 1 || d.getDate() !== dd) { document.getElementById('ageErr').textContent = ccT('That date does not exist.', '\u0647\u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0645\u0627 \u0645\u0648\u062c\u0648\u062f.'); return; }
+  v = yy + '-' + (mm < 10 ? '0' : '') + mm + '-' + (dd < 10 ? '0' : '') + dd;
   var now = new Date();
-  var age = now.getFullYear() - d.getFullYear();
-  var mo = now.getMonth() - d.getMonth();
-  if (mo < 0 || (mo === 0 && now.getDate() < d.getDate())) age--;
+  var age = now.getFullYear() - yy;
+  var mo = now.getMonth() - (mm - 1);
+  if (mo < 0 || (mo === 0 && now.getDate() < dd)) age--;
   if (AGE_EDIT) {
     try { localStorage.setItem('fingers-dob', v); if (age >= 18) localStorage.setItem('fingers-age-ok', '1'); else localStorage.removeItem('fingers-age-ok'); } catch (e) {}
     AGE_EDIT = false;
@@ -7164,6 +7195,8 @@ function ageSubmit() {
   if (after) after();
 }
 function appInit() {
+  var dobEl = document.getElementById('ageDob');
+  if (dobEl) dobEl.addEventListener('input', function () { ageMask(dobEl); });
   var ae = document.getElementById('ageEdit');
   if (ae) ae.addEventListener('click', function (ev) {
     ev.stopPropagation();
@@ -7208,7 +7241,7 @@ langSet(LANG);
     <div id="ageEyebrow" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#ffd166">Public room · 18+</div>
     <div id="ageTitle" style="font-size:17px;font-weight:800">This room is open to strangers</div>
     <div id="ageBody" style="font-size:13px;line-height:1.45;color:#cfc7e6">Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.</div>
-    <input id="ageDob" type="date" aria-label="Date of birth" style="padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#efeaff;font-size:14px">
+    <input id="ageDob" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Date of birth, day slash month slash year" style="padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#efeaff;font-size:14px;letter-spacing:.06em">
     <div id="ageErr" style="font-size:12px;color:#fda4af;min-height:14px"></div>
     <div style="display:flex;gap:8px">
       <button class="btn primary" id="ageGo" style="flex:1;padding:12px;font-size:14px">I am 18 or over</button>
