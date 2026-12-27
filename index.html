@@ -1034,10 +1034,10 @@ body.cc-lock{overflow:hidden}
           <div class="eyebrow" id="hangEyebrow">Hangman · race your partner</div>
           <div id="hangWord" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:22px;font-weight:800;min-height:34px"></div>
         </div>
-        <div id="hangWrong" style="font-size:12px;opacity:.9"></div>
+        <div id="hangDraw" style="width:132px;margin:8px auto 2px;opacity:.95"></div>
+        <div id="hangWrong" style="font-size:12px;opacity:.9;text-align:center"></div>
       </div>
       <div style="display:flex;gap:12px;align-items:center">
-        <div id="hangDraw" style="width:120px;flex:0 0 auto"></div>
         <div style="flex:1">
           <div id="hangCat" style="font-size:12px;color:#ffd166;font-weight:800"></div>
           <div id="hangOppBar" style="font-size:12px;color:#9a93b8;margin-top:4px"></div>
@@ -2637,6 +2637,13 @@ function renderXo(st) {
   }
 }
 
+function hangPips(n) {
+  var out = '';
+  for (var i = 0; i < 6; i++) {
+    out += '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:3px;vertical-align:middle;background:' + (i < n ? '#FF4D5E' : 'rgba(255,255,255,.15)') + ';box-shadow:' + (i < n ? '0 0 6px rgba(255,77,94,.7)' : 'none') + '"></span>';
+  }
+  return out;
+}
 function gallows(n) {
   var parts = [
     '<line x1="14" y1="124" x2="126" y2="124" stroke="#a9a2c0" stroke-width="5" stroke-linecap="round"/>',
@@ -2728,7 +2735,7 @@ function renderHang(st) {
     return;
   }
 
-  $('hangLives').textContent = h.lives + (h.lives === 1 ? ' life' : ' lives');
+  $('hangLives').innerHTML = hangPips(h.lives) + '<span style="margin-inline-start:7px">' + h.lives + (h.lives === 1 ? ' life' : ' lives') + '</span>';
   $('hangOpp').textContent = setMode ? '' : ('Partner: ' + h.oppLives + ' lives');
   if (!h.waiting) hangWordBoxes(h.word || '');
   $('hangCat').textContent = setMode
@@ -4904,7 +4911,8 @@ function renderOdd(st) {
     if (r.mode === 'call') head = mine ? (r.right ? 'You got called out' : 'You got away with it') : (r.right ? 'You called it right' : 'You called it wrong');
     var ballots = (r.ballots || []).map(function (b, bi) {
       var zebra = bi % 2 ? 'rgba(255,255,255,.045)' : 'rgba(255,255,255,.015)';
-      return '<div dir="ltr" style="display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:6px;font-size:13px;padding:4px 8px;background:' + zebra + ';border-radius:6px">' +
+      return '<div dir="ltr" style="display:grid;grid-template-columns:17px minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:6px;font-size:13px;padding:4px 8px 4px 0;background:' + zebra + ';border-radius:6px">' +
+        '<span></span>' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escText(b.fromName) + '</span>' +
         '<span style="color:#9a93b8;text-align:center">\u2192</span>' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-weight:700">' + escText(b.toName) + (b.right ? ' \u2713' : '') + '</span></div>';
@@ -4913,8 +4921,8 @@ function renderOdd(st) {
       '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + oddRevealBody(r) + '</div>' +
       (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
       (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>') +
-      (ballots ? '<div style="margin-top:12px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
-      '<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-top:12px;text-align:center">Points so far</div>' +
+      (ballots ? '<div style="margin-top:14px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 0 6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
+      '<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:14px 0 6px">Points so far</div>' +
       '<div style="display:grid;grid-template-columns:16px minmax(0,1fr) 34px;align-items:center;gap:0 8px;margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08)">' + (o.players || []).slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); }).map(function (p, pi) {
         var zb = pi % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.015)';
         var lead = pi === 0 && (p.score || 0) > 0;
