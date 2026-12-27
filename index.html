@@ -5194,7 +5194,7 @@ document.addEventListener('click', function (ev) {
       var dz = $('ludoDice'); if (dz) { dz.innerHTML = propDiceHTML(faces); dz.classList.remove('hot'); }
       setTimeout(diceFxStop, 520);
       if (!r.ok) $('ludoMsg').textContent = body.error || 'Not now.';
-      else if (body.skipped) $('ludoMsg').textContent = 'Rolled ' + faces[0] + ' + ' + faces[1] + '. No legal move, turn passed.';
+      else if (body.skipped) $('ludoMsg').textContent = ccT('Rolled ' + faces[0] + ' + ' + faces[1] + '. No legal move, turn passed.', 'طلعت ' + faces[0] + ' + ' + faces[1] + '. ما في حركة، الدور راح على غيرك.');
       else $('ludoMsg').textContent = '';
     }).catch(function () { diceFxStop(); });
     return;
