@@ -3791,7 +3791,7 @@ function propLabel(t) {
   return String(t.sn || t.name || '');
 }
 function propCentreHtml(g) {
-  var line = (g.last || []).slice(-1)[0] || ccT('Roll to start.', 'ارمو الزهرة لنبلّش.');
+  var line = (g.last || []).slice(-1)[0] || ccT('Roll to start.', 'ارمو الزهرة تا نبلّش.');
   var seat = (g.seats || []).filter(function (s) { return s.pid === g.turnPid; })[0];
   var t = seat ? (g.tiles || []).filter(function (x) { return x.i === seat.pos; })[0] : null;
   var here = '';
@@ -4800,12 +4800,17 @@ function renderLudo(st) {
   $('ludoScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
   }).join('');
+  var ludoBtn = $('ludoRoll');
   if (g.phase === 'over') {
-    $('ludoRoll').disabled = false;
-    $('ludoRoll').textContent = 'New game';
+    ludoBtn.disabled = false;
+    ludoBtn.className = 'btn primary';
+    ludoBtn.textContent = 'New game';
   } else {
-    $('ludoRoll').disabled = !(g.myTurn && g.phase === 'roll');
-    $('ludoRoll').textContent = g.myTurn ? (g.phase === 'roll' ? 'Roll the dice' : 'Move a token') : 'Waiting for ' + (g.turnName || 'the next player');
+    // only red when the tap does something; otherwise it reads as a quiet status
+    var ludoCan = !!(g.myTurn && g.phase === 'roll');
+    ludoBtn.disabled = !ludoCan;
+    ludoBtn.className = ludoCan ? 'btn primary' : 'btn ghost';
+    ludoBtn.textContent = g.myTurn ? (g.phase === 'roll' ? 'Roll the dice' : 'Move a token') : 'Waiting for ' + (g.turnName || 'the next player');
   }
   var end = $('ludoEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
@@ -5919,7 +5924,7 @@ var AR = {
   'Close room': 'سكّر الغرفة',
   'Home': 'الرئيسية',
   'Sound on': 'الصوت شغّال',
-  'Tap Roll the dice to move.': 'كبوس «ارمي الزهر» لتتحرك.',
+  'Tap Roll the dice to move.': 'كبوس «ارمي الزهر» تا تتحرك.',
   'Come on': 'يلا',
   'Its own deck: the broad, funny, most-playable cards.': 'كروت خاصة: أوسع وأضحك كروت، وكلها بتتلعب.',
   'Its own deck: everyday, relatable cards.': 'كروت خاصة: كروت من يوميّاتنا.',
@@ -6300,8 +6305,8 @@ Object.assign(AR, {
   'Game over': 'خلصنا',
   'Your turn': 'دورك',
   'Roll the dice': 'ارمي الزهر',
-  'Tap roll to move.': 'كبوس «ارمي» لتمشي.',
-  'Roll to start.': 'ارمي الزهرة لنبلّش.',
+  'Tap roll to move.': 'كبوس «ارمي» تا تمشي.',
+  'Roll to start.': 'ارمي الزهرة تا نبلّش.',
   'You are in Roumieh': 'إنت بروميه',
   'Roumieh': 'روميه',
   'Roll for a 6': 'ارمي عالـ6',
@@ -6550,7 +6555,7 @@ Object.assign(AR, {
   'Waiting for a second player.': 'ناطرين لاعب تاني.',
   'Round over.': 'خلصت الجولة.',
   'Pick a letter.': 'اختار حرف.',
-  'Tap a column to drop your disc.': 'كبوس ع عمود لتنزّل القرص.',
+  'Tap a column to drop your disc.': 'كبوس ع عمود تا تنزّل القرص.',
   'Roll the dice. Ladders take you up, snakes take you down.': 'ارمي الزهر. السلالم بتطلّعك، والحيّات بتنزّلك.',
   'Nobody got four': 'ما حدا عمل أربعة',
   'Full board, nobody got four. A draw.': 'اللوحة امتلت، وما حدا عمل أربعة. تعادل.',
