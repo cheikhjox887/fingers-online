@@ -367,6 +367,9 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
 }
 
+/* a tap presses down: every control gives 1.5px under the finger and dims a touch */
+button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:active,[data-cc]:active,[data-ludo]:active{translate:0 1.5px;filter:brightness(.92)}
+@media (prefers-reduced-motion: reduce){button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:active,[data-cc]:active,[data-ludo]:active{translate:0 0}}
 .brand{display:flex;align-items:center;gap:12px}
 .brandmark{width:44px;height:44px;flex:0 0 auto}
 .brand h1{margin:0}
@@ -6746,7 +6749,7 @@ var LANG_PATS = [
   [/^(\d+) turns? in the dark · a six brings it back, or pay (\d+)$/, 'باقي $1 دور بالعتمة · 6 بترجّع الكهربا، أو ادفع $2'],
   [/^(.+) paid (\d+) at (.+)\.$/, '$1 دفع $2 عند $3.'],
   [/^(.+) bought (.+) for (\d+)\.$/, '$1 اشترى $2 بـ$3.'],
-  [/^(.+) is home at (.+)\.$/, '$1 عندو $2.'],
+  [/^(.+) landed on their own (.+)\. Nothing to pay\.$/, '$1 عندو $2.'],
   [/^(.+) landed on (.+)\. Nobody owns it yet\. (\d+) to buy\.$/, '$1 وقف على $2. فاضي، $3.'],
   [/^(.+) landed on (.+) but cannot afford it\.$/, '$1 وقف على $2 بس ما معو.'],
   [/^(.+) bought a generator for (.+) \((\d+)\)\./, '$1 اشترى مولّدة لـ$2 بـ$3.'],
@@ -6839,7 +6842,7 @@ var LANG_PATS = [
   [/^(.+) landed on (.+) but cannot afford it\.$/, '$1 وقف ع $2 بس ما معو.'],
   [/^(.+) landed on Chorta and is held in Roumieh for (\d+) turns\.$/, '$1 وقف ع الشورتا وانحبس بروميه $2 أدوار.'],
   [/^(.+) landed on (.+)\. (.*)$/, '$1 وقف ع $2. $3'],
-  [/^(.+) is home at (.+)\.$/, '$1 ببيتو بـ$2.'],
+  [/^(.+) landed on their own (.+)\. Nothing to pay\.$/, '$1 ببيتو بـ$2.'],
   [/^(.+) paid (\d+) rent to (.+) at (.+) \(whole group, double\)\.$/, '$1 دفع $2 إيجار لـ$3 بـ$4 (المجموعة كاملة، دبل).'],
   [/^(.+) paid (\d+) rent to (.+) at (.+)\.$/, '$1 دفع $2 إيجار لـ$3 بـ$4.'],
   [/^(.+) moved to (.+)\.$/, '$1 انتقل لـ$2.'],

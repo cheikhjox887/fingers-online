@@ -972,7 +972,7 @@ function propResolve(g, room, seat, name, roll, noChain) {
       }
       propLog(g, name + ' landed on ' + tile.name + ' but cannot afford it.');
     } else if (owner === seat.pid) {
-      propLog(g, name + ' is home at ' + tile.name + '.');
+      propLog(g, name + ' landed on their own ' + tile.name + '. Nothing to pay.');
     } else {
       const holder = propSeatOf(g, owner);
       if (holder && holder.jail > 0) {
