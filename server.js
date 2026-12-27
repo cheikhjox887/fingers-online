@@ -38,7 +38,8 @@ function everyone18(room) {
 }
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
 const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'watch'];
-const GAME_COUNT = GAME_KEYS.length;
+// watch is a room of its own, not a game, so it never counts in the games number
+const GAME_COUNT = GAME_KEYS.filter(function (k) { return k !== 'watch'; }).length;
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const CATEGORIES = {
   popular: { label: 'Popular', decks: ['party', 'spicy'] },
