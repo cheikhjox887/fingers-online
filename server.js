@@ -3942,6 +3942,44 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/room/reset') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      room.chat = [];
+      room.watch = null;
+      room.stats = {};
+      room.answeredCards = 0;
+      room.skippedCards = 0;
+      room.current = null;
+      room.index = 0;
+      room.advanceAt = 0;
+      room.turnId = room.players[0] ? room.players[0].id : null;
+      broadcast(room);
+      saveRooms();
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/room/leave') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 200, { ok: true });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 200, { ok: true });
+      if (room.watch && room.watch.local && room.watch.local.pid === me.id) room.watch.local = null;
+      room.players = room.players.filter(function (x) { return x.id !== me.id; });
+      if (room.turnId === me.id) room.turnId = room.players[0] ? room.players[0].id : null;
+      if (room.host === me.id && room.players[0]) room.host = room.players[0].id;
+      if (room.watch && room.watch.share && room.watch.share.pid === me.id) room.watch.share = null;
+      broadcast(room);
+      saveRooms();
+      return json(res, 200, { ok: true, players: room.players.length });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/close') {
     return readBody(req, function (b) {
       const code = String(b.code || '').toUpperCase();

@@ -1130,12 +1130,14 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <button class="btn ghost iconbtn" id="callBtn" aria-label="Video call" title="Video call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h3.2l1.8 4-2 1.6a9.4 9.4 0 0 0 4.9 4.9l1.6-2 4 1.8V18a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4 6.7 2 2 0 0 1 6 4.5z"/></svg></button>
         <button class="btn ghost iconbtn" id="copyBtn" aria-label="Invite" title="Invite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 7.3"/><path d="M14 10a4 4 0 0 0-5.7 0L6 12.3a4 4 0 0 0 5.7 5.7L13 16.7"/></svg></button>
         <button class="btn ghost iconbtn" id="reactOpen" aria-label="Reactions" title="Reactions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><circle cx="9.4" cy="10" r=".9"/><circle cx="14.6" cy="10" r=".9"/></svg></button>
+        <button class="btn ghost iconbtn" id="resetBtn" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5V9h-4.5"/></svg></button>
         <button class="btn ghost iconbtn" id="moreBtn" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
       </div>
       <div id="moreMenu" class="hidden">
         <button class="btn ghost hidden" id="lockBtn">Lock room</button>
         <button class="btn ghost hidden" id="chgBtn">Change game</button>
         <button class="btn ghost hidden" id="closeBtn">Close room for everyone</button>
+        <button class="btn ghost" id="leaveBtn">Leave room (the room stays open)</button>
       </div>
     </div>
     <div id="roomDeckRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -3717,6 +3719,25 @@ if ($('watchShareBtn')) $('watchShareBtn').onclick = function () {
 };
 setInterval(watchTick, 500);
 
+$('resetBtn').onclick = function () {
+  if (!S.code) return;
+  if (!confirm(ccT('Start this room over? The video, the queue, the chat and the scores are cleared for both of you. The room stays open and the code stays the same.', 'نبلّش الغرفة من جديد؟ الفيديو والطابور والشات والنقاط بينمحوا للطرفين. الغرفة بتضل مفتوحة والكود نفسه.'))) return;
+  post('/api/room/reset', { code: S.code, playerId: S.playerId }).then(function () {
+    try { if (W.p && W.p.stopVideo) W.p.stopVideo(); } catch (e) {}
+    try { if (lvEl()) { lvEl().srcObject = null; lvEl().src = ''; lvEl().style.display = 'none'; } } catch (e) {}
+    Object.keys(LV.peers).forEach(function (k) { try { LV.peers[k].close(); } catch (e) {} });
+    LV.peers = {}; LV.stream = null; LV.mine = false; LV.applied = 0;
+    if ($('chatList')) $('chatList').innerHTML = '';
+    renderWatchLocal(S, { local: null });
+  }).catch(function () {});
+};
+$('leaveBtn').onclick = function () {
+  if (!S.code) return;
+  if (!confirm(ccT('Leave this room? It stays open for the other person.', 'تطلع من الغرفة؟ بتضل مفتوحة للتاني.'))) return;
+  post('/api/room/leave', { code: S.code, playerId: S.playerId }).then(function () {
+    $('homeBtn').onclick();
+  }).catch(function () { $('homeBtn').onclick(); });
+};
 $('homeBtn').onclick = function () {
   if (W.screen) stopScreenShare();
   if (CALL.on) endCall();
@@ -7966,6 +7987,8 @@ var AR = {
   'One video, both phones': 'فيديو واحد، على التلفونين',
   'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
   'Tap for sound': 'دوس للصوت',
+  'Leave room (the room stays open)': 'اطلع من الغرفة (بتضل مفتوحة)',
+  'Start over': 'من جديد',
   'You': 'إنت',
   'Mic on': 'المايك شغّال',
   'Mic off': 'المايك مطفّي',
@@ -8111,6 +8134,8 @@ var AR_ATTR = {
   'Video call': 'مكالمة فيديو',
   'Reactions': 'ردّات فعل',
   'Room menu': 'قائمة الغرفة',
+  'Start over': 'من جديد',
+  'Leave room (the room stays open)': 'اطلع من الغرفة (بتضل مفتوحة)',
   'Host': 'المضيف',
   'Room PIN': 'رمز الغرفة',
   'Room id or invite link': 'رمز الغرفة أو اللينك'
