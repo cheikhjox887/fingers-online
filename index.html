@@ -4418,30 +4418,40 @@ function diceFxStop() {
   if (fx._spin) clearInterval(fx._spin);
   if (fx.parentNode) fx.parentNode.removeChild(fx);
 }
+function propRollSettle() {
+  PROP_DICE_SPIN = false;
+  PROP_POSTING = false;
+  PROP_BUSY = false;
+  var pend = PROP_PENDING;
+  PROP_PENDING = null;
+  if (pend) renderProp(pend);
+}
 function propRollNow() {
   if (PROP_POSTING) return;
   PROP_POSTING = true;
+  PROP_BUSY = true;
   PROP_DICE_SPIN = true;
   Sfx.roll();
   diceFxStart();
+  var guard = setTimeout(function () { diceFxStop(); propRollSettle(); }, 4000);
   post('/api/prop/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
     var body = r.body || {};
     var faces = (body.dice2 && body.dice2.length === 2) ? body.dice2 : null;
     setTimeout(function () {
+      clearTimeout(guard);
       var land = faces || [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
       diceFxLand(land);
       if (faces) lastPropDice2 = faces;
       if (body.dice) lastPropDice = body.dice;
-      PROP_DICE_SPIN = false;
       var dz = $('propDice');
       if (dz) { dz.innerHTML = propDiceHTML(lastPropDice2); dz.classList.remove('hot'); }
       var cd = document.querySelector('.prop-centre-die');
       if (cd) cd.innerHTML = propDiceHTML(lastPropDice2);
       $('propMsg').textContent = r.ok ? '' : (body.error || 'Not now.');
       setTimeout(diceFxStop, 520);
-      PROP_POSTING = false;
+      setTimeout(propRollSettle, 300);
     }, 660);
-  });
+  }).catch(function () { clearTimeout(guard); diceFxStop(); propRollSettle(); });
 }
 function propPost(url, extra) {
   if (PROP_POSTING) return;
