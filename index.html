@@ -1048,16 +1048,6 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       </div>
     </div>
     <div style="height:12px"></div>
-    <div class="card" id="watchCard" style="padding:14px;gap:10px;border:1px solid rgba(56,189,248,.35);background:linear-gradient(180deg,rgba(56,189,248,.10),rgba(20,16,34,.6))">
-      <div style="display:flex;align-items:center;gap:8px">
-        <span id="watchBadge" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#0b1020;background:#8fd6ff;border-radius:999px;padding:3px 8px">Not a game</span>
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8fd6ff;font-weight:800">Watch together</div>
-      </div>
-      <p class="note" style="margin:0;text-align:start">One video for both phones, with the call and the room chat. Paste a YouTube link in the room; for Netflix or Shahid, share a screen.</p>
-      <button class="btn primary" id="watchCreateBtn" style="padding:12px 16px;font-size:14px">Start a watch room</button>
-      <p class="err" id="watchCreateErr" style="margin:0"></p>
-    </div>
-    <div style="height:12px"></div>
     <div class="card" id="joinCard" style="padding:12px;gap:8px">
       <label>Join with an invite</label>
       <div class="row" style="gap:8px">
@@ -1167,6 +1157,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <div class="eyebrow">Other sites</div>
         <p class="note" style="margin:0;text-align:start">Netflix, Shahid and other sites cannot play inside this page. Share your screen with sound instead, and your partner sees it on their phone.</p>
         <button class="btn ghost" id="watchShareBtn" type="button">Share my screen</button>
+        <p class="note" id="watchShareHint" style="margin:0;text-align:start">Pick a screen or a tab, and tick Share audio.</p>
         <p class="err" id="watchShareErr" style="margin:0"></p>
       </div>
       <div id="watchShareStage" class="hidden">
@@ -2490,17 +2481,18 @@ $('createBtn').onclick = function () {
   });
 };
 
-$('pickWatchBtn').onclick = function () {
-  $('pickWatchErr').textContent = '';
-  if (!$('name').value.trim()) { $('pickWatchErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('name').focus(); return; }
-  $('watchCreateBtn').click();
-};
-$('watchCreateBtn').onclick = function () {
-  $('watchCreateErr').textContent = '';
+function startWatchRoom() {
+  var err = $('pickWatchErr');
+  if (err) err.textContent = '';
   setGame('watch');
-  if (!$('name').value.trim()) { $('watchCreateErr').textContent = ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'); return; }
+  if (!$('name').value.trim()) {
+    if (err) err.textContent = ccT('Type a name first.', 'اكتب اسمك اول.');
+    $('name').focus();
+    return;
+  }
   $('createBtn').click();
-};
+}
+$('pickWatchBtn').onclick = startWatchRoom;
 $('joinBtn').onclick = function () {
   var n = $('name').value.trim();
   var raw = $('code').value.trim();
@@ -2609,7 +2601,14 @@ function callNote(t) {
 }
 
 function rtcConfig() {
-  return { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+  return { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    { urls: 'turn:global.relay.metered.ca:80', username: '84bccc0a8466ee8dfccf7ba2', credential: '1nx/zcwAzlb9Yswb' },
+    { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: '84bccc0a8466ee8dfccf7ba2', credential: '1nx/zcwAzlb9Yswb' },
+    { urls: 'turn:global.relay.metered.ca:443', username: '84bccc0a8466ee8dfccf7ba2', credential: '1nx/zcwAzlb9Yswb' },
+    { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: '84bccc0a8466ee8dfccf7ba2', credential: '1nx/zcwAzlb9Yswb' }
+  ] };
 }
 
 function makeVideo(isLocal) {
@@ -3242,14 +3241,29 @@ $('watchShareSound').onclick = function () {
   $('watchShareSound').classList.add('hidden');
 };
 $('watchShareStop').onclick = function () { stopScreenShare(); };
+var CAN_SHARE_SCREEN = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+(function () {
+  if (CAN_SHARE_SCREEN) return;
+  ['watchShareBtn', 'watchShareHint', 'watchShareErr'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+})();
+function requestShare(c) {
+  return navigator.mediaDevices.getDisplayMedia(c).catch(function (e) {
+    if (!c.audio || (e && e.name === 'NotAllowedError')) throw e;
+    return navigator.mediaDevices.getDisplayMedia({ video: c.video, audio: false }).then(function (stream) {
+      var err = $('watchShareErr');
+      if (err) err.textContent = ccT('Sharing without sound: this browser would not capture the audio.', 'عم تشارك بلا صوت: هالمتصفح ما قدر ياخد الصوت.');
+      return stream;
+    });
+  });
+}
 $('watchShareBtn').onclick = function () {
   if (W.screen) { stopScreenShare(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-    $('watchShareErr').textContent = ccT('This browser cannot share a screen. Use Chrome on a computer.', 'هالمتصفح ما بيشارك الشاشة. استعمل Chrome على الكمبيوتر.');
-    return;
-  }
+  if (!CAN_SHARE_SCREEN) return;
   $('watchShareErr').textContent = '';
-  navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true }).then(function (stream) {
+  requestShare({ video: { frameRate: 15 }, audio: true }).then(function (stream) {
     W.screen = stream;
     var mine = ccT('You are sharing', 'انت عم تشارك');
     showShareStage(stream, mine, true);
@@ -7501,6 +7515,7 @@ var AR = {
   'Waiting': 'ناطر',
   'Waiting…': 'ناطر…',
   'Watch together': 'اتفرجوا سوا',
+  'Pick a screen or a tab, and tick Share audio.': 'اختار شاشة أو تبويب، وفعّل مشاركة الصوت.',
   'Not a game': 'مش لعبة',
   'One video for both phones, with the call and the room chat. Paste a YouTube link in the room; for Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين، مع المكالمة وشات الغرفة. حط لينك يوتيوب جوّا الغرفة؛ ولنتفليكس أو شاهد، شارك الشاشة.',
   'Start a watch room': 'افتح غرفة تفرّج',
