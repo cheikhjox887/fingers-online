@@ -584,7 +584,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
 #ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
-#ccMid{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:26px;padding:2px 0}
+#ccMid{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:26px;padding:2px 0;margin-bottom:auto}
 #ccPileWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
 #ccStatus{flex:0 0 auto;text-align:center;min-height:38px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 #ccLine{font-size:13px;line-height:1.25;font-weight:700;color:#efeaff}
@@ -2814,7 +2814,7 @@ function renderCc(st) {
   $('ccHandCount').textContent = '(' + handLen + ')';
   var grew = handLen > ccHandSeen && ccHandSeen > 0;
   hand.innerHTML = (g.hand || []).map(function (c, i) {
-    return lcCardHtml(c, { size: 'hand', dim: !c.playable && g.myTurn, playable: !!c.playable && g.myTurn, rise: !!c.playable && g.myTurn, flip: grew && i === handLen - 1, attrs: 'data-cc="' + c.id + '"' });
+    return lcCardHtml(c, { size: 'hand', dim: !c.playable, playable: !!c.playable, rise: !!c.playable && g.myTurn, flip: grew && i === handLen - 1, attrs: 'data-cc="' + c.id + '"' });
   }).join('');
   ccHandSeen = handLen;
   var kids = hand.children;
