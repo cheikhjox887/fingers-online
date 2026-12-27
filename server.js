@@ -1680,6 +1680,7 @@ const server = http.createServer(function (req, res) {
 
   if (req.method === 'POST' && p === '/api/create') {
     return readBody(req, function (b) {
+      if (ageFromDob(b.dob) === null) return json(res, 403, { error: 'Your age is needed to play.', needAge: true });
       const id = crypto.randomUUID();
       const isPublic = !!b.public;
       const code = isPublic ? newPublicCode() : newCode();
@@ -1763,6 +1764,7 @@ const server = http.createServer(function (req, res) {
 
   if (req.method === 'POST' && p === '/api/join') {
     return readBody(req, function (b) {
+      if (ageFromDob(b.dob) === null) return json(res, 403, { error: 'Your age is needed to play.', needAge: true });
       const code = String(b.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room with that code' });
