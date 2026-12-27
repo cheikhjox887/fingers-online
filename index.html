@@ -302,6 +302,14 @@ html[dir=rtl] .prop-nm{letter-spacing:0}
 html[dir="rtl"] body{font-family:"IBM Plex Sans Arabic",Rubik,"Geeza Pro","Noto Naskh Arabic",Tahoma,sans-serif;letter-spacing:0}
 html[dir="rtl"] .logo,html[dir="rtl"] h1,html[dir="rtl"] .gp-title,html[dir="rtl"] .end-name,html[dir="rtl"] .end-kicker,html[dir="rtl"] .brand,html[dir="rtl"] #waitTitle,html[dir="rtl"] .pc-txt,html[dir="rtl"] .esc-title,html[dir="rtl"] .prop-logo-ar{font-family:Almarai,"IBM Plex Sans Arabic",Rubik,sans-serif}
 html[dir="rtl"] *{letter-spacing:normal !important}
+/* Arabic words need a real gap between them at small sizes, or a two-word label reads as one */
+html[dir="rtl"] button,html[dir="rtl"] .lc-chip,html[dir="rtl"] .eyebrow,html[dir="rtl"] label{word-spacing:.1em}
+/* Arabic section headers carry no small-caps trick, so they sit a step larger than the Latin ones */
+html[dir="rtl"] .eyebrow{font-size:13.5px}
+html[dir="rtl"] .top{font-size:12.5px}
+html[dir="rtl"] label{font-size:12.5px}
+html[dir="rtl"] .end-kicker,html[dir="rtl"] .cc-moment-k,html[dir="rtl"] .pc-eyebrow,html[dir="rtl"] .pcard .pc-eyebrow,html[dir="rtl"] .esc-place{font-size:12.5px}
+html[dir="rtl"] [style*="text-transform:uppercase"]{font-size:12.5px !important}
 html[dir="rtl"] .prop-logo,html[dir="rtl"] .brand h1{letter-spacing:.12em !important}
 html[dir="rtl"] .prop-grid{direction:ltr}
 html[dir="rtl"] .prop-name,html[dir="rtl"] .prop-price{font-size:6.8px;max-height:15px;line-height:1.15}
@@ -517,15 +525,15 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 .lc.c-mountain{--lc:#1B8A4B}
 .lc.c-sun{--lc:#E3A008}
 .lc.c-wild{--lc:#2b2350;background:conic-gradient(from 45deg,#D6273C 0 25%,#E3A008 0 50%,#1B8A4B 0 75%,#1668A8 0 100%)}
-.lc .lc-corner{position:absolute;font-size:13px;font-weight:800;color:var(--lc);line-height:1;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;direction:ltr;unicode-bidi:isolate}
-.lc .lc-corner .lc-v{line-height:1;display:block}
+.lc .lc-corner{position:absolute;font-size:13px;font-weight:800;color:var(--lc);line-height:1;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;direction:ltr;unicode-bidi:isolate;width:12px}
+.lc .lc-corner .lc-v{line-height:1;display:block;font-size:12px}
 .lc .lc-corner .lc-st{display:block;width:11px;height:11px}
 .lc .lc-corner .lc-st svg{width:100%;height:100%;display:block}
-.lc.lc-pile .lc-corner .lc-st{width:16px;height:16px}
-.lc .lc-corner.tl{top:4px;left:6px}
-.lc .lc-corner.br{bottom:4px;right:6px;transform:rotate(180deg)}
+.lc.lc-pile .lc-corner .lc-st{width:12px;height:12px}
+.lc .lc-corner.tl{top:3px;left:3px}
+.lc .lc-corner.br{bottom:3px;right:3px;transform:rotate(180deg)}
 .lc .lc-corner svg{width:13px;height:13px;display:block}
-.lc .lc-face{position:absolute;inset:13% 11%;border-radius:12px;background:#fff;border:2px solid var(--lc);
+.lc .lc-face{position:absolute;inset:15% 15%;border-radius:12px;background:#fff;border:2px solid var(--lc);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}
 .lc .lc-pip{width:30%;max-width:30px;color:var(--lc);opacity:.92;line-height:0}
 .lc .lc-pip svg{width:100%;height:auto;display:block}
@@ -590,7 +598,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
   background:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
 #ccHead{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 #ccHeadMid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
-#ccTurn{font-size:11px;font-weight:800;letter-spacing:.04em;color:#9a93b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ccTurn{display:none}
 #ccColour .lc-chip{font-size:10px;letter-spacing:.08em}
 .cc-hbtn{width:36px;height:36px;flex:0 0 auto;border-radius:11px;border:1px solid rgba(255,255,255,.14);
   background:rgba(255,255,255,.06);color:#cfc7e6;display:flex;align-items:center;justify-content:center;padding:0}
