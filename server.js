@@ -370,7 +370,13 @@ function oddSync(room) {
   const o = oddRoom(room);
   const ids = room.players.map(function (p) { return p.id; });
   if (o.phase === 'deal' || !o.order || !o.order.length) return;
-  if (!o.clues || !o.clues.length) { oddDeal(room); return; }
+  if (!o.clues || !o.clues.length) {
+    // someone joined before the first clue: deal them in, but it is still the same round
+    const keepRound = o.round;
+    oddDeal(room);
+    if (keepRound) o.round = keepRound;
+    return;
+  }
   o.order = o.order.filter(function (id) { return ids.indexOf(id) > -1; });
   ids.forEach(function (id) { if (o.order.indexOf(id) === -1) o.order.push(id); });
   if (o.turnIdx >= o.order.length) o.turnIdx = 0;
