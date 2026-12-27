@@ -927,9 +927,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         </div>
         <div id="oddSub" style="font-size:12px;opacity:.9"></div>
         <div id="oddOrder" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px"></div>
+        <div id="oddMode" class="hidden" style="font-size:11.5px;color:#9a93b8;margin-top:6px"></div>
         <div id="oddNeedMore" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);color:#ffd166">
-          <div style="font-size:14px;font-weight:800" id="oddNeedMoreT">Waiting for a third player (2/3)</div>
-          <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Imposter needs three. Two of you share a word and one has to bluff, so with two there is nobody to guess.</div>
+          <div style="font-size:14px;font-weight:800" id="oddNeedMoreT">Waiting for a second player (1/2)</div>
+          <div style="font-size:12px;font-weight:600;margin-top:4px;line-height:1.4">Two is enough to play: one of you gets the word, the other bluffs, and the one with the word calls it at the end.</div>
         </div>
       </div>
       <div class="flipwrap" id="oddWrap">
@@ -970,6 +971,11 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Who is the imposter?</div>
         <div id="oddVoteRow" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px"></div>
         <div id="oddVoteMsg" style="font-size:12px;color:#9a93b8"></div>
+      </div>
+      <div class="card hidden" id="oddCallBox" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your call</div>
+        <div id="oddCallBtns" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px"></div>
+        <div id="oddCallMsg" style="font-size:12px;color:#9a93b8"></div>
       </div>
       <div class="card hidden" id="oddReveal" style="padding:18px;gap:10px"></div>
     </div>
@@ -4328,7 +4334,7 @@ function renderOdd(st) {
   $('oddRound').textContent = 'Round ' + (o.round || 1);
   var needMore = !!o.needMore;
   var nm = $('oddNeedMore'); if (nm) nm.classList.toggle('hidden', !needMore);
-  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = 'Waiting for a third player (' + (o.playerCount || 2) + '/3)';
+  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = 'Waiting for a second player (' + (o.playerCount || 1) + '/2)';
   var needThird = !!o.needMore;
   var oddR = $('oddRound'); if (oddR) oddR.style.display = needThird ? 'none' : '';
   var oddC = $('oddCat'); if (oddC) oddC.style.display = needThird ? 'none' : '';
@@ -4375,11 +4381,15 @@ function renderOdd(st) {
   if (o.iAmOdd) {
     $('oddFaceLabel').textContent = 'You are the imposter';
     $('oddFaceWord').textContent = 'No word';
-    $('oddFaceNote').textContent = 'Everyone else has the same secret word. Listen to their clues, bluff one of your own, and do not get voted out.';
+    $('oddFaceNote').textContent = (S.state && S.state.odd && S.state.odd.callMode)
+      ? 'The other player has the secret word. Listen to the clue, bluff one of your own, and do not get called out.'
+      : 'Everyone else has the same secret word. Listen to their clues, bluff one of your own, and do not get voted out.';
   } else {
     $('oddFaceLabel').textContent = 'Your secret word';
     $('oddFaceWord').textContent = o.word || '';
-    $('oddFaceNote').textContent = (o.hint ? 'Hint: ' + o.hint + ' \u00b7 ' : '') + 'One of you has no word at all. Give a clue that fits, and watch who is guessing.';
+    $('oddFaceNote').textContent = (o.hint ? 'Hint: ' + o.hint + ' \u00b7 ' : '') + ((S.state && S.state.odd && S.state.odd.callMode)
+      ? 'The other player has no word. Give a clue that fits, and watch what he says.'
+      : 'One of you has no word at all. Give a clue that fits, and watch who is guessing.');
   }
   var cbox = $('oddCustomBox');
   if (cbox) {
@@ -4410,6 +4420,28 @@ function renderOdd(st) {
     }).join('');
   }
 
+  var callBox = $('oddCallBox');
+  if (callBox) {
+    callBox.classList.toggle('hidden', o.phase !== 'call');
+    if (o.phase === 'call') {
+      var cb = $('oddCallBtns');
+      if (o.canCall) {
+        cb.innerHTML = '<button class="btn ghost" data-oddcall="odd" style="padding:13px;font-size:13.5px;font-weight:800">He is the imposter</button>' +
+          '<button class="btn ghost" data-oddcall="clean" style="padding:13px;font-size:13.5px;font-weight:800">He is clean</button>';
+        $('oddCallMsg').textContent = 'You had the word, so the call is yours.';
+      } else {
+        cb.innerHTML = '';
+        $('oddCallMsg').textContent = 'Waiting for ' + (o.players.filter(function (p) { return p.id !== S.playerId; })[0] || {}).name + ' to call it.';
+      }
+    }
+  }
+  var modeLine = $('oddMode');
+  if (modeLine) {
+    modeLine.textContent = o.callMode
+      ? 'Two players: no vote. The one who had the word calls it at the end.'
+      : (o.playerCount >= 3 ? 'Three or more: everyone votes for who they think has no word.' : '');
+    modeLine.classList.toggle('hidden', !modeLine.textContent);
+  }
   var voteBox = $('oddVoteBox');
   voteBox.classList.toggle('hidden', o.phase !== 'vote');
   if (o.phase === 'vote') {
@@ -4424,7 +4456,7 @@ function renderOdd(st) {
   }
 
   if (needMore) {
-    ['oddClueBox', 'oddVoteBox', 'oddCluesCard', 'oddReveal', 'oddWrap', 'oddHide'].forEach(function (id) {
+    ['oddClueBox', 'oddVoteBox', 'oddCluesCard', 'oddReveal', 'oddWrap', 'oddHide', 'oddCallBox'].forEach(function (id) {
       var el = $(id); if (el) el.classList.add('hidden');
     });
     $('oddSub').textContent = '';
@@ -4439,8 +4471,9 @@ function renderOdd(st) {
   rev.classList.toggle('hidden', o.phase !== 'reveal' || !o.reveal);
   if (o.phase === 'reveal' && o.reveal) {
     var r = o.reveal;
-    var head = r.caught ? 'The crew caught the imposter' : 'The imposter got away';
     var mine = r.oddId === S.playerId;
+    var head = r.caught ? 'The crew caught the imposter' : 'The imposter got away';
+    if (r.mode === 'call') head = mine ? (r.right ? 'You got called out' : 'You got away with it') : (r.right ? 'You called it right' : 'You called it wrong');
     var ballots = (r.ballots || []).map(function (b) {
       return '<div dir="ltr" style="display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.05)">' +
         '<span style="flex:1">' + escText(b.fromName) + '</span>' +
@@ -4448,11 +4481,14 @@ function renderOdd(st) {
         '<span style="flex:1;text-align:right;font-weight:700">' + escText(b.toName) + (b.right ? ' \u2713' : '') + '</span></div>';
     }).join('');
     rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
-      '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (LANG === 'ar'
+      (r.mode === 'call' ? '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (LANG === 'ar'
+        ? escText(r.oddName) + ' كان الجاسوس. ' + escText(r.callByName || '') + ' قال ' + (r.call === 'odd' ? 'إنو جاسوس' : 'إنو نظيف') + '. الكلمة كانت ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(langLookup(langKey(r.cat)) || r.cat) + ')' : '') + '.'
+        : escText(r.oddName) + ' was the imposter. ' + escText(r.callByName || '') + ' called him ' + (r.call === 'odd' ? 'the imposter' : 'clean') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.') + '</div>' : '') +
+      (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + (LANG === 'ar'
         ? escText(r.oddName) + ' كان الجاسوس' + (r.tie ? '، والتصويت انقسم' : '') + '. الكلمة كانت ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(langLookup(langKey(r.cat)) || r.cat) + ')' : '') + '.'
-        : escText(r.oddName) + ' was the imposter' + (r.tie ? ', and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.') + '</div>' +
+        : escText(r.oddName) + ' was the imposter' + (r.tie ? ', and the vote was split' : '') + '. The word was ' + escText(String(r.word || '').toUpperCase()) + (r.cat ? ' (' + escText(r.cat) + ')' : '') + '.') + '</div>') +
       (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
-      '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>' +
+      (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>') +
       (ballots ? '<div style="margin-top:12px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
       '<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-top:12px;text-align:center">Points so far</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px;margin-top:6px">' + (o.players || []).map(function (p) {
@@ -4476,6 +4512,8 @@ document.addEventListener('click', function (ev) {
     });
     return;
   }
+  var c2 = t && t.getAttribute && t.getAttribute('data-oddcall');
+  if (c2) { post('/api/odd/call', { code: S.code, playerId: S.playerId, call: c2 }); return; }
   var v2 = t && t.getAttribute && t.getAttribute('data-oddvote');
   if (v2) { post('/api/odd/vote', { code: S.code, playerId: S.playerId, targetId: v2 }); }
 });
@@ -5763,6 +5801,17 @@ Object.assign(AR, {
   'Your turn: say one word.': 'دورك: قول كلمة وحدة.',
   'Waiting for the next clue.': 'ناطرين الكلمة اللي بعدها.',
   'Points so far': 'النقاط لهلق',
+  'Your call': 'قرارك',
+  'He is the imposter': 'هو الجاسوس',
+  'He is clean': 'هو نظيف',
+  'You had the word, so the call is yours.': 'إنت اللي عندك الكلمة، فالقرار إلك.',
+  'Two players: no vote. The one who had the word calls it at the end.': 'لاعبين تنتين: بلا تصويت. اللي عندو الكلمة بيقرّر بآخر الجولة.',
+  'Three or more: everyone votes for who they think has no word.': 'تلاتة أو أكتر: كل واحد بيصوّت للّي بيظن ما عندو كلمة.',
+  'You called it right': 'قرّرت صح',
+  'You called it wrong': 'قرّرت غلط',
+  'You got called out': 'انكشفت',
+  'You got away with it': 'ما حدا كشفك',
+  'Two is enough to play: one of you gets the word, the other bluffs, and the one with the word calls it at the end.': 'تنتين بيكفّوا: واحد بياخد الكلمة والتاني بيخدع، واللي عندو الكلمة بيقرّر بآخر الجولة.',
   'You voted right.': 'صوّتت صح.',
   'You voted for someone else.': 'صوّتت لغيرو.',
   'They saw through you.': 'شافوك.',
@@ -5919,6 +5968,9 @@ Object.assign(AR, {
 
   'Your secret word': 'كلمتك السرّية',
   'Everyone else has the same secret word. Listen to their clues, bluff one of your own, and do not get voted out.': 'كلن عندن نفس الكلمة السرّية. اسمع تلميحاتهن، لفّق تلميح من عندك، وما تخلي حد يصوّت عليك.',
+  'The other player has the secret word. Listen to the clue, bluff one of your own, and do not get called out.': 'اللاعب التاني عندو الكلمة السرّية. اسمع التلميح، لفّق تلميح من عندك، وما تخلي حد يكشفك.',
+  'One of you has no word at all. Give a clue that fits, and watch who is guessing.': 'حدا منكن ما عندو كلمة. عطي تلميح بيمشي، وراقب مين عم يخمّن.',
+  'The other player has no word. Give a clue that fits, and watch what he says.': 'اللاعب التاني ما عندو كلمة. عطي تلميح بيمشي، وراقب شو بيقول.',
   'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة بتشبه الكلمة السرّية، بس مو واضحة كتير تا الجاسوس ياخدها.',
 
   'Kitchen': 'المطبخ',
@@ -6054,6 +6106,7 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^Waiting for (.+) to call it\.$/, 'ناطرين $1 يقرّر.'],
   [/^(.+) deck$/i, 'كروت $1'],
   [/^Room (.+) · (\d+) decks? · Points mode$/, 'غرفة $1 · \u202a$2\u202c كروت · نقاط'],
   [/^Most confessions across (\d+) decks?$/, 'أكتر اعترافات عبر \u202a$1\u202c كروت'],
@@ -6162,6 +6215,9 @@ var LANG_PATS = [
   [/^Hangman · (.+) set your word$/, 'المشنقة · $1 حطّ كلمتك'],
   [/^Your word · hint: (.+)$/, 'كلمتك · تلميح: $1'],
   [/^Word set by (.+) · hint: (.+)$/, '$1 حطّ الكلمة · تلميح: $2'],
+  [/^Hint: (.+)$/, 'تلميح: $1'],
+  [/^Hint: (.+) · One of you has no word at all\. Give a clue that fits, and watch who is guessing\.$/, 'تلميح: $1 · حدا منكن ما عندو كلمة. عطي تلميح بيمشي، وراقب مين عم يخمّن.'],
+  [/^Hint: (.+) · The other player has no word\. Give a clue that fits, and watch what he says\.$/, 'تلميح: $1 · اللاعب التاني ما عندو كلمة. عطي تلميح بيمشي، وراقب شو بيقول.'],
   [/^Word set by (.+)$/, '$1 حطّ الكلمة'],
   [/^They still have (\d+) of (\d+) letters to find\.$/, 'باقيلن \u202a$1\u202c من \u202a$2\u202c حروف'],
   [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
