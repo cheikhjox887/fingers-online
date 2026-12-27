@@ -3150,7 +3150,7 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 403, { error: 'not in room' });
       const now = Date.now();
       me.reactAt = me.reactAt || 0;
-      if (now - me.reactAt < 3000) return json(res, 429, { error: 'slow down' });
+      if (now - me.reactAt < 6000) return json(res, 429, { error: 'slow down' });
       const REACTS = ['\u064A\u0644\u0627', '\u0648\u0644\u0648!', '\u064A\u0627 \u062D\u0631\u0627\u0645', '\u0647\u0647\u0647\u0647\u0647\u0647', '\u0647\u0647\u0647\u0647\u0647', '\u063A\u0634\u0651\u0627\u0634', '\u0628\u0631\u0627\u0641\u0648'];
       const r = String(b.react || '');
       if (REACTS.indexOf(r) === -1) return json(res, 400, { error: 'unknown reaction' });
