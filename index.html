@@ -859,6 +859,12 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 #watchQueue .wq-play{flex:1;min-width:0;text-align:start;background:none;border:0;color:#fff;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0}
 #watchQueue .wq-x{background:none;border:0;color:#fda4af;font-size:16px;font-weight:800;padding:0 4px;line-height:1}
 #watchShareStage{display:flex;flex-direction:column;gap:8px}
+/* in a watch room the call comes first: tiles, then the call controls,
+   then the movie, then the chat at the bottom */
+#roomView.watchmode .rhead{order:-10}
+#roomView.watchmode #callStrip{order:-3}
+#roomView.watchmode #callBar{order:-2}
+#roomView.watchmode #callNote{order:-1}
 #watchShareHead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9a93b8;font-weight:800}
 #watchShareVideo{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;object-fit:contain;display:block}
 #watchShareSound{font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166;align-self:flex-start}
@@ -1904,6 +1910,7 @@ function render(st) {
   $('c4View').classList.toggle('hidden', !(started && c4Now));
   $('bbView').classList.toggle('hidden', !(started && bbNow));
   $('watchView').classList.toggle('hidden', !(started && watchNow));
+  $('roomView').classList.toggle('watchmode', !!(started && watchNow));
   if (!watchNow && W.screen) stopScreenShare();
   $('propView').classList.toggle('hidden', !(started && propNow));
   var pubRoom = !!st.public;
