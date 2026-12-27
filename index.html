@@ -2455,7 +2455,9 @@ function renderHang(st) {
   var h = st.hang; if (!h) return;
   var setMode = h.mode === 'set';
   var iAmSetter = !!h.isSetter;
-  var playing = !!(h.word || h.isSetter || (setMode && h.setterName));
+  // the mode bar stays up until the round is really under way: a dealt word is not a started round
+  var played = !!((h.guessed && h.guessed.length) || (h.wrong && h.wrong.length) || h.done);
+  var playing = setMode ? !!h.setterName : played;
   $('hangMode').classList.toggle('hidden', playing);
   var pubHang = !!(S.state && S.state.public);
   $('hangModeSet').classList.toggle('hidden', pubHang);
@@ -2471,16 +2473,24 @@ function renderHang(st) {
 
   // the panel where a word gets set: shown until somebody has set one
   var setter = $('hangSetter');
-  var canSet = setMode && !h.setterName && h.twoPlayers;
+  var canSet = setMode && !h.setterName && h.twoPlayers && !h.iAmLastSetter;
   setter.classList.toggle('hidden', !canSet);
   if (canSet) {
     $('hangSetterTitle').textContent = 'Set a word for your partner';
     $('hangSetterNote').textContent = 'Type the word they have to guess. They never see it, only the blanks and the misses.';
   }
-  if (h.waiting && setMode && !canSet) {
-    // the other phone is choosing a word
-    $('hangWord').textContent = '…';
-    $('hangCat').textContent = 'Waiting for your partner to set your word.';
+  if (setMode && !h.setterName) {
+    // nobody has set a word yet: the mode bar and the box are the whole screen
+    $('hangWord').textContent = '';
+    $('hangCat').textContent = h.twoPlayers ? '' : 'Waiting for a second player.';
+    $('hangLives').textContent = '';
+    $('hangWrong').textContent = '';
+    $('hangKeys').innerHTML = '';
+    $('hangOpp').textContent = '';
+    $('hangDraw').innerHTML = gallows(0);
+    var endBox = $('hangEnd'); if (endBox) endBox.classList.add('hidden');
+    var oppBar = $('hangOppBar'); if (oppBar) oppBar.classList.add('hidden');
+    return;
   }
 
   if (iSetIt) {
@@ -4751,7 +4761,7 @@ $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { co
 $('hangSetSend').onclick = function () {
   var w = ($('hangSetWord').value || '').trim().toLowerCase();
   if (!w) { $('hangSetMsg').textContent = 'Type the word first.'; return; }
-  if (w.replace(/[^a-z]/g, '').length < 3) { $('hangSetMsg').textContent = 'Three letters at least.'; return; }
+  if (w.replace(/[^a-z\u0600-\u06FF]/g, '').length < 3) { $('hangSetMsg').textContent = 'Three letters at least.'; return; }
   $('hangSetMsg').textContent = '';
   post('/api/hang/setword', { code: S.code, playerId: S.playerId, word: w, hint: ($('hangSetHint').value || '').trim() }).then(function (r) {
     if (!r.ok) { $('hangSetMsg').textContent = (r.body && r.body.error) || 'Could not set it.'; return; }
@@ -5780,6 +5790,27 @@ Object.assign(AR, {
   'Waiting for your partner to set your word.': 'ناطرين شريكك يحط كلمتك.',
   'You set this one': 'هيدي إنت حطّيتها',
   'Your word': 'كلمتك',
+  'One of you sets the word, the other guesses it. Six misses and the guesser is out.': 'واحد منكن بيحط الكلمة والتاني بيخمّنها. ست غلطات واللي عم يخمّن بيطلع.',
+  'Hangman · set the word': 'المشنقة · حط الكلمة',
+  'Hangman · race your partner': 'المشنقة · سابق شريكك',
+  'You set this one': 'إنت حطيت هالكلمة',
+  'Round over.': 'خلصت الجولة.',
+  'Waiting for your partner to set your word.': 'ناطر شريكك يحطلك كلمة.',
+  'Type the word they have to guess. They never see it, only the blanks and the misses.': 'اكتب الكلمة اللي لازم يخمّنها. ما بيشوفها، بس الفراغات والغلطات.',
+  'Watching your partner guess. No board on this side.': 'عم تشوف شريكك يخمّن. ما في لوحة على هالجانب.',
+  'You got it': 'جبتها',
+  'Six misses. Out.': 'ست غلطات. طلعت.',
+  'Type the word first.': 'اكتب الكلمة أول شي.',
+  'Three letters at least.': 'تلات حروف عالأقل.',
+  'Could not set it.': 'ما قدرنا نحطها.',
+  'Waiting for a second player.': 'ناطر لاعب تاني.',
+  'at least three letters': 'تلات حروف عالأقل.',
+  'twenty letters at most': 'عشرين حرف كحد أقصى.',
+  'waiting for a second player': 'ناطر لاعب تاني.',
+  'your own word is off in public rooms': 'كلمتك إنت مطفية بالغرف العامة.',
+  'your partner is already setting this one': 'رفيقك عم يحط الكلمة هلق.',
+  'you set the last one, your partner sets this one': 'إنت حطيت الكلمة المرة اللي فاتت. هالمرة رفيقك بيحطها.',
+  'not in set-the-word mode': 'الغرفة مو على وضع حط الكلمة.',
   'Hangman · set the word': 'المشنقة · حط الكلمة',
   'Hangman · race your partner': 'المشنقة · سابق شريكك',
   'Partner: ': 'شريكك: ',
@@ -5977,6 +6008,15 @@ var LANG_PATS = [
   [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
   [/^(\d+) life left for them$/, 'باقيلن \u202a$1\u202c محاولة'],
   [/^(\d+) wins$/, '$1 فوز'],
+  [/^Hangman · (.+) set your word$/, 'المشنقة · $1 حطّ كلمتك'],
+  [/^Your word · hint: (.+)$/, 'كلمتك · تلميح: $1'],
+  [/^Word set by (.+) · hint: (.+)$/, '$1 حطّ الكلمة · تلميح: $2'],
+  [/^Word set by (.+)$/, '$1 حطّ الكلمة'],
+  [/^They still have (\d+) of (\d+) letters to find\.$/, 'باقيلن \u202a$1\u202c من \u202a$2\u202c حروف'],
+  [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
+  [/^1 life left for them$/, 'باقي إلها محاولة وحدة'],
+  [/^The word was (.+)$/, 'الكلمة كانت $1'],
+  [/^Your word was (.+)$/, 'كلمتك كانت $1'],
   [/^Pay (\d+)$/, 'ادفع $1'],
   [/^(\d+) turns? left$/, 'باقي $1 دور'],
   [/^(\d+) more turns?$/, 'باقي $1 أدوار'],
