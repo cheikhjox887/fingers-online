@@ -820,7 +820,7 @@ const PROP_WAS = [
 ];
 const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
-function propInit() { return { seats: [], turn: 0, dice: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
+function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
 function propCut(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 1) > -1; }
 function propCutNext(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 2) > -1; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
@@ -1027,8 +1027,11 @@ function propRoll(room) {
   const seats = propSeats(room);
   const seat = seats[g.turn];
   if (!seat || seat.out) { propNext(g, room); return null; }
-  let roll = 1 + Math.floor(Math.random() * 6);
+  const die1 = 1 + Math.floor(Math.random() * 6);
+  const die2 = 1 + Math.floor(Math.random() * 6);
+  let roll = die1 + die2;
   g.dice = roll;
+  g.dice2 = [die1, die2];
   const name = propNameOf(room, seat.pid);
   if (seat.zahmeh) {
     seat.zahmeh = false;
@@ -1038,7 +1041,7 @@ function propRoll(room) {
     g.dice = roll;
   }
   if (seat.jail > 0) {
-    if (roll === 6) {
+    if (die1 === 6 || die2 === 6) {
       seat.jail = 0;
       g.door = { mode: 'out', at: Date.now(), name: name };
       propLog(g, name + ' rolled a six and the power came back.');
@@ -1095,6 +1098,7 @@ function propState(room, pid) {
     jailFee: PROP_JAIL_FEE,
     myCash: turnSeat ? turnSeat.cash : 0,
     dice: g.dice,
+    dice2: g.dice2 || null,
     phase: g.phase,
     pending: g.pending,
     pendingName: pend ? pend.name : '',
@@ -2598,7 +2602,7 @@ const server = http.createServer(function (req, res) {
       if (g.phase !== 'roll') return json(res, 400, { error: 'decide on the property first' });
       const out = propRoll(room);
       broadcast(room);
-      return json(res, 200, { ok: true, dice: out ? out.dice : g.dice, phase: g.phase, pending: g.pending });
+      return json(res, 200, { ok: true, dice: out ? out.dice : g.dice, dice2: g.dice2 || null, phase: g.phase, pending: g.pending });
     });
   }
 
@@ -3257,6 +3261,30 @@ const server = http.createServer(function (req, res) {
       rooms.delete(code);
       saveRooms();
       return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/rooms-forget') {
+    return readBody(req, function (b) {
+      const list = Array.isArray(b.rooms) ? b.rooms.slice(0, 30) : [];
+      let closed = 0;
+      list.forEach(function (x) {
+        const code = String((x && x.code) || '').toUpperCase();
+        const room = rooms.get(code);
+        if (!room) return;
+        const pid = (x && x.playerId) || '';
+        if (!pid || !room.players.some(function (y) { return y.id === pid; })) return;
+        const others = room.players.filter(function (y) { return y.id !== pid && y.connected; });
+        if (others.length) return;
+        const payload = 'data: ' + JSON.stringify({ closed: true }) + '\n\n';
+        room.clients.forEach(function (cres) { try { cres.write(payload); } catch (e) {} });
+        room.oddCustom = [];
+        room.custom = [];
+        rooms.delete(code);
+        closed++;
+      });
+      if (closed) saveRooms();
+      return json(res, 200, { ok: true, closed: closed });
     });
   }
 
