@@ -1509,7 +1509,7 @@ function publicState(room, forPid) {
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, connected: p.connected, inCall: !!p.inCall };
+      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
     }),
     done: room.game === 'nhie' && started && room.index >= room.deck.length,
     escape: room.game === 'escape' ? escState(room, forPid) : null,
@@ -3117,8 +3117,9 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (me.age18 !== true) return json(res, 403, { error: '18+ only for calls', underage: true });
       const kind = String(b.kind || '');
-      if (kind === 'join') { me.inCall = true; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
-      if (kind === 'leave') { me.inCall = false; broadcast(room); return json(res, 200, { ok: true }); }
+      if (kind === 'join') { me.inCall = true; me.cam = false; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
+      if (kind === 'leave') { me.inCall = false; me.cam = false; broadcast(room); return json(res, 200, { ok: true }); }
+      if (kind === 'cam') { me.cam = !!b.on; broadcast(room); return json(res, 200, { ok: true, cam: me.cam }); }
       if (kind !== 'offer' && kind !== 'answer' && kind !== 'ice') return json(res, 400, { error: 'bad kind' });
       const to = String(b.to || '');
       const target = room.players.find(function (x) { return x.id === to; });

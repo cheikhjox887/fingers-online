@@ -1610,6 +1610,7 @@ function showReact(r) {
 }
 function render(st) {
   S.state = st;
+  try { if (typeof CALL !== 'undefined' && CALL.on) syncCallState(st); } catch (e) {}
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
   if ($('homeBar')) $('homeBar').classList.add('hidden');
@@ -2514,16 +2515,85 @@ function connectPeer(pid, initiator) {
       callStatus('Connection dropped. Reconnecting…');
     }
   };
-  if (initiator) {
-    pc.onnegotiationneeded = function () {
-      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
-        post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription });
-      }).catch(function () {});
-    };
-  }
+  pc.onnegotiationneeded = function () {
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription });
+    }).catch(function () {});
+  };
   return pc;
 }
 
+function camTrack() {
+  if (!CALL.local) return null;
+  var t = CALL.local.getVideoTracks();
+  return t && t.length ? t[0] : null;
+}
+// every tile says whether that phone's camera is really on, including a player who joins a live call
+function markTileCam(pid, on, label) {
+  var wrap = document.getElementById('tile-' + pid);
+  if (!wrap) return;
+  var v = wrap.querySelector('video');
+  var ph = wrap.querySelector('.cam-off');
+  if (!ph) {
+    ph = document.createElement('div');
+    ph.className = 'cam-off';
+    ph.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:#9a93b8;background:#140f1e;text-align:center;padding:2px;line-height:1.15';
+    wrap.appendChild(ph);
+  }
+  ph.textContent = label || 'Camera off';
+  ph.style.display = on ? 'none' : 'flex';
+  if (v) v.style.visibility = on ? 'visible' : 'hidden';
+}
+function setCam(on) {
+  if (!CALL.local) return;
+  CALL.camOff = !on;
+  callLabels();
+  if (on) {
+    var have = camTrack();
+    if (have) { have.enabled = true; markTileCam(S.playerId, true); post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: true }); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } }).then(function (vs) {
+      var t = vs.getVideoTracks()[0];
+      if (!CALL.local) { try { t.stop(); } catch (e) {} return; }
+      CALL.local.addTrack(t);
+      Object.keys(CALL.peers).forEach(function (k) {
+        var pc = CALL.peers[k];
+        try { pc.addTrack(t, CALL.local); } catch (e) {}
+      });
+      markTileCam(S.playerId, true);
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: true });
+    }).catch(function () {
+      CALL.camOff = true; callLabels();
+      callNote('Camera is blocked. Allow it for this site, then tap Camera again.');
+    });
+    return;
+  }
+  var t2 = camTrack();
+  if (t2) {
+    try { t2.stop(); } catch (e) {}
+    try { CALL.local.removeTrack(t2); } catch (e) {}
+    Object.keys(CALL.peers).forEach(function (k) {
+      var pc = CALL.peers[k];
+      pc.getSenders().forEach(function (snd) { if (snd.track && snd.track.kind === 'video') { try { pc.removeTrack(snd); } catch (e) {} } });
+    });
+  }
+  markTileCam(S.playerId, false, 'Camera off');
+  post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: false });
+}
+// read the room's real camera state: connect to whoever is on the call, and show each tile as it really is
+function syncCallState(st) {
+  if (!CALL.on || !st || !st.players) return;
+  st.players.forEach(function (p) {
+    if (p.id === S.playerId) return;
+    if (!p.inCall) {
+      var old = document.getElementById('tile-' + p.id);
+      if (old) old.remove();
+      return;
+    }
+    if (!CALL.peers[p.id] && CALL.local) connectPeer(p.id, S.playerId < p.id);
+    addTile(p.id, p.name, null, false);
+    markTileCam(p.id, !!p.cam, (p.name || 'Player') + '\nCamera off');
+  });
+}
 function handleRtc(m) {
   if (!CALL.on) return;
   var pc = CALL.peers[m.from] || connectPeer(m.from, false);
@@ -2553,14 +2623,15 @@ function startCall() {
   $('callStrip').classList.remove('hidden');
   $('callBar').classList.remove('hidden');
   callStatus('Asking for camera and mic…');
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true }).then(function (stream) {
+  navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (stream) {
     CALL.local = stream;
     CALL.on = true;
     CALL.muted = false;
-    CALL.camOff = false;
+    CALL.camOff = true;            // the camera never opens on its own
     $('callBtn').classList.add('on');
-    CALL.muted = false; CALL.camOff = false; callLabels();
+    callLabels();
     addTile(S.playerId, 'You', stream, true);
+    markTileCam(S.playerId, false, 'Camera off');
     callNote('');
     callStatus('You are on the call. Others can join from their phone.');
     post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' }).then(function (r) {
@@ -2606,12 +2677,7 @@ $('micBtn').onclick = function () {
   CALL.local.getAudioTracks().forEach(function (t) { t.enabled = !CALL.muted; });
   callLabels();
 };
-$('camBtn').onclick = function () {
-  if (!CALL.local) return;
-  CALL.camOff = !CALL.camOff;
-  CALL.local.getVideoTracks().forEach(function (t) { t.enabled = !CALL.camOff; });
-  callLabels();
-};
+$('camBtn').onclick = function () { if (!CALL.local) return; setCam(CALL.camOff); };
 
 $('homeBtn').onclick = function () {
   if (CALL.on) endCall();
