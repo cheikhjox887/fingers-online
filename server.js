@@ -8,6 +8,19 @@ let TOD = { truths: [], dares: [] };
 try { TOD = JSON.parse(fs.readFileSync(path.join(__dirname, 'truthordare.json'), 'utf8')); }
 catch (e) { TOD = (QUESTIONS.tod || { truths: [], dares: [] }); }
 const TOD18 = QUESTIONS.tod18 || { truths: [], dares: [] };
+function ageFromDob(dob) {
+  const d = new Date(String(dob || '') + 'T00:00:00');
+  if (!d || isNaN(d.getTime())) return null;
+  const now = new Date();
+  let a = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+  if (a < 0 || a > 120) return null;
+  return a;
+}
+function everyone18(room) {
+  return room.players.length > 0 && room.players.every(function (p) { return p.age18 === true; });
+}
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const CATEGORIES = {
@@ -1604,9 +1617,10 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
+      room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
       room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : 'nhie';
-      room.mature = (room.game === 'tod' && !isPublic) ? (!!b.mature && (b.category || room.category || 'popular') !== 'teens') : false;
+      room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
         room.esc = escInit(b.chapter);
@@ -1671,7 +1685,7 @@ const server = http.createServer(function (req, res) {
         });
       }
       room.pinHash = isPublic ? null : pinHash(b.pin);
-      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: room.age === undefined ? null : room.age, age18: (room.age === undefined || room.age === null) ? null : room.age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       rooms.set(code, room);
       saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
@@ -1692,9 +1706,11 @@ const server = http.createServer(function (req, res) {
       }
       if (room.game === 'escape' && room.players.length >= 2) return json(res, 409, { error: 'this room is for two players' });
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
+      const age = ageFromDob(b.dob);
+      if (room.mature && age !== null && age < 18) return json(res, 403, { error: '18+ only', underage: true });
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
-      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      room.players.push({ id: id, name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
     });
@@ -1816,6 +1832,22 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/age') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const age = ageFromDob(b.dob);
+      if (age === null) return json(res, 400, { error: 'bad date' });
+      me.age = age;
+      me.age18 = age >= 18;
+      if (room.mature && !me.age18) return json(res, 403, { error: '18+ only', underage: true });
+      broadcast(room);
+      return json(res, 200, { ok: true, age: age });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/guess') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -1876,7 +1908,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       if (room.game !== 'tod') return json(res, 400, { error: 'not a truth or dare room' });
       if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the deck' });
-      const mature = !room.public && !!b.mature && (room.category || 'popular') !== 'teens';
+      const mature = !!b.mature && (room.category || 'popular') !== 'teens' && everyone18(room);
       const src = mature ? TOD18 : TOD;
       room.mature = mature;
       room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
@@ -2837,7 +2869,7 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
-      if (room.public) { me.inCall = false; return json(res, 403, { error: 'public rooms have no calls' }); }
+      if (me.age18 !== true) return json(res, 403, { error: '18+ only for calls', underage: true });
       const kind = String(b.kind || '');
       if (kind === 'join') { me.inCall = true; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
       if (kind === 'leave') { me.inCall = false; broadcast(room); return json(res, 200, { ok: true }); }
@@ -2989,7 +3021,14 @@ const server = http.createServer(function (req, res) {
     const ext = path.extname(full);
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff' };
     const headers = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': 'no-cache' };
-    if (file === '/sw.js') { headers['service-worker-allowed'] = '/'; headers['cache-control'] = 'no-store'; }
+    if (file === '/sw.js') {
+      // a new build is a new service worker, so an open tab takes over and reloads itself
+      const sw = data.toString('utf8').replace(/const CACHE = '[^']*';/, "const CACHE = 'fingers-" + BUILD + "';");
+      headers['service-worker-allowed'] = '/';
+      headers['cache-control'] = 'no-store';
+      res.writeHead(200, headers);
+      return res.end(sw);
+    }
     res.writeHead(200, headers);
     res.end(data);
   });
