@@ -2646,8 +2646,14 @@ function renderXo(st) {
     var b = document.createElement('button');
     b.type = 'button';
     var mine = x.myPick === i;
-    b.style.cssText = 'aspect-ratio:1/1;min-height:64px;border-radius:16px;font-size:30px;font-weight:800;border:1px solid ' + (mine ? '#ffd166' : 'rgba(255,255,255,.14)') + ';background:' + (cell === '#' ? 'rgba(255,255,255,.05)' : (cell ? 'rgba(124,77,255,.16)' : 'rgba(255,255,255,.04)')) + ';color:' + (cell === 'X' ? '#b39dff' : cell === 'O' ? '#4ade80' : cell === '#' ? '#6b6480' : '#f6f4ff') + ';';
-    b.textContent = cell === '#' ? '·' : (cell || (mine ? x.mark : ''));
+    b.style.cssText = 'aspect-ratio:1/1;min-height:64px;border-radius:16px;font-size:30px;font-weight:800;border:1px solid ' + (mine ? '#ffd166' : (cell === '#' ? 'rgba(255,138,92,.35)' : 'rgba(255,255,255,.14)')) + ';background:' + (cell === '#' ? 'rgba(255,138,92,.12)' : (cell ? 'rgba(124,77,255,.16)' : 'rgba(255,255,255,.04)')) + ';color:' + (cell === 'X' ? '#b39dff' : cell === 'O' ? '#4ade80' : '#f6f4ff') + ';display:flex;align-items:center;justify-content:center';
+    if (cell === '#') {
+      // a burned square is the one thing that can happen in this game and nowhere else, so it has a mark of its own
+      b.innerHTML = '<svg viewBox="0 0 24 24" style="width:34px;height:34px;display:block" aria-hidden="true"><path d="M12 2.4c3.3 3.5 5.6 6.2 5.6 9.6a5.6 5.6 0 1 1-11.2 0c0-2.1 1-3.8 2.7-5.4.3 1.5 1 2.5 2.1 3.1.2-2.7.7-4.9 2.8-7.3z" fill="#ff8a5c"/><path d="M12 12.4c1.5 1.6 2.3 2.8 2.3 4.1a2.3 2.3 0 1 1-4.6 0c0-1.3.8-2.5 2.3-4.1z" fill="#ffe0c9"/></svg>';
+      b.setAttribute('aria-label', 'burned');
+    } else {
+      b.textContent = cell || (mine ? x.mark : '');
+    }
     b.disabled = x.done || !!cell || x.myPick != null || !x.twoPlayers;
     if (x.line && x.line.indexOf(i) > -1) b.style.boxShadow = 'inset 0 0 0 2px #ffd166';
     b.onclick = function () { post('/api/xo/pick', { code: S.code, playerId: S.playerId, cell: i }); };
@@ -2655,9 +2661,10 @@ function renderXo(st) {
   });
   $('xoStatus').textContent = x.done ? 'Finished' : ('Round ' + (x.round + 1));
   $('xoYou').textContent = 'You ' + x.myWins + ' – ' + x.oppWins + ' them';
+  var justBurned = !x.done && x.myPick == null && x.last && x.last.clash != null;
   $('xoLine').textContent = x.done
     ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
-    : (x.myPick != null ? 'Picked. Waiting for your partner…' : 'Pick a square. Your partner is picking one too. Same square burns.');
+    : (x.myPick != null ? 'Picked. Waiting for your partner…' : (justBurned ? 'Same square. It burned.' : 'Pick a square. Your partner is picking one too. Same square burns.'));
   $('xoSub').textContent = x.twoPlayers ? ('Burned: ' + x.board.filter(function (c) { return c === '#'; }).length) : 'Waiting for a second player.';
   var end = $('xoEnd');
   end.classList.toggle('hidden', !x.done);
@@ -6543,6 +6550,7 @@ Object.assign(AR, {
   'Hangman · race your partner': 'المشنقة · سابق شريكك',
   'Partner: ': 'شريكك: ',
   'Pick a square. Your partner is picking one too. Same square burns.': 'اختار مربع. شريكك عم يختار كمان. نفس المربع بيحترق.',
+  'Same square. It burned.': 'نفس المربع. احترق.',
   'Picked. Waiting for your partner…': 'اخترت. ناطرين شريكك…',
   'Burned: ': 'محروق: ',
   'Round ': 'الجولة ',
