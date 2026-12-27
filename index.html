@@ -512,12 +512,20 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 .lc.c-mountain{--lc:#1B8A4B}
 .lc.c-sun{--lc:#E3A008}
 .lc.c-wild{--lc:#2b2350;background:conic-gradient(from 45deg,#D6273C 0 25%,#E3A008 0 50%,#1B8A4B 0 75%,#1668A8 0 100%)}
-.lc .lc-corner{position:absolute;font-size:13px;font-weight:800;color:var(--lc);line-height:1;z-index:2}
+.lc .lc-corner{position:absolute;font-size:13px;font-weight:800;color:var(--lc);line-height:1;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lc .lc-corner .lc-v{line-height:1;display:block}
+.lc .lc-corner .lc-st{display:block;width:11px;height:11px}
+.lc .lc-corner .lc-st svg{width:100%;height:100%;display:block}
+.lc.lc-pile .lc-corner .lc-st{width:16px;height:16px}
 .lc .lc-corner.tl{top:4px;left:6px}
 .lc .lc-corner.br{bottom:4px;right:6px;transform:rotate(180deg)}
 .lc .lc-corner svg{width:13px;height:13px;display:block}
 .lc .lc-face{position:absolute;inset:13% 11%;border-radius:12px;background:#fff;border:2px solid var(--lc);
-  display:flex;align-items:center;justify-content:center;overflow:hidden}
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}
+.lc .lc-pip{width:30%;max-width:30px;color:var(--lc);opacity:.92;line-height:0}
+.lc .lc-pip svg{width:100%;height:auto;display:block}
+.lc .lc-face .lc-sym + .lc-pip{width:20%;max-width:20px;margin-top:-2px}
+.lc.lc-pile .lc-pip{width:33%;max-width:44px}
 .lc.c-wild .lc-face{border-color:#2b2350}
 .lc .lc-num{font-size:38px;font-weight:800;color:var(--lc);line-height:1;letter-spacing:-.03em}
 .lc .lc-big{font-size:40px;font-weight:800;color:var(--lc);line-height:1;letter-spacing:-.02em;direction:ltr;unicode-bidi:isolate}
@@ -2790,6 +2798,16 @@ function lcSym(v) {
   if (v === 'wild' || v === 'wild4') return '<svg viewBox="0 0 48 48" width="100%" height="100%"><path d="M24 24V5a19 19 0 0 1 19 19z" fill="#D6273C"/><path d="M24 24h19a19 19 0 0 1-19 19z" fill="#E3A008"/><path d="M24 24v19A19 19 0 0 1 5 24z" fill="#1B8A4B"/><path d="M24 24H5A19 19 0 0 1 24 5z" fill="#1668A8"/></svg>';
   return '';
 }
+// the four suits: a cedar, a wave, a mountain, a sun, drawn here as paths
+function lcSuitMark(c) {
+  var f = 'fill="currentColor"';
+  if (c === 'cedar') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 16.4 9h-2.6l3.6 5.2h-2.8L18.8 19H5.2l4.2-4.8H6.6L10.2 9H7.6z" ' + f + '/><rect x="10.9" y="18.4" width="2.2" height="3.4" rx=".6" ' + f + '/></svg>';
+  if (c === 'wave') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 10.4c2.4-3.2 4.6-3.2 7 0s4.6 3.2 7 0 4-2.4 5.6-1.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M2.2 16.6c2.4-3.2 4.6-3.2 7 0s4.6 3.2 7 0 4-2.4 5.6-1.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  if (c === 'mountain') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 19.4 8.6 6.8l4.2 7.2 2.4-3.6 5.6 9z" ' + f + '/><path d="M7 10.6l1.6-2.6 1.6 2.6z" fill="#fff" opacity=".85"/></svg>';
+  if (c === 'sun') return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" ' + f + '/><g stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M19.2 4.8l-1.9 1.9M6.7 17.3l-1.9 1.9"/></g></svg>';
+  return '';
+}
+
 // one card face: a numeral or an action symbol, in the corner and in the middle
 function lcCardHtml(card, opts) {
   opts = opts || {};
@@ -2803,11 +2821,14 @@ function lcCardHtml(card, opts) {
   var drawN = v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : '';
   var corner = drawN ? escText(drawN) : isNum ? escText(v) : lcSym(v);
   var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '<span class="lc-num">' + escText(v) + '</span>' : '<span class="lc-sym">' + lcSym(v) + '</span>';
+  var suit = lcSuitMark((card && card.c) || '');
+  var cornerHtml = '<span class="lc-v">' + corner + '</span>' + (suit ? '<span class="lc-st">' + suit + '</span>' : '');
+  if (suit) mid = mid + '<span class="lc-pip">' + suit + '</span>';
   var badge = '';
   return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
-    '<span class="lc-corner tl">' + corner + '</span>' +
+    '<span class="lc-corner tl">' + cornerHtml + '</span>' +
     '<span class="lc-face">' + mid + '</span>' +
-    '<span class="lc-corner br">' + corner + '</span>' + badge + '</div>';
+    '<span class="lc-corner br">' + cornerHtml + '</span>' + badge + '</div>';
 }
 var ccHandSeen = 0;
 var ccCountSeen = {};
@@ -2839,7 +2860,7 @@ function ccLayoutHand() {
   var stage = $('ccStage');
   var stageRect = stage ? stage.getBoundingClientRect() : { left: 0, width: 390 };
   var stageW = Math.round(stageRect.width) || window.innerWidth || 390;
-  var edge = 12, safeW = stageW - edge * 2;
+  var edge = 18, safeW = stageW - edge * 2;
   var cardW = n >= 14 ? 46 : n >= 12 ? 52 : n >= 10 ? 58 : n >= 8 ? 66 : n >= 7 ? 72 : 84;
   var cardH = Math.round(cardW * 1.47);
   var handH = cardH + 34;
