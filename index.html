@@ -2500,10 +2500,11 @@ function connectPeer(pid, initiator) {
   CALL.peers[pid] = pc;
   CALL.vsend = CALL.vsend || {};
   CALL.local.getAudioTracks().forEach(function (t) { pc.addTrack(t, CALL.local); });
-  var vs = pc.addTransceiver('video', { direction: 'sendrecv' });
-  CALL.vsend[pid] = vs.sender;
-  var vt0 = camTrack();
-  if (vt0) { try { vs.sender.replaceTrack(vt0); } catch (e) {} }
+  var vTrack = camTrack() || blankVideoTrack();
+  if (vTrack) {
+    var vSender = pc.addTrack(vTrack, CALL.local);
+    CALL.vsend[pid] = vSender;
+  }
   pc.onicecandidate = function (e) {
     if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: pid, data: e.candidate });
   };
@@ -2528,6 +2529,16 @@ function connectPeer(pid, initiator) {
   return pc;
 }
 
+function blankVideoTrack() {
+  if (CALL.blank) return CALL.blank;
+  try {
+    var cv = document.createElement('canvas'); cv.width = 2; cv.height = 2;
+    var cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, 2, 2);
+    var st = cv.captureStream ? cv.captureStream(5) : null;
+    if (st && st.getVideoTracks().length) { CALL.blank = st.getVideoTracks()[0]; return CALL.blank; }
+  } catch (e) {}
+  return null;
+}
 function camTrack() {
   if (!CALL.local) return null;
   var t = CALL.local.getVideoTracks();
@@ -2560,6 +2571,7 @@ function setCam(on) {
       var t = vs.getVideoTracks()[0];
       if (!CALL.local) { try { t.stop(); } catch (e) {} return; }
       CALL.local.addTrack(t);
+      CALL.cam = t;
       Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(t); } catch (e) {} });
       markTileCam(S.playerId, true);
       post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: true });
@@ -2571,9 +2583,11 @@ function setCam(on) {
   }
   var t2 = camTrack();
   if (t2) {
+    var blank = blankVideoTrack();
+    Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(blank); } catch (e) {} });
     try { t2.stop(); } catch (e) {}
     try { CALL.local.removeTrack(t2); } catch (e) {}
-    Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(null); } catch (e) {} });
+    CALL.cam = null;
   }
   markTileCam(S.playerId, false, 'Camera off');
   post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: false });
