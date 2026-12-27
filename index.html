@@ -451,17 +451,17 @@ button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:acti
 #pickRow .btn,#voteRow .btn{background:rgba(255,255,255,.07);color:#efeaff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);opacity:1}
 #pickRow .btn:disabled,#voteRow .btn:disabled{opacity:.42}
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
-.rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px;flex-wrap:wrap}
-.rhead-code{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;overflow:hidden;flex:1 1 auto}
-#roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.rhead{position:relative;display:flex;align-items:center;gap:6px;min-height:0;flex-wrap:nowrap}
+.rhead-code{display:flex;flex-direction:row;align-items:baseline;gap:6px;min-width:0;overflow:hidden;flex:1 1 auto}
+#roomCode{font-size:13px;font-weight:800;letter-spacing:.12em;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .prop-name,.prop-price,.end-pn,.p-name,#waitCode,#waitPinVal,.prop-cash,.prop-net{unicode-bidi:plaintext}
-#roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:normal;overflow-wrap:break-word;line-height:1.15;flex:0 1 auto;min-width:0;max-width:100%}
-html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:9.5px;max-width:100%}
+#roomGame{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ff5c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;min-width:0;flex:0 1 auto}
+html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;font-size:11px}
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
-.rhead-btns{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap;row-gap:4px;justify-content:flex-end;flex:0 1 auto;min-width:0}
-.iconbtn{width:30px;height:30px;min-width:30px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;border-radius:10px}
+.rhead-btns{display:flex;gap:4px;margin-left:auto;align-items:center;flex:0 0 auto}
+.iconbtn{width:32px;height:32px;min-width:32px;min-height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;border-radius:10px}
 .iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
 #moreMenu{position:absolute;right:0;top:38px;z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 #moreMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start}
@@ -492,8 +492,11 @@ html[dir="rtl"] .prop-centre .ph-name{font-size:11px}
 .iconbtn .slash{display:none}
 .iconbtn.off .slash{display:block}
 .iconbtn.off{opacity:.55}
-.langbtn-sm{width:auto!important;min-width:38px;padding:0 8px!important;font-size:12px;font-weight:800}
+.langbtn-sm{width:auto!important;min-width:34px;padding:0 6px!important;font-size:11px;font-weight:800}
 
+.modeh{font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--ink);margin:0 0 2px}
+#hangMode .btn,#oddCustomBox .btn{min-height:48px;font-size:14.5px;font-weight:800}
+#hangMode .btn{flex:1}
 .ps-row{gap:8px}
 .ps-row span{flex:1;min-width:0;white-space:normal;line-height:1.2}
 .ps-row b{white-space:nowrap;flex:0 0 auto}
@@ -593,14 +596,13 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccHand .lc:active{transform:translateY(-18px) rotate(0deg) scale(1.05)}
 
 /* ---- Last Card: one screen, no scroll ---- */
-/* the room header never cuts a button off: on a phone the icons get their own row */
+/* one slim row on every phone */
 @media (max-width:460px){
-  .rhead{flex-wrap:wrap;row-gap:6px}
-  .rhead-code{flex:1 1 100%;flex-direction:row;align-items:baseline;gap:8px}
-  .rhead-btns{flex:1 1 100%;justify-content:flex-end}
+  .rhead{gap:5px}
+  .iconbtn{width:31px;height:31px;min-width:31px;min-height:31px}
 }
-#ccStage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:6px;
-  height:100dvh;max-height:100dvh;box-sizing:border-box;overflow:hidden;
+#ccStage{position:fixed;left:0;right:0;bottom:0;top:calc(54px + env(safe-area-inset-top));z-index:50;display:flex;flex-direction:column;gap:6px;
+  height:calc(100dvh - 54px - env(safe-area-inset-top));max-height:calc(100dvh - 54px - env(safe-area-inset-top));box-sizing:border-box;overflow:hidden;
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
   background:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
 #ccHead{display:flex;align-items:center;gap:8px;flex:0 0 auto}
@@ -614,6 +616,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
   background:rgba(255,255,255,.06);color:#cfc7e6;display:flex;align-items:center;justify-content:center;padding:0}
 .cc-hbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ccHome svg,#ccMore svg{fill:currentColor;stroke:none}
+#ccHome,#ccSound{display:none!important}
 .cc-hbtn.off{color:#6f6890}
 #ccOpp{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:56px;padding:0 4px;overflow:hidden;margin-bottom:auto}
 #ccOpp .opp{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:68px;flex:1 1 0;min-width:0}
@@ -941,6 +944,7 @@ body.cc-lock{overflow:hidden}
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Deck</div>
       <button class="btn ghost visbtn" id="roomStd" aria-pressed="true" style="padding:8px 12px;font-size:12px">Standard</button>
       <button class="btn ghost visbtn" id="room18" aria-pressed="false" style="padding:8px 12px;font-size:12px">18+</button>
+      <p id="roomDeckNote" class="note hidden" style="flex:1 1 100%;text-align:start;margin:0;color:#ffd166"></p>
     </div>
     <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div id="mixLabel" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
@@ -981,7 +985,7 @@ body.cc-lock{overflow:hidden}
     <div id="escView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;gap:8px;align-items:center">
         <div id="escChapterTag" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800;flex:1">Chapter</div>
-        <button class="btn ghost" id="escSound" style="padding:7px 11px;font-size:11px">Sound off</button>
+        <button class="btn ghost off" id="escSound" style="padding:7px 11px;font-size:11px">Sound on</button>
       </div>
       <div class="qcard esc-scene" id="escScene" data-tier="escape">
         <div class="esc-art" id="escArt" data-ch=""></div>
@@ -1138,7 +1142,7 @@ body.cc-lock{overflow:hidden}
             <div id="ccColour"></div>
           </div>
           <button class="cc-hbtn" id="ccSound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-3.5v13L7 15H4zM15.5 8.5a4.5 4.5 0 0 1 0 7M18 6a8 8 0 0 1 0 12"/></svg></button>
-          <button class="cc-hbtn" id="ccMore" type="button" aria-label="More" title="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+          <button class="cc-hbtn" id="ccMore" type="button" aria-label="Room chat" title="Room chat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
         </div>
         <div id="ccOpp"></div>
         <div id="ccTurnBig"></div>
@@ -2607,7 +2611,11 @@ function escSoundStop() {
   if (a.ctx) { try { a.ctx.close(); } catch (e) {} a.ctx = null; }
   a.on = false; a.chapter = null;
   var b = document.getElementById('escSound');
-  if (b) { b.classList.add('off'); b.setAttribute('aria-label', 'Sound off'); }
+  if (b) {
+    b.classList.add('off');
+    b.textContent = ccT('Sound on', '\u0627\u0644\u0635\u0648\u062a \u0645\u0643\u062a\u0648\u0645');
+    b.setAttribute('aria-label', ccT('Turn the sound on', '\u0634\u063a\u0651\u0644 \u0627\u0644\u0635\u0648\u062a'));
+  }
 }
 function escSoundStart(chapter) {
   var a = ESC_AUDIO;
@@ -2648,7 +2656,11 @@ function escSoundStart(chapter) {
   }
   a.on = true; a.chapter = chapter;
   var b = document.getElementById('escSound');
-  if (b) { b.classList.remove('off'); b.setAttribute('aria-label', 'Sound on'); }
+  if (b) {
+    b.classList.remove('off');
+    b.textContent = ccT('Sound off', '\u0627\u0644\u0635\u0648\u062a \u0634\u063a\u0651\u0627\u0644');
+    b.setAttribute('aria-label', ccT('Turn the sound off', '\u0637\u0641\u0651\u064a \u0627\u0644\u0635\u0648\u062a'));
+  }
 }
 
 function renderXo(st) {
@@ -5539,8 +5551,15 @@ $('deck18').onclick = function () { setDeck(true); };
 $('roomStd').onclick = function () { if (S.code) post('/api/piles', { code: S.code, playerId: S.playerId, mature: false }); };
 $('room18').onclick = function () {
   if (!S.code) return;
-  if (!confirm('Switch this room to the 18+ deck? Adult in tone, nothing explicit. Everyone here should be 18 or over.')) return;
-  post('/api/piles', { code: S.code, playerId: S.playerId, mature: true });
+  if (!confirm(ccT('Switch this room to the 18+ deck? Adult in tone, nothing explicit. Everyone here should be 18 or over.', '\u0628\u062f\u0643 \u062a\u062d\u0648\u0651\u0644 \u0627\u0644\u063a\u0631\u0641\u0629 \u0639\u0644\u0649 \u0643\u0631\u0648\u062a +18\u061f \u0627\u0644\u062c\u0648\u0651\u0629 \u0644\u0644\u0643\u0628\u0627\u0631\u060c \u0628\u0644\u0627 \u0634\u064a \u0635\u0631\u064a\u062d. \u0643\u0644 \u0645\u0646 \u0628\u0627\u0644\u063a\u0631\u0641\u0629 \u0644\u0627\u0632\u0645 \u064a\u0643\u0648\u0646 18 \u0623\u0648 \u0623\u0643\u062a\u0631.'))) return;
+  var note = document.getElementById('roomDeckNote');
+  if (note) { note.classList.add('hidden'); note.textContent = ''; }
+  post('/api/piles', { code: S.code, playerId: S.playerId, mature: true }).then(function (r) {
+    if (r.ok && r.body && r.body.mature === false && note) {
+      note.textContent = ccT('The 18+ deck needs everyone in this room to be 18 or over, with their date of birth on file.', '\u0643\u0631\u0648\u062a +18 \u0628\u062f\u0647\u0627 \u0643\u0644 \u0645\u0646 \u0628\u0627\u0644\u063a\u0631\u0641\u0629 \u064a\u0643\u0648\u0646 18 \u0623\u0648 \u0623\u0643\u062a\u0631\u060c \u0648\u062a\u0627\u0631\u064a\u062e \u0645\u064a\u0644\u0627\u062f\u0648 \u0645\u0633\u062c\u0651\u0644.');
+      note.classList.remove('hidden');
+    }
+  });
 };
 $('gameNhie').onclick = function () { setGame('nhie'); };
 $('gameTod').onclick = function () { setGame('tod'); };
