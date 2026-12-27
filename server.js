@@ -365,6 +365,17 @@ function oddDeal(room) {
   o.startedAt = o.startedAt || Date.now();
   ids.forEach(function (id) { if (typeof o.scores[id] !== 'number') o.scores[id] = 0; });
 }
+// the room can grow or shrink between rounds: keep the clue order in step with the room
+function oddSync(room) {
+  const o = oddRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  if (o.phase === 'deal' || !o.order || !o.order.length) return;
+  if (!o.clues || !o.clues.length) { oddDeal(room); return; }
+  o.order = o.order.filter(function (id) { return ids.indexOf(id) > -1; });
+  ids.forEach(function (id) { if (o.order.indexOf(id) === -1) o.order.push(id); });
+  if (o.turnIdx >= o.order.length) o.turnIdx = 0;
+  Object.keys(o.votes || {}).forEach(function (v) { if (ids.indexOf(v) === -1) delete o.votes[v]; });
+}
 function oddState(room, pid) {
   const o = oddRoom(room);
   const ids = room.players.map(function (p) { return p.id; });
@@ -1714,11 +1725,24 @@ const server = http.createServer(function (req, res) {
       }
       if (room.game === 'escape' && room.players.length >= 2) return json(res, 409, { error: 'this room is for two players' });
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
+      // the same phone coming back: hand it its own seat instead of adding a second one
+      const dev = String(b.device || '').slice(0, 40);
+      if (dev) {
+        const again = room.players.filter(function (p) { return p.device && p.device === dev; })[0];
+        if (again) {
+          again.connected = true;
+          if (again.away !== undefined) again.away = false;
+          if (b.name) again.name = cleanName(b.name) || again.name;
+          broadcast(room);
+          return json(res, 200, { code: code, playerId: again.id, token: again.id, resumed: true, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
+        }
+      }
       const age = ageFromDob(b.dob);
       if (room.mature && age !== null && age < 18) return json(res, 403, { error: '18+ only', underage: true });
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
       room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      if (room.game === 'odd') oddSync(room);
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
     });
@@ -1855,6 +1879,7 @@ const server = http.createServer(function (req, res) {
       if (target.device && room.kicked.indexOf(target.device) === -1) room.kicked.push(target.device);
       sendTo(room, target.id, { kicked: true, by: me.name || 'The host' });
       room.players = room.players.filter(function (x) { return x.id !== target.id; });
+      if (room.game === 'odd') oddSync(room);
       if (room.turnId === target.id) room.turnId = room.players[0] ? room.players[0].id : null;
       if (room.prop) {
         const g = room.prop;
