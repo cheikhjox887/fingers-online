@@ -554,7 +554,7 @@ function ludoSeats(room) {
   const g = ludoRoom(room);
   const ids = room.players.map(function (p) { return p.id; });
   if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
-  const colours = ids.length === 2 ? ['red', 'teal'] : ids.length === 3 ? ['red', 'amber', 'teal'] : LUDO_COLOURS.slice(0, Math.max(1, ids.length));
+  const colours = LUDO_COLOURS.slice(0, Math.max(1, ids.length));
   g.seats = ids.map(function (id, i) { return { pid: id, colour: colours[i] || LUDO_COLOURS[i % 4], tokens: [-1, -1, -1, -1] }; });
   g.turn = 0; g.dice = null; g.phase = 'roll';
   return g.seats;
