@@ -3625,14 +3625,63 @@ function propTileHtml(t) {
     var chim = t.fullGroup ? '<rect x="18" y="0" width="3" height="4" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' : '';
     roof = '<svg class="prop-roof" viewBox="0 0 32 8" aria-hidden="true"><path d="M2 7 16 1 30 7Z" fill="' + ownerCol + '" stroke="' + PROP_INK + '" stroke-width=".8"/>' + chim + '</svg>';
   }
-  var nm = '<div class="prop-nm">' + escText(String(t.sn || t.name || '')) + '</div>';
+  var nm = '<div class="prop-nm">' + escText(propLabel(t)) + '</div>';
   if (t.gen) nm += '<div class="prop-gen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 3 6 13h5l-1 8 8-11h-5z"/></svg></div>';
   var ownStyle = ownerCol ? ';box-shadow:inset 0 0 0 3px ' + ownerCol + ',inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.35)' : '';
   return '<div class="' + cls + '" data-prop="' + t.i + '" style="grid-column:' + (rc[0] + 1) + ';grid-row:' + (rc[1] + 1) + ownStyle + '">' +
     roof + art + nm + '</div>';
 }
+var PROP_AR = {
+  'Start': 'البداية', 'Hamra': 'الحمرا', 'Achrafie': 'الأشرفية', 'Sobhiye': 'صبحيّة',
+  'Gemmayzeh': 'الجميزة', 'Mazout': 'المازوت', 'Broummana': 'برمانا', 'Beit Meri': 'بيت مري',
+  'Baabdat': 'بعبدات', 'Roumieh': 'الرومية', 'Jounieh': 'جونية', 'Kaslik': 'كسليك',
+  'Zahmeh': 'الزحمة', 'Faraya': 'فاريا', 'Sarraf': 'الصرّاف', 'Saida': 'صيدا', 'Sour': 'صور',
+  'Jezzine': 'جزين', 'Mostashfa': 'المستشفى', 'Aley': 'عاليه', 'Barouk': 'باروك',
+  'Moulida': 'المولّدة', 'Deir Qamar': 'دير القمر', 'Generator shop': 'محل المولّدة',
+  'Chtaura': 'شتورا', 'Zahle': 'زحلة', 'Wasta': 'واسطة', 'Baalbek': 'بعلبك',
+  'Baladiye': 'البلدية', 'Byblos': 'جبيل', 'Ehden': 'إهدن', 'Fibre': 'الفايبر',
+  'Tripoli': 'طرابلس', 'Halba': 'حلبا', 'Qoubaiyat': 'القبيات', 'Jomrok': 'الجمرك', 'Hermel': 'الهرمل'
+};
+// the board keeps its own log on the server in English; the Arabic board says the same things in Arabic
+var PROP_LOG_AR = [
+  [/^(.+) drew Sobhiye: (.+?)( \((\+?-?\d+)\))?$/, '$1 سحب صبحيّة: $2$3'],
+  [/^(.+) drew Wasta: (.+)$/, '$1 سحب واسطة: $2'],
+  [/^(.+) moved to (.+)\.$/, '$1 مشي ل$2.'],
+  [/^(.+) is stuck in Zahmeh traffic\. The next roll is halved\.$/, '$1 وقع بالزحمة. الرمية الجاية بتنصّف.'],
+  [/^(.+) called in a favour and the (.+) fee is cancelled\.$/, '$1 استعمل واسطة و$2 بلا رسوم.'],
+  [/^(.+) paid (\d+) at (.+)\.$/, '$1 دفع $2 بـ$3.'],
+  [/^(.+) hit a power cut and is sitting in the dark for 2 turns\.$/, '$1 عليه قطع كهربا وقاعد بالعتمة لـ2 أدوار.'],
+  [/^(.+) landed on (.+) and paid (\d+)\.$/, '$1 وقف ع$2 ودفع $3.'],
+  [/^(.+) stopped at the generator shop, but has no place without one\.$/, '$1 وقف عند محل المولّدة، بس ما عندو بيت بلا مولّدة.'],
+  [/^(.+) cannot afford a generator \((\d+)\)\.$/, '$1 ما يقدر يشتري مولّدة ($2).'],
+  [/^(.+) bought a generator for (.+) \((\d+)\)\. It charges double in a power cut\.$/, '$1 اشترى مولّدة لـ$2 ($3). بتضاعف الإيجار وقت القطع.'],
+  [/^(.+) has a neighbour who wants to sell: (.+) drops to (\d+)\.$/, '$1 عندو جار بدو يبيع: $2 نزل لـ$3.'],
+  [/^(.+) landed on (.+)\. It is free, (\d+)\.$/, '$1 وقف ع$2. فاضي، بـ$3.'],
+  [/^(.+) landed on (.+) but cannot afford it\.$/, '$1 وقف ع$2 بس ما يقدر يشتري.'],
+  [/^(.+) is the last one standing\.$/, '$1 آخر واحد واقف.'],
+  [/^Last round\. The fullest house takes it\.$/, 'آخر جولة. أكتر بيت معبّي بياخدها.'],
+  [/^(.+) is out of cash\.$/, '$1 خلص مصريو.'],
+  [/^(.+) lets a favour go: (.+)$/, '$1 خلّى واسطة تمشي: $2']
+];
+function propLogAr(text) {
+  var out = String(text == null ? '' : text);
+  if (LANG !== 'ar' || !out) return out;
+  for (var i = 0; i < PROP_LOG_AR.length; i++) {
+    var m = PROP_LOG_AR[i][0].exec(out);
+    if (m) { out = PROP_LOG_AR[i][1].replace(/\$(\d)/g, function (_, n) { return m[Number(n)] || ''; }); break; }
+  }
+  var k;
+  for (k in AR) { if (k.length > 9 && out.indexOf(k) >= 0) out = out.split(k).join(AR[k]); }
+  for (k in PROP_AR) { if (out.indexOf(k) >= 0) out = out.split(k).join(PROP_AR[k]); }
+  return out;
+}
+function propLabel(t) {
+  if (!t) return '';
+  if (LANG === 'ar' && PROP_AR[t.name]) return PROP_AR[t.name];
+  return String(t.sn || t.name || '');
+}
 function propCentreHtml(g) {
-  var line = (g.last || []).slice(-1)[0] || 'Roll to start.';
+  var line = (g.last || []).slice(-1)[0] || ccT('Roll to start.', 'ارمو الزهرة تا نبلّش.');
   var seat = (g.seats || []).filter(function (s) { return s.pid === g.turnPid; })[0];
   var t = seat ? (g.tiles || []).filter(function (x) { return x.i === seat.pos; })[0] : null;
   var here = '';
@@ -3642,29 +3691,29 @@ function propCentreHtml(g) {
     var wnet = win ? (win.net === undefined ? win.cash : win.net) : 0;
     var snet = second ? (second.net === undefined ? second.cash : second.net) : 0;
     var busted = (g.seats || []).some(function (x) { return x.out; });
-    here = '<div class="prop-here"><div class="ph-name">' + (win ? (win.pid === S.playerId ? 'You win' : escText(win.name) + ' wins') : 'Game over') + '</div>' +
-      (second ? '<div class="ph-sub">by ' + (wnet - snet) + '</div>' +
+    here = '<div class="prop-here"><div class="ph-name">' + (win ? (win.pid === S.playerId ? ccT('You win', 'ربحت') : escText(win.name) + ccT(' wins', ' فاز')) : ccT('Game over', 'خلصت اللعبة')) + '</div>' +
+      (second ? '<div class="ph-sub">' + ccT('by ' + (wnet - snet), 'بفارق ' + (wnet - snet)) + '</div>' +
         '<div class="ph-sub">' + escText(win.name) + ' ' + wnet + ' \u00b7 ' + escText(second.name) + ' ' + snet + '</div>' : '') +
-      '<div class="ph-sub">' + (busted ? 'last one standing' : 'fullest house after ' + (g.roundLimit || 24) + ' rounds') + '</div></div>';
+      '<div class="ph-sub">' + (busted ? ccT('last one standing', 'آخر واحد واقف') : ccT('fullest house after ' + (g.roundLimit || 24) + ' rounds', 'أكتر بيت معبّي بعد ' + (g.roundLimit || 24) + ' جولة')) + '</div></div>';
   } else if (t) {
     var bits = [];
     if (g.phase === 'haggle' && g.haggle) {
-      bits.push(g.haggle.to === S.playerId ? 'yours' : escText(g.haggle.toName));
-      bits.push(g.haggle.rent + ' rent');
+      bits.push(g.haggle.to === S.playerId ? ccT('yours', 'إلك') : escText(g.haggle.toName));
+      bits.push(g.haggle.rent + ccT(' rent', ' إيجار'));
     } else if (t.owner) {
-      bits.push(t.owner === S.playerId ? 'yours' : escText(t.ownerName));
-      if (t.rentNow) bits.push((t.rentLabel || t.rentNow) + ' rent');
+      bits.push(t.owner === S.playerId ? ccT('yours', 'إلك') : escText(t.ownerName));
+      if (t.rentNow) bits.push((t.rentLabel || t.rentNow) + ccT(' rent', ' إيجار'));
     } else if (t.price) bits.push(t.price);
     else if (t.amount) bits.push('\u2212' + t.amount);
-    here = '<div class="prop-here"><div class="ph-name">' + escText(t.name) + '</div>' +
+    here = '<div class="prop-here"><div class="ph-name">' + escText(propLabel(t)) + '</div>' +
       (bits.length ? '<div class="ph-sub">' + escText(bits.join(' \u00b7 ')) + '</div>' : '') + '</div>';
   }
   return '<div class="prop-centre">' + propRosette() +
-    '<div class="prop-centre-in"><div class="prop-logo">BEYTI</div>' +
+    '<div class="prop-centre-in">' + (LANG === 'ar' ? '' : '<div class="prop-logo">BEYTI</div>') +
     '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' +
     here +
-    (g.phase === 'over' ? '' : '<div class="prop-last">' + escText(line) + '</div>' +
-      '<div class="prop-round">Round ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' of ' + (g.roundLimit || 24) + '</div>') + '</div></div>';
+    (g.phase === 'over' ? '' : '<div class="prop-last">' + escText(propLogAr(line)) + '</div>' +
+      '<div class="prop-round">' + ccT('Round ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' of ' + (g.roundLimit || 24), 'الجولة ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' من ' + (g.roundLimit || 24)) + '</div>') + '</div></div>';
 }
 function propTokSize(n) { return n === 1 ? 11 : n === 2 ? 10 : 8; }
 function propTokXY(i, n, slot) {
@@ -3824,7 +3873,8 @@ function renderProp(st) {
   }
   var cutEl = $('propCut');
   if (cutEl) {
-    var cutTxt = g.cutNow ? 'Power cut this round: rent only from a generator.' : (g.cutNext ? 'Power cut next round.' : '');
+    var cutTxt = g.cutNow ? ccT('Power cut this round: rent only from a generator.', 'قطع كهربا هالجولة: الإيجار بس من المولّدة.')
+      : (g.cutNext ? ccT('Power cut next round.', 'قطع كهربا الجولة الجاية.') : '');
     cutEl.textContent = cutTxt;
     cutEl.classList.toggle('hidden', !cutTxt);
   }
@@ -3876,11 +3926,12 @@ function renderProp(st) {
   if (g.dice) lastPropDice = g.dice;
   $('propTurn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : (g.turnName || 'Next player') + "'s turn");
   $('propTurn').style.color = g.turnColour ? PROP_SC[g.turnColour] : '';
-  $('propLine').textContent = g.phase === 'over'
+  var rawLine = g.phase === 'over'
     ? (g.winner ? escText(g.winnerName) + ' takes the board.' : 'Game over.')
     : (mine && g.myJail > 0 ? 'Roll a six for the power to come back, or pay ' + g.jailFee + ' for the generator.'
       : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?'
         : ((g.last || []).slice(-1)[0] || (mine ? 'Tap Roll the dice to move.' : escText(g.turnName || 'The other player') + ' is rolling.'))));
+  $('propLine').textContent = propLogAr(rawLine);
   var acts = '';
   if (g.phase === 'over') acts = '';
   else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In the dark \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
