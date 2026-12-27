@@ -51,7 +51,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
-body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(48% 38% at 18% 8%,rgba(124,58,237,.38),transparent 70%),radial-gradient(42% 34% at 86% 16%,rgba(236,72,153,.3),transparent 70%),radial-gradient(50% 40% at 50% 96%,rgba(14,165,233,.22),transparent 72%);filter:blur(8px)}
+body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(48% 38% at 18% 8%,rgba(124,58,237,.38),transparent 70%),radial-gradient(42% 34% at 86% 16%,rgba(236,72,153,.3),transparent 70%),radial-gradient(50% 40% at 50% 96%,rgba(14,165,233,.22),transparent 72%)}
 .wrap{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom))}
 .hidden{display:none!important}
 #brandWord{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,opacity .12s ease;user-select:none}
@@ -455,7 +455,7 @@ button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:acti
 .rhead-code{display:flex;flex-direction:row;align-items:center;gap:5px;min-width:0;overflow:hidden;flex:1 1 auto}
 #roomCode{font-size:12px;font-weight:800;letter-spacing:.08em;flex:0 0 auto;white-space:nowrap;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .prop-name,.prop-price,.end-pn,.p-name,#waitCode,#waitPinVal,.prop-cash,.prop-net{unicode-bidi:plaintext}
-#roomGame{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9ff5c7;white-space:normal;overflow-wrap:break-word;line-height:1.08;min-width:0;flex:1 1 auto}
+#roomGame{font-size:9px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#9ff5c7;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.08;min-width:0;flex:1 1 auto}
 html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;font-size:11px}
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
@@ -682,9 +682,9 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccTurnBig:empty{display:none}
 #ccTurnBig.mine{font-size:21px;letter-spacing:.01em;color:#ffd166}
 #ccPileWrap{position:relative}
-#ccHalo{position:absolute;left:50%;top:44%;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;
-  background:radial-gradient(circle,rgba(85,85,85,.5) 0%,rgba(85,85,85,.18) 46%,rgba(85,85,85,0) 72%);
-  filter:blur(4px);pointer-events:none;z-index:0;transition:background 260ms ease}
+#ccHalo{position:absolute;left:50%;top:44%;width:290px;height:290px;margin:-145px 0 0 -145px;border-radius:50%;
+  background:radial-gradient(circle,rgba(85,85,85,.42) 0%,rgba(85,85,85,.22) 34%,rgba(85,85,85,.08) 58%,rgba(85,85,85,0) 76%);
+  pointer-events:none;z-index:0;transition:background 260ms ease}
 #ccTop{position:relative;z-index:1}
 #ccColourName{font-size:10.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#efeaff;opacity:.92;margin-top:1px}
 #ccHandWrap{min-height:0!important}
@@ -1723,9 +1723,8 @@ function render(st) {
       return (x.myWins || 0) + ' \u2013 ' + (x.oppWins || 0) + ' rounds';
     }
     if (g === 'hang') {
-      var hh = st.hang || {};
-      if (p.id === S.playerId) return '';
-      return ccT((hh.oppLives || 0) + ' tries left', '\u0628\u0642\u064a \u2066' + (hh.oppLives || 0) + '\u2069 \u0645\u062d\u0627\u0648\u0644\u0627\u062a');
+      // the tries belong to the play panel, one line for each player
+      return '';
     }
     if (g === 'odd') {
       var oo = st.odd || {};
@@ -2762,8 +2761,6 @@ function renderHang(st) {
   var playing = setMode ? !!h.setterName : played;
   $('hangMode').classList.toggle('hidden', playing);
   var pubHang = !!(S.state && S.state.public);
-  $('hangModeSet').classList.toggle('hidden', pubHang);
-  if (pubHang && setMode && !playing) { $('hangModeNote').textContent = 'Public room: the words are random here. Make a private room to set your own.'; }
   var iSetIt = setMode && !!h.setterName && iAmSetter;
   $('hangModeRace').setAttribute('aria-pressed', setMode ? 'false' : 'true');
   $('hangModeSet').setAttribute('aria-pressed', setMode ? 'true' : 'false');
@@ -4957,7 +4954,17 @@ function renderOdd(st) {
   if (cbox) {
     var iHost = !!(S.state && S.state.host && S.state.host === S.playerId);
     var pubOdd = !!(S.state && S.state.public);
-    cbox.classList.toggle('hidden', !iHost || pubOdd);
+    cbox.classList.toggle('hidden', !iHost);
+    if (iHost) {
+      var addBtn = $('oddAddWord');
+      var wInput = $('oddWordInput');
+      var hInput = $('oddHintInput');
+      if (addBtn) addBtn.disabled = pubOdd;
+      if (wInput) wInput.disabled = pubOdd;
+      if (hInput) hInput.disabled = pubOdd;
+      var wNote = $('oddWordNote');
+      if (wNote && pubOdd) wNote.textContent = ccT('Public room: your own words are off here. Make a private room to add them.', '\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629: \u0643\u0644\u0645\u0627\u062a\u0643 \u0645\u0646 \u0639\u0646\u062f\u0643 \u0645\u0633\u0643\u0631\u0629 \u0647\u0648\u0646. \u0627\u0639\u0645\u0644 \u063a\u0631\u0641\u0629 \u062e\u0627\u0635\u0629 \u062a\u0627 \u062a\u0636\u064a\u0641\u0647\u0646.');
+    }
     if (iHost) {
       var note = $('oddWordNote');
       if (note && !note.textContent && o.customCount) note.textContent = o.customCount + (o.customCount === 1 ? ' word' : ' words') + ' of your own in the rotation.';
@@ -5808,7 +5815,7 @@ if ('serviceWorker' in navigator) {
 })();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 // a returning player should not have to type their name again on a second room
-try { var savedName = (localStorage.getItem('fingers-name') || '').trim(); if (savedName && $('name') && !$('name').value) $('name').value = savedName; } catch (e) {}
+// the home field always comes back empty: the name is not restored on a reload
 function inviteLine(msg) { var e = $('err'); if (e) e.textContent = msg; }
 function autoJoin(code) {
   var saved = '';
