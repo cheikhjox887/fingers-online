@@ -141,7 +141,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .ludo-cell.s-amber{background:rgba(245,158,11,.45)}
 .ludo-cell.s-teal{background:rgba(13,148,136,.45)}
 .ludo-cell.s-violet{background:rgba(124,58,237,.45)}
-.ludo-yard{position:absolute;width:36%;height:36%;margin:2%;border:2px solid;border-radius:16px;box-sizing:border-box;box-shadow:inset 0 0 24px rgba(0,0,0,.45)}
+.ludo-yard{position:absolute;width:36%;height:36%;margin:0;border:2px solid;border-radius:16px;box-sizing:border-box;box-shadow:inset 0 0 24px rgba(0,0,0,.45)}
+.ludo-socket{position:absolute;width:21%;height:21%;border-radius:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 2px currentColor,inset 0 2px 6px rgba(0,0,0,.55);opacity:.8;box-sizing:border-box}
 .ludo-centre{position:absolute;width:20%;height:20%;box-shadow:0 0 0 2px rgba(255,255,255,.25);background:conic-gradient(#e11d48 0 90deg,#f59e0b 90deg 180deg,#0d9488 180deg 270deg,#7c3aed 270deg 360deg);border-radius:8px;opacity:.85}
 .ludo-token{position:absolute;width:4.6%;height:4.6%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5);transition:transform .12s}
 .ludo-token.movable{box-shadow:0 0 0 2.5px #ffd166,0 0 12px rgba(255,209,102,.7);cursor:pointer}
@@ -4521,6 +4522,7 @@ document.addEventListener('click', function (ev) {
 
 // ---- ludo --------------------------------------------------------------
 var LUDO_C = SEAT_C;
+var LUDO_HOME_FILL = { red: '#8C3442', amber: '#C8811A', teal: '#0A5850', violet: '#4B268C' };
 var LUDO_LOOP_C = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
 var LUDO_HOME_C = { red: [[1,7],[2,7],[3,7],[4,7],[5,7]], amber: [[7,1],[7,2],[7,3],[7,4],[7,5]], teal: [[13,7],[12,7],[11,7],[10,7],[9,7]], violet: [[7,13],[7,12],[7,11],[7,10],[7,9]] };
 var LUDO_START_C = { red: 0, amber: 13, teal: 26, violet: 39 };
@@ -4537,8 +4539,20 @@ function ludoBuildBoard() {
   var corners = [
     { c: 'red', x: 0, y: 0 }, { c: 'amber', x: 9, y: 0 }, { c: 'teal', x: 9, y: 9 }, { c: 'violet', x: 0, y: 9 }
   ];
+  var YARD_T = {
+    red: [[1.5, 1.5], [4.5, 1.5], [1.5, 4.5], [4.5, 4.5]],
+    amber: [[10.5, 1.5], [13.5, 1.5], [10.5, 4.5], [13.5, 4.5]],
+    teal: [[10.5, 10.5], [13.5, 10.5], [10.5, 13.5], [13.5, 13.5]],
+    violet: [[1.5, 10.5], [4.5, 10.5], [1.5, 13.5], [4.5, 13.5]]
+  };
   corners.forEach(function (k) {
-    html += '<div class="ludo-yard" style="left:' + (k.x / 15 * 100) + '%;top:' + (k.y / 15 * 100) + '%;border-color:' + LUDO_C[k.c] + ';background:' + LUDO_C[k.c] + '22"></div>';
+    var socks = '';
+    YARD_T[k.c].forEach(function (t) {
+      var rx = ((t[0] + 0.5) / 15 * 100 - k.x / 15 * 100 - 2) / 36 * 100;
+      var ry = ((t[1] + 0.5) / 15 * 100 - k.y / 15 * 100 - 2) / 36 * 100;
+      socks += '<span class="ludo-socket" style="left:' + rx + '%;top:' + ry + '%;color:' + LUDO_C[k.c] + '"></span>';
+    });
+    html += '<div class="ludo-yard" style="left:' + (k.x / 15 * 100 + 2) + '%;top:' + (k.y / 15 * 100 + 2) + '%;border-color:' + LUDO_C[k.c] + ';background:' + LUDO_C[k.c] + '22">' + socks + '</div>';
   });
   var START_AT = {};
   Object.keys(LUDO_START_C).forEach(function (c) { START_AT[LUDO_START_C[c]] = c; });
@@ -4557,7 +4571,7 @@ function ludoBuildBoard() {
     }
   });
   Object.keys(LUDO_HOME_C).forEach(function (c) {
-    LUDO_HOME_C[c].forEach(function (p) { html += ludoCell(p[0], p[1], 'home h-' + c, 'background:' + LUDO_C[c] + '55;'); });
+    LUDO_HOME_C[c].forEach(function (p) { html += ludoCell(p[0], p[1], 'home h-' + c, 'background:' + LUDO_HOME_FILL[c] + ';'); });
   });
   html += '<div class="ludo-centre" style="left:' + (6 / 15 * 100) + '%;top:' + (6 / 15 * 100) + '%"></div>';
   board.innerHTML = html;
