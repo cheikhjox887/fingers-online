@@ -843,9 +843,6 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 /* watch together */
 #watchStage{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#07060c;border:1px solid rgba(255,255,255,.1)}
 #ytPlayer,#ytPlayer iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0}
-#watchEmbed{position:absolute;inset:0;background:#07060c}
-#watchEmbed iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#07060c}
-#watchEmbedFallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:radial-gradient(120% 100% at 50% 0%,rgba(56,189,248,.18),rgba(7,6,12,.96))}
 #watchEmpty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:6px;background:radial-gradient(120% 100% at 50% 0%,rgba(56,189,248,.22),rgba(7,6,12,.92))}
 .watch-eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8fd6ff;font-weight:800}
 .watch-empty-title{font-size:17px;font-weight:800;color:#fff;line-height:1.2}
@@ -1135,13 +1132,6 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <div class="watch-empty-title">One video, both phones</div>
           <p class="watch-empty-note">Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.</p>
         </div>
-        <div id="watchEmbed" class="hidden">
-          <iframe id="watchEmbedFrame" title="Shared page" referrerpolicy="no-referrer"></iframe>
-          <div id="watchEmbedFallback" class="hidden">
-            <p id="watchEmbedNote" class="note">This site will not play inside the page. Open it on both phones instead.</p>
-            <button class="btn primary" id="watchEmbedOpen" type="button">Open on both phones</button>
-          </div>
-        </div>
         <button id="watchSound" class="hidden" type="button">Tap for sound</button>
       </div>
       <div id="watchHead">
@@ -1156,31 +1146,19 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <button class="btn primary" id="watchAddBtn" style="padding:10px 16px;font-size:14px">Add</button>
         </div>
         <p class="err" id="watchErr" style="margin:6px 0 0"></p>
-        <div class="eyebrow" style="margin-top:6px">Link or search</div>
+        <div class="eyebrow" style="margin-top:6px">YouTube search</div>
         <div style="display:flex;gap:8px">
-          <input id="watchAny" class="grow" placeholder="Link or search" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin:0">
-          <button class="btn primary" id="watchAnyBtn" style="padding:10px 16px;font-size:14px">Add</button>
+          <input id="watchSearch" class="grow" placeholder="Search YouTube" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin:0">
+          <button class="btn primary" id="watchSearchBtn" style="padding:10px 16px;font-size:14px">Search</button>
         </div>
-        <p class="err" id="watchAnyErr" style="margin:6px 0 0"></p>
+        <p class="err" id="watchSearchErr" style="margin:6px 0 0"></p>
+        <div id="watchResults" style="display:flex;flex-direction:column;gap:6px"></div>
         <p class="note" id="watchAddNote" style="margin:0">The first link starts for both of you. The rest wait in the queue.</p>
       </div>
       <div class="card" id="watchQueueCard" style="padding:12px;gap:8px">
         <div class="eyebrow">Up next</div>
         <div id="watchQueue"></div>
         <p class="note" id="watchQueueEmpty" style="margin:0">Nothing queued.</p>
-      </div>
-      <div class="card" id="watchShareCard" style="padding:12px;gap:8px">
-        <div class="eyebrow">Other sites</div>
-        <p class="note" style="margin:0;text-align:start">Netflix, Shahid and other sites cannot play inside this page. Share your screen with sound instead, and your partner sees it on their phone.</p>
-        <button class="btn ghost" id="watchShareBtn" type="button">Share my screen</button>
-        <p class="note" id="watchShareHint" style="margin:0;text-align:start">Pick a screen or a tab, and tick Share audio.</p>
-        <p class="err" id="watchShareErr" style="margin:0"></p>
-      </div>
-      <div id="watchShareStage" class="hidden">
-        <div id="watchShareHead"><span id="watchShareWho">Screen</span></div>
-        <video id="watchShareVideo" playsinline autoplay muted></video>
-        <button id="watchShareSound" class="hidden" type="button">Tap for sound</button>
-        <button class="btn ghost" id="watchShareStop" type="button">Stop sharing</button>
       </div>
     </div>
     <div id="reactBar" class="hidden" style="position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9300;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:14px;background:rgba(20,16,34,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.6)">
@@ -3075,7 +3053,7 @@ function renderWatch(st) {
   var sig = [w.video, w.seq, w.playing ? 1 : 0].join('|');
   if (W.sig !== sig) { W.sig = sig; watchApply(false); }
   $('watchEmpty').classList.toggle('hidden', !!w.video);
-  renderWatchLink(w);
+  renderWatchSearch(w);
   $('watchNowTitle').textContent = w.title || (w.video ? 'YouTube video' : ccT('Nothing playing yet', 'ما في شي شغّال بعد'));
   $('watchNowBy').textContent = (w.video && w.byName) ? (ccT('by ', 'من ') + w.byName) : '';
   var off = 0;
@@ -3112,16 +3090,17 @@ function renderWatch(st) {
   $('watchQueueEmpty').classList.toggle('hidden', q.length > 0);
   var share = w.share;
   var mine = !!(share && share.pid === S.playerId);
-  $('watchShareBtn').textContent = W.screen ? ccT('Stop sharing', 'وقّف المشاركة') : ccT('Share my screen', 'شارك شاشتك');
+  var _sb = $('watchShareBtn');
+  if (_sb) _sb.textContent = W.screen ? ccT('Stop sharing', 'وقّف المشاركة') : ccT('Share my screen', 'شارك شاشتك');
   if (share && !mine) {
-    $('watchShareStage').classList.remove('hidden');
+    if ($('watchShareStage')) $('watchShareStage').classList.remove('hidden');
     $('watchShareWho').textContent = (share.name || 'They') + ccT(' is sharing', ' عم يشارك');
   } else if (mine && W.screen) {
-    $('watchShareStage').classList.remove('hidden');
+    if ($('watchShareStage')) $('watchShareStage').classList.remove('hidden');
     $('watchShareWho').textContent = ccT('You are sharing', 'انت عم تشارك');
   } else if (!W.screen) {
     closeRemoteShare();
-    $('watchShareStage').classList.add('hidden');
+    if ($('watchShareStage')) $('watchShareStage').classList.add('hidden');
   }
   if (W.screen && mine) {
     (st.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
@@ -3150,6 +3129,7 @@ function watchAdd() {
 // ---- screen share into the room --------------------------------------
 function showShareStage(stream, who, mine) {
   var v = $('watchShareVideo');
+  if (!$('watchShareStage')) return;
   if (!v) return;
   if (v.srcObject !== stream) { try { v.srcObject = stream; } catch (e) {} }
   $('watchShareStage').classList.remove('hidden');
@@ -3247,83 +3227,60 @@ function stopScreenShare() {
   if ($('watchShareBtn')) $('watchShareBtn').textContent = ccT('Share my screen', 'شارك شاشتك');
 }
 $('watchAddBtn').onclick = watchAdd;
-// ---- a link or a search, shared with the room -------------------------
-// Sites that refuse to be framed are known up front: they go straight to the
-// open-on-both fallback instead of showing a blank box.
-var NO_FRAME = /^(?:[a-z0-9-]+\.)*(google\.[a-z.]+|youtube\.com|youtu\.be|netflix\.com|shahid\.net|facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|whatsapp\.com|spotify\.com|linkedin\.com|amazon\.[a-z.]+|apple\.com|icloud\.com|openai\.com|chatgpt\.com|claude\.ai)$/i;
-function watchLinkErr(msg) { var e = $('watchAnyErr'); if (e) e.textContent = msg || ''; }
-function shareLink(url, title) {
-  $('watchAnyBtn').disabled = true;
-  post('/api/watch/embed', { code: S.code, playerId: S.playerId, url: url, title: title }).then(function (r) {
-    $('watchAnyBtn').disabled = false;
-    if (!r.ok) { watchLinkErr((r.body && r.body.error) || ccT('Could not add that link.', 'ما قدرنا نزيد اللينك.')); return; }
-    if ($('watchAny')) $('watchAny').value = '';
-  }).catch(function () { $('watchAnyBtn').disabled = false; });
-}
-$('watchAnyBtn').onclick = function () {
-  var v = ($('watchAny') && $('watchAny').value || '').trim();
-  if (!v) return;
-  watchLinkErr('');
-  if (/youtu\.?be/i.test(v) || /^[A-Za-z0-9_-]{11}$/.test(v)) {
-    if ($('watchUrl')) $('watchUrl').value = v;
-    if ($('watchAny')) $('watchAny').value = '';
-    watchAdd();
-    return;
-  }
-  var url = v;
-  if (!/^https?:\/\//i.test(url)) {
-    url = /^[^\s\/]+\.[a-z]{2,}([\/?#]|$)/i.test(url) ? 'https://' + url : 'https://duckduckgo.com/?q=' + encodeURIComponent(v);
-  }
-  shareLink(url, v);
-};
-$('watchAny').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); $('watchAnyBtn').click(); } });
-$('watchEmbedOpen').onclick = function () {
-  post('/api/watch/embed', { code: S.code, playerId: S.playerId, open: true }).then(function () {}).catch(function () {});
-};
-var WLINK = { url: '', openAt: 0, timer: 0 };
-function renderWatchLink(w) {
-  var box = $('watchEmbed');
-  if (!box) return;
-  var link = (!w.video && w.link && w.link.url) ? w.link : null;
-  if (!link) {
-    box.classList.add('hidden');
-    if (WLINK.url) { WLINK.url = ''; clearTimeout(WLINK.timer); try { $('watchEmbedFrame').src = 'about:blank'; } catch (e) {} }
-    return;
-  }
-  box.classList.remove('hidden');
-  if (WLINK.url !== link.url) {
-    WLINK.url = link.url;
-    var host = '';
-    try { host = new URL(link.url).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
-    var frame = $('watchEmbedFrame');
-    var fallback = $('watchEmbedFallback');
-    clearTimeout(WLINK.timer);
-    if (NO_FRAME.test(host)) {
-      frame.removeAttribute('src');
-      fallback.classList.remove('hidden');
-    } else {
-      fallback.classList.add('hidden');
-      frame.onload = function () { clearTimeout(WLINK.timer); };
-      frame.src = link.url;
-      WLINK.timer = setTimeout(function () { fallback.classList.remove('hidden'); }, 4500);
+// ---- YouTube search, shared with the room -----------------------------
+// The server fetches YouTube's own results page and hands back ids and titles;
+// the room keeps them, so both phones look at the same list.
+function watchSearchErr(msg) { var e = $('watchSearchErr'); if (e) e.textContent = msg || ''; }
+$('watchSearchBtn').onclick = function () {
+  var q = ($('watchSearch').value || '').trim();
+  if (!q) return;
+  watchSearchErr('');
+  $('watchSearchBtn').disabled = true;
+  post('/api/watch/search', { code: S.code, playerId: S.playerId, q: q }).then(function (r) {
+    $('watchSearchBtn').disabled = false;
+    if (!r.ok || (r.body && r.body.ok === false)) {
+      watchSearchErr(ccT('YouTube did not answer the search. Try again in a moment.', '\u064a\u0648\u062a\u064a\u0648\u0628 \u0645\u0627 \u062c\u0627\u0648\u0628 \u0639\u0644\u0649 \u0627\u0644\u0628\u062d\u062b. \u062c\u0631\u0651\u0628 \u0628\u0639\u062f \u0634\u0648\u064a.'));
     }
-  }
-  if (link.openAt && link.openAt !== WLINK.openAt) {
-    WLINK.openAt = link.openAt;
-    try { window.open(link.url, '_blank', 'noopener'); } catch (e) {}
-  }
+  }).catch(function () {
+    $('watchSearchBtn').disabled = false;
+    watchSearchErr(ccT('YouTube did not answer the search. Try again in a moment.', '\u064a\u0648\u062a\u064a\u0648\u0628 \u0645\u0627 \u062c\u0627\u0648\u0628 \u0639\u0644\u0649 \u0627\u0644\u0628\u062d\u062b. \u062c\u0631\u0651\u0628 \u0628\u0639\u062f \u0634\u0648\u064a.'));
+  });
+};
+$('watchSearch').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); $('watchSearchBtn').click(); } });
+function renderWatchSearch(w) {
+  var box = $('watchResults');
+  if (!box) return;
+  var s = w.search;
+  var sig = (s && s.items && s.items.length) ? (s.q + '|' + s.items.map(function (x) { return x.video; }).join(',')) : '';
+  if (box.getAttribute('data-sig') === sig) return;
+  box.setAttribute('data-sig', sig);
+  box.innerHTML = '';
+  if (!s || !s.items || !s.items.length) return;
+  s.items.forEach(function (it) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn ghost';
+    b.style.cssText = 'display:block;width:100%;text-align:start;padding:9px 10px;font-size:13px;line-height:1.3';
+    b.textContent = it.title;
+    b.onclick = function () {
+      if ($('watchUrl')) $('watchUrl').value = it.video;
+      watchAdd();
+      if ($('watchSearch')) $('watchSearch').value = '';
+    };
+    box.appendChild(b);
+  });
 }
 $('watchUrl').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); watchAdd(); } });
 $('watchSound').onclick = function () {
   try { W.p.unMute(); W.p.setVolume(100); } catch (e) {}
   $('watchSound').classList.add('hidden');
 };
-$('watchShareSound').onclick = function () {
+if ($('watchShareSound')) $('watchShareSound').onclick = function () {
   var v = $('watchShareVideo');
   if (v) { v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
   $('watchShareSound').classList.add('hidden');
 };
-$('watchShareStop').onclick = function () { stopScreenShare(); };
+if ($('watchShareStop')) $('watchShareStop').onclick = function () { stopScreenShare(); };
 var CAN_SHARE_SCREEN = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 (function () {
   if (CAN_SHARE_SCREEN) return;
@@ -3342,7 +3299,7 @@ function requestShare(c) {
     });
   });
 }
-$('watchShareBtn').onclick = function () {
+if ($('watchShareBtn')) $('watchShareBtn').onclick = function () {
   if (W.screen) { stopScreenShare(); return; }
   if (!CAN_SHARE_SCREEN) return;
   $('watchShareErr').textContent = '';
@@ -7598,6 +7555,8 @@ var AR = {
   'Waiting': 'ناطر',
   'Waiting…': 'ناطر…',
   'Watch together': 'اتفرجوا سوا',
+  'YouTube search': 'بحث يوتيوب',
+  'Search YouTube': 'ابحث على يوتيوب',
   'Link or search': 'لينك أو بحث',
   'This site will not play inside the page. Open it on both phones instead.': 'هالموقع ما بينفتح جوّا الصفحة. افتحو على التلفونين.',
   'Open on both phones': 'افتحو على التلفونين',

@@ -2031,7 +2031,7 @@ function bbState(room, pid) {
 // so a phone that buffers catches up instead of drifting away.
 const WATCH_QUEUE_MAX = 40;
 function watchInit() {
-  return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null };
+  return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null, search: null };
 }
 function watchRoom(room) {
   if (!room.watch) room.watch = watchInit();
@@ -2053,6 +2053,49 @@ function watchPos(w) {
   if (!w.playing) return base;
   return base + Math.max(0, (Date.now() - (w.atMs || Date.now())) / 1000);
 }
+
+// ---- YouTube search ------------------------------------------------------
+// No API key and no service: the server reads YouTube's own results page and
+// keeps the video ids and titles. The room stores the last search so both
+// phones look at the same list.
+function parseYtResults(html) {
+  const out = [];
+  const seen = {};
+  const re = /"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"/g;
+  let m;
+  while ((m = re.exec(html)) && out.length < 8) {
+    const id = m[1];
+    if (seen[id]) continue;
+    seen[id] = 1;
+    const win = html.slice(m.index, m.index + 8000);
+    const tm = /"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/.exec(win);
+    let title = tm ? tm[1] : '';
+    try { title = JSON.parse('"' + title + '"'); } catch (e) {}
+    out.push({ video: id, title: String(title).slice(0, 120) });
+  }
+  return out;
+}
+function ytSearch(q, cb) {
+  const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=en&gl=US';
+  const req = https.get(url, {
+    headers: {
+      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'accept-language': 'en-US,en;q=0.9'
+    }
+  }, function (r) {
+    if (r.statusCode !== 200) { r.resume(); return cb(new Error('status ' + r.statusCode)); }
+    let body = '';
+    r.setEncoding('utf8');
+    r.on('data', function (c) { body += c; if (body.length > 4000000) r.destroy(); });
+    r.on('end', function () {
+      const items = parseYtResults(body);
+      if (!items.length) return cb(new Error('no results'));
+      cb(null, items);
+    });
+  });
+  req.on('error', function (e) { cb(e); });
+  req.setTimeout(9000, function () { req.destroy(new Error('timeout')); });
+}
 function watchState(room) {
   const w = watchRoom(room);
   // a sharer who left the room is not sharing any more
@@ -2067,7 +2110,8 @@ function watchState(room) {
     byName: w.byName || '',
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
     share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
-    link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null
+    link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null,
+    search: (w.search && w.search.items && w.search.items.length) ? { q: w.search.q || '', items: w.search.items.slice(0, 8), byName: w.search.byName || '' } : null
   };
 }
 function watchSetVideo(room, me, video, title, t) {
@@ -3574,6 +3618,25 @@ const server = http.createServer(function (req, res) {
       w.seq = (w.seq || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, url: raw });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/search') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const q = String(b.q || '').trim().slice(0, 120);
+      if (!q) return json(res, 400, { error: 'Type something to search.' });
+      ytSearch(q, function (err, items) {
+        if (err) return json(res, 200, { ok: false, error: 'search failed' });
+        const w = watchRoom(room);
+        w.search = { q: q, items: items, byName: me.name || '' };
+        broadcast(room);
+        return json(res, 200, { ok: true, items: items });
+      });
     });
   }
 
