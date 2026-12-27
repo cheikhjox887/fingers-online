@@ -1139,6 +1139,20 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <div id="watchNowBy"></div>
       </div>
       <div id="watchSyncRow"><span id="watchDot"></span><span id="watchSyncText">Nothing playing</span></div>
+      <div class="card" id="watchLocalCard" style="padding:12px;gap:8px">
+        <div class="eyebrow" id="watchLocalEyebrow">From your phone</div>
+        <input type="file" id="watchLocalFile" accept="video/*" style="display:none">
+        <button class="btn" id="watchLocalPick" type="button" style="padding:10px 14px;font-size:14px">Pick a video from this phone</button>
+        <p class="note" id="watchLocalName" style="margin:0">No video from a phone yet.</p>
+        <div id="watchLocalStage" class="hidden"><video id="watchLocalVideo" playsinline webkit-playsinline style="width:100%;border-radius:12px;background:#000;display:block"></video></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn primary hidden" id="watchLocalPlay" type="button" style="padding:8px 14px;font-size:13px">Play</button>
+          <div id="watchLocalSeekWrap" class="hidden" style="display:flex;align-items:center;gap:6px;flex:1">
+            <input id="watchLocalSeek" type="range" min="0" max="1000" value="0" style="flex:1">
+          </div>
+        </div>
+        <p class="note" id="watchLocalState" style="margin:0"></p>
+      </div>
       <div class="card" id="watchAddCard" style="padding:12px;gap:8px">
         <div class="eyebrow">YouTube link</div>
         <div style="display:flex;gap:8px">
@@ -2817,6 +2831,7 @@ function syncCallState(st) {
 }
 function handleRtc(m) {
   if (m.scope === 'screen') { screenReceive(m); return; }
+  if (m.scope === 'local') { lvReceive(m); return; }
   if (!CALL.on) return;
   var pc = CALL.peers[m.from] || connectPeer(m.from, false);
   if (!pc) return;
@@ -3105,6 +3120,7 @@ function renderWatch(st) {
   if (W.screen && mine) {
     (st.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
   }
+  renderWatchLocal(st, w);
 }
 function watchAdd() {
   var v = ($('watchUrl') && $('watchUrl').value || '').trim();
@@ -3227,6 +3243,263 @@ function stopScreenShare() {
   if ($('watchShareBtn')) $('watchShareBtn').textContent = ccT('Share my screen', 'شارك شاشتك');
 }
 $('watchAddBtn').onclick = watchAdd;
+
+// ---- a video from your own phone, streamed to the room ----------------
+// The file never leaves the phone that picked it: the video element is captured
+// and its tracks ride a peer connection to the other phone. Play, pause and seek
+// are room events, so either phone can drive it, the same way the YouTube video
+// works on both screens.
+var LV = { stream: null, remote: null, peers: {}, mine: false, applied: 0, applying: 0, dur: 0, timer: 0 };
+function lvEl() { return $('watchLocalVideo'); }
+function lvLoc() { try { var w = (S.state && S.state.watch) || {}; return w.local || null; } catch (e) { return null; } }
+function lvNote(t) { var e = $('watchLocalState'); if (e) e.textContent = t || ''; }
+function lvPos(loc) {
+  if (!loc) return 0;
+  var t = Number(loc.at) || 0;
+  if (loc.playing) t += Math.max(0, (Date.now() - (Number(loc.atMs) || Date.now())) / 1000);
+  var d = Number(loc.dur) || 0;
+  if (d > 0 && t > d) t = d;
+  return t;
+}
+function lvCapture(v) {
+  if (v.captureStream) { try { return v.captureStream(); } catch (e) {} }
+  if (v.mozCaptureStream) { try { return v.mozCaptureStream(); } catch (e) {} }
+  // some phone browsers refuse captureStream on a local file: draw the frames
+  // into a canvas and capture that instead
+  var cv = document.createElement('canvas');
+  cv.width = v.videoWidth || 640; cv.height = v.videoHeight || 360;
+  var ctx = cv.getContext('2d');
+  var stopped = false;
+  (function draw() {
+    if (stopped) return;
+    if (v.videoWidth && (cv.width !== v.videoWidth || cv.height !== v.videoHeight)) { cv.width = v.videoWidth; cv.height = v.videoHeight; }
+    try { ctx.drawImage(v, 0, 0, cv.width, cv.height); } catch (e) {}
+    requestAnimationFrame(draw);
+  })();
+  var st = cv.captureStream ? cv.captureStream(30) : null;
+  if (st) st.__stopDraw = function () { stopped = true; };
+  return st;
+}
+function lvAudio(stream, v) {
+  if (!stream) return stream;
+  if (stream.getAudioTracks && stream.getAudioTracks().length) return stream;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return stream;
+    var ctx = new AC();
+    var src = ctx.createMediaElementSource(v);
+    var dest = ctx.createMediaStreamDestination();
+    src.connect(dest); src.connect(ctx.destination);
+    dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+  } catch (e) {}
+  return stream;
+}
+function lvConnect(pid, initiator) {
+  if (!LV.stream || !pid) return null;
+  if (LV.peers[pid]) return LV.peers[pid];
+  var pc = new RTCPeerConnection(rtcConfig());
+  LV.peers[pid] = pc;
+  LV.stream.getTracks().forEach(function (t) { pc.addTrack(t, LV.stream); });
+  pc.onicecandidate = function (e) {
+    if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: pid, data: e.candidate, scope: 'local' });
+  };
+  pc.onconnectionstatechange = function () {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      try { pc.close(); } catch (e) {}
+      delete LV.peers[pid];
+    }
+  };
+  if (initiator) {
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription, scope: 'local' });
+    }).catch(function () {});
+  }
+  return pc;
+}
+function lvDropRemote() {
+  if (LV.remote) { try { LV.remote.close(); } catch (e) {} }
+  LV.remote = null;
+  var v = lvEl();
+  if (v && !LV.mine) { try { v.srcObject = null; } catch (e) {} }
+}
+function lvReceive(m) {
+  if (m.kind === 'end') { lvDropRemote(); return; }
+  if (m.kind !== 'offer') {
+    var minePc = LV.peers[m.from];
+    if (!minePc) return;
+    if (m.kind === 'answer') minePc.setRemoteDescription(m.data).catch(function () {});
+    else if (m.kind === 'ice') minePc.addIceCandidate(m.data).catch(function () {});
+    return;
+  }
+  var pc = LV.remote;
+  if (!pc) {
+    pc = new RTCPeerConnection(rtcConfig());
+    LV.remote = pc;
+    pc.onicecandidate = function (e) {
+      if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: m.from, data: e.candidate, scope: 'local' });
+    };
+    pc.ontrack = function (e) {
+      var stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+      var v = lvEl();
+      if (!v) return;
+      LV.mine = false;
+      v.src = '';
+      v.srcObject = stream;
+      v.muted = false;
+      if ($('watchLocalStage')) $('watchLocalStage').classList.remove('hidden');
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {
+        v.muted = true;
+        var q = v.play(); if (q && q.catch) q.catch(function () {});
+        lvNote(ccT('Tap Play to hear it', 'اضغط شغّل لتسمعه'));
+      });
+    };
+    pc.onconnectionstatechange = function () { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') lvDropRemote(); };
+  }
+  if (m.kind === 'offer') {
+    pc.setRemoteDescription(m.data).then(function () { return pc.createAnswer(); }).then(function (a) {
+      return pc.setLocalDescription(a);
+    }).then(function () {
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'answer', to: m.from, data: pc.localDescription, scope: 'local' });
+    }).catch(function () {});
+  } else if (m.kind === 'answer') {
+    pc.setRemoteDescription(m.data).catch(function () {});
+  } else if (m.kind === 'ice') {
+    pc.addIceCandidate(m.data).catch(function () {});
+  }
+}
+function lvApply(loc) {
+  var v = lvEl();
+  if (!v || !LV.mine) return;
+  var t = Number(loc.at) || 0;
+  LV.applying = Date.now();
+  try {
+    if (Math.abs((v.currentTime || 0) - t) > 0.7) v.currentTime = t;
+    if (loc.playing) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    else v.pause();
+  } catch (e) {}
+}
+function lvCmd(c) {
+  var v = lvEl();
+  if (!v) return;
+  post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'cmd', cmd: c, t: v.currentTime || 0, dur: v.duration || 0 });
+}
+function lvBind() {
+  var v = lvEl();
+  if (!v || v.__lvBound) return;
+  v.__lvBound = true;
+  function own() { return LV.mine && (Date.now() - LV.applying) > 900; }
+  v.addEventListener('play', function () { if (own()) lvCmd('play'); });
+  v.addEventListener('pause', function () { if (own()) lvCmd('pause'); });
+  v.addEventListener('seeked', function () { if (own()) lvCmd('seek'); });
+}
+function lvFanout(st) {
+  if (!LV.stream) return;
+  var players = (st && st.players && st.players.length) ? st.players : (((S.state || {}).players) || S.players || []);
+  players.forEach(function (p) { if (p.id !== S.playerId && p.connected) lvConnect(p.id, true); });
+}
+$('watchLocalPick').onclick = function () { if ($('watchLocalFile')) $('watchLocalFile').click(); };
+$('watchLocalFile').onchange = function () {
+  var f = this.files && this.files[0];
+  var v = lvEl();
+  if (!f || !v) return;
+  LV.mine = true;
+  LV.applied = 0;
+  Object.keys(LV.peers).forEach(function (k) { try { LV.peers[k].close(); } catch (e) {} });
+  LV.peers = {};
+  lvDropRemote();
+  if (v.__url) { try { URL.revokeObjectURL(v.__url); } catch (e) {} }
+  var url = URL.createObjectURL(f);
+  v.__url = url;
+  try { v.srcObject = null; } catch (e) {}
+  v.src = url;
+  v.muted = false;
+  v.load();
+  if ($('watchLocalStage')) $('watchLocalStage').classList.remove('hidden');
+  var go = v.play(); if (go && go.catch) go.catch(function () {});
+  lvNote(ccT('Starting…', 'عم يبدأ…'));
+  v.onloadedmetadata = function () {
+    LV.dur = v.duration || 0;
+    lvBind();
+    post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'pick', name: f.name, dur: LV.dur }).then(function () {
+      LV.stream = lvAudio(lvCapture(v), v);
+      if (!LV.stream) { lvNote(ccT('This browser would not let the video be sent.', 'هالمتصفح ما بيسمح يتبعت الفيديو.')); return; }
+      LV.applied = (S.state && S.state.watch && S.state.watch.local) ? (S.state.watch.local.seq || 0) : LV.applied;
+      lvFanout();
+      lvCmd('play');
+    }).catch(function () { lvNote(ccT('Could not start it.', 'ما قدر يبدأ.')); });
+  };
+};
+$('watchLocalPlay').onclick = function () {
+  var loc = lvLoc();
+  var playing = loc ? !!loc.playing : false;
+  var v = lvEl();
+  if (LV.mine && v) {
+    if (playing) v.pause(); else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    return;
+  }
+  if (v && playing) { try { v.pause(); } catch (e) {} }
+  else if (v) { var q = v.play(); if (q && q.catch) q.catch(function () {}); }
+  post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'cmd', cmd: playing ? 'pause' : 'play', t: lvPos(loc) });
+};
+$('watchLocalSeek').onchange = function () {
+  var loc = lvLoc() || {};
+  var dur = Number(loc.dur) || LV.dur || 0;
+  var t = (Number(this.value) || 0) / 1000 * dur;
+  if (LV.mine && lvEl()) { try { lvEl().currentTime = t; } catch (e) {} return; }
+  post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'cmd', cmd: 'seek', t: t, dur: dur });
+};
+function renderWatchLocal(st, w) {
+  var card = $('watchLocalCard');
+  if (!card) return;
+  if ($('watchLocalEyebrow')) $('watchLocalEyebrow').textContent = ccT('From your phone', 'من تلفونك');
+  if ($('watchLocalPick')) $('watchLocalPick').textContent = ccT('Pick a video from this phone', 'اختار فيديو من هالتلفون');
+  var loc = (w || {}).local || null;
+  if (!loc) {
+    if (!LV.mine) {
+      $('watchLocalName').textContent = ccT('No video from a phone yet.', 'ما في فيديو من تلفون بعد.');
+      $('watchLocalState').textContent = '';
+      if ($('watchLocalStage')) $('watchLocalStage').classList.add('hidden');
+      $('watchLocalPlay').classList.add('hidden');
+      $('watchLocalSeekWrap').classList.add('hidden');
+    }
+    return;
+  }
+  var mine = loc.pid === S.playerId;
+  LV.mine = mine;
+  LV.dur = Number(loc.dur) || LV.dur;
+  $('watchLocalName').textContent = mine
+    ? (loc.name || 'Video') + ccT(' (from your phone)', ' (من تلفونك)')
+    : (loc.name || 'Video') + ccT(' (from ', ' (من ') + (loc.byName || 'them') + ')';
+  $('watchLocalPlay').classList.remove('hidden');
+  $('watchLocalSeekWrap').classList.remove('hidden');
+  $('watchLocalPlay').textContent = loc.playing ? ccT('Pause', 'وقّف') : ccT('Play', 'شغّل');
+  var dur = Number(loc.dur) || 0;
+  var t = lvPos(loc);
+  if (dur > 0 && document.activeElement !== $('watchLocalSeek')) $('watchLocalSeek').value = Math.round(t / dur * 1000);
+  if (!$('watchLocalState').textContent || document.activeElement !== $('watchLocalSeek')) {
+    $('watchLocalState').textContent = (loc.byName ? loc.byName + ': ' : '') + (loc.playing ? ccT('playing', 'عم يشتغل') : ccT('paused', 'موقّف'));
+  }
+  if (mine) {
+    if ($('watchLocalStage')) $('watchLocalStage').classList.remove('hidden');
+    if (loc.seq > LV.applied && loc.cmd) { LV.applied = loc.seq; if (loc.by !== S.playerId) lvApply(loc); }
+    if (LV.stream) lvFanout(st);
+  } else if (LV.remote && $('watchLocalStage')) {
+    $('watchLocalStage').classList.remove('hidden');
+  }
+  if (!LV.timer) {
+    LV.timer = setInterval(function () {
+      var l = lvLoc();
+      if (!l) return;
+      if (LV.mine && lvEl() && !lvEl().paused) {
+        post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'state', t: lvEl().currentTime || 0, dur: lvEl().duration || 0 });
+      } else if (!LV.mine) {
+        var d = Number(l.dur) || 0;
+        if (d > 0 && document.activeElement !== $('watchLocalSeek')) $('watchLocalSeek').value = Math.round(lvPos(l) / d * 1000);
+      }
+    }, 3000);
+  }
+}
 // ---- YouTube search, shared with the room -----------------------------
 // The server fetches YouTube's own results page and hands back ids and titles;
 // the room keeps them, so both phones look at the same list.

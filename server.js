@@ -2110,6 +2110,7 @@ function watchState(room) {
     byName: w.byName || '',
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
     share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
+    local: w.local ? { pid: w.local.pid, name: w.local.name || 'Video', dur: w.local.dur || 0, playing: !!w.local.playing, at: Math.round((w.local.at || 0) * 1000) / 1000, atMs: w.local.atMs || 0, seq: w.local.seq || 0, cmd: w.local.cmd || '', byName: w.local.byName || '' } : null,
     link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null,
     search: (w.search && w.search.items && w.search.items.length) ? { q: w.search.q || '', items: w.search.items.slice(0, 8), byName: w.search.byName || '' } : null
   };
@@ -3706,6 +3707,57 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/watch/local') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const w = watchRoom(room);
+      const action = String(b.action || '');
+      if (action === 'pick') {
+        const name = String(b.name || 'Video').slice(0, 120);
+        const dur = Math.max(0, Math.min(86400, Number(b.dur) || 0));
+        const prev = w.local || {};
+        w.local = { pid: me.id, name: name, dur: dur, playing: false, at: 0, atMs: Date.now(), seq: (prev.seq || 0) + 1, cmd: 'pick', by: me.id, byName: me.name || '' };
+        broadcast(room);
+        return json(res, 200, { ok: true, seq: w.local.seq });
+      }
+      if (!w.local) return json(res, 400, { error: 'no video' });
+      if (action === 'clear') {
+        w.local = null;
+        broadcast(room);
+        return json(res, 200, { ok: true });
+      }
+      if (action === 'cmd') {
+        const c = String(b.cmd || '');
+        if (c !== 'play' && c !== 'pause' && c !== 'seek') return json(res, 400, { error: 'bad cmd' });
+        w.local.at = Math.max(0, Math.min(86400, Number(b.t) || 0));
+        w.local.atMs = Date.now();
+        if (c === 'play') w.local.playing = true;
+        else if (c === 'pause') w.local.playing = false;
+        w.local.seq = (w.local.seq || 0) + 1;
+        w.local.cmd = c;
+        w.local.by = me.id;
+        w.local.byName = me.name || '';
+        if (Number(b.dur)) w.local.dur = Math.max(0, Math.min(86400, Number(b.dur)));
+        broadcast(room);
+        return json(res, 200, { ok: true, seq: w.local.seq });
+      }
+      if (action === 'state') {
+        // the phone that holds the file keeps the room's clock; this never bumps
+        // seq, so applying a command cannot echo back as a new command
+        w.local.at = Math.max(0, Math.min(86400, Number(b.t) || 0));
+        w.local.atMs = Date.now();
+        if (Number(b.dur)) w.local.dur = Math.max(0, Math.min(86400, Number(b.dur)));
+        broadcast(room);
+        return json(res, 200, { ok: true, seq: w.local.seq });
+      }
+      return json(res, 400, { error: 'bad action' });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/watch/share') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -3763,7 +3815,7 @@ const server = http.createServer(function (req, res) {
       const to = String(b.to || '');
       const target = room.players.find(function (x) { return x.id === to; });
       if (!target) return json(res, 404, { error: 'no such player' });
-      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data, scope: (b.scope === 'screen' ? 'screen' : 'call') } });
+      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data, scope: (b.scope === 'screen' ? 'screen' : (b.scope === 'local' ? 'local' : 'call')) } });
       return json(res, 200, { ok: true });
     });
   }
