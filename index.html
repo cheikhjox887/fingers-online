@@ -3784,7 +3784,13 @@ function propFitNames(root) {
     var el = els[i], txt = String(el.textContent || '');
     var guard = 0, fs = 9;
     // a name wraps only at a space; a single word shrinks instead of being cut
-    el.style.whiteSpace = txt.indexOf(' ') > -1 ? 'normal' : 'nowrap';
+    if (txt.indexOf(' ') > -1) {
+      el.style.whiteSpace = 'normal';
+    } else {
+      el.style.whiteSpace = 'nowrap';
+      el.style.left = '0px';
+      el.style.right = '0px';
+    }
     el.style.fontSize = fs + 'px';
     while (fs > 5.5 && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5) && guard++ < 16) {
       fs = Math.round((fs - 0.25) * 100) / 100;
@@ -7113,6 +7119,8 @@ function ageGate(after) {
       : 'Anyone with the link can walk in, and the camera can be on. You have to be 18 or over to be here. Put your date of birth to confirm.');
   if (ft) ft.textContent = AGE_EDIT ? ccT('Saved on this phone only.', '\u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646 \u0628\u0633.') : (forCall ? 'Under 18: you can still play, without the call.' : 'Under 18: leave this room. Public rooms are for adults.');
   if (no) no.textContent = AGE_EDIT ? ccT('Cancel', '\u0625\u0644\u063a\u0627\u0621') : (forCall ? 'Not now' : 'I am under 18');
+  var go = document.getElementById('ageGo');
+  if (go) go.textContent = AGE_EDIT ? ccT('Save', '\u062d\u0641\u0638') : ccT('Save', '\u062d\u0641\u0638');
   g.classList.remove('hidden');
   var err = document.getElementById('ageErr');
   if (err) err.textContent = '';
