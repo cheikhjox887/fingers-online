@@ -404,7 +404,10 @@ function oddState(room, pid) {
     reveal: o.revealed,
     scores: o.scores,
     twoPlayers: ids.length >= 2,
-    needMore: ids.length < 3,
+    needMore: ids.length < 2,
+    callMode: ids.length === 2,
+    canCall: o.phase === 'call' && me !== o.oddId,
+    callByName: o.calls ? (oddName(room, Object.keys(o.calls)[0]) || '') : '',
     playerCount: ids.length
   };
 }
@@ -2123,7 +2126,7 @@ const server = http.createServer(function (req, res) {
       if (!text) return json(res, 400, { error: 'type a clue' });
       o.clues.push({ pid: me.id, text: text });
       o.turnIdx += 1;
-      if (o.turnIdx >= o.order.length) { o.turnIdx = 0; o.phase = 'vote'; }
+      if (o.turnIdx >= o.order.length) { o.turnIdx = 0; o.phase = room.players.length === 2 ? 'call' : 'vote'; }
       broadcast(room);
       return json(res, 200, { ok: true, phase: o.phase });
     });
@@ -2169,6 +2172,35 @@ const server = http.createServer(function (req, res) {
       }
       broadcast(room);
       return json(res, 200, { ok: true, phase: o.phase });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/odd/call') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'odd') return json(res, 400, { error: 'not an odd one out room' });
+      const o = oddRoom(room);
+      if (o.phase !== 'call') return json(res, 400, { error: 'not the call stage' });
+      const ids = room.players.map(function (p) { return p.id; });
+      if (ids.length !== 2) return json(res, 400, { error: 'a call is for two players' });
+      if (me.id === o.oddId) return json(res, 403, { error: 'the imposter does not call it' });
+      const call = b.call === 'clean' ? 'clean' : 'odd';
+      o.calls = o.calls || {};
+      o.calls[me.id] = call;
+      const right = call === 'odd';
+      if (right) { ids.forEach(function (id) { if (id !== o.oddId) o.scores[id] = (o.scores[id] || 0) + 2; }); }
+      else { o.scores[o.oddId] = (o.scores[o.oddId] || 0) + 2; }
+      o.revealed = {
+        mode: 'call', oddId: o.oddId, oddName: oddName(room, o.oddId), word: o.word, cat: o.cat, hint: o.hint || '',
+        call: call, callById: me.id, callByName: me.name, right: right, caught: right,
+        iVotedRight: right, ballots: [], tie: false, scores: o.scores
+      };
+      o.phase = 'reveal';
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: o.phase, right: right });
     });
   }
 
