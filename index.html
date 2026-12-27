@@ -839,7 +839,29 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 .cat[data-cat="teens"][aria-pressed="true"]{background:linear-gradient(135deg,#a3e635,#65a30d);color:#152300}
 .cat[aria-pressed="true"] .pico{stroke:currentColor}
 #gameNhie{--gc:#ec4899}#gameTod{--gc:#f97316}#gameXo{--gc:#38bdf8}#gameHang{--gc:#a3e635}
-#gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}
+#gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}#gameWatch{--gc:#38bdf8}
+/* watch together */
+#watchStage{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#07060c;border:1px solid rgba(255,255,255,.1)}
+#ytPlayer,#ytPlayer iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0}
+#watchEmpty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:6px;background:radial-gradient(120% 100% at 50% 0%,rgba(56,189,248,.22),rgba(7,6,12,.92))}
+.watch-eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8fd6ff;font-weight:800}
+.watch-empty-title{font-size:17px;font-weight:800;color:#fff;line-height:1.2}
+.watch-empty-note{font-size:12px;line-height:1.45;color:#b9b2d0;margin:0;max-width:290px}
+#watchSound{position:absolute;inset-inline-start:8px;bottom:8px;z-index:3;font-size:11px;font-weight:800;padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166}
+#watchHead{display:flex;align-items:baseline;gap:8px}
+#watchNowTitle{font-size:14px;font-weight:800;color:#fff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#watchNowBy{font-size:11px;color:#9a93b8;font-weight:700;white-space:nowrap}
+#watchSyncRow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#9a93b8;margin-top:-4px}
+#watchDot{width:7px;height:7px;border-radius:999px;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.8);flex:none}
+#watchDot.warn{background:#ffd166;box-shadow:0 0 8px rgba(255,209,102,.8)}
+#watchQueue{display:flex;flex-direction:column;gap:6px}
+#watchQueue .wq-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px}
+#watchQueue .wq-play{flex:1;min-width:0;text-align:start;background:none;border:0;color:#fff;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0}
+#watchQueue .wq-x{background:none;border:0;color:#fda4af;font-size:16px;font-weight:800;padding:0 4px;line-height:1}
+#watchShareStage{display:flex;flex-direction:column;gap:8px}
+#watchShareHead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9a93b8;font-weight:800}
+#watchShareVideo{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;object-fit:contain;display:block}
+#watchShareSound{font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166;align-self:flex-start}
 #gameC4{--gc:#06b6d4}#gameProp{--gc:#d946ef}#gameEsc{--gc:#6366f1}
 </style>
 </head>
@@ -946,6 +968,12 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
           <span class="gcard-ico" aria-hidden="true"></span>
           <span class="gcard-name">Escape Room</span>
           <span class="gcard-cat">Party · 2 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameWatch" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Watch together</span>
+          <span class="gcard-cat">Video · 2+ players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
         </div>
@@ -1093,6 +1121,49 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players strip" id="players"></div>
+
+    <div id="watchView" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <div id="watchStage">
+        <div id="ytPlayer"></div>
+        <div id="watchEmpty">
+          <div class="watch-eyebrow">Watch together</div>
+          <div class="watch-empty-title">One video, both phones</div>
+          <p class="watch-empty-note">Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.</p>
+        </div>
+        <button id="watchSound" class="hidden" type="button">Tap for sound</button>
+      </div>
+      <div id="watchHead">
+        <div id="watchNowTitle">Nothing playing yet</div>
+        <div id="watchNowBy"></div>
+      </div>
+      <div id="watchSyncRow"><span id="watchDot"></span><span id="watchSyncText">Nothing playing</span></div>
+      <div class="card" id="watchAddCard" style="padding:12px;gap:8px">
+        <div class="eyebrow">YouTube link</div>
+        <div style="display:flex;gap:8px">
+          <input id="watchUrl" class="grow" placeholder="Paste a YouTube link" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin:0">
+          <button class="btn primary" id="watchAddBtn" style="padding:10px 16px;font-size:14px">Add</button>
+        </div>
+        <p class="err" id="watchErr" style="margin:6px 0 0"></p>
+        <p class="note" id="watchAddNote" style="margin:0">The first link starts for both of you. The rest wait in the queue.</p>
+      </div>
+      <div class="card" id="watchQueueCard" style="padding:12px;gap:8px">
+        <div class="eyebrow">Up next</div>
+        <div id="watchQueue"></div>
+        <p class="note" id="watchQueueEmpty" style="margin:0">Nothing queued.</p>
+      </div>
+      <div class="card" id="watchShareCard" style="padding:12px;gap:8px">
+        <div class="eyebrow">Other sites</div>
+        <p class="note" style="margin:0;text-align:start">Netflix, Shahid and other sites cannot play inside this page. Share your screen with sound instead, and your partner sees it on their phone.</p>
+        <button class="btn ghost" id="watchShareBtn" type="button">Share my screen</button>
+        <p class="err" id="watchShareErr" style="margin:0"></p>
+      </div>
+      <div id="watchShareStage" class="hidden">
+        <div id="watchShareHead"><span id="watchShareWho">Screen</span></div>
+        <video id="watchShareVideo" playsinline autoplay muted></video>
+        <button id="watchShareSound" class="hidden" type="button">Tap for sound</button>
+        <button class="btn ghost" id="watchShareStop" type="button">Stop sharing</button>
+      </div>
+    </div>
     <div id="reactBar" class="hidden" style="position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9300;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:14px;background:rgba(20,16,34,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.6)">
       <button class="btn ghost reactbtn" data-react="يلا" type="button">Come on</button>
       <button class="btn ghost reactbtn" data-react="ولو!" type="button">No way!</button>
@@ -1742,7 +1813,8 @@ function render(st) {
   var c4Now = st.game === 'c4';
   var propNow = st.game === 'prop';
   var bbNow = st.game === 'bb';
-  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow || bbNow;
+  var watchNow = st.game === 'watch';
+  var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow || bbNow || watchNow;
   $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : '') : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
@@ -1820,6 +1892,8 @@ function render(st) {
   $('slView').classList.toggle('hidden', !(started && slNow));
   $('c4View').classList.toggle('hidden', !(started && c4Now));
   $('bbView').classList.toggle('hidden', !(started && bbNow));
+  $('watchView').classList.toggle('hidden', !(started && watchNow));
+  if (!watchNow && W.screen) stopScreenShare();
   $('propView').classList.toggle('hidden', !(started && propNow));
   var pubRoom = !!st.public;
   $('cqCard').classList.toggle('hidden', escNow || boardGame);
@@ -1883,7 +1957,9 @@ function render(st) {
     $('skipBtn').textContent = 'Skip';
   }
   if (!started) {
-    $('waitNote').textContent = escNow
+    $('waitNote').textContent = watchNow
+      ? 'The screen opens as soon as a second player is in.'
+      : escNow
       ? 'The clock starts as soon as a second player is in. This one is for two players.'
       : boardGame
         ? 'The board opens as soon as a second player is in.'
@@ -2060,6 +2136,7 @@ function render(st) {
   if (c4Now && started) renderC4(st);
   if (propNow && started) renderProp(st);
   if (bbNow && started) renderBb(st);
+  if (watchNow && started) renderWatch(st);
   if (hangNow && started) renderHang(st);
 }
 
@@ -2723,6 +2800,7 @@ function syncCallState(st) {
   });
 }
 function handleRtc(m) {
+  if (m.scope === 'screen') { screenReceive(m); return; }
   if (!CALL.on) return;
   var pc = CALL.peers[m.from] || connectPeer(m.from, false);
   if (!pc) return;
@@ -2808,7 +2886,364 @@ $('micBtn').onclick = function () {
 };
 $('camBtn').onclick = function () { if (!CALL.local) return; setCam(CALL.camOff); };
 
+
+// ---- watch together ---------------------------------------------------
+// One video for the whole room. The server keeps the truth (which video,
+// playing or not, and the second it was at); every phone runs its own player
+// and pulls itself back to that second, so a phone that buffers catches up
+// instead of drifting away.
+var W = { p: null, ready: false, video: '', seq: -1, applying: false, applyAt: 0, lastLocal: 0,
+  at: 0, playing: false, recvAt: 0, lastCur: 0, lastTick: 0, drift: 0, blocked: 0, sig: '',
+  screen: null, peers: {}, remote: null, remoteFrom: '' };
+
+function watchVideoId(str) {
+  var s = String(str || '').trim();
+  if (!s) return '';
+  var m = /^[A-Za-z0-9_-]{11}$/.exec(s);
+  if (m) return m[0];
+  m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/|\/v\/)([A-Za-z0-9_-]{11})/.exec(s);
+  return m ? m[1] : '';
+}
+function watchNow(st) { return (st && st.watch) || {}; }
+function watchTarget() {
+  if (!W.playing) return W.at || 0;
+  return (W.at || 0) + Math.max(0, (Date.now() - (W.recvAt || Date.now())) / 1000);
+}
+function watchErr(msg) {
+  var e = $('watchErr');
+  if (!e) return;
+  e.textContent = msg || '';
+  e.classList.toggle('hidden', !msg);
+}
+function ytLoad() {
+  if (window.YT && window.YT.Player) { watchMake(); return; }
+  if (document.getElementById('ytApi')) return;
+  var sc = document.createElement('script');
+  sc.id = 'ytApi';
+  sc.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(sc);
+}
+window.onYouTubeIframeAPIReady = function () { watchMake(); };
+function watchMake() {
+  if (W.p || !window.YT || !window.YT.Player || !$('ytPlayer')) return;
+  W.p = new YT.Player('ytPlayer', {
+    width: '100%', height: '100%',
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, iv_load_policy: 3, origin: location.origin },
+    events: {
+      onReady: function () { W.ready = true; watchApply(true); },
+      onStateChange: watchOnState,
+      onError: function () { watchErr(ccT('That video will not play here. Try another link.', '\u0647\u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0645\u0627 \u0628\u064a\u0634\u062a\u063a\u0644 \u0647\u0648\u0646. \u062c\u0631\u0651\u0628 \u0644\u064a\u0646\u0643 \u062a\u0627\u0646\u064a.')); }
+    }
+  });
+}
+function watchPost(playing, t) {
+  if (!S.code || !S.playerId) return;
+  W.lastLocal = Date.now();
+  var pos = (t === null || t === undefined) ? watchTarget() : t;
+  post('/api/watch/sync', { code: S.code, playerId: S.playerId, playing: !!playing, t: Math.max(0, Math.round(pos * 10) / 10) });
+}
+// put this phone's player on the room's second, and on the room's play state
+function watchApply(force) {
+  if (!W.ready || !W.p) return;
+  var w = watchNow(S.state);
+  if (!w.video) return;
+  if (W.video !== w.video) {
+    W.video = w.video;
+    W.seq = w.seq;
+    W.applying = true;
+    W.applyAt = Date.now() + 2500;
+    try { W.p.loadVideoById({ videoId: w.video, startSeconds: Math.max(0, watchTarget()) }); } catch (e) {}
+    if (!W.playing) setTimeout(function () { try { W.p.pauseVideo(); } catch (e) {} }, 500);
+    return;
+  }
+  if (!force && w.seq === W.seq) return;
+  W.seq = w.seq;
+  W.applying = true;
+  W.applyAt = Date.now() + 1200;
+  var target = watchTarget();
+  var cur = 0, state = -1;
+  try { cur = W.p.getCurrentTime() || 0; state = W.p.getPlayerState(); } catch (e) {}
+  var playingNow = state === 1;
+  if (Math.abs(cur - target) > 1) { try { W.p.seekTo(target, true); } catch (e) {} }
+  if (W.playing && !playingNow) { try { W.p.playVideo(); } catch (e) {} }
+  if (!W.playing && playingNow) { try { W.p.pauseVideo(); } catch (e) {} }
+  W.lastCur = cur; W.lastTick = Date.now();
+}
+function watchOnState(e) {
+  if (!W.ready || !W.p) return;
+  var d = e.data;
+  if (Date.now() < W.applyAt) return;          // this change came from the room, not from a finger
+  var cur = 0;
+  try { cur = W.p.getCurrentTime() || 0; } catch (er) {}
+  if (d === 1) { watchPost(true, cur); }
+  else if (d === 2) { watchPost(false, cur); }
+  else if (d === 0) { watchEnded(); }
+  W.lastCur = cur; W.lastTick = Date.now();
+}
+function watchEnded() {
+  var w = watchNow(S.state);
+  if (w.queue && w.queue.length) post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'next' });
+  else watchPost(false, 0);
+}
+// twice a second: notice a seek, notice drift, and start a video the phone refused to autoplay
+function watchTick() {
+  if (!W.ready || !W.p || !S.state || S.state.game !== 'watch') return;
+  var w = watchNow(S.state);
+  if (!w.video) return;
+  var now = Date.now(), cur = 0, state = -1;
+  try { cur = W.p.getCurrentTime() || 0; state = W.p.getPlayerState(); } catch (e) { return; }
+  var dt = (now - (W.lastTick || now)) / 1000;
+  var dc = cur - (W.lastCur || 0);
+  W.lastTick = now; W.lastCur = cur;
+  var applying = now < W.applyAt;
+  if (!applying && W.playing && dt > 0.2 && dt < 2 && Math.abs(dc - dt) > 2.2 && now - W.lastLocal > 1500) {
+    watchPost(true, cur);                      // a finger dragged the bar
+    return;
+  }
+  if (!W.playing) {
+    if (state === 1 && now - W.applyAt > 1200 && now - W.lastLocal > 2000) { try { W.p.pauseVideo(); } catch (e) {} }
+    return;
+  }
+  if (state === 3) { W.drift = 0; return; }    // buffering: wait for it, then catch up
+  if (state !== 1) {
+    if (now - W.applyAt > 1200 && now - W.lastLocal > 2000 && now - (W.blocked || 0) > 2500) {
+      W.blocked = now;
+      try { W.p.playVideo(); } catch (e) {}
+      if (!W.everPlayed) {
+        try { W.p.mute(); } catch (e) {}
+        try { W.p.playVideo(); } catch (e) {}
+        if ($('watchSound')) $('watchSound').classList.remove('hidden');
+      }
+    }
+    return;
+  }
+  W.everPlayed = true;
+  var off = cur - watchTarget();
+  if (Math.abs(off) > 1.5) {
+    W.drift = (W.drift || 0) + 1;
+    if (W.drift >= 2) {
+      W.drift = 0;
+      W.applying = true; W.applyAt = now + 1200;
+      try { W.p.seekTo(watchTarget(), true); } catch (e) {}
+    }
+  } else { W.drift = 0; }
+}
+function renderWatch(st) {
+  var w = watchNow(st);
+  if (!W.p && (typeof YT === 'undefined' || !YT.Player)) ytLoad();
+  W.at = Number(w.at) || 0;
+  W.playing = !!w.playing;
+  W.recvAt = Date.now();
+  var sig = [w.video, w.seq, w.playing ? 1 : 0].join('|');
+  if (W.sig !== sig) { W.sig = sig; watchApply(false); }
+  $('watchEmpty').classList.toggle('hidden', !!w.video);
+  $('watchNowTitle').textContent = w.title || (w.video ? 'YouTube video' : ccT('Nothing playing yet', 'ما في شي شغّال بعد'));
+  $('watchNowBy').textContent = (w.video && w.byName) ? (ccT('by ', 'من ') + w.byName) : '';
+  var off = 0;
+  try { off = (W.p && W.ready) ? Math.abs((W.p.getCurrentTime() || 0) - watchTarget()) : 0; } catch (e) { off = 0; }
+  var good = !w.video || !w.playing || off < 1.5;
+  $('watchDot').classList.toggle('warn', !good);
+  $('watchSyncText').textContent = !w.video
+    ? ccT('Nothing playing', 'ما في شي شغّال')
+    : (w.playing
+      ? (good ? ccT('Both phones are on the same second', 'التلفونين على نفس الثانية') : ccT('Catching up…', 'عم يلحق…'))
+      : ccT('Paused on both phones', 'موقّف على التلفونين'));
+  var q = w.queue || [];
+  var box = $('watchQueue');
+  var qsig = q.map(function (x) { return x.id; }).join(',');
+  if (box.getAttribute('data-sig') !== qsig) {
+    box.setAttribute('data-sig', qsig);
+    box.innerHTML = '';
+    q.forEach(function (item, i) {
+      var row = document.createElement('div');
+      row.className = 'wq-item';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'wq-play';
+      b.textContent = (i + 1) + '. ' + (item.title || item.video);
+      b.title = ccT('Play this now', 'شغّلها هلق');
+      b.onclick = function () { post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'play', index: i }); };
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'wq-x'; x.textContent = '\u00d7';
+      x.setAttribute('aria-label', 'Remove');
+      x.onclick = function () { post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'remove', id: item.id }); };
+      row.appendChild(b); row.appendChild(x);
+      box.appendChild(row);
+    });
+  }
+  $('watchQueueEmpty').classList.toggle('hidden', q.length > 0);
+  var share = w.share;
+  var mine = !!(share && share.pid === S.playerId);
+  $('watchShareBtn').textContent = W.screen ? ccT('Stop sharing', 'وقّف المشاركة') : ccT('Share my screen', 'شارك شاشتك');
+  if (share && !mine) {
+    $('watchShareStage').classList.remove('hidden');
+    $('watchShareWho').textContent = (share.name || 'They') + ccT(' is sharing', ' عم يشارك');
+  } else if (mine && W.screen) {
+    $('watchShareStage').classList.remove('hidden');
+    $('watchShareWho').textContent = ccT('You are sharing', 'انت عم تشارك');
+  } else if (!W.screen) {
+    closeRemoteShare();
+    $('watchShareStage').classList.add('hidden');
+  }
+  if (W.screen && mine) {
+    (st.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
+  }
+}
+function watchAdd() {
+  var v = ($('watchUrl') && $('watchUrl').value || '').trim();
+  var id = watchVideoId(v);
+  if (!id) { watchErr(ccT('That is not a YouTube link.', 'هيدا مو لينك يوتيوب.')); return; }
+  watchErr('');
+  $('watchAddBtn').disabled = true;
+  fetch('/api/watch/meta?v=' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+    var title = (m && m.title) || '';
+    var w = watchNow(S.state);
+    var action = (w.video ? 'add' : 'set');
+    var body = { code: S.code, playerId: S.playerId, video: id, title: title };
+    if (action === 'add') body.action = 'add';
+    return post(action === 'set' ? '/api/watch/set' : '/api/watch/queue', body).then(function (r) {
+      $('watchAddBtn').disabled = false;
+      if (!r.ok) { watchErr((r.body && r.body.error) || ccT('Could not add that link.', 'ما قدرنا نزيد اللينك.')); return; }
+      if ($('watchUrl')) $('watchUrl').value = '';
+    });
+  }).catch(function () { $('watchAddBtn').disabled = false; });
+}
+
+// ---- screen share into the room --------------------------------------
+function showShareStage(stream, who, mine) {
+  var v = $('watchShareVideo');
+  if (!v) return;
+  if (v.srcObject !== stream) { try { v.srcObject = stream; } catch (e) {} }
+  $('watchShareStage').classList.remove('hidden');
+  $('watchShareWho').textContent = who;
+  $('watchShareSound').classList.add('hidden');
+  v.muted = true;
+  var p = v.play();
+  if (p && p.catch) p.catch(function () {});
+  if (mine) return;
+  v.muted = false;
+  var q = v.play();
+  if (q && q.catch) q.catch(function () {
+    v.muted = true;
+    var r = v.play();
+    if (r && r.catch) r.catch(function () {});
+    $('watchShareSound').classList.remove('hidden');
+  });
+}
+function screenConnect(pid, initiator) {
+  if (W.peers[pid]) return W.peers[pid];
+  if (!W.screen) return null;
+  var pc = new RTCPeerConnection(rtcConfig());
+  W.peers[pid] = pc;
+  W.screen.getTracks().forEach(function (t) { pc.addTrack(t, W.screen); });
+  pc.onicecandidate = function (e) {
+    if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: pid, data: e.candidate, scope: 'screen' });
+  };
+  pc.onconnectionstatechange = function () {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      try { pc.close(); } catch (e) {}
+      delete W.peers[pid];
+    }
+  };
+  if (initiator) {
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription, scope: 'screen' });
+    }).catch(function () {});
+  }
+  return pc;
+}
+function screenReceive(m) {
+  if (m.kind === 'end') { closeRemoteShare(); return; }
+  // the sharer's own answer and candidates come back to its outgoing connection
+  if (m.kind !== 'offer') {
+    var minePc = W.peers[m.from] || W.remote;
+    if (!minePc) return;
+    if (m.kind === 'answer') { minePc.setRemoteDescription(m.data).catch(function () {}); }
+    else if (m.kind === 'ice') { minePc.addIceCandidate(m.data).catch(function () {}); }
+    return;
+  }
+  var pc = W.remote;
+  if (!pc) {
+    pc = new RTCPeerConnection(rtcConfig());
+    W.remote = pc;
+    W.remoteFrom = m.from;
+    pc.onicecandidate = function (e) {
+      if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: m.from, data: e.candidate, scope: 'screen' });
+    };
+    pc.ontrack = function (e) {
+      var stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+      var nm = nameOf(m.from);
+      showShareStage(stream, nm + ccT(' is sharing', ' عم يشارك'), false);
+    };
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeRemoteShare();
+    };
+  }
+  if (m.kind === 'offer') {
+    pc.setRemoteDescription(m.data).then(function () { return pc.createAnswer(); }).then(function (a) {
+      return pc.setLocalDescription(a);
+    }).then(function () {
+      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'answer', to: m.from, data: pc.localDescription, scope: 'screen' });
+    }).catch(function () {});
+  } else if (m.kind === 'answer') {
+    pc.setRemoteDescription(m.data).catch(function () {});
+  } else if (m.kind === 'ice') {
+    pc.addIceCandidate(m.data).catch(function () {});
+  }
+}
+function closeRemoteShare() {
+  if (W.remote) { try { W.remote.close(); } catch (e) {} }
+  W.remote = null;
+  W.remoteFrom = '';
+  var v = $('watchShareVideo');
+  if (v && !W.screen) { try { v.srcObject = null; } catch (e) {} }
+  if (!W.screen && $('watchShareStage')) $('watchShareStage').classList.add('hidden');
+}
+function stopScreenShare() {
+  if (W.screen) W.screen.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+  W.screen = null;
+  Object.keys(W.peers).forEach(function (k) { try { W.peers[k].close(); } catch (e) {} });
+  W.peers = {};
+  if (S.code && S.playerId) post('/api/watch/share', { code: S.code, playerId: S.playerId, on: false });
+  closeRemoteShare();
+  if ($('watchShareBtn')) $('watchShareBtn').textContent = ccT('Share my screen', 'شارك شاشتك');
+}
+$('watchAddBtn').onclick = watchAdd;
+$('watchUrl').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); watchAdd(); } });
+$('watchSound').onclick = function () {
+  try { W.p.unMute(); W.p.setVolume(100); } catch (e) {}
+  $('watchSound').classList.add('hidden');
+};
+$('watchShareSound').onclick = function () {
+  var v = $('watchShareVideo');
+  if (v) { v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  $('watchShareSound').classList.add('hidden');
+};
+$('watchShareStop').onclick = function () { stopScreenShare(); };
+$('watchShareBtn').onclick = function () {
+  if (W.screen) { stopScreenShare(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    $('watchShareErr').textContent = ccT('This browser cannot share a screen. Use Chrome on a computer.', 'هالمتصفح ما بيشارك الشاشة. استعمل Chrome على الكمبيوتر.');
+    return;
+  }
+  $('watchShareErr').textContent = '';
+  navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true }).then(function (stream) {
+    W.screen = stream;
+    var mine = ccT('You are sharing', 'انت عم تشارك');
+    showShareStage(stream, mine, true);
+    $('watchShareBtn').textContent = ccT('Stop sharing', 'وقّف المشاركة');
+    post('/api/watch/share', { code: S.code, playerId: S.playerId, on: true });
+    (S.state.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
+    var vt = stream.getVideoTracks()[0];
+    if (vt) vt.addEventListener('ended', function () { stopScreenShare(); });
+  }).catch(function (e) {
+    var msg = (e && e.name === 'NotAllowedError') ? ccT('Screen sharing was cancelled.', 'ما اخترت شاشة.') : ccT('Could not share the screen on this device.', 'ما قدرنا نشارك الشاشة على هالجهاز.');
+    $('watchShareErr').textContent = msg;
+  });
+};
+setInterval(watchTick, 500);
+
 $('homeBtn').onclick = function () {
+  if (W.screen) stopScreenShare();
   if (CALL.on) endCall();
   if (S.es) S.es.close();
   try { if (S.code) localStorage.removeItem('fingers-snap-' + S.code); } catch (e) {}
@@ -3826,10 +4261,11 @@ var PICK_ICONS = {
   gameC4: '<rect x="3" y="3.5" width="18" height="17" rx="3" stroke-opacity=".55"/><circle cx="7" cy="8" r="1.5" stroke-opacity=".4"/><circle cx="12" cy="8" r="1.5" stroke-opacity=".4"/><circle cx="17" cy="8" r="1.5" stroke-opacity=".4"/><circle cx="6.6" cy="15" r="2.5" fill="currentColor" stroke="none"/><circle cx="11.3" cy="15" r="2.5" fill="currentColor" stroke="none"/><circle cx="16" cy="15" r="2.5" fill="currentColor" stroke="none"/><circle cx="20" cy="15" r="1.4" fill="currentColor" stroke="none"/>',
   gameProp: '<path d="M4 11 12 4l8 7"/><path d="M6.5 9.8V20h11V9.8"/><path d="M13.6 20v-4.6h2.4V20"/><circle cx="8.6" cy="14" r="1.5"/><path d="M10.1 14h2.2"/>',
   gameEsc: '<rect x="5.5" y="3.5" width="13" height="17" rx="1.8"/><circle cx="12" cy="11" r="1.6"/><path d="M12 12.6V16"/>',
-  gameBb: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none"/>'
+  gameBb: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none"/>',
+  gameWatch: '<rect x="2.8" y="4.5" width="18.4" height="12.4" rx="2.4"/><path d="M10.4 8.2v5.2l4.6-2.6z" fill="currentColor" stroke="none"/><path d="M8 20.2h8"/>'
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
-var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'Secret X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['escape', 'Escape Room', 'gameEsc']];
+var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'Secret X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['escape', 'Escape Room', 'gameEsc'], ['watch', 'Watch together', 'gameWatch']];
 function paintHeroCount() {
   var el = document.getElementById('heroSub');
   if (!el) return;
@@ -6334,9 +6770,9 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'Secret X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'Secret X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : 'nhie';
+  GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
@@ -6349,8 +6785,11 @@ function setGame(g) {
   $('gameC4').setAttribute('aria-pressed', GAME === 'c4' ? 'true' : 'false');
   $('gameProp').setAttribute('aria-pressed', GAME === 'prop' ? 'true' : 'false');
   if ($('gameBb')) $('gameBb').setAttribute('aria-pressed', GAME === 'bb' ? 'true' : 'false');
+  if ($('gameWatch')) $('gameWatch').setAttribute('aria-pressed', GAME === 'watch' ? 'true' : 'false');
   if (GAME === 'bb') $('gameNote').textContent = 'Blast: fill rows and columns on your own 8x8 board, and every big clear drops junk on the other board.';
-  $('gameNote').textContent = GAME === 'tod'
+  $('gameNote').textContent = GAME === 'watch'
+    ? ccT('One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.', 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.')
+    : GAME === 'tod'
     ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
     : GAME === 'escape'
       ? 'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.'
@@ -6408,6 +6847,7 @@ $('gameSl').onclick = function () { setGame('sl'); };
 $('gameC4').onclick = function () { setGame('c4'); };
 $('gameProp').onclick = function () { setGame('prop'); };
 $('gameBb').onclick = function () { setGame('bb'); };
+$('gameWatch').onclick = function () { setGame('watch'); };
 $('oddModeDeal').onclick = function () { if (S.code) post('/api/odd/mode', { code: S.code, playerId: S.playerId, mode: 'deal' }); };
 $('oddModeSet').onclick = function () { if (S.code) post('/api/odd/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 var ODD_HOLD = 'me';
@@ -7038,6 +7478,24 @@ var AR = {
   'Open seat': 'مقعد فاضي',
   'Waiting': 'ناطر',
   'Waiting…': 'ناطر…',
+  'Watch together': 'اتفرجوا سوا',
+  'One video, both phones': 'فيديو واحد، على التلفونين',
+  'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
+  'Tap for sound': 'دوس للصوت',
+  'Nothing playing yet': 'ما في شي شغّال بعد',
+  'Nothing playing': 'ما في شي شغّال',
+  'YouTube link': 'لينك يوتيوب',
+  'Paste a YouTube link': 'حط لينك يوتيوب',
+  'The first link starts for both of you. The rest wait in the queue.': 'أول لينك بيبلّش على التلفونين. الباقي بينتظر بالطابور.',
+  'Up next': 'بعدها',
+  'Nothing queued.': 'ما في شي بالطابور.',
+  'Other sites': 'مواقع تانية',
+  'Netflix, Shahid and other sites cannot play inside this page. Share your screen with sound instead, and your partner sees it on their phone.': 'نتفليكس وشاهد والمواقع التانية ما بيشتغلوا جوّا هالصفحة. شارك شاشتك مع الصوت، وشريكك بيشوفها على تلفونو.',
+  'Share my screen': 'شارك شاشتك',
+  'Stop sharing': 'وقّف المشاركة',
+  'Screen': 'شاشة',
+  'Video · 2+ players': 'فيديو · ٢ لاعبين أو أكتر',
+  'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
   'READY': 'جاهز',
   'WAITING': 'ناطر'
 };

@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const https = require('https');
 
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
 let TOD = { truths: [], dares: [] };
@@ -36,7 +37,7 @@ function everyone18(room) {
   return room.players.length > 0 && room.players.every(function (p) { return p.age18 === true; });
 }
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
-const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape'];
+const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'watch'];
 const GAME_COUNT = GAME_KEYS.length;
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
 const CATEGORIES = {
@@ -1459,10 +1460,11 @@ function propResetGame(room, game) {
   room.answeredCards = 0;
   room.skippedCards = 0;
   room.esc = null; room.xo = null; room.hang = null; room.odd = null; room.cc = null;
-  room.ludo = null; room.sl = null; room.c4 = null; room.prop = null;
+  room.ludo = null; room.sl = null; room.c4 = null; room.prop = null; room.watch = null;
   room.piles = null; room.deck = []; room.decks = [];
   room.players.forEach(function (p) { p.answer = null; p.have = 0; p.not = 0; p.truths = 0; p.dares = 0; });
-  if (game === 'escape') { room.esc = escInit(); }
+  if (game === 'watch') { room.watch = watchInit(); }
+  else if (game === 'escape') { room.esc = escInit(); }
   else if (game === 'c4') { room.c4 = c4Init(); }
   else if (game === 'prop') { room.prop = propInit(); }
   else if (game === 'sl') { room.sl = slInit(); }
@@ -1476,7 +1478,7 @@ function propResetGame(room, game) {
   return room;
 }
 function newRoom(code, hostId) {
-  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', xo: null, hang: null, piles: null, turnId: null, current: null, esc: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', answeredCards: 0, skippedCards: 0, stats: {} };
+  return { code: code, host: hostId, name: 'Room', public: false, started: false, createdAt: Date.now(), game: 'nhie', mature: false, category: 'popular', xo: null, hang: null, piles: null, turnId: null, current: null, esc: null, deck: buildDeck(CATEGORIES.popular.decks), decks: DECKS.slice(), custom: [], index: 0, players: [], clients: new Set(), advanceAt: 0, chat: [], mode: 'points', watch: null, answeredCards: 0, skippedCards: 0, stats: {} };
 }
 function insertCustom(room, text, by, byId) {
   const card = { text: text, tier: 'yours', by: by };
@@ -1535,6 +1537,7 @@ function publicState(room, forPid) {
     c4: room.game === 'c4' ? c4State(room, forPid) : null,
     prop: room.game === 'prop' ? propState(room, forPid) : null,
     bb: room.game === 'bb' ? bbState(room, forPid) : null,
+    watch: room.game === 'watch' ? watchState(room) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -1601,7 +1604,7 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) { if (room.game === 'cc') ccSeatLate(room); return; }
-  if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop' || room.game === 'bb') {
+  if (room.game === 'watch' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop' || room.game === 'bb') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
     if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); if (room.game === 'bb') { bbSeats(room); bbStart(room); } }
     return;
@@ -2019,6 +2022,65 @@ function bbState(room, pid) {
   };
 }
 
+
+// ---- watch together ----------------------------------------------------
+// One YouTube video shared by the whole room. The server owns the truth: the
+// video, whether it plays, and the second it was at when that was decided.
+// Every phone runs its own player and pulls itself back to the room's second,
+// so a phone that buffers catches up instead of drifting away.
+const WATCH_QUEUE_MAX = 40;
+function watchInit() {
+  return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null };
+}
+function watchRoom(room) {
+  if (!room.watch) room.watch = watchInit();
+  return room.watch;
+}
+function watchVideoId(str) {
+  const s = String(str || '').trim();
+  if (!s) return '';
+  let m = /^[A-Za-z0-9_-]{11}$/.exec(s);
+  if (m) return m[0];
+  m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/|\/v\/)([A-Za-z0-9_-]{11})/.exec(s);
+  return m ? m[1] : '';
+}
+function watchTitleClean(t) {
+  return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function watchPos(w) {
+  const base = Math.max(0, Number(w.at) || 0);
+  if (!w.playing) return base;
+  return base + Math.max(0, (Date.now() - (w.atMs || Date.now())) / 1000);
+}
+function watchState(room) {
+  const w = watchRoom(room);
+  // a sharer who left the room is not sharing any more
+  if (w.share && !room.players.some(function (p) { return p.id === w.share.pid && p.connected; })) w.share = null;
+  return {
+    video: w.video || '',
+    title: w.title || '',
+    playing: !!w.playing,
+    at: Math.round(watchPos(w) * 1000) / 1000,
+    seq: w.seq || 0,
+    by: w.by || '',
+    byName: w.byName || '',
+    queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
+    share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null
+  };
+}
+function watchSetVideo(room, me, video, title, t) {
+  const w = watchRoom(room);
+  w.video = video;
+  w.title = watchTitleClean(title);
+  w.playing = true;
+  w.at = Math.max(0, Math.min(86400, Number(t) || 0));
+  w.atMs = Date.now();
+  w.seq = (w.seq || 0) + 1;
+  w.by = me.id;
+  w.byName = me.name || '';
+  return w;
+}
+
 const server = http.createServer(function (req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -2034,7 +2096,7 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
-      room.game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : 'nhie';
+      room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : 'nhie';
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
@@ -3467,6 +3529,129 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+
+  // ---- watch together --------------------------------------------------
+  if (req.method === 'POST' && p === '/api/watch/set') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const video = watchVideoId(b.video || b.url || '');
+      if (!video) return json(res, 400, { error: 'That is not a YouTube link.' });
+      watchSetVideo(room, me, video, b.title, b.t);
+      broadcast(room);
+      return json(res, 200, { ok: true, video: video });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/sync') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const w = watchRoom(room);
+      if (!w.video) return json(res, 400, { error: 'no video' });
+      w.playing = !!b.playing;
+      w.at = Math.max(0, Math.min(86400, Number(b.t) || 0));
+      w.atMs = Date.now();
+      w.seq = (w.seq || 0) + 1;
+      w.by = me.id;
+      w.byName = me.name || '';
+      broadcast(room);
+      return json(res, 200, { ok: true, seq: w.seq });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/queue') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const w = watchRoom(room);
+      const action = String(b.action || '');
+      if (action === 'add') {
+        const video = watchVideoId(b.video || b.url || '');
+        if (!video) return json(res, 400, { error: 'That is not a YouTube link.' });
+        const item = { id: crypto.randomUUID(), video: video, title: watchTitleClean(b.title), by: me.name || '' };
+        if (!w.video) { watchSetVideo(room, me, video, item.title, 0); }
+        else if (w.queue.length < WATCH_QUEUE_MAX) { w.queue.push(item); }
+        broadcast(room);
+        return json(res, 200, { ok: true, item: item });
+      }
+      if (action === 'remove') {
+        const id = String(b.id || '');
+        w.queue = (w.queue || []).filter(function (x) { return x.id !== id; });
+        broadcast(room);
+        return json(res, 200, { ok: true });
+      }
+      if (action === 'next') {
+        const next = (w.queue || []).shift();
+        if (!next) { w.playing = false; w.at = Math.max(0, watchPos(w)); w.atMs = Date.now(); w.seq = (w.seq || 0) + 1; broadcast(room); return json(res, 200, { ok: true, done: true }); }
+        watchSetVideo(room, me, next.video, next.title, 0);
+        broadcast(room);
+        return json(res, 200, { ok: true, video: next.video });
+      }
+      if (action === 'play') {
+        const idx = Math.max(0, Math.min((w.queue || []).length - 1, Number(b.index) || 0));
+        const pick = (w.queue || [])[idx];
+        if (!pick) return json(res, 400, { error: 'nothing there' });
+        w.queue.splice(idx, 1);
+        watchSetVideo(room, me, pick.video, pick.title, 0);
+        broadcast(room);
+        return json(res, 200, { ok: true, video: pick.video });
+      }
+      return json(res, 400, { error: 'bad action' });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/share') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const w = watchRoom(room);
+      if (b.on) w.share = { pid: me.id, name: me.name || '', at: Date.now() };
+      else if (!w.share || w.share.pid === me.id) w.share = null;
+      broadcast(room);
+      return json(res, 200, { ok: true, share: w.share });
+    });
+  }
+
+  if (req.method === 'GET' && p === '/api/watch/meta') {
+    const id = watchVideoId(u.searchParams.get('v') || '');
+    if (!id) return json(res, 400, { error: 'That is not a YouTube link.' });
+    const target = 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id);
+    let done = false;
+    const finish = function (title) {
+      if (done) return;
+      done = true;
+      json(res, 200, { video: id, title: watchTitleClean(title) });
+    };
+    try {
+      const r2 = https.get(target, { timeout: 5000 }, function (resp2) {
+        let body2 = '';
+        resp2.setEncoding('utf8');
+        resp2.on('data', function (c) { body2 += c; if (body2.length > 30000) { try { resp2.destroy(); } catch (e) {} } });
+        resp2.on('end', function () {
+          let title = '';
+          try { title = JSON.parse(body2).title || ''; } catch (e) {}
+          finish(title);
+        });
+      });
+      r2.on('error', function () { finish(''); });
+      r2.on('timeout', function () { try { r2.destroy(); } catch (e) {} finish(''); });
+    } catch (e) { finish(''); }
+    return;
+  }
+
   if (req.method === 'POST' && p === '/api/rtc') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -3482,7 +3667,7 @@ const server = http.createServer(function (req, res) {
       const to = String(b.to || '');
       const target = room.players.find(function (x) { return x.id === to; });
       if (!target) return json(res, 404, { error: 'no such player' });
-      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data } });
+      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data, scope: (b.scope === 'screen' ? 'screen' : 'call') } });
       return json(res, 200, { ok: true });
     });
   }
@@ -3576,7 +3761,7 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
-      const game = b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'nhie' ? 'nhie' : null;
+      const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'nhie' ? 'nhie' : null;
       if (!game) return json(res, 400, { error: 'unknown game' });
       propResetGame(room, game);
       broadcast(room);
