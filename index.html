@@ -672,7 +672,6 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
         <input id="code" class="grow" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin:0">
         <button class="btn primary" id="joinBtn" style="padding:12px 18px;font-size:14px">Join</button>
       </div>
-      <button class="btn ghost hidden" id="preJoin" style="padding:8px 12px;font-size:12px;align-self:flex-start"></button>
       <div id="joinPinWrap" class="hidden">
         <p class="note" id="joinPinNote" style="margin:4px 0 4px">This room needs its PIN.</p>
         <input id="joinPin" placeholder="Room PIN" maxlength="8" inputmode="numeric" autocomplete="off" style="margin:0">
@@ -1879,7 +1878,7 @@ $('chatInput').addEventListener('keydown', function (e) { if (e.key === 'Enter')
 $('chatInput').addEventListener('focus', function () { $('chatUnread').classList.add('hidden'); });
 
 function remember() {
-  try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, name: S.name, avatar: S.avatar })); } catch (e) {}
+  try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, name: S.name, avatar: S.avatar })); if (S.name) localStorage.setItem('fingers-name', S.name); } catch (e) {}
 }
 
 $('createBtn').onclick = function () {
@@ -4896,10 +4895,44 @@ if ('serviceWorker' in navigator) {
   bw.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); location.reload(); } });
 })();
 var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
-if (pre) {
-  var pj = $('preJoin');
-  if (pj) { pj.textContent = 'Join ' + pre; pj.classList.remove('hidden'); pj.onclick = function () { joinCode(pre); }; }
+function inviteLine(msg) { var e = $('err'); if (e) e.textContent = msg; }
+function autoJoin(code) {
+  var saved = '';
+  try { saved = (JSON.parse(localStorage.getItem('fingers') || '{}').name || localStorage.getItem('fingers-name') || '').trim(); } catch (e) { saved = ''; }
+  var name = saved || $('name').value.trim();
+  if (!name) {
+    inviteLine('Type your name and you are in.');
+    $('name').focus();
+    $('name').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); autoJoin(code); } };
+    return;
+  }
+  try { localStorage.setItem('fingers-name', name); } catch (e) {}
+  post('/api/join', { dob: storedDob(), device: deviceId(), code: code, name: name, avatar: S.avatar, photo: S.photo, lang: LANG, pin: ($('joinPin').value || '').trim() }).then(function (r) {
+    if (!r.ok) {
+      var b = (r.body || {});
+      if (b.needsPin) {
+        $('joinPinWrap').classList.remove('hidden');
+        inviteLine(b.error === 'wrong pin' ? 'Wrong PIN. Try again.' : 'This room needs its PIN.');
+        $('joinPin').focus();
+        $('joinPin').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); autoJoin(code); } };
+        return;
+      }
+      if (b.underage) { inviteLine('That room is 18+ only.'); return; }
+      if (b.locked) { inviteLine('That room is locked.'); return; }
+      if (/full/i.test(b.error || '')) { inviteLine('That room is full.'); return; }
+      inviteLine('That room is gone.');
+      return;
+    }
+    S.code = r.body.code; S.playerId = r.body.playerId; S.name = name;
+    $('joinPinWrap').classList.add('hidden');
+    $('joinPin').value = '';
+    history.replaceState(null, '', '?room=' + S.code);
+    remember();
+    rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature, r.body.categoryLabel || '');
+    connect();
+  });
 }
+if (pre) autoJoin(pre);
 try { S.photo = localStorage.getItem('fingers-photo') || null; } catch (e) {}
 showSelfie();
 try {
