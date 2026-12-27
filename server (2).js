@@ -18,6 +18,20 @@ function ageFromDob(dob) {
   if (a < 0 || a > 120) return null;
   return a;
 }
+// Never Have I Ever: the room plays its category deck, and an 18+ room adds the spicy cards on top
+function nhieDeckFor(room) {
+  const list = ['cat:' + (room.category || 'popular')];
+  if (room.mature) list.push('spicy');
+  return list;
+}
+function nhieRebuild(room) {
+  room.decks = nhieDeckFor(room);
+  room.deck = buildDeck(room.decks);
+  (room.custom || []).forEach(function (c) { room.deck.push({ text: c.text, tier: 'yours', by: c.by }); });
+  room.index = 0;
+  room.stats = {};
+  room.players.forEach(function (x) { x.answer = null; });
+}
 function everyone18(room) {
   return room.players.length > 0 && room.players.every(function (p) { return p.age18 === true; });
 }
@@ -967,12 +981,12 @@ function propResolve(g, room, seat, name, roll, noChain) {
       }
       if (seat.cash >= price) {
         g.phase = 'buy'; g.pending = seat.pos; g.pendPrice = price;
-        propLog(g, name + ' landed on ' + tile.name + '. It is free, ' + price + '.');
+        propLog(g, name + ' landed on ' + tile.name + '. Nobody owns it yet. ' + price + ' to buy.');
         return 'buy';
       }
       propLog(g, name + ' landed on ' + tile.name + ' but cannot afford it.');
     } else if (owner === seat.pid) {
-      propLog(g, name + ' is home at ' + tile.name + '.');
+      propLog(g, name + ' landed on their own ' + tile.name + '. Nothing to pay.');
     } else {
       const holder = propSeatOf(g, owner);
       if (holder && holder.jail > 0) {
@@ -2033,9 +2047,15 @@ const server = http.createServer(function (req, res) {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
-      if (room.game !== 'tod') return json(res, 400, { error: 'not a truth or dare room' });
+      if (room.game !== 'tod' && room.game !== 'nhie') return json(res, 400, { error: 'not a deck room' });
       if (room.host !== b.playerId) return json(res, 403, { error: 'only the host can change the deck' });
       const mature = !!b.mature && (room.category || 'popular') !== 'teens' && everyone18(room);
+      if (room.game === 'nhie') {
+        room.mature = mature;
+        nhieRebuild(room);
+        broadcast(room);
+        return json(res, 200, { ok: true, mature: mature, cards: room.deck.length });
+      }
       const src = mature ? TOD18 : TOD;
       room.mature = mature;
       room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) };
@@ -2924,7 +2944,8 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game === 'tod') return json(res, 400, { error: 'this room plays truth or dare' });
-      const want = (Array.isArray(b.decks) ? b.decks : []).filter(function (d) { return DECKS.indexOf(d) > -1; });
+      let want = (Array.isArray(b.decks) ? b.decks : []).filter(function (d) { return DECKS.indexOf(d) > -1; });
+      if (!room.mature) want = want.filter(function (d) { return d !== 'spicy'; });
       if (!want.length) return json(res, 400, { error: 'pick at least one deck' });
       room.decks = DECKS.filter(function (d) { return want.indexOf(d) > -1; });
       room.deck = buildDeck(room.decks);
