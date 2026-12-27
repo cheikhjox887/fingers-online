@@ -471,6 +471,7 @@ html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;font-size:11px}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
 .rhead-btns{display:flex;gap:4px;margin-left:auto;align-items:center;flex:0 0 auto}
+@media (max-width:380px){.iconbtn{width:27px;height:27px;min-width:27px;min-height:27px;border-radius:9px}.rhead-btns{gap:3px}.rhead{gap:4px}#roomCode{font-size:11px;letter-spacing:.05em}#roomGame{font-size:8.5px}}
 .iconbtn{width:30px;height:30px;min-width:30px;min-height:30px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;border-radius:10px}
 .iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
 #moreMenu{position:absolute;right:0;top:38px;z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
@@ -1721,6 +1722,7 @@ function render(st) {
   if (typeof LANG !== 'undefined' && LANG === 'ar') { gameName = langLookup(gameName) || gameName; catName = langLookup(catName) || catName; }
   var gameLine = gameName;
   $('roomGame').textContent = gameLine;
+  fitRoomGame();
   $('roomMature').classList.toggle('hidden', !st.mature);
   if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; CALL_AGE = false; ageGate(null); }
   $('roomDeckRow').classList.toggle('hidden', !((st.game === 'tod' || st.game === 'nhie') && st.host === S.playerId));
@@ -2844,6 +2846,24 @@ function hangWordBoxes(w) {
     return '<span style="min-width:26px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-bottom:3px solid ' + (shown ? '#a78bfa' : 'rgba(255,255,255,.28)') + ';padding:0 2px">' + (shown ? escText(ch) : '') + '</span>';
   }).join('');
 }
+function fitRoomGame() {
+  var g = document.getElementById('roomGame');
+  if (!g) return;
+  var base = (typeof LANG !== 'undefined' && LANG === 'ar') ? 11 : ((window.innerWidth <= 380) ? 8.5 : 9);
+  var guard = 0;
+  g.style.fontSize = base + 'px';
+  while (base > 6.5 && g.scrollWidth > g.clientWidth + 0.5 && guard++ < 14) {
+    base = Math.round((base - 0.25) * 100) / 100;
+    g.style.fontSize = base + 'px';
+  }
+  g.style.transform = '';
+  if (g.clientWidth > 4 && g.scrollWidth > g.clientWidth + 0.5) {
+    var k = Math.max(0.72, g.clientWidth / g.scrollWidth);
+    g.style.transformOrigin = (typeof LANG !== 'undefined' && LANG === 'ar') ? 'right center' : 'left center';
+    g.style.transform = 'scaleX(' + (Math.round(k * 1000) / 1000) + ')';
+  }
+}
+window.addEventListener('resize', function () { setTimeout(fitRoomGame, 60); });
 function renderHang(st) {
   var h = st.hang; if (!h) return;
   var setMode = h.mode === 'set';
