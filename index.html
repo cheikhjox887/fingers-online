@@ -263,7 +263,7 @@ html[dir=rtl] .prop-nm{letter-spacing:0}
 /* beyti overlays: buy sheet, tile card, drawn card, jail door */
 #propSheet{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.62);animation:psScrim 200ms linear}
 #propSheet.hidden,#propCardFx.hidden,#propDoor.hidden{display:none!important}
-.ps-card{width:366px;max-width:calc(100vw - 24px);background:#F4EDDC;color:#221C35;border-radius:24px 24px 14px 14px;box-shadow:0 -12px 32px rgba(0,0,0,.5);animation:psIn 320ms cubic-bezier(.2,.8,.2,1);overflow:hidden;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.ps-card{width:366px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 120px);overflow-y:auto;background:#F4EDDC;color:#221C35;border-radius:24px 24px 14px 14px;box-shadow:0 -12px 32px rgba(0,0,0,.5);animation:psIn 320ms cubic-bezier(.2,.8,.2,1);overflow:hidden;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 @keyframes psIn{0%{transform:translateY(100%)}100%{transform:translateY(0)}}
 @keyframes psScrim{0%{opacity:0}100%{opacity:1}}
 .ps-head{height:104px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;border-radius:110px 110px 0 0 / 56px 56px 0 0}
@@ -281,7 +281,7 @@ html[dir=rtl] .prop-nm{letter-spacing:0}
 .ps-foot{font-size:12px;color:#6A6280;text-align:center;margin:6px 0 2px}
 .ps-buy{display:block;width:calc(100% - 32px);margin:10px 16px 0;height:52px;border:0;border-radius:14px;background:#221C35;color:#F4EDDC;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
 .ps-pass{display:block;width:100%;height:44px;border:0;background:transparent;color:#6A6280;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-#propCardFx{position:fixed;inset:0;z-index:9100;display:flex;align-items:center;justify-content:center;background:rgba(8,7,15,.62);animation:psScrim 180ms linear}
+#propCardFx{position:fixed;inset:0;z-index:9100;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(rgba(8,7,15,.18),rgba(8,7,15,.72));animation:psScrim 180ms linear}
 .pc-card{width:250px;height:340px;background:#F4EDDC;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.55);overflow:hidden;display:flex;flex-direction:column;animation:pcIn 320ms cubic-bezier(.2,.8,.2,1);border:1.5px solid #221C35}
 @keyframes pcIn{0%{transform:translateY(24px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
 .pc-top{height:96px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;box-sizing:border-box}
@@ -3675,6 +3675,7 @@ function propLogAr(text) {
   for (k in PROP_AR) { if (out.indexOf(k) >= 0) out = out.split(k).join(PROP_AR[k]); }
   return out;
 }
+var PROP_GROUP_AR = { 'Beirut': 'بيروت', 'Matn': 'المتن', 'Keserwan': 'كسروان', 'South': 'الجنوب', 'Chouf': 'الشوف', 'Bekaa': 'البقاع', 'North': 'الشمال', 'Akkar': 'عكار' };
 function propLabel(t) {
   if (!t) return '';
   if (LANG === 'ar' && PROP_AR[t.name]) return PROP_AR[t.name];
@@ -4104,7 +4105,7 @@ function propSheetHtml(g, t, mode) {
   var gc = t.group ? (PROP_GC[t.group] || '#221C35') : '#221C35';
   var ownerCol = t.ownerColour ? PROP_SC[t.ownerColour] : '';
   var rows = '';
-  var groupName = t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : t.kind === 'fee' ? 'Fee' : t.kind === 'powercut' ? 'Power cut' : 'Corner');
+  var groupName = (t.group && LANG === 'ar' && PROP_GROUP_AR[t.group]) ? PROP_GROUP_AR[t.group] : t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : t.kind === 'fee' ? 'Fee' : t.kind === 'powercut' ? 'Power cut' : 'Corner');
   if (mode === 'buy') {
     var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
     rows += '<div class="ps-row"><span>Price</span><b>' + (g.pendingPrice || t.price) + '</b></div>';
