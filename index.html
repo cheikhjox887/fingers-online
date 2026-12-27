@@ -1395,7 +1395,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
         </div>
         <div style="display:flex;align-items:center;gap:12px">
           <div style="flex:1;min-width:0">
-            <div style="font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:800">YOU</div>
+            <div id="bbYou" style="font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:800">YOU</div>
             <div id="bbScore" style="font-size:24px;font-weight:900;line-height:1.05">0</div>
             <div id="bbCombo" style="font-size:11px;font-weight:800;color:#a78bfa;min-height:14px"></div>
           </div>
@@ -5217,7 +5217,7 @@ function renderLudo(st) {
   $('ludoLine').textContent = g.phase === 'over'
     ? (g.winnerName ? g.winnerName + ' got all four home.' : 'Game over.')
     : g.myTurn
-      ? (g.phase === 'roll' ? 'Roll the dice. A six brings a token out and gives you another roll.' : (g.moves.length ? 'Tap a ringed token to move it ' + g.dice + '.' : 'No move with that roll.'))
+      ? (g.phase === 'roll' ? 'Roll the dice. A six on either die brings a token out and gives you another roll.' : (g.moves.length ? 'Tap a ringed token to move it ' + g.dice + '.' : 'Tap the dice to roll.'))
       : 'Waiting for ' + (g.turnName || 'the next player') + '.';
   $('ludoScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
@@ -5402,6 +5402,8 @@ function renderBb(st) {
     for (var i = 0; i < (g.pieces || []).length; i++) html += bbPieceHTML(g.pieces[i], i, !!(g.used || [])[i], BB_SEL === i);
     tray.innerHTML = html;
   }
+  if ($('bbTurn')) $('bbTurn').textContent = ccT('BLAST', 'بلاست');
+  if ($('bbYou')) $('bbYou').textContent = ccT('YOU', 'انت');
   $('bbScore').textContent = g.score;
   $('bbOppScore').textContent = g.oppScore;
   $('bbOppName').textContent = String(g.oppName || 'THEM').toUpperCase();
@@ -5433,9 +5435,10 @@ function renderBb(st) {
     }
     BB_OPPJUNK = oppJunk;
   }
-  $('bbLine').textContent = g.over
+  var bbAuto = (g.autoIn !== undefined && g.autoIn >= 0) ? ccT('  ·  auto in ' + g.autoIn + 's', '  ·  بينزّل حالياً ' + g.autoIn + 'ث') : '';
+  $('bbLine').textContent = (g.over
     ? ccT('Match over.', 'خلصت المباراة.')
-    : (g.out ? ccT('Your board is full.', 'لوحك معبي.') : ccT('Fill a row or a column to clear it. Big clears drop junk on the other board.', 'عبي سطر أو عمود تا ينمسح. المسح الكبير بيبعت قوالب على لوح الخصم.'));
+    : (g.out ? ccT('Your board is full.', 'لوحك معبي.') : ccT('Fill a row or a column to clear it. Big clears drop junk on the other board.', 'عبي سطر أو عمود تا ينمسح. المسح الكبير بيبعت قوالب على لوح الخصم.'))) + bbAuto;
   var end = $('bbEnd');
   if (end) {
     end.classList.toggle('hidden', !g.over);
@@ -6684,7 +6687,8 @@ var AR = {
   'No saved custom cards yet. Cards you add in a room are kept here when it closes.': 'ما في كروت محفوظة بعد. الكروت اللي بتزيدها بالغرفة بتنحفظ هون لما تسكّر.',
   'Rooms you create or join land here, so you can come back without the link.': 'الغرف اللي بتفتحها أو بتنضم إلها بتطلع هون، تا ترجع بلا لينك.',
   'Invite a third player': 'اعزم لاعب تالت',
-  'Roll the dice. A six brings a token out and gives you another roll.': 'ارمي الزهر. الستّة بتطلّع حجر وبتعطيك رمية تانية.',
+  'Roll the dice. A six on either die brings a token out and gives you another roll.': 'ارمي الزهر. الستّة على أي زهر بتطلّع حجر وبتعطيك رمية تانية.',
+  'Tap the dice to roll.': 'كبوس عالزهر تا ترمي.',
   'No move with that roll.': 'ما في حركة بهالرمية.',
   'X O · both of you pick at the same time': 'إكس أو · التنين بتختاروا بنفس الوقت',
   'Unlock': 'افتح',

@@ -1755,7 +1755,7 @@ function bbSet(seed, setIndex) {
   return [bbPiece(BB_FAMILIES[1], rnd), bbPiece(BB_FAMILIES[2], rnd), bbPiece(BB_FAMILIES[6], rnd)];
 }
 function bbNewPlayer() {
-  return { board: new Array(BB_N * BB_N).fill(0), setIndex: 0, pieces: bbSet(0, 0), used: [false, false, false], score: 0, streak: 0, dry: 0, pending: 0, sent: 0, lines: 0, revive: true, out: false, last: null };
+  return { board: new Array(BB_N * BB_N).fill(0), setIndex: 0, pieces: bbSet(0, 0), used: [false, false, false], score: 0, streak: 0, dry: 0, pending: 0, sent: 0, lines: 0, revive: true, out: false, last: null, setAt: 0 };
 }
 function bbInit() { return { seed: Math.floor(Math.random() * 1e9), endsAt: 0, over: false, winner: null, state: {} }; }
 function bbRoom(room) { if (!room.bb) room.bb = bbInit(); return room.bb; }
@@ -1774,7 +1774,7 @@ function bbStart(room) {
   g.seed = g.seed || Math.floor(Math.random() * 1e9);
   g.endsAt = Date.now() + BB_SECONDS * 1000;
   const st = bbSeats(room);
-  Object.keys(st).forEach(function (id) { st[id].pieces = bbSet(g.seed, 0); });
+  Object.keys(st).forEach(function (id) { st[id].pieces = bbSet(g.seed, 0); st[id].setAt = Date.now(); });
 }
 function bbCanPlace(board, piece, r, c) {
   if (r < 0 || c < 0) return false;
@@ -1898,6 +1898,7 @@ function bbPlace(room, pid, pieceIdx, r, c) {
     p.setIndex += 1;
     p.pieces = bbSet(g.seed, p.setIndex);
     p.used = [false, false, false];
+    p.setAt = Date.now();
     dealt = true;
     const fits = p.pieces.some(function (pc) { return bbAnyFit(p.board, pc); });
     if (!fits) {
@@ -1914,6 +1915,41 @@ function bbPlace(room, pid, pieceIdx, r, c) {
   }
   return { ok: true, gained: gained, lines: cleared.n, attack: attack, junkIn: junkIn, streak: p.streak, revived: revived, dealt: dealt, out: outNow };
 }
+function bbAutoPlace(room, pid) {
+  const g = bbRoom(room);
+  const st = bbSeats(room);
+  const p = st[pid];
+  if (!p || g.over || p.out) return false;
+  let did = false;
+  for (let k = 0; k < 3; k++) {
+    const idx = p.used.findIndex(function (u) { return !u; });
+    if (idx < 0) break;
+    const piece = p.pieces[idx];
+    if (!piece) break;
+    const spots = [];
+    for (let r = 0; r <= BB_N - piece.h; r++) for (let c = 0; c <= BB_N - piece.w; c++) if (bbCanPlace(p.board, piece, r, c)) spots.push([r, c]);
+    if (!spots.length) break;
+    const pick = spots[Math.floor(Math.random() * spots.length)];
+    bbPlace(room, pid, idx, pick[0], pick[1]);
+    did = true;
+  }
+  return did;
+}
+setInterval(function () {
+  rooms.forEach(function (room) {
+    if (room.game !== 'bb' || !room.started) return;
+    const g = room.bb;
+    if (!g || g.over) return;
+    const st = g.state || {};
+    Object.keys(st).forEach(function (pid) {
+      const p = st[pid];
+      if (!p || p.out || !p.setAt) return;
+      if (p.used.every(Boolean)) return;
+      if (Date.now() - p.setAt > 20000) bbAutoPlace(room, pid);
+    });
+  });
+}, 2500);
+
 function bbState(room, pid) {
   const g = bbRoom(room);
   const st = bbSeats(room);
@@ -1950,7 +1986,9 @@ function bbState(room, pid) {
     winnerName: g.winner ? nameOf(g.winner) : '',
     myName: nameOf(meId),
     oppName: oppId ? nameOf(oppId) : '',
-    last: me ? me.last : null
+    last: me ? me.last : null,
+    setAt: me ? (me.setAt || 0) : 0,
+    autoIn: me && me.setAt && !me.used.every(Boolean) ? Math.max(0, 20 - Math.round((Date.now() - me.setAt) / 1000)) : -1
   };
 }
 
