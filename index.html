@@ -154,10 +154,11 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .sl-token{position:absolute;width:5.4%;height:5.4%;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5)}
 
 /* four in a row */
-.c4-col{width:calc(100%/7);height:26px;background:transparent;border:0;color:#ffd166;font-size:11px;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;transition:background .12s}
+.c4-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 0 6px}
+.c4-col{width:auto;height:26px;background:transparent;border:0;color:#cfc7e6;font-size:11px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:background .12s,color .12s}
 .c4-col:disabled{cursor:default;color:transparent}
-.c4-col:not(:disabled){background:rgba(255,209,102,.10)}
-.c4-col:not(:disabled):active{background:rgba(255,209,102,.28)}
+.c4-col:not(:disabled){background:rgba(255,255,255,.08);color:#f6f4ff}
+.c4-col:not(:disabled):active{background:rgba(255,255,255,.22)}
 .c4-arrow{display:block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid currentColor}
 .c4-col:disabled .c4-arrow{display:none}
 .c4-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -434,7 +435,7 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 #pickRow .btn,#voteRow .btn{background:rgba(255,255,255,.07);color:#efeaff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);opacity:1}
 #pickRow .btn:disabled,#voteRow .btn:disabled{opacity:.42}
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
-.rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px;flex-wrap:nowrap}
+.rhead{position:relative;display:flex;align-items:center;gap:8px;min-height:36px;flex-wrap:wrap}
 .rhead-code{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;overflow:hidden;flex:1 1 auto}
 #roomCode{font-size:15px;font-weight:800;letter-spacing:.14em;white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .prop-name,.prop-price,.end-pn,.p-name,#waitCode,#waitPinVal,.prop-cash,.prop-net{unicode-bidi:plaintext}
@@ -443,7 +444,7 @@ html[dir=rtl] #roomGame{letter-spacing:0;text-transform:none;white-space:normal;
 #roomMature,#roomLocked{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;white-space:nowrap}
 #roomMature{background:#ff3b6b;color:#fff}
 #roomLocked{background:rgba(255,209,102,.16);color:#ffd166;border:1px solid rgba(255,209,102,.5)}
-.rhead-btns{display:flex;gap:3px;margin-left:auto;flex-wrap:nowrap;justify-content:flex-end;flex:0 0 auto}
+.rhead-btns{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap;row-gap:4px;justify-content:flex-end;flex:0 1 auto;min-width:0}
 .iconbtn{width:30px;height:30px;min-width:30px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;border-radius:10px}
 .iconbtn.on{background:rgba(45,212,191,.18);box-shadow:inset 0 0 0 1px rgba(45,212,191,.5)}
 #moreMenu{position:absolute;right:0;top:38px;z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
@@ -573,6 +574,12 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccHand .lc:active{transform:translateY(-18px) rotate(0deg) scale(1.05)}
 
 /* ---- Last Card: one screen, no scroll ---- */
+/* the room header never cuts a button off: on a phone the icons get their own row */
+@media (max-width:460px){
+  .rhead{flex-wrap:wrap;row-gap:6px}
+  .rhead-code{flex:1 1 100%;flex-direction:row;align-items:baseline;gap:8px}
+  .rhead-btns{flex:1 1 100%;justify-content:flex-end}
+}
 #ccStage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:6px;
   height:100dvh;max-height:100dvh;box-sizing:border-box;overflow:hidden;
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
@@ -4167,22 +4174,26 @@ function renderC4(st) {
   var g = st.c4; if (!g) return;
   var mine = g.turnPid === S.playerId;
   var wrap = $('c4Board');
-  var html = '';
+  var html = '<div class="c4-cols">';
   for (var c = 0; c < 7; c++) {
     var free = false;
     for (var r = 0; r < 6; r++) if (!g.board[r][c]) { free = true; break; }
     var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
-    var arrowCol = mine && mySeat ? C4_C[mySeat.colour] : '#ffd166';
+    var arrowCol = '';
     html += '<button class="c4-col" data-c4col="' + c + '" ' + (mine && free && g.phase !== 'over' ? '' : 'disabled') + ' style="color:' + arrowCol + '" aria-label="drop in column ' + (c + 1) + '">' +
       '<span class="c4-arrow"></span></button>';
   }
-  html += '<div class="c4-grid">';
+  html += '</div><div class="c4-grid">';
   for (var r2 = 0; r2 < 6; r2++) {
     for (var c2 = 0; c2 < 7; c2++) {
       var who = g.board[r2][c2];
       var win = false;
       if (g.line) g.line.forEach(function (p) { if (p[0] === r2 && p[1] === c2) win = true; });
-      html += '<div class="c4-cell' + (win ? ' win' : '') + '" style="background:' + (who ? C4_C[who] : 'rgba(255,255,255,.06)') + ';box-shadow:' + (win ? '0 0 0 3px #ffd166, inset 0 0 12px rgba(0,0,0,.35)' : 'inset 0 0 10px rgba(0,0,0,.35)') + '"></div>';
+      var cellBg = who ? C4_C[who] : 'radial-gradient(circle at 50% 26%, rgba(0,0,0,.6) 0%, rgba(18,12,30,.9) 58%, rgba(255,255,255,.055) 100%)';
+      var cellShadow = win ? '0 0 0 3px #ffd166, inset 0 0 12px rgba(0,0,0,.35)'
+        : who ? 'inset 0 -3px 6px rgba(0,0,0,.45), inset 0 2px 2px rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.4)'
+              : 'inset 0 4px 7px rgba(0,0,0,.7), inset 0 -2px 0 rgba(255,255,255,.09), 0 1px 0 rgba(255,255,255,.05)';
+      html += '<div class="c4-cell' + (win ? ' win' : '') + '" style="background:' + cellBg + ';box-shadow:' + cellShadow + '"></div>';
     }
   }
   html += '</div>';
