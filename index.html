@@ -512,7 +512,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 .lc.c-mountain{--lc:#1B8A4B}
 .lc.c-sun{--lc:#E3A008}
 .lc.c-wild{--lc:#2b2350;background:conic-gradient(from 45deg,#D6273C 0 25%,#E3A008 0 50%,#1B8A4B 0 75%,#1668A8 0 100%)}
-.lc .lc-corner{position:absolute;font-size:13px;font-weight:800;color:var(--lc);line-height:1;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lc .lc-corner{position:absolute;font-size:13px;font-weight:800;color:var(--lc);line-height:1;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;direction:ltr;unicode-bidi:isolate}
 .lc .lc-corner .lc-v{line-height:1;display:block}
 .lc .lc-corner .lc-st{display:block;width:11px;height:11px}
 .lc .lc-corner .lc-st svg{width:100%;height:100%;display:block}
@@ -610,7 +610,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccOpp .oppfan{height:44px;width:74px}
 #ccOpp .oppfan .lc-back{width:26px;height:38px}
 #ccHand{display:flex!important;align-items:flex-end;justify-content:center;gap:0;padding:16px 0 18px;min-height:0;overflow:visible!important;overflow-x:visible!important}
-#ccHand .lc.dim{opacity:1!important;filter:brightness(.55)}
+#ccHand .lc.dim{opacity:1!important;filter:brightness(.62) saturate(.22)}
 #ccHand .lc.playable{opacity:1!important}
 #ccHand .lc{transform-origin:50% 130%}
 #ccHand.many .lc{width:76px;height:112px}
@@ -620,7 +620,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccStage .lc-badge{direction:ltr;unicode-bidi:isolate}
 #ccHand .lc{margin-left:-16px;transition:transform 180ms ease,filter 180ms ease;filter:brightness(1)}
 #ccHand .lc:first-child{margin-left:0}
-#ccHand .lc.dim{filter:brightness(.55)}
+#ccHand .lc.dim{filter:brightness(.62) saturate(.22)}
 #ccHand .lc.playable{filter:brightness(1.06)}
 #ccActions{flex:0 0 auto;display:flex;gap:8px;padding-top:2px}
 #ccActions .btn{flex:1;padding:12px 10px;font-size:13px;font-weight:800}
@@ -2764,13 +2764,14 @@ function ccCallMoment(text, sub) {
   d.innerHTML = '<div class="cc-moment-in"><div class="cc-moment-k">' + escText(sub || 'Last card') + '</div>' +
     '<div class="cc-moment-t">' + escText(text) + '</div></div>';
   document.body.appendChild(d);
-  Sfx.card();
+  Sfx.call();
   setTimeout(function () { d.classList.add('out'); }, 950);
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1450);
 }
 function pileHit() {
   var el = $('ccTop');
   if (!el) return;
+  Sfx.lay();
   el.classList.remove('pile-hit'); void el.offsetWidth; el.classList.add('pile-hit');
 }
 function flyCardBack(rect, toEl) {
@@ -2830,7 +2831,7 @@ function lcCardHtml(card, opts) {
     '<span class="lc-face">' + mid + '</span>' +
     '<span class="lc-corner br">' + cornerHtml + '</span>' + badge + '</div>';
 }
-var ccHandSeen = 0;
+var ccHandSeen = 0, ccWasMyTurn = null;
 var ccCountSeen = {};
 var CC_COLOUR_INIT = { cedar: 'C', wave: 'W', mountain: 'M', sun: 'S', wild: '\u2605' };
 var CC_COLOUR_NAME = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun' };
@@ -2936,6 +2937,8 @@ function renderCc(st) {
   var g = st.cc; if (!g) return;
   if (ccPendingWild && (!g.myTurn || !(g.hand || []).some(function (c) { return c.id === ccPendingWild; }))) ccPendingWild = null;
   var myTurn = !!g.myTurn && g.phase !== 'over';
+  if (myTurn && ccWasMyTurn === false && g.phase !== 'over') Sfx.yourTurn();
+  ccWasMyTurn = myTurn;
   var turnName = g.turnName || ccT('the next player', 'اللاعب اللي بعدك');
   var turnLabel = g.phase === 'over' ? ccT('Game over', 'خلصت اللعبة')
     : myTurn ? ccT('Your turn', 'دورك') : ccT(turnName + "'s turn", 'دور ' + ccNm(turnName));
@@ -3094,7 +3097,7 @@ document.addEventListener('click', function (ev) {
   if (t) {
     var id = t.getAttribute('data-cc');
     var card = (S.state && S.state.cc && S.state.cc.hand || []).filter(function (c) { return c.id === id; })[0];
-    if (!card || !card.playable || !(S.state.cc.myTurn)) { $('ccMsg').textContent = ccT('That one does not fit the pile.', 'هالكرت ما بيمشي ع الكومة.'); return; }
+    if (!card || !card.playable || !(S.state.cc.myTurn)) { Sfx.wrong(); $('ccMsg').textContent = ccT('That one does not fit the pile.', 'هالكرت ما بيمشي ع الكومة.'); return; }
     if (card.c === 'wild') { ccPendingWild = id; renderCc(S.state); return; }
     Sfx.move();
     flyClone(t, $('ccTop'), { ms: 300 });
@@ -3119,7 +3122,7 @@ document.addEventListener('click', function (ev) {
     post('/api/card/draw', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) { $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.'; return; }
       var b = r.body || {};
-      if (b.drew) flyCardBack($('ccDraw') ? $('ccDraw').getBoundingClientRect() : null, $('ccHand'));
+      if (b.drew) { Sfx.card(); flyCardBack($('ccDraw') ? $('ccDraw').getBoundingClientRect() : null, $('ccHand')); }
       $('ccMsg').textContent = b.drew
         ? (b.playable ? ccT('You drew a card you can play.', 'سحبت كرت بتقدر تلعبو.') : ccT('Nothing playable. Turn passed.', 'ما في كرت بيمشي. الدور راح ع غيرك.'))
         : ccT('Nothing left to draw.', 'ما بقي كروت تسحب.');
@@ -3188,7 +3191,20 @@ var Sfx = {
   win: function () { [523, 659, 784, 1047].forEach(function (f, i) { sndTone(f, 0.22, 'triangle', 0.07, i * 0.11); }); },
   lose: function () { [400, 330, 262].forEach(function (f, i) { sndTone(f, 0.2, 'sine', 0.05, i * 0.1); }); },
   hop: function (i) { sndTone(300 + Math.min(i || 1, 6) * 34, 0.06, 'triangle', 0.045); sndNoise(0.035, 0.025, 900); },
-  click: function () { sndTone(660, 0.05, 'square', 0.03); }
+  click: function () { sndTone(660, 0.05, 'square', 0.03); },
+  // the last card call: a knock on the table, then two rising notes
+  call: function () {
+    sndNoise(0.07, 0.055, 1500);
+    sndTone(392, 0.13, 'triangle', 0.062, 0.02);
+    sndTone(587, 0.18, 'triangle', 0.058, 0.13);
+  },
+  // landing a card on the pile: a short wooden tap, no ring
+  lay: function () { sndNoise(0.05, 0.042, 2600); sndTone(240, 0.05, 'sine', 0.035); },
+  // winning: a small run up and a warm chord, not a fanfare
+  cheer: function () {
+    [523, 659, 784, 1047].forEach(function (f, i) { sndTone(f, 0.16, 'triangle', 0.058, i * 0.085); });
+    [523, 659, 784].forEach(function (f) { sndTone(f, 0.5, 'sine', 0.032, 0.34); });
+  }
 };
 // one tap unlocks audio on iOS, then every button gets the tap sound
 document.addEventListener('pointerdown', function () {
@@ -3210,7 +3226,7 @@ function sndToggle() {
   if (SND.on) Sfx.click();
 }
 function celebrate() {
-  Sfx.win();
+  Sfx.cheer();
   var host = document.createElement('div');
   host.className = 'celebrate';
   var cols = ['#e11d48', '#f59e0b', '#0d9488', '#7c3aed', '#ffd166', '#22c55e'];
