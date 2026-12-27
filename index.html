@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="build" content="__BUILD__">
 <title>Fingroon — party games with friends, on your own phones</title>
-<meta name="description" content="Fingroon: __GAMECOUNT__ party games on your phones, with a video call in the room.">
+<meta name="description" content="Fingroon: __GAMECOUNT__ games on your phones, party games and watch together, with a video call in the room.">
 <meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
 <link rel="canonical" href="https://fingroon.onrender.com/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fingroon">
-<meta property="og:title" content="Fingroon: __GAMECOUNT__ party games on your phones">
-<meta property="og:description" content="__GAMECOUNT__ party games on your phones, with a video call in the room.">
+<meta property="og:title" content="Fingroon: __GAMECOUNT__ games on your phones">
+<meta property="og:description" content="__GAMECOUNT__ games on your phones, party games and watch together, with a video call in the room.">
 <meta property="og:url" content="https://fingroon.onrender.com/">
 <meta property="og:image" content="https://fingroon.onrender.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Fingroon, the never have I ever game, with the hand logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Fingroon: __GAMECOUNT__ party games, with a video call in the room">
-<meta name="twitter:description" content="__GAMECOUNT__ party games on your phones, with a video call in the room.">
+<meta name="twitter:title" content="Fingroon: __GAMECOUNT__ games on your phones">
+<meta name="twitter:description" content="__GAMECOUNT__ games on your phones, party games and watch together, with a video call in the room.">
 <meta name="twitter:image" content="https://fingroon.onrender.com/share.png">
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -886,7 +886,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
     </div>
     <p class="sub" id="heroSub">Games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
-    <p class="sub" id="tagline" style="margin-top:10px;font-size:12.5px;opacity:.72">Fingroon: 12 party games on your phones, with a video call in the room.</p>
+    <p class="sub" id="tagline" style="margin-top:10px;font-size:12.5px;opacity:.72">Fingroon: 13 games on your phones, party games and watch together, with a video call in the room.</p>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a game</div>
@@ -4271,11 +4271,11 @@ function paintHeroCount() {
   if (!el) return;
   var n = (window.GP_GAMES && GP_GAMES.length) ? GP_GAMES.length : 0;
   if (!n) return;
-  el.textContent = ccT(n + ' party games on your phones, with a video call in the room.',
-    n + ' لعبة على تلفونك، مع مكالمة فيديو بالغرفة.');
+  el.textContent = ccT(n + ' games for a room full of phones, played together, each of you on your own screen.',
+    n + ' لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار لعبة و يلا.');
   var tag = document.getElementById('tagline');
-  if (tag) tag.textContent = ccT('Fingroon: ' + n + ' party games on your phones, with a video call in the room.',
-    'فنغرون: ' + n + ' لعبة على تلفونك، مع مكالمة فيديو بالغرفة.');
+  if (tag) tag.textContent = ccT('Fingroon: ' + n + ' games on your phones, party games and watch together, with a video call in the room.',
+    'فنغرون: ' + n + ' لعبة على تلفونك، ألعاب سهرة و مشاهدة سوا، مع مكالمة فيديو بالغرفة.');
 }
 function gpOpen() {
   var cur = S.state && S.state.game;
