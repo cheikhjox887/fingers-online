@@ -1366,8 +1366,6 @@ function render(st) {
   if (st.public && !ageOk() && !S.ageAsked) { S.ageAsked = true; ageGate(null); }
   $('roomDeckRow').classList.toggle('hidden', !(st.game === 'tod' && st.host === S.playerId));
   $('room18').classList.toggle('hidden', !!st.public);
-  $('callBtn').classList.toggle('hidden', !!st.public);
-  if (st.public && CALL.on) endCall();
   if (st.game === 'tod' && st.host === S.playerId) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
@@ -1858,7 +1856,7 @@ $('createBtn').onclick = function () {
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
   var isPublic = CREATE_PUBLIC;
-  post('/api/create', { name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
+  post('/api/create', { dob: storedDob(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: isPublic ? '' : $('pin').value.trim(), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) { $('err').textContent = r.body.error || 'Could not create the room.'; return; }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
     history.replaceState(null, '', '?room=' + S.code);
@@ -1877,7 +1875,7 @@ $('joinBtn').onclick = function () {
   if (!n) { $('err').textContent = 'Type a name first.'; return; }
   if (c.length < 4) { $('err').textContent = 'Paste the invite link or the room id.'; return; }
   $('err').textContent = '';
-  post('/api/join', { code: c, name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: $('joinPin').value.trim() }).then(function (r) {
+  post('/api/join', { dob: storedDob(), code: c, name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: $('joinPin').value.trim() }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needsPin) {
         $('joinPinWrap').classList.remove('hidden');
@@ -2076,7 +2074,6 @@ function handleRtc(m) {
 
 function startCall() {
   if (CALL.on) return;
-  if (S.state && S.state.public) { callStatus('Calls are off in public rooms.'); return; }
   if (S.state && S.state.public && !ageOk()) { ageGate(startCall); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     callStatus('This browser cannot do calls. Try Safari or Chrome.');
@@ -2094,7 +2091,9 @@ function startCall() {
     CALL.muted = false; CALL.camOff = false; callLabels();
     addTile(S.playerId, 'You', stream, true);
     callStatus('You are on the call. Others can join from their phone.');
-    post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' });
+    post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'join' }).then(function (r) {
+      if (r && !r.ok) { callStatus('Calls are 18+ only. Add your date of birth to use them.'); endCall(); }
+    });
     (S.state && S.state.players || []).forEach(function (p) {
       if (p.id !== S.playerId && p.inCall && S.playerId < p.id) connectPeer(p.id, true);
     });
@@ -2102,6 +2101,7 @@ function startCall() {
     var msg = (e && e.name === 'NotAllowedError') ? 'Camera and mic are blocked. Allow them for this site, then tap Call again.' : 'Could not start the camera. Try again.';
     callStatus(msg);
   });
+
 }
 
 function endCall() {
@@ -4954,6 +4954,17 @@ var AR = {
   'Sound on': 'الصوت شغّال',
   'Tap Roll the dice to move.': 'اضغط ارمي الزهر تا تتحرك.',
   'Come on': 'يلا',
+  'Its own deck: the broad, funny, most-playable cards.': 'ديك خاص: أوسع وأضحك كروت، وكلها بتنلعب.',
+  'Its own deck: everyday, relatable cards.': 'ديك خاص: كروت من يوميّاتنا.',
+  'Its own deck: the loud night-out cards.': 'ديك خاص: كروت السهرات الصاخبة.',
+  'No saved custom cards yet. Cards you add in a room are kept here when it closes.': 'ما في كروت محفوظة بعد. الكروت اللي بتزيدها بالغرفة بتنحفظ هون لما تسكّر.',
+  'Rooms you create or join land here, so you can come back without the link.': 'الغرف اللي بتفتحها أو بتنضم إلها بتطلع هون، تا ترجع بلا لينك.',
+  'Invite a third player': 'اعزم لاعب تالت',
+  'Roll the dice. A six brings a token out and gives you another roll.': 'ارمي الزهر. الستّة بتطلّع حجر وبتعطيك رمية تانية.',
+  'No move with that roll.': 'ما في حركة بهالرمية.',
+  'X O · both of you pick at the same time': 'إكس أو · التنين بتختاروا بنفس الوقت',
+  'Unlock': 'افتح',
+  'Your turn: pick one.': 'دورك: اختار وحدة.',
   'No way!': 'ولو!',
   'Poor you': 'يا حرام',
   'Hahaha': 'هههههه',
@@ -4986,7 +4997,7 @@ var AR = {
   'Type the word they have to guess. They never see it, only the blanks and the misses.': 'اكتب الكلمة اللي لازم يخمّنها. هو ما بيشوفها، بس الفراغات والغلطات.',
   'Send': 'ابعت',
   '6 lives': '6 محاولات',
-  'Imposter · one of you has no word': 'Imposter · واحد منكن بلا كلمة',
+  'Imposter · one of you has no word': 'الجاسوس · واحد منكن بلا كلمة',
   'Everyone gets the same secret word. One of you gets nothing and has to bluff.': 'كل واحد بياخد نفس الكلمة السرّية. واحد منكن ما بياخد شي ولازم يلفّق.',
   'Tap to see your card': 'دوس لتشوف كرتك',
   'Hide it again': 'خبّيها',
@@ -4994,14 +5005,14 @@ var AR = {
   "Type a word and the hint that goes to the crew. The imposter sees neither. Your words join this room's rotation.": 'اكتب كلمة وتلميح للفريق. الجاسوس ما بيشوف ولا واحد منهم. كلماتك بتنضم لدورة هالغرفة.',
   'Add to this room': 'زيدها لهالغرفة',
   'Your clue': 'تلميحك',
-  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة تناسب الكلمة السرّية، بس مش واضحة كتير تا الجاسوس ياخدها.',
+  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة تناسب الكلمة السرّية، بس مو واضحة كتير تا الجاسوس ياخدها.',
   'Say it': 'قولها',
   'Clues so far': 'التلميحات',
   'Who is the imposter?': 'مين الجاسوس؟',
   'Your turn': 'دورك',
   'Haggle': 'فاصِل',
   'Red': 'أحمر',
-  'Last Card · match the colour or the number': 'Last Card · طابق اللون أو الرقم',
+  'Last Card · match the colour or the number': 'آخر كرت · لاقي نفس اللون أو نفس الرقم',
   'Match the colour or the number. Wilds go on anything.': 'طابق اللون أو الرقم. الوايلد على أي شي.',
   'Draw a card': 'اسحب كرت',
   'Last card!': 'آخر كرت!',
@@ -5015,12 +5026,14 @@ var AR = {
   'Wallets': 'الجياب',
   'You are on the call. Others can join from their phone.': 'إنت عالخط. غيرك فيك ينضم من تلفونه.',
   'Calls are off in public rooms.': 'المكالمات ممنوعة بالغرف العامة.',
+  'Calls are 18+ only. Add your date of birth to use them.': 'المكالمات لـ18+. حط تاريخ ميلادك تا تستعملها.',
+  'This room is 18+ only.': 'هالغرفة لـ18+ بس.',
   'Cash \u00b7 Net worth': 'كاش \u00b7 صافي',
   'You win': 'ربحت',
   'last one standing': 'آخر واحد واقف',
   'PARTY': 'سهرة',
   'Waiting for the first card…': 'ناطر أول كرت…',
-  'Truth': 'حقيقة',
+  'Truth': 'صدق',
   'Dare': 'تحدي',
   'I have not': 'ما عملتها',
   'I have': 'عملتها',
@@ -5221,12 +5234,48 @@ var AR_CARDS = null, AR_CARDS_LOADING = false;
 function langLoadCards() {
   if (AR_CARDS || AR_CARDS_LOADING) return;
   AR_CARDS_LOADING = true;
-  fetch('cards-ar.json', { cache: 'force-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+  fetch('cards-ar.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
     AR_CARDS = m || {};
     for (var k in AR_CARDS) { if (!AR[k]) AR[k] = AR_CARDS[k]; }
     AR_CARDS_LOADING = false;
     if (LANG === 'ar') langWalk(document.body);
-  }).catch(function () { AR_CARDS_LOADING = false; });
+  }).catch(function () {
+    AR_CARDS_LOADING = false;
+    if (!AR_CARDS) setTimeout(function () { if (LANG === 'ar') langLoadCards(); }, 1500);
+  });
+}
+var AR_ATTR = {
+  'e.g. Friday night': 'مثلاً ليلة الجمعة',
+  'one word': 'كلمة وحدة',
+  'Reload Fingers': 'رجّع تحميل فينجرز',
+  'Refresh the public rooms list': 'حدّث الغرف العامة',
+  'Sound': 'الصوت',
+  'Video call': 'مكالمة فيديو',
+  'Reactions': 'ردّات فعل',
+  'Room menu': 'قائمة الغرفة',
+  'Host': 'المضيف',
+  'Room PIN': 'رمز الغرفة',
+  'Room id or invite link': 'رمز الغرفة أو اللينك'
+};
+function langAttrText(v) {
+  if (AR_ATTR[v]) return AR_ATTR[v];
+  var m = /^drop in column (\d+)$/.exec(v);
+  if (m) return 'نزّل بالعمود \u202a' + m[1] + '\u202c';
+  var t = langLookup(langKey(v));
+  return t || null;
+}
+function langAttrs(root) {
+  (root || document).querySelectorAll('[placeholder],[aria-label],[title]').forEach(function (el) {
+    ['placeholder', 'aria-label', 'title'].forEach(function (a) {
+      var v = el.getAttribute(a);
+      if (!v) return;
+      if (el.getAttribute('data-ar-' + a) === null) el.setAttribute('data-ar-' + a, v);
+      var en = el.getAttribute('data-ar-' + a);
+      var ar = langAttrText(en);
+      if (LANG === 'ar' && ar) el.setAttribute(a, ar);
+      else if (LANG !== 'ar' && en) el.setAttribute(a, en);
+    });
+  });
 }
 function langSet(next) {
   LANG = next === 'ar' ? 'ar' : 'en';
@@ -5237,6 +5286,7 @@ function langSet(next) {
   document.body.classList.toggle('ar', LANG === 'ar');
   if (LANG === 'ar') langLoadCards();
   langWalk(document.body);
+  langAttrs(document);
   document.querySelectorAll('[data-lang-btn]').forEach(function (b) {
     b.textContent = LANG === 'ar' ? 'EN' : 'عربي';
     b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'التبديل للعربية');
@@ -5252,7 +5302,7 @@ function langToggle() { langSet(LANG === 'ar' ? 'en' : 'ar'); }
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
       if (m.type === 'childList') {
-        for (var j = 0; j < m.addedNodes.length; j++) langWalk(m.addedNodes[j]);
+        for (var j = 0; j < m.addedNodes.length; j++) { langWalk(m.addedNodes[j]); langAttrs(m.addedNodes[j].nodeType === 1 ? m.addedNodes[j] : document); }
       } else if (m.type === 'characterData') {
         langApplyText(m.target);
       }
@@ -5532,7 +5582,7 @@ Object.assign(AR, {
 
   'Your secret word': 'كلمتك السرّية',
   'Everyone else has the same secret word. Listen to their clues, bluff one of your own, and do not get voted out.': 'كلن عندن نفس الكلمة السرّية. اسمع تلميحاتهن، لفّق تلميح من عندك، وما تخلي حد يصوّت عليك.',
-  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة بتشبه الكلمة السرّية، بس مش واضحة كتير تا الجاسوس ياخدها.',
+  'One word that fits the secret word, but not so obvious that the imposter can copy it.': 'كلمة وحدة بتشبه الكلمة السرّية، بس مو واضحة كتير تا الجاسوس ياخدها.',
 
   'Kitchen': 'المطبخ',
   'Places': 'أماكن',
@@ -5726,6 +5776,20 @@ var LANG_PATS = [
   [/^PARTNER: (\d+) LIFE$/i, 'شريكك: \u202a$1\u202c محاولة'],
   [/^You said (\d+)\. (\d+) of (\d+) guessed\.$/, 'قلت \u202a$1\u202c. \u202a$2\u202c من \u202a$3\u202c خمّنوا.'],
   [/^(.+) is rolling\.$/, '$1 عم يرمي.'],
+  [/^Waiting for (.+) to pick…$/, 'ناطرين $1 يختار…'],
+  [/^(\d+) \u2013 (\d+) rounds$/, '\u202a$1\u202c \u2013 \u202a$2\u202c جولات'],
+  [/^playing · your move$/, 'عم نلعب · دورك'],
+  [/^playing · waiting$/, 'عم نلعب · ناطرين'],
+  [/^won · your move$/, 'ربحت · دورك'],
+  [/^won · waiting$/, 'ربحت · ناطرين'],
+  [/^lost · your move$/, 'خسرت · دورك'],
+  [/^lost · waiting$/, 'خسرت · ناطرين'],
+  [/^Truth or Dare · playing$/, 'صدق أو تحدي · عم نلعب'],
+  [/^Truth or Dare · waiting$/, 'صدق أو تحدي · ناطرين'],
+  [/^Truth or Dare · 18\+ · playing$/, 'صدق أو تحدي · 18+ · عم نلعب'],
+  [/^Truth or Dare · 18\+ · waiting$/, 'صدق أو تحدي · 18+ · ناطرين'],
+  [/^(.+) · playing$/, '$1 · عم نلعب'],
+  [/^(.+) · waiting$/, '$1 · ناطرين'],
   [/^(\d+) lives$/, 'باقي \u202a$1\u202c محاولات'],
   [/^(\d+) life$/, 'باقي \u202a$1\u202c محاولة'],
   [/^(\d+) lives left for them$/, 'باقيلن \u202a$1\u202c محاولات'],
@@ -5780,6 +5844,7 @@ var LANG_PATS = [
   [/^(.+) is owned by (.+), who is in Roumieh, so no rent\.$/, '$2 مالك $1، وهو بروميه، فما في إيجار.']
 ];
 // ---- room chrome: the ... menu, the public-room age gate, the home bar ---
+function storedDob() { try { return localStorage.getItem('fingers-dob') || ''; } catch (e) { return ''; } }
 function ageOk() { try { return localStorage.getItem('fingers-age-ok') === '1'; } catch (e) { return false; } }
 var AGE_WAIT = null;
 function ageGate(after) {
@@ -5808,7 +5873,10 @@ function ageSubmit() {
   var mo = now.getMonth() - d.getMonth();
   if (mo < 0 || (mo === 0 && now.getDate() < d.getDate())) age--;
   if (age < 18) { document.getElementById('ageErr').textContent = 'This room is 18+ only. You can join a private room instead.'; return; }
-  try { localStorage.setItem('fingers-age-ok', '1'); } catch (e) {}
+  try { localStorage.setItem('fingers-age-ok', '1'); localStorage.setItem('fingers-dob', v); } catch (e) {}
+  if (S.code && S.playerId) post('/api/age', { code: S.code, playerId: S.playerId, dob: v }).then(function (r) {
+    if (!r.ok) { callStatus('This room is 18+ only.'); }
+  });
   var after = ageClose();
   if (after) after();
 }
