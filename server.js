@@ -475,6 +475,16 @@ function ccStart(room) {
   g.log = [{ t: 'start' }];
   room.cc = g;
 }
+// someone joined after the deal: give them a hand and a place in the order
+function ccSeatLate(room) {
+  const g = ccRoom(room);
+  if (!g.order || !g.order.length) return;
+  const ids = room.players.map(function (p) { return p.id; });
+  ids.forEach(function (id) {
+    if (!g.hands[id]) { g.hands[id] = ccDraw(g, 7); g.order.push(id); }
+  });
+  g.order = g.order.filter(function (id) { return ids.indexOf(id) > -1; });
+}
 function ccPlayable(card, g) {
   if (!card) return false;
   if (card.c === 'wild') return true;
@@ -1542,7 +1552,7 @@ function sendTo(room, pid, obj) {
   });
 }
 function maybeStart(room) {
-  if (room.started) return;
+  if (room.started) { if (room.game === 'cc') ccSeatLate(room); return; }
   if (room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
     if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); }
