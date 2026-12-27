@@ -7,21 +7,21 @@
 <title>Fingroon — party games with friends, on your own phones</title>
 <meta name="description" content="Fingroon: play Never Have I Ever online with friends. A private room with an invite link, 610 cards across four decks, everyone on their own phone, every answer on every tile, and a video call inside the game. Free, in the browser, no app.">
 <meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
-<link rel="canonical" href="https://fingers-online.onrender.com/">
+<link rel="canonical" href="https://fingroon.onrender.com/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fingroon">
 <meta property="og:title" content="Fingroon: 11 party games on your phones">
 <meta property="og:description" content="Make a room, send the link, play together.">
-<meta property="og:url" content="https://fingers-online.onrender.com/">
-<meta property="og:image" content="https://fingers-online.onrender.com/share.png">
+<meta property="og:url" content="https://fingroon.onrender.com/">
+<meta property="og:image" content="https://fingroon.onrender.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Fingroon, the never have I ever game, with the hand logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fingroon — Never Have I Ever, online with friends">
 <meta name="twitter:description" content="Make a room, send the link, play together.">
-<meta name="twitter:image" content="https://fingers-online.onrender.com/share.png">
+<meta name="twitter:image" content="https://fingroon.onrender.com/share.png">
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -791,6 +791,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
     </div>
     <p class="sub">Eleven games for a room full of phones, played together, each of you on your own screen.</p>
     <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
+    <p class="sub" id="tagline" style="margin-top:10px;font-size:12.5px;opacity:.72">Fingroon: play Never Have I Ever online with friends.</p>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Pick a game</div>
@@ -2138,7 +2139,7 @@ function drawResultCard(o) {
   tx(winText, 70, Math.min(y + 24, H - 120));
   x.fillStyle = '#6f6890'; x.font = '24px -apple-system,system-ui,sans-serif';
   x.textAlign = rtl ? 'right' : 'left';
-  x.fillText('fingers-online.onrender.com', rtl ? W - 70 : 70, H - 60);
+  x.fillText('fingroon.onrender.com', rtl ? W - 70 : 70, H - 60);
   x.textAlign = 'left';
 }
 
@@ -6096,6 +6097,7 @@ setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
 // ---- language: English by default, Arabic on request --------------------
 var AR = {
+  'Fingroon: play Never Have I Ever online with friends.': 'فنغرون: العب أنا ولا مرة أونلاين مع أصحابك.',
   'Fingroon': 'فنغرون',
   'Eleven games for a room full of phones, played together, each of you on your own screen.': 'احد عشرة لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار لعبة و يلا.',
   'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'افتح غرفة، ابعت اللينك، وبلّشو. وفي مكالمة فيديو جوّا إذا بدكن تشوفو بعض.',
