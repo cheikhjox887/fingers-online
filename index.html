@@ -1001,7 +1001,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
       <div id="moreMenu" class="hidden">
         <button class="btn ghost hidden" id="lockBtn">Lock room</button>
         <button class="btn ghost hidden" id="chgBtn">Change game</button>
-        <button class="btn ghost hidden" id="closeBtn">Close room</button>
+        <button class="btn ghost hidden" id="closeBtn">Close room for everyone</button>
       </div>
     </div>
     <div id="roomDeckRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1707,11 +1707,12 @@ function render(st) {
   if (pubRoom && !escNow && !boardGame) $('roomFoot').textContent = 'Public room: your own cards are off here. Make a private room to add your own.';
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = escNow ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
-  $('closeBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId));
+  $('closeBtn').classList.remove('hidden');
   var iAmHost = !!(st.host && st.host === S.playerId);
-  $('lockBtn').classList.toggle('hidden', !iAmHost);
-  $('chgBtn').classList.toggle('hidden', !iAmHost);
+  $('lockBtn').classList.remove('hidden');
+  $('chgBtn').classList.remove('hidden');
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
+  $('closeBtn').textContent = 'Close room for everyone';
   $('roomLocked').classList.toggle('hidden', !st.locked);
   var isTod = st.game === 'tod';
   var gameName = gameLabel(st.game);
@@ -2955,6 +2956,25 @@ function renderHang(st) {
     };
     keys.appendChild(b);
   });
+  var drow = document.createElement('div');
+  drow.style.cssText = 'display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin-top:2px';
+  '0123456789'.split('').forEach(function (ch) {
+    var hit = h.guessed.indexOf(ch) > -1;
+    var used = hit || h.wrong.indexOf(ch) > -1;
+    var db = document.createElement('button');
+    db.type = 'button'; db.textContent = ch;
+    db.style.cssText = 'flex:1 1 0;min-width:0;padding:9px 0;border-radius:9px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
+    db.disabled = used || h.done || !h.twoPlayers || !!h.waiting;
+    db.onclick = function () {
+      post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }).then(function (r) {
+        if (!r || !r.ok || !r.body) return;
+        if (r.body.hit === false) { hangShake(); Sfx.wrong(); }
+        else if (r.body.hit === true) Sfx.hop(2);
+      });
+    };
+    drow.appendChild(db);
+  });
+  keys.appendChild(drow);
   var end = $('hangEnd');
   end.classList.toggle('hidden', !h.done);
   if (h.done) {
@@ -5739,9 +5759,9 @@ $('oddSetGo').onclick = function () {
 $('hangModeRace').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'race' }); };
 $('hangModeSet').onclick = function () { if (S.code) post('/api/hang/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
 $('hangSetSend').onclick = function () {
-  var w = ($('hangSetWord').value || '').trim().toLowerCase();
+  var w = ($('hangSetWord').value || '').trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g, '');
   if (!w) { $('hangSetMsg').textContent = 'Type the word first.'; return; }
-  if (w.replace(/[^a-z\u0600-\u06FF]/g, '').length < 3) { $('hangSetMsg').textContent = 'Three letters at least.'; return; }
+  if (w.replace(/[^a-z0-9\u0600-\u06FF]/g, '').length < 3) { $('hangSetMsg').textContent = 'Three letters at least.'; return; }
   $('hangSetMsg').textContent = '';
   post('/api/hang/setword', { code: S.code, playerId: S.playerId, word: w, hint: ($('hangSetHint').value || '').trim() }).then(function (r) {
     if (!r.ok) { $('hangSetMsg').textContent = (r.body && r.body.error) || 'Could not set it.'; return; }
@@ -6131,6 +6151,7 @@ var AR = {
   'Lock room': 'اقفل الغرفة',
   'Unlock room': 'افتح الغرفة',
   'Close room': 'سكّر الغرفة',
+  'Close room for everyone': 'سكّر الغرفة على الكل',
   'Home': 'الرئيسية',
   'Sound on': 'الصوت شغّال',
   'Tap Roll the dice to move.': 'كبوس «ارمي الزهر» تا تتحرك.',
