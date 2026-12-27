@@ -1698,10 +1698,26 @@ function buildFinal(st) {
   });
 }
 
+var LAST_RES_CARD = null;
 function drawResultCard(o) {
+  LAST_RES_CARD = o;
   var c = $('resCanvas');
   var x = c.getContext('2d');
   var W = c.width, H = c.height;
+  var rtl = LANG === 'ar';
+  var STR = rtl
+    ? { answered: 'جاوبو', skipped: 'تخطّو', played: 'لعبو', have: 'عملها ', not: 'ما عملها ',
+        deckByDeck: 'باكيت ورا باكيت',
+        perDeck: function (b) { return b.answered + ' جاوب \u00b7 ' + b.skipped + ' تخطّى \u00b7 ' + (b.leader === 'tie' ? 'تعادل' : b.leader); } }
+    : { answered: 'ANSWERED', skipped: 'SKIPPED', played: 'PLAYED', have: 'HAVE ', not: 'NOT ',
+        deckByDeck: 'DECK BY DECK',
+        perDeck: function (b) { return b.answered + ' answered \u00b7 ' + b.skipped + ' skipped \u00b7 ' + b.leader; } };
+  // the same picture in the page's language: Arabic runs right to left, English left to right
+  function tr(v) { v = String(v == null ? '' : v); if (!rtl) return v; return langLookup(langKey(v)) || v; }
+  function tx(v, px, py) { x.textAlign = rtl ? 'right' : 'left'; x.fillText(tr(v), rtl ? (W - px) : px, py); }
+  function rect(px, py, w, h) { x.fillRect(rtl ? (W - px - w) : px, py, w, h); }
+  x.direction = rtl ? 'rtl' : 'ltr';
+  x.textAlign = 'left';
   var g = x.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#12102a'); g.addColorStop(1, '#08070f');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -1710,54 +1726,57 @@ function drawResultCard(o) {
   x.fillStyle = '#9a93b8'; x.font = 'bold 30px -apple-system,system-ui,sans-serif';
   x.fillText('FINGERS', 70, 80);
   x.fillStyle = '#f6f4ff'; x.font = 'bold 72px -apple-system,system-ui,sans-serif';
-  x.fillText(o.title, 70, 130);
+  tx(o.title, 70, 130);
   x.fillStyle = '#9a93b8'; x.font = '32px -apple-system,system-ui,sans-serif';
-  x.fillText(o.sub, 70, 225);
+  tx(o.sub, 70, 225);
 
-  var stats = [[o.answered, 'ANSWERED'], [o.skipped, 'SKIPPED'], [o.answered + o.skipped, 'PLAYED']];
+  var stats = [[o.answered, STR.answered], [o.skipped, STR.skipped], [o.answered + o.skipped, STR.played]];
   stats.forEach(function (s, i) {
     var bx = 70 + i * 320;
     x.fillStyle = 'rgba(255,255,255,.05)';
-    x.fillRect(bx, 300, 290, 160);
+    rect(bx, 300, 290, 160);
     x.fillStyle = '#f6f4ff'; x.font = 'bold 70px -apple-system,system-ui,sans-serif';
-    x.fillText(String(s[0]), bx + 26, 322);
+    tx(String(s[0]), bx + 26, 322);
     x.fillStyle = '#9a93b8'; x.font = 'bold 22px -apple-system,system-ui,sans-serif';
-    x.fillText(s[1], bx + 28, 408);
+    tx(s[1], bx + 28, 408);
   });
 
   var y = 510;
   o.rows.slice(0, 6).forEach(function (p) {
-    x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(70, y, 940, 100);
+    x.fillStyle = 'rgba(255,255,255,.05)'; rect(70, y, 940, 100);
     x.fillStyle = '#f6f4ff'; x.font = '40px -apple-system,system-ui,sans-serif';
-    x.fillText(p.avatar || '🙂', 100, y + 26);
+    tx(p.avatar || '\ud83d\ude42', 100, y + 26);
     x.font = 'bold 40px -apple-system,system-ui,sans-serif';
-    x.fillText(p.name, 168, y + 30);
+    tx(p.name, 168, y + 30);
     x.fillStyle = '#c9bfff'; x.font = 'bold 34px -apple-system,system-ui,sans-serif';
-    x.fillText('HAVE ' + p.have, 660, y + 34);
+    tx(STR.have + p.have, 660, y + 34);
     x.fillStyle = '#8f88ab';
-    x.fillText('NOT ' + p.not, 870, y + 34);
+    tx(STR.not + p.not, 870, y + 34);
     y += 118;
   });
 
   if (o.breakdown && o.breakdown.length) {
     y += 12;
     x.fillStyle = '#9a93b8'; x.font = 'bold 24px -apple-system,system-ui,sans-serif';
-    x.fillText('DECK BY DECK', 70, y);
+    tx(STR.deckByDeck, 70, y);
     y += 40;
     o.breakdown.forEach(function (b) {
       x.fillStyle = '#f6f4ff'; x.font = 'bold 30px -apple-system,system-ui,sans-serif';
-      x.fillText(b.name, 70, y);
+      tx(b.name, 70, y);
       x.fillStyle = '#9a93b8'; x.font = '26px -apple-system,system-ui,sans-serif';
-      x.fillText(b.answered + ' answered · ' + b.skipped + ' skipped · ' + b.leader, 300, y + 2);
+      tx(STR.perDeck(b), 300, y + 2);
       y += 44;
     });
   }
 
   x.fillStyle = '#b39dff'; x.font = 'bold 42px -apple-system,system-ui,sans-serif';
-  var winText = o.tie ? 'It is a tie.' : (o.winner ? o.winner.name + ' wins' : '');
-  x.fillText(winText, 70, Math.min(y + 24, H - 120));
+  var winText = o.tie ? (rtl ? '\u062a\u0639\u0627\u062f\u0644.' : 'It is a tie.')
+    : (o.winner ? (o.winner.name + (rtl ? ' \u0641\u0627\u0632' : ' wins')) : '');
+  tx(winText, 70, Math.min(y + 24, H - 120));
   x.fillStyle = '#6f6890'; x.font = '24px -apple-system,system-ui,sans-serif';
-  x.fillText('fingers-online.onrender.com', 70, H - 60);
+  x.textAlign = rtl ? 'right' : 'left';
+  x.fillText('fingers-online.onrender.com', rtl ? W - 70 : 70, H - 60);
+  x.textAlign = 'left';
 }
 
 function shareResult() {
@@ -5017,6 +5036,7 @@ var AR = {
   'That room is locked.': 'هالغرفة مقفولة.',
   'That room is full.': 'هالغرفة مليانة.',
   'Ask for a new id or link.': 'اطلب رمز غرفة أو لينك جديد.',
+  'Final results': 'النتائج النهائية',
   'Type your name and you are in.': 'كتب اسمك وبتدخل.',
   'Room PIN': 'رمز الغرفة',
   '⭐ My rooms': '⭐ غرفي',
@@ -5377,6 +5397,7 @@ function langSet(next) {
     b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'التبديل للعربية');
   });
   propFitNames(document);
+  if (LAST_RES_CARD) drawResultCard(LAST_RES_CARD);
 }
 function langToggle() { langSet(LANG === 'ar' ? 'en' : 'ar'); }
 // keep up with everything the game renders after this point
@@ -5785,6 +5806,8 @@ var LANG_PATS = [
   [/^Room (.+) · (\d+) decks? · Points mode$/, 'غرفة $1 · \u202a$2\u202c كروت · نقاط'],
   [/^Most confessions across (\d+) decks?$/, 'أكتر اعترافات عبر \u202a$1\u202c كروت'],
   [/^Room (.+) · this deck only$/, 'غرفة $1 · هالكروت بس'],
+  [/^Room (.+) · Points mode$/, 'غرفة $1 · نقاط'],
+  [/^(.+) is done$/, 'خلص $1'],
   [/^Tie on this deck\.$/, 'تعادل بهالكروت.'],
   [/^Haggle \u00b7 (\d+)$/, 'فاصل · $1'],
   [/^(.+) owes (\d+) at (.+)$/, '$1 عليه $2 بـ $3'],
