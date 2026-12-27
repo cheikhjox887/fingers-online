@@ -2031,7 +2031,7 @@ function bbState(room, pid) {
 // so a phone that buffers catches up instead of drifting away.
 const WATCH_QUEUE_MAX = 40;
 function watchInit() {
-  return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null };
+  return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null };
 }
 function watchRoom(room) {
   if (!room.watch) room.watch = watchInit();
@@ -2066,11 +2066,13 @@ function watchState(room) {
     by: w.by || '',
     byName: w.byName || '',
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
-    share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null
+    share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
+    link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null
   };
 }
 function watchSetVideo(room, me, video, title, t) {
   const w = watchRoom(room);
+  w.link = null;
   w.video = video;
   w.title = watchTitleClean(title);
   w.playing = true;
@@ -3544,6 +3546,34 @@ const server = http.createServer(function (req, res) {
       watchSetVideo(room, me, video, b.title, b.t);
       broadcast(room);
       return json(res, 200, { ok: true, video: video });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/embed') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const w = watchRoom(room);
+      if (b.open) {
+        if (!w.link || !w.link.url) return json(res, 400, { error: 'nothing to open' });
+        w.link.openAt = Date.now();
+        broadcast(room);
+        return json(res, 200, { ok: true, url: w.link.url });
+      }
+      const raw = String(b.url || '').trim().slice(0, 600);
+      if (!/^https?:\/\//i.test(raw)) return json(res, 400, { error: 'That is not a link.' });
+      w.link = { url: raw, title: watchTitleClean(b.title), byName: me.name || '', at: Date.now(), openAt: 0 };
+      w.video = '';
+      w.title = watchTitleClean(b.title);
+      w.playing = false;
+      w.at = 0;
+      w.atMs = Date.now();
+      w.seq = (w.seq || 0) + 1;
+      broadcast(room);
+      return json(res, 200, { ok: true, url: raw });
     });
   }
 
