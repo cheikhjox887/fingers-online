@@ -493,7 +493,7 @@ function ccDeck() {
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
   return out;
 }
-function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0 }; }
+function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0, turnMs: 30000, turnEnds: 0, turnKey: '' }; }
 function ccRoom(room) { if (!room.cc) room.cc = ccInit(); return room.cc; }
 function ccTop(g) { return g.discard[g.discard.length - 1] || null; }
 function ccName(room, id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }
@@ -581,6 +581,9 @@ function ccPlayable(card, g, hand) {
 function ccState(room, pid) {
   const g = ccRoom(room);
   g.stackOn = !!room.ccStack;
+  // the turn timer: a fresh deadline whenever the seat or the pile moves on
+  var tkey = String(g.turn) + ':' + (g.discard ? g.discard.length : 0) + ':' + String(g.phase);
+  if (tkey !== g.turnKey) { g.turnKey = tkey; g.turnEnds = Date.now() + (g.turnMs || 30000); }
   const ids = room.players.map(function (p) { return p.id; });
   const me = pid || ids[0];
   const turnId = g.order[g.turn] || null;
@@ -600,6 +603,7 @@ function ccState(room, pid) {
   return {
     phase: g.phase, winner: g.winner, winnerName: g.winner ? ccName(room, g.winner) : '',
     scores: live.map(function (id) { return { id: id, name: ccName(room, id), pts: (g.scores || {})[id] || 0 }; }),
+  turnEnds: g.turnEnds || 0, turnMs: g.turnMs || 30000, now: Date.now(),
     stackOn: !!room.ccStack,
     plus: !!room.ccPlus,
     pending: g.pending || 0,
