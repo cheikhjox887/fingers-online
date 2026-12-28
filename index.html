@@ -720,24 +720,25 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccMore svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ccHome,#ccSound{display:none!important}
 .cc-hbtn.off{color:#6f6890}
-#ccOpp{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:56px;padding:0 4px;overflow:hidden}
+#ccOpp{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:56px;padding:0 4px 2px;overflow:hidden}
 #ccOpp .opp{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:68px;flex:1 1 0;min-width:0}
 #ccOpp .oppfan{position:relative;height:40px;width:54px}
 #ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
 #ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
-#ccMid{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:26px;padding:14px 6px;margin:auto 0;
-  border-radius:22px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 18px 40px rgba(0,0,0,.28)}
+#ccMid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 8px 8px;margin:4px 0 auto;
+  border-radius:22px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 16px 34px rgba(0,0,0,.30)}
+#ccRow{display:flex;align-items:center;justify-content:center;gap:24px}
 #ccPileWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
-#ccStatus{flex:0 0 auto;text-align:center;min-height:30px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+#ccStatus{flex:0 0 auto;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 6px}
 #ccLine{font-size:13px;line-height:1.25;font-weight:700;color:#efeaff}
 #ccMsg{font-size:11px;color:#fda4af;min-height:13px}
-#ccHandWrap{flex:0 0 auto;min-height:172px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#ccHandWrap{flex:1 1 auto;min-height:150px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
 #ccStatus{padding:6px 0 4px}
 #ccHandCount{flex:0 0 auto;text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6f6890;font-weight:800;padding-bottom:2px}
-#ccStage .lc.lc-pile{width:132px;height:192px}
-#ccStage .lc.lc-pile .lc-num{font-size:66px}
-#ccStage .lc-back.lc-pile{width:106px;height:156px}
+#ccStage .lc.lc-pile{width:122px;height:178px}
+#ccStage .lc.lc-pile .lc-num{font-size:60px}
+#ccStage .lc-back.lc-pile{width:98px;height:144px}
 #ccTop{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.10)}
 #ccHand .lc{width:88px;height:128px}
 #ccHand .lc .lc-num{font-size:34px}
@@ -1561,25 +1562,27 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <div id="ccOpp"></div>
         <div id="ccTurnBig"></div>
         <div id="ccMid">
-          <button class="lc-drawbtn" id="ccDraw" type="button" aria-label="Draw a card">
-            <span class="lc-back lc-pile"><span class="lc-mark"></span><span class="lc-mono">LC</span></span>
-            <span class="lc-count" id="ccDrawCount">0</span>
-          </button>
-          <div id="ccPileWrap">
-            <div id="ccHalo"></div>
-            <div id="ccTop" class="lc lc-pile c-wild"></div>
-            <div class="lc-dir" id="ccDir"></div>
-            <div id="ccColourName"></div>
+          <div id="ccRow">
+            <button class="lc-drawbtn" id="ccDraw" type="button" aria-label="Draw a card">
+              <span class="lc-back lc-pile"><span class="lc-mark"></span><span class="lc-mono">LC</span></span>
+              <span class="lc-count" id="ccDrawCount">0</span>
+            </button>
+            <div id="ccPileWrap">
+              <div id="ccHalo"></div>
+              <div id="ccTop" class="lc lc-pile c-wild"></div>
+              <div class="lc-dir" id="ccDir"></div>
+              <div id="ccColourName"></div>
+            </div>
           </div>
-        </div>
-        <div id="ccHandWrap">
           <div id="ccStatus">
             <div id="ccLine">Match the colour or the number.</div>
             <div id="ccMsg"></div>
           </div>
+        </div>
+        <div id="ccHandWrap">
           <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center;margin:2px 0 0"></div>
-          <div id="ccStackRow" style="display:flex;justify-content:center;margin:4px 0 0">
-            <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:4px 9px;font-size:10px;opacity:.75">Last Card Plus: off</button>
+          <div id="ccStackRow" style="display:flex;justify-content:center;margin:2px 0 0;opacity:.6">
+            <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:3px 9px;font-size:10px;background:transparent;border:1px dashed rgba(255,255,255,.25)">Last Card Plus: off</button>
           </div>
           <div id="ccHandCount"></div>
           <div id="ccHand"></div>
@@ -4981,32 +4984,49 @@ function ccLayoutHand() {
   var stageRect = stage ? stage.getBoundingClientRect() : { left: 0, width: 390 };
   var stageW = Math.round(stageRect.width) || window.innerWidth || 390;
   var edge = 18, safeW = stageW - edge * 2;
-  var cardW = n >= 14 ? 46 : n >= 12 ? 52 : n >= 10 ? 58 : n >= 8 ? 66 : n >= 7 ? 72 : 84;
+  // eight cards or more go on two rows: a fan you cannot read is worse than a smaller fan
+  var rows = n >= 8 ? 2 : 1;
+  var perRow = Math.ceil(n / rows);
+  var cardW = rows === 2 ? 78 : (n >= 7 ? 76 : 84);
   var cardH = Math.round(cardW * 1.47);
-  var handH = cardH + 34;
-  var rotStep = n > 1 ? Math.min(3.2, 26 / (n - 1)) : 0;
+  var rowGap = rows === 2 ? Math.round(cardH * 0.58) : 0;
+  var handH = cardH + rowGap + 34;
+  var wrapEl = $('ccHandWrap');
+  var roomH = wrapEl ? wrapEl.clientHeight : 0;
+  if (roomH && handH > roomH) {
+    var k = Math.max(0.62, roomH / handH);
+    cardW = Math.round(cardW * k);
+    cardH = Math.round(cardW * 1.47);
+    rowGap = rows === 2 ? Math.round(cardH * 0.58) : 0;
+    handH = cardH + rowGap + 24;
+  }
+  var rotStep = n > 1 ? Math.min(2.6, 18 / Math.max(1, perRow - 1)) : 0;
   hand.style.height = handH + 'px';
-  var i, el, off, rot, lift;
+  var availW = hand.clientWidth || safeW;
+  var i, el, rot, lift;
   for (i = 0; i < n; i++) {
+    var row = Math.floor(i / perRow);
+    var idxIn = i - row * perRow;
+    var inRow = Math.min(perRow, n - row * perRow);
+    var stepRow = inRow > 1 ? Math.min(cardW * 0.74, (availW - cardW) / (inRow - 1)) : 0;
+    var rowW = (inRow - 1) * stepRow + cardW;
+    var startX = Math.max(0, (availW - rowW) / 2);
+    var arc = inRow > 1 ? (idxIn - (inRow - 1) / 2) : 0;
     el = kids[i];
-    off = i - (n - 1) / 2;
-    rot = off * rotStep;
-    lift = Math.min(15, off * off * 0.7) - (el.classList.contains('playable') ? 10 : 0);
+    rot = arc * rotStep;
+    lift = Math.min(12, arc * arc * 0.6) + (rows - 1 - row) * rowGap - (el.classList.contains('playable') ? 8 : 0);
     el.style.position = 'absolute';
     el.style.transition = 'none';
-    el.style.left = '0px';
+    el.style.left = (startX + idxIn * stepRow).toFixed(1) + 'px';
     el.style.bottom = '10px';
     el.style.width = cardW + 'px';
     el.style.height = cardH + 'px';
     el.style.marginLeft = '0';
     el.style.transformOrigin = '50% 130%';
-    el.style.transform = 'translateY(' + lift.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
-    el.style.zIndex = String(10 + i);
-    el.setAttribute('data-lift', lift.toFixed(1));
+    el.style.transform = 'translateY(' + (-lift).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
+    el.style.zIndex = String(10 + row * 100 + idxIn);
+    el.setAttribute('data-lift', (-lift).toFixed(1));
   }
-  var place = function (sx, step) {
-    for (var q = 0; q < n; q++) kids[q].style.left = (sx + q * step).toFixed(1) + 'px';
-  };
   var union = function () {
     var l = 1e9, r = -1e9, b = -1e9;
     for (var q = 0; q < n; q++) {
@@ -5017,21 +5037,7 @@ function ccLayoutHand() {
     }
     return { l: l, r: r, b: b };
   };
-  // start from the card width and let the real boxes pull it in
-  var step = n > 1 ? Math.min(cardW, (safeW - cardW) / (n - 1)) : 0;
-  var startX = (stageW - ((n - 1) * step + cardW)) / 2 - (hand.getBoundingClientRect().left - stageRect.left);
-  place(startX, step);
   var u = union();
-  for (var pass = 0; pass < 4; pass++) {
-    var w = u.r - u.l;
-    var dstep = w > safeW ? (safeW - w) / Math.max(1, n - 1) : 0;
-    var dx = (stageW - w) / 2 - (u.l - stageRect.left);
-    if (Math.abs(dstep) < 0.5 && Math.abs(dx) < 0.5) break;
-    startX += dx;
-    step += dstep;
-    place(startX, step);
-    u = union();
-  }
   // never let a rotated corner dip under the button row
   var handTop = hand.getBoundingClientRect().top;
   var over = Math.round(u.b - handTop - handH);
@@ -5042,7 +5048,7 @@ function ccLayoutHand() {
     }
   }
   hand.setAttribute('data-fit', JSON.stringify({
-    n: n, w: cardW, step: Math.round(step), handH: handH, drop: over,
+    n: n, w: cardW, rows: rows, perRow: perRow, handH: handH, drop: over,
     left: Math.round(u.l), right: Math.round(u.r), bottom: Math.round(u.b)
   }));
   // the fan was placed with transitions off so every measurement is the final pose; let them back in
