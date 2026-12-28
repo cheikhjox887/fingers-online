@@ -2407,6 +2407,7 @@ function render(st) {
   var ccLive = !!(started && ccNow);
   $('ccView').classList.toggle('hidden', !ccLive);
   document.body.classList.toggle('cc-lock', ccLive);
+  if (ccLive) { var cs2 = $('callStrip'); if (cs2 && cs2.querySelector('div[id^="tile-"]') && !cs2.classList.contains('floatcall')) { try { callFloat(true); } catch (e) {} } }
   if (!ccLive) { var dr = $('ccDrawer'); if (dr && !dr.classList.contains('hidden')) ccDrawerOpen(false); }
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
   $('slView').classList.toggle('hidden', !(started && slNow));
@@ -10625,7 +10626,7 @@ body.cc-lock .wrap{padding-top:calc(6px + var(--sat))!important;padding-bottom:0
 body.cc-lock .rhead{min-height:36px!important}
 #ccStage{top:calc(var(--sat) + 44px)!important;height:calc(100dvh - var(--sat) - 44px)!important;
   max-height:calc(100dvh - var(--sat) - 44px)!important;padding:4px 12px calc(2px + var(--sab))!important;gap:4px!important}
-#ccMid{flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+#ccMid{flex:1 1 auto!important;min-height:0!important;overflow:visible!important;padding-top:6px!important}
 #ccRing{width:min(304px,84vw,34vh)!important}
 #ccHandWrap{flex:0 0 auto!important;height:154px!important;min-height:154px!important;max-height:154px!important;overflow:visible!important}
 #ccDeckRow{flex:0 0 auto!important}
@@ -10636,6 +10637,17 @@ body.cc-lock .wrap{height:100dvh!important;min-height:0!important;overflow:hidde
 body.cc-lock #players{display:none!important}
 #ccHandWrap{scroll-snap-type:x proximity;scroll-padding-left:12px}
 #ccHand .lc{scroll-snap-align:start}
+
+/* a call opened on a card table floats in front of the table, inside the screen */
+body.cc-lock #callStrip:not(.hidden){position:fixed!important;z-index:130!important;left:auto!important;right:10px!important;
+  top:calc(var(--sat) + 96px)!important;bottom:auto!important;max-width:calc(100vw - 20px)!important;
+  display:flex!important;flex-direction:row;align-items:center;gap:4px;padding:4px;border-radius:14px;
+  background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);overflow:visible}
+body.cc-lock #callStrip.floatcall.call-bl,body.cc-lock #callStrip.floatcall.call-br{top:auto!important;bottom:calc(var(--sab) + 226px)!important}
+body.cc-lock #callStrip.floatcall.call-tl{left:10px!important;right:auto!important}
+
+/* the top seat sits a little further down so its fan clears the turn label */
+body.cc-lock .cc-ro.pos-top{top:34px!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
