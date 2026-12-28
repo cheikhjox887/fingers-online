@@ -1559,6 +1559,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
             <div id="ccLine">Match the colour or the number.</div>
             <div id="ccMsg"></div>
           </div>
+          <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center;margin:2px 0 0"></div>
+          <div id="ccStackRow" style="display:flex;justify-content:center;margin:4px 0 0">
+            <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:5px 10px;font-size:11px">Stack +2: off</button>
+          </div>
           <div id="ccHandCount"></div>
           <div id="ccHand"></div>
         </div>
@@ -5023,6 +5027,11 @@ function ccLayoutHand() {
 }
 window.addEventListener('resize', function () { if (typeof ccLive !== 'undefined' && ccLive) ccLayoutHand(); });
 
+document.addEventListener('click', function (ev) {
+  if (!ev.target || ev.target.id !== 'ccStackBtn') return;
+  var on = !(S.state && S.state.cc && S.state.cc.stackOn);
+  post('/api/card/stack', { code: S.code, playerId: S.playerId, on: on }).catch(function () {});
+});
 function renderCc(st) {
   var g = st.cc; if (!g) return;
   if (ccPendingWild && (!g.myTurn || !(g.hand || []).some(function (c) { return c.id === ccPendingWild; }))) ccPendingWild = null;
@@ -5058,6 +5067,18 @@ function renderCc(st) {
       hwEl.classList.add('turnin');
       setTimeout(function () { if (hwEl) hwEl.classList.remove('turnin'); }, 700);
     }
+  }
+  // the running score to 500, and the +2 setting for the host
+  var sl = $('ccScoreLine');
+  if (sl) {
+    var pts = (g.scores || []).map(function (x) { return x.name + ' ' + x.pts; }).join('  \u00b7  ');
+    sl.textContent = pts ? ccT('To 500:  ', 'لـ 500:  ') + pts : '';
+  }
+  var sb = $('ccStackBtn');
+  if (sb) {
+    sb.classList.toggle('hidden', !(S.state && S.state.host === S.playerId));
+    sb.textContent = g.stackOn ? ccT('Stack +2: on', 'تجميع +2: مفعّل') : ccT('Stack +2: off', 'تجميع +2: مسكّر');
+    sb.setAttribute('aria-pressed', g.stackOn ? 'true' : 'false');
   }
   $('ccTop').outerHTML = lcCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { size: 'pile', attrs: 'id="ccTop"' });
   var opp = $('ccOpp');
