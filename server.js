@@ -529,7 +529,17 @@ function ccSeatLate(room) {
   ids.forEach(function (id) {
     if (!g.hands[id]) { g.hands[id] = ccDraw(g, 7); g.order.push(id); }
   });
-  g.order = g.order.filter(function (id) { return ids.indexOf(id) > -1; });
+  const seen = {};
+  g.order = g.order.filter(function (id) {
+    if (!id || seen[id]) return false;
+    seen[id] = 1;
+    if (ids.indexOf(id) === -1) return false;
+    const p = room.players.filter(function (x) { return x.id === id; })[0];
+    if (!p) return false;
+    const n = (g.hands[id] || []).length;
+    const pts = (g.scores || {})[id] || 0;
+    return p.connected || n > 0 || pts > 0;
+  });
 }
 function ccPlayable(card, g, hand) {
   if (!card) return false;
@@ -553,16 +563,28 @@ function ccState(room, pid) {
   const me = pid || ids[0];
   const turnId = g.order[g.turn] || null;
   const top = ccTop(g);
+  // the standings list one row per player still at the table: no ghosts from a phone that
+  // reloaded into a new seat, and never the same person twice
+  const seenIds = {};
+  const live = (g.order || []).filter(function (id) {
+    if (!id || seenIds[id]) return false;
+    seenIds[id] = 1;
+    const p = room.players.filter(function (x) { return x.id === id; })[0];
+    if (!p) return false;
+    const n = (g.hands[id] || []).length;
+    const pts = (g.scores || {})[id] || 0;
+    return p.connected || n > 0 || pts > 0;
+  });
   return {
     phase: g.phase, winner: g.winner, winnerName: g.winner ? ccName(room, g.winner) : '',
-    scores: (g.order || ids).map(function (id) { return { id: id, name: ccName(room, id), pts: (g.scores || {})[id] || 0 }; }),
+    scores: live.map(function (id) { return { id: id, name: ccName(room, id), pts: (g.scores || {})[id] || 0 }; }),
     stackOn: !!room.ccStack,
     pending: g.pending || 0,
     lastRound: g.lastRound || null,
     colour: g.colour, dir: g.dir,
     top: top ? { c: top.c, v: top.v } : null,
     hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g, g.hands[me] || []) }; }),
-    counts: ids.map(function (id) { return { id: id, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
+    counts: live.map(function (id) { return { id: id, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
     turnId: turnId, turnName: turnId ? ccName(room, turnId) : '', myTurn: turnId === me,
     called: !!g.called[me],
     mustCall: turnId === me && (g.hands[me] || []).length === 2 && !g.called[me],
