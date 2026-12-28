@@ -395,7 +395,8 @@ html[dir="rtl"] .qcard .top,html[dir="rtl"] .end-row{direction:rtl}
 /* change game picker */
 #gamePick{position:fixed;inset:0;z-index:9200;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.66)}
 #gamePick.hidden{display:none!important}
-.gp-card{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:#17141f;border:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 34px rgba(0,0,0,.5);animation:psIn 300ms cubic-bezier(.2,.8,.2,1)}
+.gp-close{position:sticky;bottom:-2px;z-index:2;background:#17141f;box-shadow:0 -10px 18px rgba(23,20,31,.95)}
+.gp-card{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#17141f;border:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 34px rgba(0,0,0,.5);animation:psIn 300ms cubic-bezier(.2,.8,.2,1)}
 .gp-title{font-size:18px;font-weight:800}
 .gp-sub{font-size:12px;color:#9a93b8;margin:3px 0 12px;line-height:1.35}
 .gp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -5009,6 +5010,7 @@ function gpOpen() {
     return '<button class="gp-item" type="button" data-gp="' + g[0] + '" aria-pressed="' + (cur === g[0] ? 'true' : 'false') + '">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + (PICK_ICONS[g[2]] || '') + '</svg><span>' + g[1] + '</span></button>';
   }).join('');
+  var mm = document.getElementById('moreMenu'); if (mm) mm.classList.add('hidden');
   document.getElementById('gamePick').classList.remove('hidden');
 }
 function gpClose() { var el = document.getElementById('gamePick'); if (el) el.classList.add('hidden'); }
@@ -9219,7 +9221,9 @@ function appInit() {
   paintAge();
   var m = document.getElementById('moreBtn'), menu = document.getElementById('moreMenu');
   if (m && menu) {
-    m.addEventListener('click', function (ev) { ev.stopPropagation(); menu.classList.toggle('hidden'); });
+    m.addEventListener('click', function (ev) { ev.stopPropagation();
+      var gp = document.getElementById('gamePick'); if (gp) gp.classList.add('hidden');
+      menu.classList.toggle('hidden'); });
     document.addEventListener('click', function (ev) {
       if (!menu.classList.contains('hidden') && !menu.contains(ev.target) && ev.target !== m) menu.classList.add('hidden');
     });
