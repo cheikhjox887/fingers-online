@@ -2696,6 +2696,31 @@ function watchVideoId(str) {
 function watchTitleClean(t) {
   return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 }
+// the room's start: everyone ready (or 4s gone by), then one instant both phones play at
+function watchStart(room) {
+  const w = watchRoom(room);
+  w.ready = {};
+  w.playing = true;
+  w.mediaTime = Math.max(0, Number(w.mediaTime) || 0);
+  w.at = w.mediaTime;
+  w.atMs = Date.now();
+  w.reason = 'play';
+  w.startAt = Date.now() + 1200;
+  w.seq = (w.seq || 0) + 1;
+  w.waitSince = 0;
+  broadcast(room);
+}
+function watchStartSoon(room) {
+  const w = watchRoom(room);
+  if (w.waitSince) return;
+  w.waitSince = Date.now();
+  setTimeout(function () {
+    const w2 = watchRoom(room);
+    if (!w2.waitSince) return;
+    w2.waitSince = 0;
+    if (!w2.startAt) watchStart(room);
+  }, 4000);
+}
 function watchPos(w) {
   const base = Math.max(0, Number(w.at) || 0);
   if (!w.playing) return base;
@@ -4984,18 +5009,68 @@ setInterval(function () {
       // every phone then works out the same target from this one timeline.
       var mt = Number(b.mediaTime != null ? b.mediaTime : b.t);
       w.mediaTime = Math.max(0, Math.min(86400, isFinite(mt) ? mt : 0));
-      w.playing = !!b.playing;
+      w.playing = (String(b.reason || '') === 'stall') ? false : !!b.playing;
       w.at = w.mediaTime;
       w.atMs = Date.now();
       w.reason = String(b.reason || '');
-      // a play or a seek gets a scheduled start so both phones begin on the same instant
-      w.startAt = (w.playing && (w.reason === 'play' || w.reason === 'seek' || w.reason === 'video' || w.reason === 'stall'))
-        ? Date.now() + 1200 : 0;
+      // a play or a seek asks the room to line up: everyone reports ready, then one start instant
+      if (w.playing && (w.reason === 'play' || w.reason === 'seek' || w.reason === 'video')) {
+        w.startAt = 0; w.ready = {}; w.waitSince = 0;
+        setTimeout(function () { watchStartSoon(room); }, 0);
+      } else {
+        w.startAt = 0;
+      }
       w.seq = (w.seq || 0) + 1;
       w.by = me.id;
       w.byName = me.name || '';
       broadcast(room);
       return json(res, 200, { ok: true, seq: w.seq, atMs: w.atMs, startAt: w.startAt });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/ready') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const w = watchRoom(room);
+      w.ready = w.ready || {};
+      w.ready[me.id] = Date.now();
+      const live = room.players.filter(function (x) { return x.connected; });
+      const allReady = live.length > 0 && live.every(function (x) { return w.ready[x.id]; });
+      if (allReady && !w.startAt) { w.waitSince = 0; watchStart(room); }
+      else broadcast(room);
+      return json(res, 200, { ok: true, allReady: !!allReady, startAt: w.startAt || 0 });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/stall') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const w = watchRoom(room);
+      const kind = String(b.kind || '');
+      if (kind === 'host') {
+        // the host stopped advancing: the room stops with it, then re-runs the start
+        if (w.playing) { w.playing = false; w.reason = 'stall'; w.startAt = 0; w.seq = (w.seq || 0) + 1; w.atMs = Date.now(); broadcast(room); }
+        return json(res, 200, { ok: true, playing: false });
+      }
+      const behind = Number(b.behind) || 0;
+      if (behind >= 1.5 && Date.now() - (w.roomWaitAt || 0) > 30000) {
+        w.roomWaitAt = Date.now();
+        w.playing = false; w.reason = 'stall'; w.startAt = 0; w.seq = (w.seq || 0) + 1; w.atMs = Date.now();
+        broadcast(room);
+        // 8s of waiting, then the room carries on without the stalled phone
+        setTimeout(function () {
+          const w2 = watchRoom(room);
+          if (w2.reason === 'stall' && !w2.playing) watchStart(room);
+        }, 8000);
+        return json(res, 200, { ok: true, waiting: true });
+      }
+      return json(res, 200, { ok: true, waiting: false });
     });
   }
 
