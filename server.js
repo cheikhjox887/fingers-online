@@ -931,7 +931,13 @@ function propLogIfAny(room, text) {
 }
 function propWorth(g, pid) {
   let n = 0;
-  PROP_TILES.forEach(function (t) { if (t.price && g.owner[t.name] === pid) n += t.price; });
+  PROP_TILES.forEach(function (t) {
+    if (!t.price || g.owner[t.name] !== pid) return;
+    n += t.price;
+    const h = propHouses(g, t.name);
+    if (h) n += propHousePrice(t) * h;
+    if (propIsMort(g, t.name)) n -= propMortValue(t);
+  });
   const seat = propSeatOf(g, pid);
   return n + (seat ? seat.cash : 0);
 }
@@ -989,7 +995,7 @@ function propRent(g, tile, roll) {
   if (tile.kind === 'st') return PROP_ST_RENT[propOwnedCount(g, 'st', g.owner[tile.name])] || 25;
   if (tile.kind === 'ut') return (PROP_UT_MULT[propOwnedCount(g, 'ut', g.owner[tile.name])] || 4) * (roll || 1);
   if (propIsMort(g, tile.name)) return 0;
-  const base = tile.rent || Math.round((tile.price || 0) * 0.2);
+  const base = tile.rent || Math.round((tile.price || 0) * 0.3);
   const h = propHouses(g, tile.name);
   if (h > 0) return Math.round(base * PROP_HOUSE_MULT[Math.min(h, PROP_HOUSE_MAX)]);
   const own = g.owner[tile.name];
@@ -1394,9 +1400,7 @@ function propResolve(g, room, seat, name, roll, noChain) {
       propLog(g, name + ' landed on their own ' + tile.name + '. Nothing to pay.');
     } else {
       const holder = propSeatOf(g, owner);
-      if (holder && holder.jail > 0) {
-        propLog(g, tile.name + ' is owned by ' + propNameOf(room, owner) + ', who is sitting in the dark, so no rent.');
-      } else {
+      {
         let rent = propRent(g, tile, roll);
         if (propCut(g)) {
           if (g.gen && g.gen[tile.name]) { rent = rent * 2; propLog(g, 'Power cut, but ' + tile.name + ' has a generator: double rent.'); }
@@ -1458,6 +1462,7 @@ function propRoll(room) {
       }
     }
   }
+  const doubled = die1 === die2 && !(seat.jail > 0);
   const before = seat.pos;
   seat.pos = (seat.pos + roll) % PROP_TILES.length;
   if (before + roll >= PROP_TILES.length) { seat.cash += PROP_PASS_GO; seat.lap = (seat.lap || 0) + 1; propLog(g, name + ' passed Start and collected ' + PROP_PASS_GO + '.'); }
@@ -1465,6 +1470,11 @@ function propRoll(room) {
   if (PROP_TILES[seat.pos].name === 'Matar') propWasta(g, room, seat, name);
   if (res === 'buy' || res === 'haggle') return { dice: roll, seat: seat };
   propBust(g, room);
+  if (!seat.out && doubled) {
+    propLog(g, name + ' rolled doubles (' + die1 + ' and ' + die2 + ') and rolls again.');
+    g.phase = 'roll'; g.pending = null; g.pendPrice = 0;
+    return { dice: roll, seat: seat, doubles: true };
+  }
   if (!seat.out && propUse(g, seat, 'call')) {
     propLog(g, name + ' used one phone call and rolls again.');
     g.phase = 'roll'; g.pending = null; g.pendPrice = 0;
@@ -1496,6 +1506,7 @@ function propState(room, pid) {
     turnColour: turnSeat ? turnSeat.colour : '',
     myTurn: !!turnSeat && turnSeat.pid === me,
     myJail: turnSeat ? (turnSeat.jail || 0) : 0,
+    auction: g.auction ? { name: g.auction.name, high: g.auction.high, byName: g.auction.byName, min: Math.max(g.auction.min, g.auction.high + 10), mine: g.auction.order[g.auction.idx] === me, idx: g.auction.idx, count: g.auction.order.length, passed: (g.auction.passed || []).length } : null,
     trade: g.trade ? { from: g.trade.from, fromName: g.trade.fromName, to: g.trade.to, toName: g.trade.toName, give: g.trade.give, want: g.trade.want, cashGive: g.trade.cashGive, cashWant: g.trade.cashWant, n: g.trade.n, mine: g.trade.to === me } : null,
     jailTurns: PROP_JAIL_TURNS,
     jailFee: PROP_JAIL_FEE,
@@ -4033,10 +4044,72 @@ const server = http.createServer(function (req, res) {
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
       const tile = PROP_TILES[g.pending];
-      propLog(g, propNameOf(room, seat.pid) + ' passed on ' + tile.name + '.');
+      propLog(g, propNameOf(room, seat.pid) + ' passed on ' + tile.name + '. The table can bid for it.');
+      // the others get a shot at it: an auction, one bid each round until everyone else is out
+      const bidders = g.seats.filter(function (x) { return !x.out && x.pid !== seat.pid && x.cash >= 10; });
+      if (bidders.length) {
+        g.phase = 'auction';
+        g.auction = { tile: g.pending, name: tile.name, high: 0, by: null, byName: '', passed: [], order: bidders.map(function (x) { return x.pid; }), idx: 0, min: 10 };
+        g.pending = null;
+        broadcast(room);
+        return json(res, 200, { ok: true, phase: 'auction' });
+      }
+      g.pending = null;
       propNext(g, room);
       broadcast(room);
       return json(res, 200, { ok: true, phase: g.phase });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/prop/bid') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not a beyti room' });
+      const g = propRoom(room);
+      if (g.phase !== 'auction' || !g.auction) return json(res, 400, { error: 'nothing up for auction' });
+      const a = g.auction;
+      const seat = propSeatOf(g, me.id);
+      if (!seat || seat.out) return json(res, 403, { error: 'not in the auction' });
+      if (a.order[a.idx] !== me.id) return json(res, 403, { error: 'not your bid' });
+      const pass = !!b.pass;
+      if (pass) {
+        a.passed.push(me.id);
+        propLog(g, propNameOf(room, me.id) + ' is out of the bidding for ' + a.name + '.');
+      } else {
+        const amount = Math.max(0, Math.floor(Number(b.amount) || 0));
+        const floor = Math.max(a.min, a.high + 10);
+        if (amount < floor) return json(res, 400, { error: 'bid at least ' + floor });
+        if (amount > seat.cash) return json(res, 400, { error: 'you do not have that much' });
+        a.high = amount;
+        a.by = me.id;
+        a.byName = propNameOf(room, me.id);
+        propLog(g, propNameOf(room, me.id) + ' bids ' + amount + ' for ' + a.name + '.');
+      }
+      // move to the next bidder who is still in
+      let guard = 0;
+      do { a.idx = (a.idx + 1) % Math.max(1, a.order.length); guard++; }
+      while (guard < 12 && (a.passed.indexOf(a.order[a.idx]) > -1 || a.order[a.idx] === a.by));
+      const live = a.order.filter(function (id) { return a.passed.indexOf(id) === -1 && id !== a.by; });
+      if (!live.length) {
+        if (a.by) {
+          const winner = propSeatOf(g, a.by);
+          if (winner && winner.cash >= a.high) {
+            winner.cash -= a.high;
+            g.owner[a.name] = winner.pid;
+            propLog(g, a.byName + ' takes ' + a.name + ' for ' + a.high + '.');
+          }
+        } else {
+          propLog(g, 'Nobody bid for ' + a.name + '. It stays empty.');
+        }
+        g.auction = null;
+        g.phase = 'roll';
+        propNext(g, room);
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: g.phase, high: a.high, by: a.byName });
     });
   }
 
