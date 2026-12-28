@@ -3948,15 +3948,14 @@ const server = http.createServer(function (req, res) {
       if (!room) return json(res, 404, { error: 'no room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
+      // start over in place: propResetGame wipes the board, the cards and the
+      // scores for any game, and maybeStart deals the fresh round because both
+      // players are still here. Everyone stays, the code stays.
+      const game = room.game;
+      propResetGame(room, game);
       room.chat = [];
-      room.watch = null;
       room.stats = {};
-      room.answeredCards = 0;
-      room.skippedCards = 0;
-      room.current = null;
-      room.index = 0;
-      room.advanceAt = 0;
-      room.turnId = room.players[0] ? room.players[0].id : null;
+      maybeStart(room);
       broadcast(room);
       saveRooms();
       return json(res, 200, { ok: true });
