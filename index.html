@@ -3058,7 +3058,7 @@ function startCall() {
       if (p.id !== S.playerId && p.inCall && S.playerId < p.id) connectPeer(p.id, true);
     });
   }).catch(function (e) {
-    var msg = (e && e.name === 'NotAllowedError') ? 'Camera and mic are blocked. Allow them for this site, then tap Call again.' : 'Could not start the camera. Try again.';
+    var msg = (e && e.name === 'NotAllowedError') ? ccT('Camera and mic are blocked. Allow them for this site, then tap Call again.', '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627 \u0648\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0633\u062f\u0651\u062f\u064a\u0646. \u0627\u0633\u0645\u062d \u0641\u064a\u0647\u0646 \u0644\u0647\u0627\u0644\u0645\u0648\u0642\u0639 \u0648\u0628\u0639\u062f\u064a\u0646 \u0627\u0636\u063a\u0637 \u0645\u0643\u0627\u0644\u0645\u0629.') : ccT('Could not start the camera. Try again.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627. \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a.');
     callStatus(msg);
   });
 
@@ -4471,6 +4471,7 @@ var CC_COLOUR_INK = { cedar: '#fff', wave: '#fff', mountain: '#fff', sun: '#2a1c
 var CC_COLOUR_AR = { cedar: 'أرز', wave: 'موجة', mountain: 'جبل', sun: 'شمس' };
 // the table speaks the page's language, and names stay isolated inside Arabic
 function ccT(en, ar) { return LANG === 'ar' ? ar : en; }
+function ccD(s) { s = String(s == null ? '' : s); return LANG === 'ar' ? (langLookup(langKey(s)) || s) : s; }
 function ccNm(n) { return '\u2068' + String(n == null ? '' : n) + '\u2069'; }
 function ccHexRgba(hex, a) {
   var h = String(hex || '#555555').replace('#', '');
@@ -7329,7 +7330,7 @@ function renderEscape(st, started) {
   var sub = '';
   if (e.won) sub = ccT('Out with ' + mmss(e.msLeft) + ' to spare.', 'طلعت وباقي ' + mmss(e.msLeft) + '.');
   else if (e.lost) sub = ccT('The clock ran out.', 'خلص الوقت.');
-  else if (e.solved.length >= e.total) sub = ccT('Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : ''), 'كل شي انفتح. ' + (e.finale && e.finale.title ? 'باقي ' + e.finale.title + '.' : ''));
+  else if (e.solved.length >= e.total) sub = ccT('Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : ''), 'كل شي انفتح. ' + (e.finale && e.finale.title ? 'باقي ' + ccD(e.finale.title) + '.' : ''));
   else if (e.solved.length) sub = ccT(e.solved.length + ' of ' + e.total + ' open. Keep talking.', e.solved.length + ' من ' + e.total + ' انفتحوا. كمّلوا حكي.');
   else sub = ccT('Nothing is open yet. Read your side out to your partner.', 'ما انفتح شي بعد. اقرأ شقّك لرفيقك.');
   $('escSub').textContent = sub;
@@ -7362,17 +7363,17 @@ function renderEscape(st, started) {
     if (s.solved) {
       return '<div class="card" style="padding:13px;gap:6px;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.07)">' +
         '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
-        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">OPEN \u2713</div></div>' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">' + ccT('OPEN \u2713', '\u0645\u0641\u062a\u0648\u062d \u2713') + '</div></div>' +
         '<div style="font-size:12px;line-height:1.4;color:#c9f7d8">' + escText(s.found) + '</div></div>';
     }
     var numeric = String(s.slot || '').indexOf('digit') > -1;
     return '<div class="card" id="escCard-' + s.id + '" style="padding:13px;gap:8px">' +
       '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
-      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">LOCKED</div></div>' +
+      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + ccT('LOCKED', '\u0645\u0633\u0643\u0651\u0631') + '</div></div>' +
       '<div style="font-size:12px;line-height:1.4;color:#a9a2c0">' + escText(s.prompt) + '</div>' +
       '<div style="display:flex;gap:8px">' +
       '<input id="escIn-' + s.id + '" maxlength="8" placeholder="' + escText(s.slot) + '" ' + (numeric ? 'inputmode="numeric" ' : 'autocapitalize="characters" ') + 'autocomplete="off" spellcheck="false" style="margin:0;letter-spacing:.18em;font-weight:800;text-transform:uppercase">' +
-      '<button class="btn primary" data-esc="' + s.id + '" style="padding:10px 15px;font-size:14px">Unlock</button></div>' +
+      '<button class="btn primary" data-esc="' + s.id + '" style="padding:10px 15px;font-size:14px">' + ccT('Unlock', '\u0627\u0641\u062a\u062d') + '</button></div>' +
       '<div id="escMsg-' + s.id + '" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes[s.id] || '') + '</div></div>';
   }).join('');
   $('escStations').innerHTML = html;
@@ -7414,9 +7415,9 @@ function renderFinale(e) {
   var show = f.open && !e.won && !e.lost;
   lamp.classList.toggle('hidden', !show);
   if (!show) return;
-  var head = '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">' + escText(f.title) + '</div><div style="flex:1"></div>' +
-    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (f.type === 'code' ? 'TWO HALVES' : f.type === 'together' ? 'TWO HANDS' : 'TWO SWITCHES') + '</div></div>' +
-    '<div style="font-size:12px;line-height:1.45;color:#a9a2c0">' + escText(f.note) + '</div>';
+  var head = '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">' + escText(ccD(f.title)) + '</div><div style="flex:1"></div>' +
+    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (f.type === 'code' ? ccT('TWO HALVES', '\u0646\u0635\u0651\u064a\u0646') : f.type === 'together' ? ccT('TWO HANDS', '\u0625\u064a\u062f\u064a\u0646') : ccT('TWO SWITCHES', '\u0633\u0648\u064a\u062a\u0634\u064a\u0646')) + '</div></div>' +
+    '<div style="font-size:12px;line-height:1.45;color:#a9a2c0">' + escText(ccD(f.note)) + '</div>';
   var body = '';
 
   if (f.type === 'sequence') {
@@ -7433,25 +7434,25 @@ function renderFinale(e) {
     var mine = all.map(function (c) {
       var set = f.pressed.indexOf(c) > -1;
       var col = (f.colors && f.colors[c]) || '#7c4dff';
-      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 8px;font-size:13px;font-weight:800;background:' + (set ? col : 'rgba(255,255,255,.05)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : col + '66') + ';box-shadow:' + (set ? '0 0 14px ' + col + '88' : 'inset 0 0 0 1px rgba(0,0,0,.25)') + '">' + escText((f.labels && f.labels[c]) || c) + '</button>';
+      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 8px;font-size:13px;font-weight:800;background:' + (set ? col : 'rgba(255,255,255,.05)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : col + '66') + ';box-shadow:' + (set ? '0 0 14px ' + col + '88' : 'inset 0 0 0 1px rgba(0,0,0,.25)') + '">' + escText(ccD((f.labels && f.labels[c]) || c)) + '</button>';
     }).join('');
     body = '<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.10)">' +
         '<div style="width:44px;height:44px;border-radius:50%;flex:0 0 auto;background:conic-gradient(' + beams + ');border:2px solid rgba(255,255,255,.35);box-shadow:0 0 20px ' + glow + ',inset 0 0 10px rgba(0,0,0,.55)"></div>' +
-        '<div style="min-width:0"><div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#cfc9e6;font-weight:800;margin-bottom:4px">Your switches, in order</div>' +
+        '<div style="min-width:0"><div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#cfc9e6;font-weight:800;margin-bottom:4px">' + ccT('Your switches, in order', '\u0633\u0648\u064a\u062a\u0634\u0627\u062a\u0643\u060c \u0628\u0627\u0644\u062a\u0631\u062a\u064a\u0628') + '</div>' +
         '<div style="display:flex;gap:5px">' + slots + '</div></div></div>' +
       '<div style="display:flex;gap:8px">' + mine + '</div>' +
-      '<div style="font-size:12px;color:#9a93b8">Your side: ' + f.pressed.length + ' of ' + all.length + ' set \u00b7 ' + escText(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set</div>';
+      '<div style="font-size:12px;color:#9a93b8">' + ccT('Your side: ' + f.pressed.length + ' of ' + all.length + ' set \u00b7 ' + ccD(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set', '\u062c\u0647\u062a\u0643: ' + f.pressed.length + ' \u0645\u0646 ' + all.length + ' \u00b7 ' + ccD(f.partnerLabel) + ': ' + f.partnerPressed + ' \u0645\u0646 ' + (f.partnerTotal || 2)) + '</div>';
   } else if (f.type === 'together') {
-    body = '<button class="btn primary" id="escPull" style="padding:15px;font-size:15px;font-weight:800">' + escText(f.mineLabel || 'Pull') + '</button>' +
-      '<div style="font-size:12px;color:#9a93b8;line-height:1.45">' + (f.pulled ? 'You are holding it. Your partner has about two seconds to pull.' : (f.partnerPulled ? 'Your partner is holding theirs. Pull now.' : 'Neither valve is pulled. Count it out loud together.')) + '</div>' +
-      '<div style="font-size:11px;color:#6f6890">It only holds if both of you pull within ' + Math.round((f.window || 2500) / 100) / 10 + ' seconds.</div>';
+    body = '<button class="btn primary" id="escPull" style="padding:15px;font-size:15px;font-weight:800">' + escText(ccD(f.mineLabel || 'Pull')) + '</button>' +
+      '<div style="font-size:12px;color:#9a93b8;line-height:1.45">' + (f.pulled ? ccT('You are holding it. Your partner has about two seconds to pull.', '\u0625\u0646\u062a \u0645\u0627\u0633\u0643\u0647\u0627. \u0634\u0631\u064a\u0643\u0643 \u0639\u0646\u062f\u0648 \u062a\u0642\u0631\u064a\u0628\u0627\u064b \u062b\u0627\u0646\u064a\u062a\u064a\u0646 \u064a\u0633\u062d\u0628.') : (f.partnerPulled ? ccT('Your partner is holding theirs. Pull now.', '\u0634\u0631\u064a\u0643\u0643 \u0645\u0627\u0633\u0643 \u062d\u0642\u0647. \u0627\u0633\u062d\u0628 \u0647\u0644\u0642.') : ccT('Neither valve is pulled. Count it out loud together.', '\u0645\u0627 \u062d\u062f\u0627 \u0633\u0627\u062d\u0628. \u0639\u062f\u0648\u0647\u0627 \u0639\u0627\u0644\u064a \u0633\u0648\u0627.'))) + '</div>' +
+      '<div style="font-size:11px;color:#6f6890">' + ccT('It only holds if both of you pull within ' + Math.round((f.window || 2500) / 100) / 10 + ' seconds.', '\u0645\u0627 \u0628\u064a\u0645\u0633\u0643 \u0625\u0644\u0627 \u0625\u0630\u0627 \u0633\u062d\u0628\u062a\u0648 \u0627\u0644\u062a\u0646\u064a\u0646 \u0628\u062d\u062f\u0648\u062f ' + Math.round((f.window || 2500) / 100) / 10 + ' \u062b\u0627\u0646\u064a\u0629.') + '</div>';
   } else {
     body = '<div style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3)">' +
-      '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;font-weight:800">Your half</div>' +
+      '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;font-weight:800">' + ccT('Your half', '\u0646\u0635\u0651\u0643') + '</div>' +
       '<div style="font-size:26px;font-weight:800;letter-spacing:.16em">' + escText(f.half || '') + '</div></div>' +
-      '<div style="display:flex;gap:8px"><input id="escCode" maxlength="' + (f.len || 4) + '" inputmode="numeric" placeholder="' + (f.len || 4) + ' digits" autocomplete="off" style="margin:0;letter-spacing:.2em;font-weight:800">' +
-      '<button class="btn primary" id="escCodeGo" style="padding:10px 15px;font-size:14px">Enter</button></div>' +
-      '<div style="font-size:12px;color:#9a93b8">You: ' + (f.myDone ? 'in \u2713' : 'not yet') + ' \u00b7 ' + escText(f.partnerLabel) + ': ' + (f.partnerDone ? 'in \u2713' : 'not yet') + '</div>';
+      '<div style="display:flex;gap:8px"><input id="escCode" maxlength="' + (f.len || 4) + '" inputmode="numeric" placeholder="' + ccT((f.len || 4) + ' digits', (f.len || 4) + ' \u0623\u0631\u0642\u0627\u0645') + '" autocomplete="off" style="margin:0;letter-spacing:.2em;font-weight:800">' +
+      '<button class="btn primary" id="escCodeGo" style="padding:10px 15px;font-size:14px">' + ccT('Enter', '\u062f\u062e\u0648\u0644') + '</button></div>' +
+      '<div style="font-size:12px;color:#9a93b8">' + ccT('You: ' + (f.myDone ? 'in \u2713' : 'not yet') + ' \u00b7 ' + ccD(f.partnerLabel) + ': ' + (f.partnerDone ? 'in \u2713' : 'not yet'), '\u0625\u0646\u062a: ' + (f.myDone ? '\u062f\u0627\u062e\u0644 \u2713' : '\u0644\u0633\u0651\u0627') + ' \u00b7 ' + ccD(f.partnerLabel) + ': ' + (f.partnerDone ? '\u062f\u0627\u062e\u0644 \u2713' : '\u0644\u0633\u0651\u0627')) + '</div>';
   }
   lamp.innerHTML = head + body + '<div id="escMsg-lamp" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes.lamp || '') + '</div>';
 }
@@ -7463,18 +7464,18 @@ function renderEscEnd(e) {
   if (!over) return;
   if (e.won) {
     end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#fde68a,#f59e0b 60%,rgba(245,158,11,.15) 72%);box-shadow:0 0 34px rgba(245,158,11,.55)"></div>' +
-      '<div style="font-size:24px;font-weight:800;margin-top:10px">You are out</div>' +
-      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + escText(e.winLine || '') + ' ' + mmss(e.msLeft) + ' to spare.</div></div>' +
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('You are out', '\u0637\u0644\u0639\u062a') + '</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + ccT(escText(ccD(e.winLine || '')) + ' ' + mmss(e.msLeft) + ' to spare.', '\u0628\u0627\u0642\u064a ' + mmss(e.msLeft) + '.') + '</div></div>' +
       '<div style="display:flex;gap:10px;text-align:center;margin-top:6px">' +
-      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Time</div></div>' +
-      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Wrong tries</div></div>' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Time', '\u0627\u0644\u0648\u0642\u062a') + '</div></div>' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Wrong tries', '\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u063a\u0644\u0637') + '</div></div>' +
       '</div>' +
-      '<button class="btn primary" id="escAgain" style="margin-top:4px">Play again</button>';
+      '<button class="btn primary" id="escAgain" style="margin-top:4px">' + ccT('Play again', '\u0627\u0644\u0639\u0628\u0647\u0627 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u0629') + '</button>';
   } else {
     end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:#1b1830;border:1px solid rgba(255,255,255,.16)"></div>' +
-      '<div style="font-size:24px;font-weight:800;margin-top:10px">Out of time</div>' +
-      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + escText(e.loseLine || '') + ' The room resets.</div></div>' +
-      '<button class="btn primary" id="escAgain" style="margin-top:4px">Try again</button>';
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('Out of time', '\u062e\u0644\u0635 \u0627\u0644\u0648\u0642\u062a') + '</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + ccT(escText(ccD(e.loseLine || '')) + ' The room resets.', '\u0627\u0644\u063a\u0631\u0641\u0629 \u0628\u062a\u0631\u062c\u0639 \u0645\u0646 \u0627\u0644\u0623\u0648\u0651\u0644.') + '</div></div>' +
+      '<button class="btn primary" id="escAgain" style="margin-top:4px">' + ccT('Try again', '\u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a') + '</button>';
   }
 }
 
