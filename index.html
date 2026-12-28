@@ -955,6 +955,8 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 .cc-ro .bub{position:absolute;top:-14px;left:50%;transform:translate(-50%,-100%);background:#fff;color:#1a1430;
   font-size:11px;font-weight:800;border-radius:10px;padding:3px 9px;box-shadow:0 6px 14px rgba(0,0,0,.4);opacity:0;transition:opacity 140ms;white-space:nowrap}
 .cc-ro .bub.show{opacity:1}
+.cc-ro.pos-top .bub{top:50%;left:auto;right:0;transform:translate(108%,-50%)}
+.cc-ro.pos-top .bub:after{display:none}
 .cc-ro .bub:after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#fff;border-bottom:0}
 /* one tight row, every corner readable */
 #ccHand{display:flex!important;align-items:flex-end;justify-content:center;gap:0;padding:6px 0 8px;min-height:0;overflow:visible!important}
