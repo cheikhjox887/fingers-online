@@ -464,7 +464,7 @@ button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:acti
 /* lobby tiles */
 .p{position:relative}
 .p .crown{position:absolute;top:6px;inset-inline-end:8px;line-height:0}
-.p .host-tag{position:absolute;bottom:2px;inset-inline-end:6px;font-size:9px;font-weight:800;letter-spacing:.02em;color:#ffd166;background:rgba(255,209,102,.14);border-radius:999px;padding:1px 5px;line-height:1.3}
+.p .host-tag{display:block;width:max-content;margin:1px 0 0;font-size:9px;font-weight:800;letter-spacing:.02em;color:#ffd166;background:rgba(255,209,102,.16);border-radius:999px;padding:1px 5px;line-height:1.35;white-space:nowrap}
 .players-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:#9a93b8;padding:2px 2px 0}
 .players-legend svg{width:11px;height:11px;vertical-align:-1px}
 .players-legend.hidden{display:none}
@@ -2162,13 +2162,21 @@ function render(st) {
     d.setAttribute('data-pid', p.id);
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>' +
       (st.host === p.id ? '<div class="crown" title="Host">' + CROWN + '</div>' : '') +
-      (st.host === p.id ? '<div class="host-tag">' + ccT('Host', 'المضيف') + '</div>' : '') +
+
       (p.connected ? '<div class="ready-dot"></div>' : '');
     d.querySelector('.av2').innerHTML = avatarImg(p);
     var seatCol = SEAT_COL[st.players.indexOf(p) % SEAT_COL.length];
     d.querySelector('.av2').style.boxShadow = '0 0 0 2px ' + seatCol;
     d.style.boxShadow = 'inset ' + (LANG === 'ar' ? '-3px' : '3px') + ' 0 0 ' + seatCol;
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
+    if (st.host === p.id) {
+      var ht = document.createElement('span');
+      ht.className = 'host-tag';
+      ht.textContent = ccT('Host', 'المضيف');
+      var anEl = d.querySelector('.an');
+      if (anEl && anEl.parentNode) anEl.parentNode.insertBefore(ht, anEl);
+      else d.appendChild(ht);
+    }
     if (p.id !== S.playerId) {
       var acts = document.createElement('div');
       acts.style.cssText = 'position:absolute;top:2px;inset-inline-end:2px;display:flex;gap:2px';
