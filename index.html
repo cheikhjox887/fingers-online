@@ -7830,21 +7830,35 @@ if ('serviceWorker' in navigator) {
   var meta = document.querySelector('meta[name="build"]');
   var MY = meta ? String(meta.getAttribute('content') || '') : '';
   if (!MY || MY === '__BUILD__') return;
-  var showing = false;
+  var showing = false, told = false;
+  function hideStrip() {
+    showing = false;
+    strip.classList.add('hidden');
+    document.body.classList.remove('up-on');
+  }
+  // a game in progress is never interrupted: the notice waits for the home screen or a finished game
+  function busy() {
+    var rv = document.getElementById('roomView');
+    if (!rv || rv.classList.contains('hidden')) return false;
+    var st = (window.S && S.state) || {};
+    if (st.game && st.prop && st.prop.phase === 'over') return false;
+    return true;
+  }
   function check() {
+    if (busy() || told) { if (showing) hideStrip(); return; }
     fetch('/api/version?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var newer = !!(j && j.build && j.build !== MY);
-      if (newer === showing) return;
-      showing = newer;
-      if (newer) {
-        txt.textContent = ccT('A new version is ready', '\u0641\u064a \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629');
-        btn.textContent = ccT('Update', '\u062a\u062d\u062f\u064a\u062b');
-      }
-      strip.classList.toggle('hidden', !newer);
-      document.body.classList.toggle('up-on', newer);
+      if (!newer) return;
+      if (busy() || told) return;
+      told = true;
+      showing = true;
+      txt.textContent = ccT('A new version is ready', '\u0641\u064a \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629');
+      btn.textContent = ccT('Update', '\u062a\u062d\u062f\u064a\u062b');
+      strip.classList.remove('hidden');
+      document.body.classList.add('up-on');
     }).catch(function () {});
   }
-  btn.addEventListener('click', function () { location.reload(); });
+  btn.addEventListener('click', function () { hideStrip(); location.reload(); });
   window.addEventListener('focus', check);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   setInterval(check, 60000);
