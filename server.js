@@ -1148,6 +1148,7 @@ const IHJ_CATS = [
   { id: 'mehna', en: 'Job', ar: '\u0645\u0647\u0646\u0629' }
 ];
 const IHJ_LETTERS = ['\u0623','\u0628','\u062a','\u062b','\u062c','\u062d','\u062e','\u062f','\u0631','\u0632','\u0633','\u0634','\u0635','\u0636','\u0637','\u0639','\u063a','\u0641','\u0642','\u0643','\u0644','\u0645','\u0646','\u0647','\u0648','\u064a'];
+const IHJ_LETTERS_EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 function ihjInit() { return { letter: '', phase: 'pick', answers: {}, scores: {}, round: 0, stopAt: 0, stoppedBy: '', cats: [], used: [], last: null }; }
 function ihjRoom(room) { if (!room.ihj) room.ihj = ihjInit(); return room.ihj; }
 function ihjCats(g) { return (g.cats && g.cats.length) ? g.cats : IHJ_CATS.slice(); }
@@ -2616,8 +2617,15 @@ const server = http.createServer(function (req, res) {
       if (room.game !== 'ihj') return json(res, 400, { error: 'not this game' });
       const g = ihjRoom(room);
       if (g.phase !== 'pick') return json(res, 400, { error: 'round already on' });
-      const pool = IHJ_LETTERS.filter(function (L) { return g.used.indexOf(L) === -1; });
-      const letter = (pool.length ? pool : IHJ_LETTERS)[Math.floor(Math.random() * (pool.length || IHJ_LETTERS.length))];
+      const poolAll = String(b.lang || 'ar') === 'en' ? IHJ_LETTERS_EN : IHJ_LETTERS;
+      const asked = String(b.letter || '').trim();
+      let letter = '';
+      if (asked && poolAll.indexOf(asked) > -1) {
+        letter = asked;
+      } else {
+        const pool = poolAll.filter(function (L) { return g.used.indexOf(L) === -1; });
+        letter = (pool.length ? pool : poolAll)[Math.floor(Math.random() * (pool.length || poolAll.length))];
+      }
       g.letter = letter;
       g.used = g.used.indexOf(letter) === -1 ? g.used.concat([letter]) : g.used;
       g.answers = {};

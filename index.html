@@ -1301,7 +1301,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div class="qcard" data-tier="escape">
         <div class="top"><span id="ihjStatus">Round 1</span><span id="ihjLetter">—</span></div>
         <div>
-          <div class="eyebrow">إنسان حيوان جماد</div>
+          <div class="eyebrow" id="ihjName">Insan Hayawan Jamad</div>
           <p class="q" id="ihjLine" style="font-size:16px;line-height:1.38;font-weight:700">Draw a letter, then everyone fills the categories with words that start with it.</p>
         </div>
         <div id="ihjSub" style="font-size:12px;opacity:.9"></div>
@@ -1310,6 +1310,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div style="display:flex;gap:8px">
         <button class="btn primary grow" id="ihjStop" style="padding:12px;font-size:15px">Stop!</button>
         <button class="btn ghost" id="ihjDraw" style="padding:12px 14px;font-size:14px">Draw a letter</button>
+        <select id="ihjPick" class="hidden" aria-label="Pick a letter" style="padding:11px 12px;font-size:14px;border-radius:14px;background:rgba(255,255,255,.06);color:#efeaff;border:1px solid rgba(255,255,255,.14)"></select>
         <button class="btn ghost" id="ihjNext" style="padding:12px 14px;font-size:14px">Next round</button>
       </div>
       <div id="ihjTable" class="card hidden" style="padding:12px;gap:8px"></div>
@@ -4000,6 +4001,20 @@ function renderIhj(st) {
   var draw = $('ihjDraw'), stop = $('ihjStop'), next = $('ihjNext');
   var playing = g.phase === 'play' || g.phase === 'stopping';
   if (draw) draw.classList.toggle('hidden', g.phase !== 'pick');
+  if ($('ihjPick')) {
+    var pk = $('ihjPick');
+    pk.classList.toggle('hidden', g.phase !== 'pick');
+    if (g.phase === 'pick') {
+      var pool = (LANG === 'ar' ? 'أبتثجحخدذرزسشصضطظعغفقكلمنهوي' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ').split('');
+      var sig2 = LANG + ':' + pool.join('');
+      if (pk.getAttribute('data-sig') !== sig2) {
+        pk.setAttribute('data-sig', sig2);
+        pk.innerHTML = '<option value="">' + ccT('Pick a letter', 'اختار حرف') + '</option>' +
+          pool.map(function (L) { return '<option value="' + L + '">' + L + '</option>'; }).join('');
+        pk.value = '';
+      }
+    }
+  }
   if (stop) { stop.classList.toggle('hidden', !playing); stop.disabled = g.phase !== 'play'; }
   if (next) next.classList.toggle('hidden', g.phase !== 'reveal');
   if ($('ihjLetter')) $('ihjLetter').textContent = g.letter || '—';
@@ -4071,7 +4086,8 @@ function renderIhj(st) {
     } else { tbl.classList.add('hidden'); tbl.innerHTML = ''; }
   }
 }
-$('ihjDraw').onclick = function () { ihjPost('/api/ihj/letter', { code: S.code, playerId: S.playerId }); };
+$('ihjDraw').onclick = function () { ihjPost('/api/ihj/letter', { code: S.code, playerId: S.playerId, lang: LANG }); };
+$('ihjPick').onchange = function () { var v = this.value; if (!v) return; ihjPost('/api/ihj/letter', { code: S.code, playerId: S.playerId, lang: LANG, letter: v }); };
 $('ihjStop').onclick = function () { ihjSendAnswers(); ihjPost('/api/ihj/stop', { code: S.code, playerId: S.playerId }); };
 $('ihjNext').onclick = function () { ihjPost('/api/ihj/next', { code: S.code, playerId: S.playerId }); };
 $('ihjCatsBtn').onclick = function () {
