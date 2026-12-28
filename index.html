@@ -1787,7 +1787,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
           <div id="ccHandCount"></div>
           <div id="ccHand"></div>
         </div>
-        <div id="ccUnderHand"><div id="ccScoreLine"></div><button class="hidden" id="ccStackBtn" type="button">Last Card Plus: off</button></div>
+        <div id="ccUnderHand"><div id="ccScoreLine"></div></div>
         <div id="ccDeckRow">
           <button class="lc-drawbtn" id="ccDraw" type="button" aria-label="Draw a card">
             <span class="lc-back lc-pile"><span class="lc-mark"></span><span class="lc-mono">LC</span></span>
@@ -5459,12 +5459,6 @@ function renderCc(st) {
     var pts = rows.map(function (x, i) { return (i + 1) + '. ' + x.name + ' ' + x.pts; }).join('  ·  ');
     sl.textContent = pts ? ccT('Lowest wins:  ', 'الأقل بيفوز:  ') + pts : '';
   }
-  var sb = $('ccStackBtn');
-  if (sb) {
-    sb.classList.toggle('hidden', !(S.state && S.state.host === S.playerId) || !!g.plus);
-    sb.textContent = g.stackOn ? ccT('Last Card Plus: on', 'آخر كرت بلس: مفعّل') : ccT('Last Card Plus: off', 'آخر كرت بلس: مسكّر');
-    sb.setAttribute('aria-pressed', g.stackOn ? 'true' : 'false');
-  }
   $('ccTop').outerHTML = lcCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { size: 'pile', attrs: 'id="ccTop"' });
   try { var rgw = $('ccRing').getBoundingClientRect().width || 304; var tp = $('ccTop'); if (tp) tp.style.zoom = (rgw / 304).toFixed(3); } catch (e) {}
   ccSeatAlign();
@@ -5701,15 +5695,6 @@ document.addEventListener('click', function (ev) {
       if (!r.ok) { ccToast((r.body && r.body.error) || 'Not now.'); return; }
       ccToast('');
       ccCallMoment('Called', 'Last card');
-    });
-    return;
-  }
-  if (ev.target && ev.target.id === 'ccStackBtn') {
-    var gs = S.state && S.state.cc;
-    post('/api/card/stack', { code: S.code, playerId: S.playerId, on: !(gs && gs.stackOn) }).then(function (r) {
-      if (!r.ok) { ccToast((r.body && r.body.error) || 'Not now.'); return; }
-      var on = !!(r.body && r.body.stackOn);
-      ccToast(on ? ccT('Stacking on', 'التجميع مفعّل') : ccT('Stacking off', 'التجميع مسكّر'));
     });
     return;
   }
