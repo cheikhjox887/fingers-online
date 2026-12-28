@@ -4886,6 +4886,8 @@ function lcSym(v) {
   if (v === 'rev') return '<svg viewBox="0 0 48 48" width="100%" height="100%"><path d="M11 19h26" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round"/><path d="M31 13l6 6-6 6" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/><path d="M37 31H11" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round"/><path d="M17 25l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if (v === 'draw2') return '<svg viewBox="0 0 48 48" width="100%" height="100%"><rect x="7" y="12" width="15" height="23" rx="3" fill="none" stroke="currentColor" stroke-width="3.6"/><rect x="17" y="17" width="15" height="23" rx="3" fill="#fff" stroke="currentColor" stroke-width="3.6"/></svg>';
   if (v === 'wild' || v === 'wild4') return '<svg viewBox="0 0 48 48" width="100%" height="100%"><path d="M24 24V5a19 19 0 0 1 19 19z" fill="#D6273C"/><path d="M24 24h19a19 19 0 0 1-19 19z" fill="#E3A008"/><path d="M24 24v19A19 19 0 0 1 5 24z" fill="#1B8A4B"/><path d="M24 24H5A19 19 0 0 1 24 5z" fill="#1668A8"/></svg>';
+  if (v === 'swap') return '<svg viewBox="0 0 48 48" width="100%" height="100%"><path d="M10 16h22l-5-5" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 32H16l5 5" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (v === 'service') return '<svg viewBox="0 0 48 48" width="100%" height="100%"><path d="M24 9a10 10 0 0 0-10 10v6l-3 5h26l-3-5v-6A10 10 0 0 0 24 9z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><path d="M20 34a4 4 0 0 0 8 0" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/></svg>';
   return '';
 }
 // the four suits: a cedar, a wave, a mountain, a sun, drawn here as paths
@@ -9742,8 +9744,10 @@ Object.assign(AR, {
   'Tannoura': 'تنّورة',
   'Aaks': 'كوّع',
   'U-turn': 'كوّع',
+  'Swap': 'بدّل',
   'Jomrok': 'جمرك',
   'Wasla': 'وصلة',
+  'Service': 'سرفيس',
   'Join with code': 'انضم برمز',
   'Share invite': 'شارك الدعوة',
   'Room code': 'رمز الغرفة',
