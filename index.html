@@ -975,7 +975,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccHand .lc.dim{transform:none!important;opacity:1!important}
 #ccHand .lc.c-sun .lc-corner.tl,#ccHand .lc.c-sun .lc-corner.tl .lc-v,#ccHand .lc.c-sun .lc-corner.tl .lc-st{color:#2a1c02;text-shadow:none}
 #ccHand .lc:first-child{margin-left:0!important}
-#ccHandWrap{padding-bottom:10px!important;overflow:visible!important}
+#ccHandWrap{padding-bottom:6px!important;overflow:visible!important;border:0!important;background:none!important;box-shadow:none!important}
 #ccHandCount{top:6px!important;font-size:9px!important;color:#B9B7B0!important;letter-spacing:.12em}
 #ccHand{padding:20px 12px 8px!important;box-sizing:border-box!important;justify-content:center!important;flex-wrap:nowrap!important}
 #ccHand{padding:6px 0 10px!important;align-items:center!important}
@@ -1033,8 +1033,8 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 
 /* ===== OONO design system: charcoal environment, gold table, real cards ===== */
 #ccStage{background-color:#151515!important;background-image:radial-gradient(120% 92% at 50% 16%,#202020 0%,#161616 55%,#0B0B0B 100%)!important}
-#ccMid{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:74px 0 0!important;margin:0!important}
-#ccRing{width:300px!important;max-width:86vw!important;aspect-ratio:1/1;border-radius:50%!important;
+#ccMid{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:66px 0 0!important;margin:0!important}
+#ccRing{width:280px!important;max-width:82vw!important;aspect-ratio:1/1;border-radius:50%!important;
   background:radial-gradient(circle at 50% 42%,#756443 0%,#59492F 56%,#302719 100%)!important;
   border:6px solid #EAB52C!important;
   box-shadow:0 0 5px rgba(255,196,46,.9),0 0 17px rgba(255,190,38,.28),inset 0 0 0 2px rgba(255,225,138,.18),inset 0 0 22px rgba(0,0,0,.25)!important}
@@ -1348,6 +1348,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div id="moreMenu" class="hidden">
         <button class="btn ghost hidden" id="lockBtn">Lock room</button>
         <button class="btn ghost hidden" id="chgBtn">Change game</button>
+        <button class="btn ghost hidden" id="watchBtn">Watch together</button>
         <button class="btn ghost hidden" id="closeBtn">Close room for everyone</button>
         <button class="btn ghost" id="playAgainBtn">Play again</button>
         <button class="btn ghost" id="leaveBtn">Leave room</button>
@@ -2341,6 +2342,7 @@ function render(st) {
   var iAmHost = !!(st.host && st.host === S.playerId);
   $('lockBtn').classList.remove('hidden');
   $('chgBtn').classList.remove('hidden');
+  if ($('watchBtn')) $('watchBtn').classList.remove('hidden');
   $('lockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
   $('closeBtn').textContent = 'Close room for everyone';
   $('roomLocked').classList.toggle('hidden', !st.locked);
@@ -5229,7 +5231,7 @@ function ccLayoutHand() {
     if ((n - 1) * stepRow + cardW > W) { stepRow = Math.max(14, (W - cardW) / (n - 1)); }
     if ((n - 1) * stepRow + cardW > W) { scrolls = true; }
   }
-  var cardH = Math.round(cardW * 1.58);
+  var cardH = Math.min(108, Math.round(cardW * 1.45));
   var handH = cardH + 30;
   var wrapEl0 = $('ccHandWrap');
   var roomH0 = wrapEl0 ? wrapEl0.clientHeight : 0;
@@ -5921,6 +5923,11 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t) return;
   if (t.id === 'chgBtn') { gpOpen(); return; }
+  if (t.id === 'watchBtn') {
+    var wm = document.getElementById('moreMenu'); if (wm) wm.classList.add('hidden');
+    if (S.code && S.playerId) post('/api/game', { code: S.code, playerId: S.playerId, game: 'watch' });
+    return;
+  }
   if (t.id === 'gpClose' || t.id === 'gamePick') { gpClose(); return; }
   var pick = t.closest ? t.closest('[data-gp]') : null;
   if (pick) {
@@ -9277,6 +9284,7 @@ var AR = {
   'Refresh': 'حدّث',
   'Open rooms anyone can walk into.': 'غرف مفتوحة أي حدا بيقدر يدخلها.',
   'Change game': 'بدّل اللعبة',
+  'Watch together': 'شاهدوا مع بعض',
   'Same room, same players, same code. Only the new game starts fresh.': 'نفس الغرفة، نفس الشباب، نفس الرمز. بس اللعبة الجديدة بتبلّش من الأول.',
   'Cancel': 'بطّل',
   'Room': 'الغرفة',
