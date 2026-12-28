@@ -3812,32 +3812,30 @@ const server = http.createServer(function (req, res) {
       if (g.phase === 'over') return json(res, 400, { error: 'the game is over' });
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      // one die, and you never stand still at the top: overshooting bounces you back
       const s1 = 1 + Math.floor(Math.random() * 6);
-      const s2 = 1 + Math.floor(Math.random() * 6);
-      const dice = s1 + s2;
+      const dice = s1;
       g.dice = dice;
-      g.dice2 = [s1, s2];
+      g.dice2 = [s1];
       g.startedAt = g.startedAt || Date.now();
       let pos = seat.pos;
       let move = 'moved';
-      if (pos + dice > 100) { move = 'over'; }
-      else {
-        pos = pos + dice;
-        if (SL_LADDERS[pos]) { pos = SL_LADDERS[pos]; move = 'ladder'; }
-        else if (SL_SNAKES[pos]) { pos = SL_SNAKES[pos]; move = 'snake'; }
-      }
+      if (pos + dice > 100) { pos = 200 - (pos + dice); move = 'bounce'; }
+      else pos = pos + dice;
+      if (pos < 100 && SL_LADDERS[pos]) { pos = SL_LADDERS[pos]; move = 'ladder'; }
+      else if (pos < 100 && SL_SNAKES[pos]) { pos = SL_SNAKES[pos]; move = 'snake'; }
       seat.pos = pos;
-      g.log.push({ pid: seat.pid, dice: dice, dice2: [s1, s2], to: pos, move: move });
+      g.log.push({ pid: seat.pid, dice: dice, dice2: [s1], to: pos, move: move });
       if (pos >= 100 && !g.winner) {
         g.winner = seat.pid;
         g.order = [seat.pid].concat(seats.filter(function (s) { return s.pid !== seat.pid; }).sort(function (a, b) { return b.pos - a.pos; }).map(function (s) { return s.pid; }));
         g.phase = 'over';
         broadcast(room);
-        return json(res, 200, { ok: true, dice: dice, dice2: [s1, s2], won: true, pos: pos });
+        return json(res, 200, { ok: true, dice: dice, dice2: [s1], won: true, pos: pos });
       }
       g.turn = (g.turn + 1) % seats.length;
       broadcast(room);
-      return json(res, 200, { ok: true, dice: dice, dice2: [s1, s2], pos: pos, move: move });
+      return json(res, 200, { ok: true, dice: dice, dice2: [s1], pos: pos, move: move });
     });
   }
 
