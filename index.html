@@ -897,12 +897,12 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 #roomView.watchmode #callNote{order:-1}
 /* while a video is playing the call shrinks to a square pinned over the movie,
    so both people still see each other; tapping it swaps the sizes */
-#roomView.watchplaying #callStrip.floatcall{position:fixed;top:66px;inset-inline-end:10px;inset-inline-start:auto;bottom:auto;width:96px;max-height:60vh;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;overflow:hidden;z-index:66;border-radius:14px;background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);touch-action:none;transition:box-shadow .15s}
-#roomView.watchplaying #callStrip.floatcall.call-tl{top:66px;bottom:auto;inset-inline-start:10px;inset-inline-end:auto}
-#roomView.watchplaying #callStrip.floatcall.call-tr{top:66px;bottom:auto;inset-inline-start:auto;inset-inline-end:10px}
-#roomView.watchplaying #callStrip.floatcall.call-bl{top:auto;bottom:104px;inset-inline-start:10px;inset-inline-end:auto}
-#roomView.watchplaying #callStrip.floatcall.call-br{top:auto;bottom:104px;inset-inline-start:auto;inset-inline-end:10px}
-#roomView.watchplaying #callStrip.floatcall.dragging{opacity:.96;box-shadow:0 18px 40px rgba(0,0,0,.7);cursor:grabbing}
+#callStrip.floatcall{position:fixed;top:66px;inset-inline-end:10px;inset-inline-start:auto;bottom:auto;width:84px;max-height:46vh;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;overflow:hidden;z-index:66;border-radius:14px;background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);touch-action:none;transition:box-shadow .15s;will-change:transform;transform:translateZ(0);isolation:isolate}
+#callStrip.floatcall.call-tl{top:66px;bottom:auto;inset-inline-start:10px;inset-inline-end:auto}
+#callStrip.floatcall.call-tr{top:66px;bottom:auto;inset-inline-start:auto;inset-inline-end:10px}
+#callStrip.floatcall.call-bl{top:auto;bottom:104px;inset-inline-start:10px;inset-inline-end:auto}
+#callStrip.floatcall.call-br{top:auto;bottom:104px;inset-inline-start:auto;inset-inline-end:10px}
+#callStrip.floatcall.dragging{opacity:.96;box-shadow:0 18px 40px rgba(0,0,0,.7);cursor:grabbing}
 #callStrip.floatcall::before{content:'';position:absolute;inset-inline:0;top:0;height:12px;border-radius:14px 14px 0 0;background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,0));pointer-events:none}
 /* the movie fills the screen when you tap it, and the camera keeps out of the controls */
 body.watchzoom{overflow:hidden}
@@ -910,18 +910,18 @@ body.watchzoom #watchStage{position:fixed;inset:0;z-index:90;width:100%;height:1
 body.watchzoom #watchTools{position:fixed;top:8px;inset-inline-start:8px;z-index:130;display:flex}
 body.watchzoom #watchBig{display:none}
 body.watchzoom #watchZoomClose{display:flex}
-body.watchzoom #roomView.watchplaying #callStrip.floatcall{z-index:120}
-body.watchzoom #roomView.watchplaying #callStrip.floatcall.call-bl,body.watchzoom #roomView.watchplaying #callStrip.floatcall.call-br{bottom:112px}
-body.watchzoom #roomView.watchplaying #callStrip.floatcall.call-tl,body.watchzoom #roomView.watchplaying #callStrip.floatcall.call-tr{top:64px}
+body.watchzoom #callStrip.floatcall{z-index:120}
+body.watchzoom #callStrip.floatcall.call-bl,body.watchzoom #callStrip.floatcall.call-br{bottom:112px}
+body.watchzoom #callStrip.floatcall.call-tl,body.watchzoom #callStrip.floatcall.call-tr{top:64px}
 #watchZoomClose{position:absolute;top:10px;inset-inline-end:10px;z-index:4;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#fff;font-size:18px;font-weight:800;line-height:1}
-#roomView.watchplaying #callStrip.floatcall > div[id^="tile-"]{width:100%!important;height:auto!important;aspect-ratio:1/1;flex:0 0 auto;order:0}
-#roomView.watchplaying #callStrip.floatcall #callBar{order:1;position:static;display:flex;flex-direction:row;gap:4px;padding:0;flex-wrap:nowrap;width:100%}
-#roomView.watchplaying #callStrip.floatcall #callBar .btn{flex:1 1 0;font-size:9px!important;padding:5px 3px!important;justify-content:center;white-space:nowrap;min-width:0;overflow:hidden}
-#roomView.watchplaying #callStrip.floatcall #callBar #callStatus{display:none}
-#roomView.watchplaying #callStrip.floatcall #callBar .btn span{display:none}
+#callStrip.floatcall > div[id^="tile-"]{width:100%!important;height:auto!important;aspect-ratio:1/1;flex:0 0 auto;order:0}
+#callStrip.floatcall #callBar{order:1;position:static;display:flex;flex-direction:row;gap:4px;padding:0;flex-wrap:nowrap;width:100%}
+#callStrip.floatcall #callBar .btn{flex:1 1 0;font-size:9px!important;padding:5px 3px!important;justify-content:center;white-space:nowrap;min-width:0;overflow:hidden}
+#callStrip.floatcall #callBar #callStatus{display:none}
+#callStrip.floatcall #callBar .btn span{display:none}
 #callStrip .cam-off{flex-direction:column;gap:2px}
-#roomView.watchplaying #callStrip.floatcall .cam-off{font-size:7.5px!important;line-height:1.1;padding:1px!important}
-#roomView.watchplaying #callStrip.floatcall > div[id^="tile-"] > div{font-size:7.5px!important;padding:0 3px!important}
+#callStrip.floatcall .cam-off{font-size:7.5px!important;line-height:1.1;padding:1px!important}
+#callStrip.floatcall > div[id^="tile-"] > div{font-size:7.5px!important;padding:0 3px!important}
 #roomView.watchplaying.callbig #callStrip.floatcall{position:static;width:auto;max-height:none;flex-direction:row;flex-wrap:wrap;align-items:center;overflow:visible;background:transparent;border:0;box-shadow:none;padding:0;gap:8px}
 #roomView.watchplaying.callbig #callStrip.floatcall > div[id^="tile-"]{width:calc(50% - 4px)!important;aspect-ratio:16/9}
 #roomView.watchplaying.callbig #callStrip.floatcall #callBar{width:100%;flex-direction:row;justify-content:center;gap:8px;order:9}
@@ -2930,6 +2930,19 @@ function watchZoom(on) {
   if (!stage) return;
   WATCH_ZOOM = !!on;
   document.body.classList.toggle('watchzoom', WATCH_ZOOM);
+  // lift the camera panel out of the room layout while the movie is full screen,
+  // so nothing in the room's own stacking order can paint over it
+  var strip = $('callStrip');
+  if (strip) {
+    if (WATCH_ZOOM && strip.parentNode !== document.body) {
+      strip.__home = strip.parentNode;
+      strip.__next = strip.nextSibling;
+      ($('watchStage') || document.body).appendChild(strip);
+    } else if (!WATCH_ZOOM && strip.__home) {
+      strip.__home.insertBefore(strip, strip.__next || null);
+      strip.__home = null;
+    }
+  }
   try {
     if (WATCH_ZOOM) {
       if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
