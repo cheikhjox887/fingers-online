@@ -1434,6 +1434,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button class="btn ghost iconbtn" id="moreBtn" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
       </div>
       <div id="moreMenu" class="hidden">
+        <div id="ccRulesLine"></div>
         <button class="btn ghost hidden" id="lockBtn">Lock room</button>
         <button class="btn ghost hidden" id="chgBtn">Change game</button>
         <button class="btn ghost hidden" id="watchBtn">Watch together</button>
@@ -5273,6 +5274,9 @@ function ccHeaderCompact(on) {
       el.classList.add('iconbtn');
       menu.insertBefore(el, menu.firstChild);
     });
+  }
+  var sb2 = $('ccStackBtn'); if (sb2 && sb2.parentNode) sb2.parentNode.removeChild(sb2);
+  if (false) {
   } else if (ccMovedBtns.length) {
     ccMovedBtns.forEach(function (r) { try { r.parent.insertBefore(r.el, r.next || null); } catch (e) {} });
     ccMovedBtns = [];
@@ -5458,6 +5462,7 @@ function renderCc(st) {
     var rows = (g.scores || []).slice().sort(function (a, b) { return a.pts - b.pts; });
     var pts = rows.map(function (x, i) { return (i + 1) + '. ' + x.name + ' ' + x.pts; }).join('  ·  ');
     sl.textContent = pts ? ccT('Lowest wins:  ', 'الأقل بيفوز:  ') + pts : '';
+    var rl = $('ccRulesLine'); if (rl) rl.textContent = sl.textContent;
   }
   var sb = $('ccStackBtn');
   if (sb) {
@@ -10828,6 +10833,12 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 .cc-ro.pos-top{top:0!important;transform:translate(calc(-50% - var(--ax)), calc(-50% - var(--ay)))!important}
 .cc-ro.pos-left{top:50%!important;left:0!important;transform:translate(calc(-50% - var(--ax)), calc(-50% - var(--ay)))!important}
 .cc-ro.pos-right{top:50%!important;right:0!important;transform:translate(calc(50% - var(--ax)), calc(-50% - var(--ay)))!important}
+
+#moreMenu #ccScoreLine{display:block!important;font-size:11.5px!important;color:#B9B9BE!important;text-align:left!important;
+  padding:6px 8px!important;order:-1;line-height:1.35}
+#ccStatus #ccScoreLine{display:none!important}
+
+#ccRulesLine{font-size:11.5px;color:#B9B9BE;line-height:1.35;padding:6px 8px;text-align:left}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
