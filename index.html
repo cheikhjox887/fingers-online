@@ -1155,6 +1155,15 @@ body.cc-lock::before{background:radial-gradient(120% 90% at 50% 0%,#202022 0%,#1
 #ccDeckRow .lc-back.lc-pile{width:76px!important;height:64px!important;border-radius:7px!important;box-shadow:-7px -5px 0 -1px #7E131C,-14px -10px 0 -2px #5F0F16,0 4px 10px rgba(0,0,0,.5)!important}
 #ccColour{display:none!important}
 #ccScoreLine{font-size:11px!important;color:#77756F!important}
+
+/* turn timer: gold ring draining around the active avatar */
+.cc-ro .tring{position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:70px;height:70px;border-radius:50%;
+  background:conic-gradient(#FFC21A var(--p,360deg),rgba(255,255,255,.10) 0);
+  -webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);
+  mask:radial-gradient(circle,transparent 60%,#000 62%);
+  pointer-events:none;z-index:1;filter:drop-shadow(0 0 4px rgba(255,194,26,.55))}
+.cc-ro.pos-left .tring,.cc-ro.pos-right .tring{width:70px;height:70px}
+.cc-ro:not(.on) .tring{display:none}
 </style>
 </head>
 <body>
@@ -5293,6 +5302,18 @@ function ccLayoutHand() {
   }
 }
 
+var ccTimerRAF = null;
+function ccPaintTimer(g) {
+  if (ccTimerRAF) { cancelAnimationFrame(ccTimerRAF); ccTimerRAF = null; }
+  var el = document.querySelector('.cc-ro.on .tring');
+  if (!el || !g || !g.turnEnds || g.phase === 'over') return;
+  var span = g.turnMs || 30000;
+  var left = Math.max(0, g.turnEnds - Date.now());
+  var p = Math.max(0, Math.min(1, left / span));
+  el.style.setProperty('--p', (p * 360).toFixed(1) + 'deg');
+  if (p <= 0) return;
+  ccTimerRAF = requestAnimationFrame(function () { ccPaintTimer(g); });
+}
 function renderCc(st) {
   var g = st.cc; if (!g) return;
   if (ccPendingWild && (!g.myTurn || !(g.hand || []).some(function (c) { return c.id === ccPendingWild; }))) ccPendingWild = null;
@@ -5380,13 +5401,14 @@ function renderCc(st) {
       }
       var on = f.id === g.turnId && g.phase !== 'over';
       var pass = (ccPassId === f.id && Date.now() - ccPassAt < 3200) ? '<span class="bub show">' + escText(ccT('Pass', 'باس')) + '</span>' : '<span class="bub"></span>';
-      return '<div class="cc-ro ' + spots[i] + (on ? ' on' : '') + '" data-pid="' + f.id + '">' + pass +
+      return '<div class="cc-ro ' + spots[i] + (on ? ' on' : '') + '" data-pid="' + f.id + '">' + pass + '<span class="tring"></span>' +
         '<div class="fan">' + backs + '</div>' +
         '<div class="av">' + face + '</div>' +
         '<div class="nm">' + escText(f.name) + (on ? ' \u25cf' : '') + '</div>' +
         '<div class="cn">' + f.n + (f.called ? ' \u00b7 LC' : '') + '</div></div>';
     }).join('');
   }
+  ccPaintTimer(g);
   var dirEl = $('ccDir');
   if (dirEl) { dirEl.innerHTML = ''; dirEl.style.display = 'none'; }
   var dc = $('ccDrawCount'); if (dc) dc.textContent = g.deckLeft;
