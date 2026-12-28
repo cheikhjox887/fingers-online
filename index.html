@@ -3261,7 +3261,7 @@ function addTile(pid, label, stream, isLocal) {
       if (CALL_DRAG_MOVED) { if (ev && ev.stopPropagation) ev.stopPropagation(); return; }
       if ($('callStrip') && $('callStrip').classList.contains('floatcall')) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
-        toggleCallBig();
+        toggleZoom(pid);
         return;
       }
       toggleZoom(pid);
@@ -3299,9 +3299,10 @@ var TILE_CSS = 'position:relative;flex:0 0 auto;width:64px;height:48px;border-ra
 function toggleZoom(pid) {
   var wrap = document.getElementById('tile-' + pid);
   if (!wrap) return;
+  var was = wrap.classList.contains('zoomed-tile');
   var zoomed = document.querySelectorAll('.zoomed-tile');
   [].forEach.call(zoomed, function (w) { unzoom(w); });
-  if (wrap.classList.contains('zoomed-tile')) return;
+  if (was) return;
   wrap.classList.add('zoomed-tile');
   wrap.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));height:60vh;z-index:70;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 70px rgba(0,0,0,.65)';
   document.body.appendChild(wrap);
@@ -3449,12 +3450,12 @@ document.addEventListener('click', function (ev) {
     if (ev.target && ev.target.closest && ev.target.closest('#callBar')) return;
     down = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
     moved = false;
-    try { strip.setPointerCapture(ev.pointerId); } catch (e) {}
   });
   strip.addEventListener('pointermove', function (ev) {
     if (!down || ev.pointerId !== down.id) return;
     var dx = ev.clientX - down.x, dy = ev.clientY - down.y;
     if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+    if (!moved) { try { strip.setPointerCapture(down.id); } catch (e) {} }
     moved = true;
     strip.classList.add('dragging');
     strip.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
@@ -3462,6 +3463,7 @@ document.addEventListener('click', function (ev) {
   function finish(ev) {
     if (!down) return;
     var wasMoved = moved;
+    try { if (ev && ev.pointerId !== undefined) strip.releasePointerCapture(ev.pointerId); } catch (e) {}
     down = null; moved = false;
     strip.classList.remove('dragging');
     strip.style.transform = '';
@@ -10784,7 +10786,8 @@ body.cc-lock #roomLocked,body.cc-lock #roomMature{display:none!important}
 body.cc-lock #callStrip.floatcall:not(.hidden){position:fixed!important;z-index:66!important;left:8px!important;right:auto!important;
   top:calc(var(--sat) + 48px)!important;bottom:auto!important;display:flex!important;flex-direction:row!important;
   align-items:flex-start!important;gap:4px!important;padding:4px!important;border-radius:12px!important;
-  background:rgba(12,9,20,.9)!important;border:1px solid rgba(255,255,255,.16)!important;pointer-events:none!important;overflow:visible!important}
+  background:rgba(12,9,20,.9)!important;border:1px solid rgba(255,255,255,.16)!important;pointer-events:auto!important;
+  overflow:visible!important;flex-wrap:wrap!important;max-width:calc(100vw - 16px)!important}
 body.cc-lock #callStrip.floatcall>div[id^="tile-"]{width:64px!important;height:80px!important;border-radius:10px!important;
   border:2px solid rgba(255,255,255,.85)!important;object-fit:cover!important;pointer-events:auto!important;background:#000}
 body.cc-lock #callStrip.floatcall>div[id^="tile-"] video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:8px!important}
