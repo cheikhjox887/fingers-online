@@ -1095,8 +1095,12 @@ function propSettle(g, room) {
   if (!seat) { g.debt = null; return 'none'; }
   if (seat.cash < d.amount) return 'short';
   seat.cash -= d.amount;
-  const to = d.to ? propSeatOf(g, d.to) : null;
-  if (to) to.cash += d.amount;
+  if (d.split && d.split.length) {
+    d.split.forEach(function (x) { const c = propSeatOf(g, x.pid); if (c) c.cash += x.amount; });
+  } else {
+    const to = d.to ? propSeatOf(g, d.to) : null;
+    if (to) to.cash += d.amount;
+  }
   propLog(g, propNameOf(room, seat.pid) + ' paid ' + d.amount + '.');
   g.debt = null;
   g.phase = 'roll';
@@ -1108,6 +1112,15 @@ function propBankrupt(g, room, pid) {
   if (!seat || seat.out) return 'not in the game';
   const d = g.debt;
   const to = d && d.to ? propSeatOf(g, d.to) : null;
+  const split = d && d.split && d.split.length ? d.split.slice() : null;
+  if (split) {
+    const paidTotal = Math.max(0, seat.cash);
+    const wantTotal = split.reduce(function (n, x) { return n + x.amount; }, 0) || 1;
+    split.forEach(function (x) {
+      const c = propSeatOf(g, x.pid);
+      if (c) c.cash += Math.floor(paidTotal * x.amount / wantTotal);
+    });
+  }
   Object.keys(g.owner).forEach(function (k) {
     if (g.owner[k] !== pid) return;
     const h = g.houses ? (g.houses[k] || 0) : 0;
@@ -1115,14 +1128,16 @@ function propBankrupt(g, room, pid) {
       if (to) to.cash += Math.floor(propHousePrice(propTileByName(k)) / 2) * h;
       delete g.houses[k];
     }
-    if (to) g.owner[k] = to.pid;
+    const heir = to || (split ? (split.slice().sort(function (a, b) { return b.amount - a.amount; })[0] && propSeatOf(g, split.slice().sort(function (a, b) { return b.amount - a.amount; })[0].pid)) : null);
+    if (heir) g.owner[k] = heir.pid;
     else { delete g.owner[k]; if (g.mort) delete g.mort[k]; }
   });
   if (to) to.cash += Math.max(0, seat.cash);
   seat.cash = 0;
   seat.out = true;
   g.debt = null;
-  propLog(g, propNameOf(room, pid) + (to ? ' is bankrupt. Everything goes to ' + propNameOf(room, to.pid) + '.' : ' is bankrupt and out of the game.'));
+  const heirPid = to ? to.pid : (split ? split.slice().sort(function (a, b) { return b.amount - a.amount; })[0].pid : null);
+  propLog(g, propNameOf(room, pid) + (heirPid ? ' is bankrupt. Everything goes to ' + propNameOf(room, heirPid) + '.' : ' is bankrupt and out of the game.'));
   const alive = g.seats.filter(function (x) { return !x.out; });
   if (alive.length <= 1) {
     g.phase = 'over';
@@ -1153,7 +1168,17 @@ function propBust(g, room) {
   }
 }
 function propCardDebt(g, room, seat) {
-  if (!seat || seat.cash >= 0) return;
+  if (!seat) return;
+  const split = seat.splitDebt;
+  seat.splitDebt = null;
+  if (split && split.length) {
+    const total = split.reduce(function (n, x) { return n + x.amount; }, 0);
+    g.debt = { pid: seat.pid, amount: total, to: null, split: split, why: 'card', at: Date.now() };
+    g.phase = 'debt';
+    propLog(g, propNameOf(room, seat.pid) + ' owes ' + total + ' and must raise it.');
+    return;
+  }
+  if (seat.cash >= 0) return;
   g.debt = { pid: seat.pid, amount: -seat.cash, to: null, why: 'card', at: Date.now() };
   seat.cash = 0;
   g.phase = 'debt';
@@ -1166,8 +1191,20 @@ function propDeckDraw(g, room, seat, name, which, cards) {
   let delta = 0;
   if (card.cash) delta = card.cash;
   else if (card.each) {
-    delta = card.each * others.length;
-    others.forEach(function (o) { o.cash -= card.each; });
+    if (card.each < 0) {
+      const owed = -card.each * others.length;
+      if (seat.cash >= owed) {
+        delta = card.each * others.length;
+        others.forEach(function (o) { o.cash -= card.each; });
+      } else {
+        seat.splitDebt = others.map(function (o) { return { pid: o.pid, amount: -card.each }; });
+        delta = 0;
+      }
+    } else {
+      let got = 0;
+      others.forEach(function (o) { const pay = Math.min(o.cash, card.each); o.cash -= pay; got += pay; });
+      delta = got;
+    }
   } else if (card.perProp) {
     const n = PROP_TILES.filter(function (t) { return t.price && g.owner[t.name] === seat.pid; }).length;
     delta = card.perProp * n;
@@ -1188,7 +1225,7 @@ function propDeckDraw(g, room, seat, name, which, cards) {
     if (!seat.held) seat.held = [];
     seat.held.push({ k: card.favour, text: card.text });
   }
-  propBust(g, room);
+  propCardDebt(g, room, seat);
 }
 function propSobhiye(g, room, seat, name) {
   const card = propDrawCard(g, 'sob');
@@ -1197,8 +1234,20 @@ function propSobhiye(g, room, seat, name) {
   let delta = 0;
   if (card.cash) delta = card.cash;
   else if (card.each) {
-    delta = card.each * others.length;
-    others.forEach(function (o) { o.cash -= card.each; });
+    if (card.each < 0) {
+      const owed = -card.each * others.length;
+      if (seat.cash >= owed) {
+        delta = card.each * others.length;
+        others.forEach(function (o) { o.cash -= card.each; });
+      } else {
+        seat.splitDebt = others.map(function (o) { return { pid: o.pid, amount: -card.each }; });
+        delta = 0;
+      }
+    } else {
+      let got = 0;
+      others.forEach(function (o) { const pay = Math.min(o.cash, card.each); o.cash -= pay; got += pay; });
+      delta = got;
+    }
   } else if (card.perProp) {
     const n = PROP_TILES.filter(function (t) { return t.price && g.owner[t.name] === seat.pid; }).length;
     delta = card.perProp * n;
