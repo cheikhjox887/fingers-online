@@ -913,9 +913,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingroon" title="Reload Fingroon">Fingroon</h1>
       <button class="langbtn" data-lang-btn type="button" aria-label="Switch to Arabic">عربي</button>
     </div>
-    <p class="sub" id="heroSub">Games for a room full of phones, played together, each of you on your own screen.</p>
-    <p class="sub" style="margin-top:10px">Make a room, send the invite, and start. There is a video call inside it if you want faces with it.</p>
-    <p class="sub" id="tagline" style="margin-top:10px;font-size:12.5px;opacity:.72">Fingroon: 12 party games on your phones, plus watch together and a video call in the room.</p>
+    <p class="sub" id="heroSub">12 party games for friends, each on their own phone</p>
+    <p class="sub" style="margin-top:10px" id="heroL1">Make a room and send the invite.</p>
+    <p class="sub" style="margin-top:6px" id="heroL2">Turn on the video call without leaving the game.</p>
+    <p class="sub" style="margin-top:6px" id="heroL3">Watch together: play the same video on both phones.</p>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="display:flex;align-items:center;gap:8px">
@@ -946,7 +947,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         </button>
         <button class="gcard" id="gameXo" data-cat="party" aria-pressed="false" type="button">
           <span class="gcard-ico" aria-hidden="true"></span>
-          <span class="gcard-name">Secret X O</span>
+          <span class="gcard-name">XO</span>
           <span class="gcard-cat">Party · 2 players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
@@ -990,6 +991,12 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <span class="gcard-ico" aria-hidden="true"></span>
           <span class="gcard-name">Beyti</span>
           <span class="gcard-cat">Board · 2-4 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+        <button class="gcard" id="gameIhj" data-cat="party" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Insan Hayawan Jamad</span>
+          <span class="gcard-cat">Party · 2-8 players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
         <button class="gcard" id="gameBb" data-cat="board" aria-pressed="false" type="button">
@@ -1290,6 +1297,25 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div id="xoEnd" class="card hidden" style="padding:18px;gap:10px"></div>
     </div>
 
+    <div id="ihjView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <div class="qcard" data-tier="escape">
+        <div class="top"><span id="ihjStatus">Round 1</span><span id="ihjLetter">—</span></div>
+        <div>
+          <div class="eyebrow">إنسان حيوان جماد</div>
+          <p class="q" id="ihjLine" style="font-size:16px;line-height:1.38;font-weight:700">Draw a letter, then everyone fills the categories with words that start with it.</p>
+        </div>
+        <div id="ihjSub" style="font-size:12px;opacity:.9"></div>
+      </div>
+      <div id="ihjForm" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary grow" id="ihjStop" style="padding:12px;font-size:15px">Stop!</button>
+        <button class="btn ghost" id="ihjDraw" style="padding:12px 14px;font-size:14px">Draw a letter</button>
+        <button class="btn ghost" id="ihjNext" style="padding:12px 14px;font-size:14px">Next round</button>
+      </div>
+      <div id="ihjTable" class="card hidden" style="padding:12px;gap:8px"></div>
+      <button class="btn ghost" id="ihjCatsBtn" style="padding:8px 12px;font-size:12px">Categories</button>
+      <div id="ihjCats" class="card hidden" style="padding:12px;gap:8px"></div>
+    </div>
     <div id="hangView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" id="hangMode" style="padding:12px;gap:8px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">How you play</div>
@@ -1848,6 +1874,7 @@ function render(st) {
   var todNow = st.game === 'tod';
   var escNow = st.game === 'escape';
   var xoNow = st.game === 'xo';
+  var ihjNow = st.game === 'ihj';
   var hangNow = st.game === 'hang';
   var oddNow = st.game === 'odd';
   var ccNow = st.game === 'cc';
@@ -1925,6 +1952,8 @@ function render(st) {
   $('nextRow').classList.toggle('hidden', !started || escNow || boardGame);
   $('escView').classList.toggle('hidden', !(started && escNow));
   $('xoView').classList.toggle('hidden', !(started && xoNow));
+  $('ihjView').classList.toggle('hidden', !(started && ihjNow));
+  if (started && ihjNow && st.ihj) renderIhj(st);
   $('hangView').classList.toggle('hidden', !(started && hangNow));
   $('oddView').classList.toggle('hidden', !(started && oddNow));
   var ccLive = !!(started && ccNow);
@@ -3948,6 +3977,145 @@ function renderXo(st) {
   }
 }
 
+// ---- Insan Hayawan Jamad: the Lebanese word game ----------------------
+var IHJ_TIMER = null;
+function ihjCatLabel(c) { return LANG === 'ar' ? (c.ar || c.en) : (c.en || c.ar); }
+function ihjPost(path, body) { return post(path, body).catch(function () {}); }
+function ihjSendAnswers() {
+  if (IHJ_TIMER) clearTimeout(IHJ_TIMER);
+  IHJ_TIMER = setTimeout(function () {
+    var answers = {};
+    document.querySelectorAll('#ihjForm input[data-cat]').forEach(function (i) {
+      if (i.value.trim()) answers[i.getAttribute('data-cat')] = i.value.trim();
+    });
+    ihjPost('/api/ihj/answers', { code: S.code, playerId: S.playerId, answers: answers });
+  }, 700);
+}
+function renderIhj(st) {
+  var g = st.ihj;
+  if (!g) return;
+  var form = $('ihjForm');
+  var draw = $('ihjDraw'), stop = $('ihjStop'), next = $('ihjNext');
+  var playing = g.phase === 'play' || g.phase === 'stopping';
+  if (draw) draw.classList.toggle('hidden', g.phase !== 'pick');
+  if (stop) { stop.classList.toggle('hidden', !playing); stop.disabled = g.phase !== 'play'; }
+  if (next) next.classList.toggle('hidden', g.phase !== 'reveal');
+  if ($('ihjLetter')) $('ihjLetter').textContent = g.letter || '—';
+  if ($('ihjStatus')) $('ihjStatus').textContent = g.round ? (ccT('Round ', 'جولة ') + g.round) : ccT('Ready', 'جاهزين');
+  if ($('ihjLine')) {
+    $('ihjLine').textContent = g.phase === 'pick'
+      ? ccT('Draw a letter, then everyone fills the categories with words that start with it.', 'اسحب حرف، وكل واحد يعبّي الفئات بكلمات تبدأ فيه.')
+      : g.phase === 'reveal'
+        ? ccT('Round over. Points are below.', 'خلصت الجولة. النقاط تحت.')
+        : g.phase === 'stopping'
+          ? ((g.stoppedBy ? g.stoppedBy + ccT(' called stop!', ' قال ستوب!') : ccT('Stop called!', 'ستوب!')))
+          : ccT('Every category, a word that starts with ', 'كل فئة، كلمة تبدأ بحرف ') + g.letter;
+  }
+  if ($('ihjSub')) $('ihjSub').textContent = (g.scores || []).map(function (x) { return x.name + ' ' + x.pts; }).join(' · ');
+  if (form && (g.phase === 'play' || g.phase === 'stopping')) {
+    var sig = (g.letter || '') + '|' + g.phase + '|' + g.cats.map(function (c) { return c.id; }).join(',');
+    if (form.getAttribute('data-sig') !== sig) {
+      form.setAttribute('data-sig', sig);
+      form.innerHTML = '';
+      g.cats.forEach(function (c) {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;align-items:center';
+        var lab = document.createElement('div');
+        lab.textContent = ihjCatLabel(c);
+        lab.style.cssText = 'width:84px;flex:0 0 auto;font-size:12px;font-weight:800;color:#cfc7e6';
+        var inp = document.createElement('input');
+        inp.className = 'grow';
+        inp.style.margin = '0';
+        inp.maxLength = 40;
+        inp.setAttribute('data-cat', c.id);
+        inp.value = (g.mine || {})[c.id] || '';
+        inp.disabled = g.phase !== 'play';
+        inp.oninput = ihjSendAnswers;
+        row.appendChild(lab); row.appendChild(inp);
+        form.appendChild(row);
+      });
+    }
+  } else if (form) { form.innerHTML = ''; form.setAttribute('data-sig', ''); }
+  var tbl = $('ihjTable');
+  if (tbl) {
+    if (g.phase === 'reveal' && g.last) {
+      tbl.classList.remove('hidden');
+      tbl.innerHTML = '';
+      g.cats.forEach(function (c) {
+        var box = document.createElement('div');
+        box.style.cssText = 'display:flex;flex-direction:column;gap:3px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.07)';
+        var head = document.createElement('div');
+        head.textContent = ihjCatLabel(c);
+        head.style.cssText = 'font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#9a93b8;font-weight:800';
+        box.appendChild(head);
+        (g.last.table[c.id] || []).forEach(function (cell) {
+          var nm = ((g.scores || []).filter(function (p) { return p.id === cell.id; })[0] || {}).name || '';
+          var line = document.createElement('div');
+          line.style.cssText = 'display:flex;gap:8px;align-items:baseline;font-size:13px';
+          var t = document.createElement('span');
+          t.textContent = cell.text || '—';
+          t.style.cssText = 'flex:1;color:#e6e1f5;overflow-wrap:anywhere';
+          var w = document.createElement('span');
+          w.textContent = nm;
+          w.style.cssText = 'color:#9a93b8;font-size:11px';
+          var pts = document.createElement('b');
+          pts.textContent = String(cell.pts);
+          pts.style.color = cell.pts === 10 ? '#7ef0b0' : cell.pts === 5 ? '#ffd166' : '#fda4af';
+          line.appendChild(t); line.appendChild(w); line.appendChild(pts);
+          box.appendChild(line);
+        });
+        tbl.appendChild(box);
+      });
+    } else { tbl.classList.add('hidden'); tbl.innerHTML = ''; }
+  }
+}
+$('ihjDraw').onclick = function () { ihjPost('/api/ihj/letter', { code: S.code, playerId: S.playerId }); };
+$('ihjStop').onclick = function () { ihjSendAnswers(); ihjPost('/api/ihj/stop', { code: S.code, playerId: S.playerId }); };
+$('ihjNext').onclick = function () { ihjPost('/api/ihj/next', { code: S.code, playerId: S.playerId }); };
+$('ihjCatsBtn').onclick = function () {
+  var panel = $('ihjCats');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  if (panel.classList.contains('hidden')) return;
+  var g = (S.state && S.state.ihj) || {};
+  panel.innerHTML = '';
+  var title = document.createElement('div');
+  title.textContent = ccT('Categories in this room', 'الفئات بهالغرفة');
+  title.style.cssText = 'font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9a93b8;font-weight:800';
+  panel.appendChild(title);
+  (g.cats || []).forEach(function (c) {
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px';
+    var nm = document.createElement('div');
+    nm.textContent = ihjCatLabel(c);
+    nm.style.cssText = 'flex:1;font-size:13px';
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'btn ghost'; x.textContent = '×';
+    x.style.cssText = 'padding:2px 8px;font-size:14px';
+    x.onclick = function () { ihjPost('/api/ihj/cats', { code: S.code, playerId: S.playerId, remove: c.id }); setTimeout(function () { $('ihjCatsBtn').click(); $('ihjCatsBtn').click(); }, 400); };
+    row.appendChild(nm); row.appendChild(x);
+    panel.appendChild(row);
+  });
+  var addRow = document.createElement('div');
+  addRow.style.cssText = 'display:flex;gap:6px;margin-top:6px';
+  var en = document.createElement('input');
+  en.placeholder = ccT('New category in English', 'فئة جديدة بالإنكليزي');
+  en.className = 'grow'; en.style.margin = '0'; en.maxLength = 24;
+  var ar = document.createElement('input');
+  ar.placeholder = ccT('in Arabic', 'بالعربي');
+  ar.className = 'grow'; ar.style.margin = '0'; ar.maxLength = 24;
+  var add = document.createElement('button');
+  add.type = 'button'; add.className = 'btn primary'; add.textContent = ccT('Add', 'زيد');
+  add.style.cssText = 'padding:8px 12px;font-size:13px';
+  add.onclick = function () {
+    if (!en.value.trim() && !ar.value.trim()) return;
+    ihjPost('/api/ihj/cats', { code: S.code, playerId: S.playerId, add: { en: en.value.trim(), ar: ar.value.trim() } });
+    en.value = ''; ar.value = '';
+    setTimeout(function () { $('ihjCatsBtn').click(); $('ihjCatsBtn').click(); }, 400);
+  };
+  addRow.appendChild(en); addRow.appendChild(ar); addRow.appendChild(add);
+  panel.appendChild(addRow);
+};
 function hangCatLabel(c) {
   var t = String(c || '').trim().replace(/^(a|an|the)\s+/i, '');
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -4770,22 +4938,12 @@ var PICK_ICONS = {
   gameC4: '<rect x="3" y="3.5" width="18" height="17" rx="3" stroke-opacity=".55"/><circle cx="7" cy="8" r="1.5" stroke-opacity=".4"/><circle cx="12" cy="8" r="1.5" stroke-opacity=".4"/><circle cx="17" cy="8" r="1.5" stroke-opacity=".4"/><circle cx="6.6" cy="15" r="2.5" fill="currentColor" stroke="none"/><circle cx="11.3" cy="15" r="2.5" fill="currentColor" stroke="none"/><circle cx="16" cy="15" r="2.5" fill="currentColor" stroke="none"/><circle cx="20" cy="15" r="1.4" fill="currentColor" stroke="none"/>',
   gameProp: '<path d="M4 11 12 4l8 7"/><path d="M6.5 9.8V20h11V9.8"/><path d="M13.6 20v-4.6h2.4V20"/><circle cx="8.6" cy="14" r="1.5"/><path d="M10.1 14h2.2"/>',
   gameEsc: '<rect x="5.5" y="3.5" width="13" height="17" rx="1.8"/><circle cx="12" cy="11" r="1.6"/><path d="M12 12.6V16"/>',
+  gameIhj: '<circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><circle cx="9.4" cy="10" r=".9"/><circle cx="14.6" cy="10" r=".9"/>',
   gameBb: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none" opacity=".55"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none" opacity=".55"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" stroke="none"/>',
   gameWatch: '<rect x="2.8" y="4.5" width="18.4" height="12.4" rx="2.4"/><path d="M10.4 8.2v5.2l4.6-2.6z" fill="currentColor" stroke="none"/><path d="M8 20.2h8"/>'
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
-var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'Secret X O', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['escape', 'Escape Room', 'gameEsc']];
-function paintHeroCount() {
-  var el = document.getElementById('heroSub');
-  if (!el) return;
-  var n = (window.GP_GAMES && GP_GAMES.length) ? GP_GAMES.length : 0;
-  if (!n) return;
-  el.textContent = ccT(n + ' games for a room full of phones, played together, each of you on your own screen.',
-    n + ' لعبة، كل واحد على تلفونو، وكلنا بنفس الغرفة. اختار لعبة و يلا.');
-  var tag = document.getElementById('tagline');
-  if (tag) tag.textContent = ccT('Fingroon: ' + n + ' party games on your phones, plus watch together and a video call in the room.',
-    'فنغرون: ' + n + ' لعبة سهرة على تلفونك، مع مشاهدة سوا و مكالمة فيديو بالغرفة.');
-}
+var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
 function gpOpen() {
   var cur = S.state && S.state.game;
   var grid = document.getElementById('gpGrid');
@@ -7280,9 +7438,9 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'Secret X O' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : 'Never Have I Ever'; }
 function setGame(g) {
-  GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : 'nhie';
+  GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : g === 'ihj' ? 'ihj' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
@@ -7295,6 +7453,7 @@ function setGame(g) {
   $('gameC4').setAttribute('aria-pressed', GAME === 'c4' ? 'true' : 'false');
   $('gameProp').setAttribute('aria-pressed', GAME === 'prop' ? 'true' : 'false');
   if ($('gameBb')) $('gameBb').setAttribute('aria-pressed', GAME === 'bb' ? 'true' : 'false');
+  if ($('gameIhj')) $('gameIhj').setAttribute('aria-pressed', GAME === 'ihj' ? 'true' : 'false');
   if ($('gameWatch')) $('gameWatch').setAttribute('aria-pressed', GAME === 'watch' ? 'true' : 'false');
   if (GAME === 'bb') $('gameNote').textContent = 'Blast: fill rows and columns on your own 8x8 board, and every big clear drops junk on the other board.';
   $('gameNote').textContent = GAME === 'watch'
@@ -7310,6 +7469,7 @@ function setGame(g) {
           : GAME === 'odd'
             ? 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.'
           : 'Everyone answers each card. Points for confessions.';
+  if (GAME === 'ihj' && $('gameNote')) $('gameNote').textContent = ccT('A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.', 'بينسحب حرف، وكل واحد يعبّي الفئات على تلفونه، وأول واحد يخلص بيقول ستوب. عشرة للجواب اللي ما حدا غيرك كتبه، وخمسة إذا تطابق.');
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
   $('chapterPick').classList.toggle('hidden', GAME !== 'escape');
   if (GAME === 'escape') renderChapters();
@@ -7356,6 +7516,7 @@ $('gameLudo').onclick = function () { setGame('ludo'); };
 $('gameSl').onclick = function () { setGame('sl'); };
 $('gameC4').onclick = function () { setGame('c4'); };
 $('gameProp').onclick = function () { setGame('prop'); };
+$('gameIhj').onclick = function () { setGame('ihj'); };
 $('gameBb').onclick = function () { setGame('bb'); };
 $('oddModeDeal').onclick = function () { if (S.code) post('/api/odd/mode', { code: S.code, playerId: S.playerId, mode: 'deal' }); };
 $('oddModeSet').onclick = function () { if (S.code) post('/api/odd/mode', { code: S.code, playerId: S.playerId, mode: 'set' }); };
@@ -7534,7 +7695,7 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'Secret X O · two players' : r.game === 'hang' ? 'Hangman · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'XO · two players' : r.game === 'hang' ? 'Hangman · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
       box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
@@ -7591,8 +7752,6 @@ $('closeBtn').onclick = function () {
 };
 setVis(false);
 setGame('nhie');
-paintHeroCount();
-if (window.MutationObserver) { new MutationObserver(paintHeroCount).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']}); }
 setCategory('popular');
 refreshSaved();
 setDeck(false, true);
@@ -8002,6 +8161,11 @@ var AR = {
   'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
   'Tap for sound': 'دوس للصوت',
   'Play again': 'العب من جديد',
+  'Insan Hayawan Jamad': 'إنسان حيوان جماد',
+  '12 party games for friends, each on their own phone': '12 لعبة للشلّة، وكلّ واحد على تلفونه',
+  'Make a room and send the invite.': 'افتحوا غرفة وابعتوا الدعوة.',
+  'Turn on the video call without leaving the game.': 'وفيكن تحكوا فيديو بلا ما تطلعوا من اللعبة.',
+  'Watch together: play the same video on both phones.': 'وWatch together: نفس الفيديو شغّال على التلفونين سوا.',
   'Leave room': 'اطلع من الغرفة',
   'Start over': 'من جديد',
   'You': 'إنت',
@@ -8583,12 +8747,12 @@ Object.assign(AR, {
   '4 in a Row': 'أربعة ع خط',
   'Escape Room': 'غرفة الهروب',
   'Beyti': 'بيتي',
-  'Secret X O': 'إكس أو السرّية',
-  'X O': 'إكس أو السرّية',
+  'XO': 'إكس أو',
+  'X O': 'إكس أو',
   'Escape Room · two players': 'غرفة الهروب · ‪2‬ لاعبين',
   'Hangman · two players': 'المشنقة · ‪2‬ لاعبين',
-  'Secret X O · two players': 'إكس أو السرّية · ‪2‬ لاعبين',
-  'X O · two players': 'إكس أو السرّية · ‪2‬ لاعبين',
+  'XO · two players': 'إكس أو · ‪2‬ لاعبين',
+  'X O · two players': 'إكس أو · ‪2‬ لاعبين',
   'PARTNER:': 'شريكك:',
   'Partner:': 'شريكك:',
   'Imposter ·': 'الجاسوس ·',

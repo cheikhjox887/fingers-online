@@ -37,7 +37,7 @@ function everyone18(room) {
   return room.players.length > 0 && room.players.every(function (p) { return p.age18 === true; });
 }
 const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
-const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'watch'];
+const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'ihj', 'watch'];
 // watch is a room of its own, not a game, so it never counts in the games number
 const GAME_COUNT = GAME_KEYS.filter(function (k) { return k !== 'watch'; }).length;
 const DECKS = ['warmup', 'party', 'spicy', 'deep'];
@@ -1136,6 +1136,54 @@ function propState(room, pid) {
 
 // ---- x o and hangman ---------------------------------------------------
 const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+// ---- Insan Hayawan Jamad: the Lebanese word game -----------------------
+const IHJ_CATS = [
+  { id: 'insan', en: 'Person', ar: '\u0625\u0646\u0633\u0627\u0646' },
+  { id: 'hayawan', en: 'Animal', ar: '\u062d\u064a\u0648\u0627\u0646' },
+  { id: 'jamad', en: 'Object', ar: '\u062c\u0645\u0627\u062f' },
+  { id: 'nabat', en: 'Plant', ar: '\u0646\u0628\u0627\u062a' },
+  { id: 'balad', en: 'Place', ar: '\u0628\u0644\u062f' },
+  { id: 'lawn', en: 'Colour', ar: '\u0644\u0648\u0646' },
+  { id: 'akle', en: 'Food', ar: '\u0623\u0643\u0644\u0629' },
+  { id: 'mehna', en: 'Job', ar: '\u0645\u0647\u0646\u0629' }
+];
+const IHJ_LETTERS = ['\u0623','\u0628','\u062a','\u062b','\u062c','\u062d','\u062e','\u062f','\u0631','\u0632','\u0633','\u0634','\u0635','\u0636','\u0637','\u0639','\u063a','\u0641','\u0642','\u0643','\u0644','\u0645','\u0646','\u0647','\u0648','\u064a'];
+function ihjInit() { return { letter: '', phase: 'pick', answers: {}, scores: {}, round: 0, stopAt: 0, stoppedBy: '', cats: [], used: [], last: null }; }
+function ihjRoom(room) { if (!room.ihj) room.ihj = ihjInit(); return room.ihj; }
+function ihjCats(g) { return (g.cats && g.cats.length) ? g.cats : IHJ_CATS.slice(); }
+function ihjScore(g, room) {
+  const ids = room.players.map(function (p) { return p.id; });
+  const cats = ihjCats(g);
+  const norm = function (v) { return String(v || '').trim().replace(/\s+/g, ' ').toLowerCase(); };
+  const table = {}, gained = {};
+  ids.forEach(function (id) { gained[id] = 0; });
+  cats.forEach(function (c) {
+    const vals = ids.map(function (id) { return { id: id, v: norm((g.answers[id] || {})[c.id] || '') }; });
+    const counts = {};
+    vals.forEach(function (x) { if (x.v) counts[x.v] = (counts[x.v] || 0) + 1; });
+    table[c.id] = vals.map(function (x) { return { id: x.id, text: x.v, pts: x.v ? (counts[x.v] > 1 ? 5 : 10) : 0 }; });
+    table[c.id].forEach(function (x) { gained[x.id] += x.pts; });
+  });
+  ids.forEach(function (id) { g.scores[id] = (g.scores[id] || 0) + gained[id]; });
+  g.last = { table: table, gained: gained };
+  g.phase = 'reveal';
+  g.stopAt = 0;
+}
+function ihjTick(room) {
+  const g = ihjRoom(room);
+  if (g.phase === 'stopping' && Date.now() >= (g.stopAt || 0)) ihjScore(g, room);
+}
+function ihjState(room, pid) {
+  ihjTick(room);
+  const g = ihjRoom(room);
+  const ids = room.players.map(function (p) { return p.id; });
+  return {
+    letter: g.letter, phase: g.phase, round: g.round, cats: ihjCats(g),
+    mine: (pid && g.answers[pid]) || {}, stoppedBy: g.stoppedBy,
+    scores: ids.map(function (id) { return { id: id, name: propNameOf(room, id), pts: g.scores[id] || 0 }; }),
+    last: g.last, stopAt: g.stopAt, twoPlayers: ids.length >= 2
+  };
+}
 function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false, turn: 'X' }; }
 function xoRoom(room) { if (!room.xo) room.xo = xoInit(); return room.xo; }
 function xoMarks(room) {
@@ -1540,6 +1588,7 @@ function publicState(room, forPid) {
     c4: room.game === 'c4' ? c4State(room, forPid) : null,
     prop: room.game === 'prop' ? propState(room, forPid) : null,
     bb: room.game === 'bb' ? bbState(room, forPid) : null,
+    ihj: room.game === 'ihj' ? ihjState(room, forPid) : null,
     watch: room.game === 'watch' ? watchState(room) : null,
     mode: 'points',
     answeredCards: room.answeredCards || 0,
@@ -1607,7 +1656,7 @@ function sendTo(room, pid, obj) {
 }
 function maybeStart(room) {
   if (room.started) { if (room.game === 'cc') ccSeatLate(room); return; }
-  if (room.game === 'watch' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop' || room.game === 'bb') {
+  if (room.game === 'watch' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop' || room.game === 'bb' || room.game === 'ihj') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
     if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); if (room.game === 'bb') { bbSeats(room); bbStart(room); } }
     return;
@@ -2147,7 +2196,7 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
-      room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : 'nhie';
+      room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : 'nhie';
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
@@ -2552,6 +2601,109 @@ const server = http.createServer(function (req, res) {
       if (kind === 'dare') room.dareCounted = false; else me.truths = (me.truths || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, card: room.current });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/ihj/letter') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'ihj') return json(res, 400, { error: 'not this game' });
+      const g = ihjRoom(room);
+      if (g.phase !== 'pick') return json(res, 400, { error: 'round already on' });
+      const pool = IHJ_LETTERS.filter(function (L) { return g.used.indexOf(L) === -1; });
+      const letter = (pool.length ? pool : IHJ_LETTERS)[Math.floor(Math.random() * (pool.length || IHJ_LETTERS.length))];
+      g.letter = letter;
+      g.used = g.used.indexOf(letter) === -1 ? g.used.concat([letter]) : g.used;
+      g.answers = {};
+      g.phase = 'play';
+      g.round = (g.round || 0) + 1;
+      g.stoppedBy = '';
+      g.stopAt = 0;
+      broadcast(room);
+      return json(res, 200, { ok: true, letter: letter });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/ihj/answers') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'ihj') return json(res, 400, { error: 'not this game' });
+      const g = ihjRoom(room);
+      if (g.phase !== 'play' && g.phase !== 'stopping') return json(res, 200, { ok: true, ignored: true });
+      const src = b.answers && typeof b.answers === 'object' ? b.answers : {};
+      const keep = {};
+      ihjCats(g).forEach(function (c) {
+        const v = String(src[c.id] || '').slice(0, 40);
+        if (v) keep[c.id] = v;
+      });
+      g.answers[me.id] = keep;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/ihj/stop') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'ihj') return json(res, 400, { error: 'not this game' });
+      const g = ihjRoom(room);
+      if (g.phase !== 'play') return json(res, 200, { ok: true, ignored: true });
+      g.phase = 'stopping';
+      g.stopAt = Date.now() + 4000;
+      g.stoppedBy = me.name || '';
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/ihj/next') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'ihj') return json(res, 400, { error: 'not this game' });
+      const g = ihjRoom(room);
+      if (g.phase !== 'reveal') return json(res, 200, { ok: true, ignored: true });
+      g.phase = 'pick';
+      g.letter = '';
+      g.answers = {};
+      g.last = null;
+      g.stoppedBy = '';
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/ihj/cats') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'ihj') return json(res, 400, { error: 'not this game' });
+      const g = ihjRoom(room);
+      const cats = ihjCats(g).slice();
+      if (b.remove) {
+        if (cats.length <= 2) return json(res, 400, { error: 'keep at least two' });
+        g.cats = cats.filter(function (c) { return c.id !== String(b.remove); });
+      } else if (b.add && (b.add.en || b.add.ar)) {
+        const id = 'x' + Math.random().toString(36).slice(2, 8);
+        g.cats = cats.concat([{ id: id, en: String(b.add.en || '').slice(0, 24), ar: String(b.add.ar || b.add.en || '').slice(0, 24), custom: true }]);
+      } else {
+        return json(res, 400, { error: 'nothing to change' });
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, cats: ihjCats(g) });
     });
   }
 
