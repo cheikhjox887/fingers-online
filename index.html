@@ -5340,6 +5340,8 @@ function ccLayoutHand() {
   while (n > 1 && step < 26 && cardW > 56) { cardW -= 4; cardH = Math.round(cardW * 134 / 96); step = stepOf(cardW); }
   var zoomK = cardW / 96;
   step = Math.floor(step);
+  // the corner rank has to fit inside the strip each card shows
+  hand.style.setProperty('--ccRank', Math.max(12, Math.min(34, step - 9)) + 'px');
   var scrolls = n > 1 && step < 26;
   if (scrolls) step = 26;
   var rowW = (n - 1) * step + cardW;
@@ -10801,6 +10803,9 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #ccDeckRow .lc-back.lc-pile{width:56px!important;height:48px!important}
 #ccDeckRow .lc-count{font-size:10px!important;margin-top:1px!important}
 #ccDraw .lc-drawlbl{font-size:10px!important}
+
+.lc-hand .lc-corner.tl .lc-v,.lc-hand .lc-corner.br .lc-v{font-size:var(--ccRank,34px)!important;line-height:1!important}
+.lc-hand .lc-corner.tl{left:5px!important;top:5px!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
