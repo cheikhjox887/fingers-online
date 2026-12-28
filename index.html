@@ -1487,6 +1487,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button id="watchFwd" class="hidden" type="button">+10</button>
         <button id="watchBig" class="hidden" type="button">Big</button>
         <button id="watchFull" class="hidden" type="button">Full screen</button>
+        <button id="watchCams" class="hidden" type="button">Hide cams</button>
       </div>
       <div id="watchHead">
         <div id="watchNowTitle">Nothing playing yet</div>
@@ -3547,6 +3548,12 @@ function watchToolsSync(on) {
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn);
   if (big) { big.classList.toggle('hidden', !mediaOn || document.body.classList.contains('watchfull')); big.textContent = WATCH_ZOOM ? 'Small' : 'Big'; }
+  var cams = $('watchCams');
+  if (cams) {
+    var isFull = document.body.classList.contains('watchfull');
+    cams.classList.toggle('hidden', !isFull);
+    cams.textContent = document.body.classList.contains('cam-hidden') ? 'Show cams' : 'Hide cams';
+  }
   var rj = $('watchRejoin');
   if (rj) rj.classList.toggle('hidden', !W.localPaused);
   var full = $('watchFull');
@@ -4669,9 +4676,15 @@ function watchSizeGet() {
   return document.body.classList.contains('watchfull') ? 'full' : 'big';
 }
 function watchSizeSet(size) {
-  if (size === 'small') { document.body.classList.remove('watchfull'); if (WATCH_ZOOM) watchZoom(false); }
-  else if (size === 'big') { document.body.classList.remove('watchfull'); if (!WATCH_ZOOM) watchZoom(true); }
-  else { if (!WATCH_ZOOM) watchZoom(true); document.body.classList.add('watchfull'); }
+  var strip = $('callStrip');
+  var clearPos = function () {
+    if (!strip) return;
+    strip.style.removeProperty('left'); strip.style.removeProperty('top');
+    strip.style.removeProperty('right'); strip.style.removeProperty('bottom');
+  };
+  if (size === 'small') { document.body.classList.remove('watchfull'); if (WATCH_ZOOM) watchZoom(false); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
+  else if (size === 'big') { document.body.classList.remove('watchfull'); if (!WATCH_ZOOM) watchZoom(true); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
+  else { if (!WATCH_ZOOM) watchZoom(true); document.body.classList.add('watchfull'); clearPos(); }
   watchToolsSync();
 }
 $('watchFull').onclick = function () {
@@ -4738,6 +4751,11 @@ function watchTogglePlay() {
   }
   setTimeout(function () { watchToolsSync(); }, 250);
 }
+$('watchCams').onclick = function () {
+  var on = document.body.classList.toggle('cam-hidden');
+  var b = $('watchCams');
+  if (b) b.textContent = on ? 'Show cams' : 'Hide cams';
+};
 $('watchPlay').onclick = watchTogglePlay;
 $('watchRejoin').onclick = function () {
   W.localPaused = false; W.localPauseSince = 0;
@@ -11097,6 +11115,12 @@ body.watchfull #watchView{z-index:80!important}
 body.watchfull #callStrip.floatcall{z-index:200!important}
 body.watchfull #watchTools{bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;z-index:210!important}
 body.watchfull #watchZoomClose{top:calc(10px + env(safe-area-inset-top,0px))!important;z-index:210!important}
+
+/* Full: the cameras float over the movie at 112x84, with a hide toggle */
+body.watchfull #callStrip.floatcall > div[id^="tile-"]{width:112px!important;height:84px!important}
+body.watchfull #callStrip.floatcall{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 64px)!important;left:auto!important;right:8px!important}
+body.watchfull.cam-hidden #callStrip.floatcall{display:none!important}
+body.watchfull #watchCams{border-color:#ffd166!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
