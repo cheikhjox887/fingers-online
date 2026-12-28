@@ -5759,6 +5759,7 @@ document.addEventListener('click', function (ev) {
     else if (st.sl && st.sl.myTurn && st.sl.phase !== 'over') { var sb = document.getElementById('slRoll'); if (sb) sb.click(); }
     return;
   }
+  if (!t.id) { var owner = t.closest ? t.closest('[id]') : null; if (owner) t = owner; }
   if (!t.id) return;
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
