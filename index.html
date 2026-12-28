@@ -771,6 +771,12 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccDrawer.hidden{display:none}
 #ccDrawerHead{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
 #ccDrawerBody{overflow-y:auto}
+/* the S&L board marks: spikes, bouncers, trap boxes and power-up squares */
+.sl-cell.spike b{color:#fda4af}
+.sl-cell.bounce b{color:#7dd3fc}
+.sl-cell.trap b{color:#fbbf24}
+.sl-cell.power b{color:#c4b5fd}
+.sl-cell.spike,.sl-cell.trap,.sl-cell.bounce,.sl-cell.power{background:rgba(255,255,255,.09)}
 /* ---- Last Card: state on the table, turn light, colour halo ---- */
 #ccOpp .opp .oppfan{transition:transform 200ms ease,box-shadow 200ms ease;border-radius:10px}
 #ccOpp .opp.active .oppfan{background:radial-gradient(circle at 50% 42%,rgba(255,209,102,.34),rgba(255,209,102,0) 72%);border-radius:12px}
@@ -1609,6 +1615,13 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
             <div id="slTurn" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)">Your turn</div>
             <div id="slLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
           </div>
+        </div>
+        <div id="slPowerRow" style="display:flex;align-items:center;gap:8px">
+          <div id="slHeld" style="flex:1;font-size:12px;color:#cfc7e6">No power-up held</div>
+          <button class="btn ghost hidden" id="slUse" type="button" style="padding:7px 11px;font-size:12px">Use</button>
+          <button class="btn ghost hidden" id="slUse1" type="button" style="padding:7px 9px;font-size:12px">1</button>
+          <button class="btn ghost hidden" id="slUse2" type="button" style="padding:7px 9px;font-size:12px">2</button>
+          <button class="btn ghost hidden" id="slUse3" type="button" style="padding:7px 9px;font-size:12px">3</button>
         </div>
         <button class="btn primary" id="slRoll" style="padding:11px;font-size:14px">Roll the die</button>
         <div id="slMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
@@ -6898,7 +6911,12 @@ function slBuildBoard(g) {
     var p = slCellXY(n);
     var cls = 'sl-cell' + (n % 2 ? '' : ' alt');
     if (n === 100) cls += ' finish';
-    cells += '<div class="' + cls + '" style="left:' + (p.x * 10) + '%;top:' + (p.y * 10) + '%">' + n + '</div>';
+    var mark = '';
+    if ((g.spikes || []).indexOf(n) > -1) { mark = '\u25B2'; cls += ' spike'; }
+    else if ((g.bouncers || []).indexOf(n) > -1) { mark = '\u25BC'; cls += ' bounce'; }
+    else if ((g.traps || []).indexOf(n) > -1) { mark = '\u25A0'; cls += ' trap'; }
+    else if (g.powerAt && g.powerAt[n]) { mark = '\u2605'; cls += ' power'; }
+    cells += '<div class="' + cls + '" style="left:' + (p.x * 10) + '%;top:' + (p.y * 10) + '%">' + (mark ? '<b style="font-size:9px">' + mark + '</b>' : '') + n + '</div>';
   }
   board.innerHTML = svg + cells;
   slBuilt = true;
@@ -6957,7 +6975,15 @@ function renderSl(st) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + SL_C[p.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(p.name) + (p.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + (p.pos || 0) + '</span></div>';
   }).join('');
   $('slRoll').disabled = !(mine && g.phase !== 'over');
-  $('slRoll').textContent = g.phase === 'over' ? 'New game' : (mine ? 'Roll the dice' : 'Waiting…');
+  $('slRoll').textContent = g.phase === 'over' ? 'New game' : (mine ? 'Roll the die' : 'Waiting…');
+  var held = g.held || null;
+  var hn = $('slHeld');
+  if (hn) hn.textContent = held ? (ccT('Holding: ', 'معك: ') + (g.heldName || held)) : ccT('No power-up held', 'ما معك قوة');
+  var usable = !!held && held !== 'shield' && g.canUse;
+  var adv = held === 'advance';
+  var bu = $('slUse');
+  if (bu) { bu.classList.toggle('hidden', !(usable && !adv)); bu.textContent = ccT('Use ', 'استعمل ') + (g.heldName || ''); }
+  [1, 2, 3].forEach(function (n) { var b = $('slUse' + n); if (b) b.classList.toggle('hidden', !(adv && usable)); });
   if (g.phase === 'over') $('slRoll').disabled = false;
   var end = $('slEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
@@ -6976,6 +7002,8 @@ function renderSl(st) {
   }
 }
 document.addEventListener('click', function (ev) {
+  if (ev.target && ev.target.id === 'slUse') { post('/api/sl/use', { code: S.code, playerId: S.playerId }).then(function () { Sfx.tap(); }); return; }
+  if (ev.target && /^slUse[123]$/.test(ev.target.id)) { post('/api/sl/use', { code: S.code, playerId: S.playerId, steps: Number(ev.target.id.slice(-1)) }).then(function () { Sfx.tap(); }); return; }
   if (ev.target && ev.target.id === 'slRoll') {
     var over = S.state && S.state.sl && S.state.sl.phase === 'over';
     Sfx.roll();
@@ -8312,7 +8340,7 @@ var GAME_NOTE = {
   odd: 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.',
   cc: 'Last Card: match the colour or the number, and the first hand to empty wins the round. Call your last card before you play it.',
   ludo: 'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.',
-  sl: 'Roll the die, climb the ladders and slide down the snakes, and the first to square 100 wins. Overshoot the top and you bounce back.',
+  sl: 'Roll the die and race to square 100. Overshoot and you bounce back. Jawaker board on our own 100 squares: spikes at 19, 44 and 73 send you back one; bouncers at 25, 58 and 84 push you one forward; trap boxes at 33, 61 and 92 drop you to the snake head below. Power-up squares at 12 (Switch), 27 (Multiplier), 39 (Advancement), 52 (Red Button), 64 (Blizzard), 77 (Shield) and 88 (Reverse): landing on one claims it, you hold one at a time, and you use it before you roll. Turn order is decided by a roll before the first turn.',
   c4: 'Drop a disc in a column. Four in a row, across, down or diagonal, wins.',
   prop: 'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.',
   bb: 'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.',
