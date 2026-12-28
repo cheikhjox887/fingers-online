@@ -1556,6 +1556,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Wallets</div>
         <div id="propScores" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
+      <div class="card hidden" id="propPlacesCard" style="padding:13px;gap:6px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your places</div>
+        <div id="propPlaces" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
       <div class="card hidden" id="propEnd" style="padding:18px;gap:10px"></div>
       <div class="hidden" id="propSheet"></div>
       <div class="hidden" id="propCardFx"></div>
@@ -5529,6 +5533,28 @@ function propFlyCoins(fromPid, toPid) {
     })(i);
   }
 }
+function propPlaces(g) {
+  var card = $('propPlacesCard'), box = $('propPlaces');
+  if (!card || !box) return;
+  var mine = (g.tiles || []).filter(function (t) { return t.kind === 'p' && t.owner === S.playerId; });
+  card.classList.toggle('hidden', !mine.length);
+  if (!mine.length) { box.innerHTML = ''; return; }
+  var sig = mine.map(function (t) { return t.name + ':' + t.houses + ':' + (t.canBuild ? 1 : 0) + (t.canSell ? 1 : 0); }).join('|') + '|' + LANG;
+  if (box.getAttribute('data-sig') === sig) return;
+  box.setAttribute('data-sig', sig);
+  box.innerHTML = mine.map(function (t) {
+    var h = t.houses || 0;
+    var label = h >= 5 ? ccT('Hotel', '\u0641\u0646\u062f\u0642') : h ? ccT(h + (h === 1 ? ' house' : ' houses'), h + (h === 1 ? ' \u0628\u064a\u062a' : ' \u0628\u064a\u0648\u062a')) : ccT('No houses yet', '\u0628\u0644\u0627 \u0628\u064a\u0648\u062a \u0628\u0639\u062f');
+    if (t.fullGroup) label += ' \u00b7 ' + ccT('whole group', '\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0643\u0627\u0645\u0644\u0629');
+    return '<div style="display:flex;align-items:center;gap:8px">' +
+      '<div style="flex:1;min-width:0">' +
+      '<div style="font-size:13px;font-weight:700">' + escText(t.name) + '</div>' +
+      '<div style="font-size:11px;color:#9a93b8">' + label + (t.canBuild || t.canSell ? ' \u00b7 ' + t.housePrice : '') + '</div></div>' +
+      (t.canBuild ? '<button class="btn ghost pp-b" type="button" data-tile="' + escText(t.name) + '" data-dir="build" style="padding:8px 11px;font-size:12px">' + ccT('Build', '\u0628\u0646\u064a') + '</button>' : '') +
+      (t.canSell ? '<button class="btn ghost pp-b" type="button" data-tile="' + escText(t.name) + '" data-dir="sell" style="padding:8px 11px;font-size:12px">' + ccT('Sell', '\u0628\u064a\u0639') + '</button>' : '') +
+      '</div>';
+  }).join('');
+}
 function renderProp(st) {
   var g = st.prop; if (!g) return;
   if (PROP_BUSY) { PROP_PENDING = st; return; }
@@ -5621,6 +5647,7 @@ function renderProp(st) {
   else acts = '<div style="flex:1;padding:11px;text-align:center;font-size:12px;color:#8f88a8">Waiting for ' + escText(g.turnName || 'the next player') + '</div>';
   $('propActions').innerHTML = acts;
   $('propScores').innerHTML = propMoneyRows(g);
+  propPlaces(g);
   propMoneyFx(g);
   var jailCard = $('propJail');
   var jailedMe = mine && g.myJail > 0 && g.phase !== 'over';
@@ -5756,6 +5783,14 @@ document.addEventListener('click', function (ev) {
     if (document.getElementById('propRoll')) propRollNow();
     else if (st.ludo && st.ludo.myTurn && st.ludo.phase !== 'over') { var lb = document.getElementById('ludoRoll'); if (lb) lb.click(); }
     else if (st.sl && st.sl.myTurn && st.sl.phase !== 'over') { var sb = document.getElementById('slRoll'); if (sb) sb.click(); }
+    return;
+  }
+  var pb = t.closest ? t.closest('.pp-b') : null;
+  if (pb) {
+    post('/api/prop/build', { code: S.code, playerId: S.playerId, tile: pb.getAttribute('data-tile'), dir: pb.getAttribute('data-dir') }).then(function (r) {
+      if (!r.ok) { var m = document.getElementById('propMsg'); if (m) m.textContent = (r.body && r.body.error) || 'Not now.'; }
+      else { Sfx.coin(); }
+    });
     return;
   }
   if (!t.id) { var owner = t.closest ? t.closest('[id]') : null; if (owner) t = owner; }
