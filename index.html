@@ -1434,7 +1434,6 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button class="btn ghost iconbtn" id="moreBtn" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
       </div>
       <div id="moreMenu" class="hidden">
-        <div id="ccRulesLine"></div>
         <button class="btn ghost hidden" id="lockBtn">Lock room</button>
         <button class="btn ghost hidden" id="chgBtn">Change game</button>
         <button class="btn ghost hidden" id="watchBtn">Watch together</button>
@@ -1781,16 +1780,14 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
           <div id="ccStatus">
             <div id="ccLine">Match the colour or the number.</div>
             <div id="ccMsg"></div>
-            <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:2px">
-              <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center"></div>
-              <button class="hidden" id="ccStackBtn" type="button" style="min-height:0;height:auto;padding:1px 6px;font-size:9.5px;line-height:1.5;background:transparent;border:0;color:#9a93b8;text-decoration:underline;opacity:.85">Last Card Plus: off</button>
-            </div>
+
           </div>
         </div>
         <div id="ccHandWrap">
           <div id="ccHandCount"></div>
           <div id="ccHand"></div>
         </div>
+        <div id="ccUnderHand"><div id="ccScoreLine"></div><button class="hidden" id="ccStackBtn" type="button">Last Card Plus: off</button></div>
         <div id="ccDeckRow">
           <button class="lc-drawbtn" id="ccDraw" type="button" aria-label="Draw a card">
             <span class="lc-back lc-pile"><span class="lc-mark"></span><span class="lc-mono">LC</span></span>
@@ -5274,9 +5271,6 @@ function ccHeaderCompact(on) {
       el.classList.add('iconbtn');
       menu.insertBefore(el, menu.firstChild);
     });
-  }
-  var sb2 = $('ccStackBtn'); if (sb2 && sb2.parentNode) sb2.parentNode.removeChild(sb2);
-  if (false) {
   } else if (ccMovedBtns.length) {
     ccMovedBtns.forEach(function (r) { try { r.parent.insertBefore(r.el, r.next || null); } catch (e) {} });
     ccMovedBtns = [];
@@ -5462,7 +5456,6 @@ function renderCc(st) {
     var rows = (g.scores || []).slice().sort(function (a, b) { return a.pts - b.pts; });
     var pts = rows.map(function (x, i) { return (i + 1) + '. ' + x.name + ' ' + x.pts; }).join('  ·  ');
     sl.textContent = pts ? ccT('Lowest wins:  ', 'الأقل بيفوز:  ') + pts : '';
-    var rl = $('ccRulesLine'); if (rl) rl.textContent = sl.textContent;
   }
   var sb = $('ccStackBtn');
   if (sb) {
@@ -10839,6 +10832,15 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #ccStatus #ccScoreLine{display:none!important}
 
 #ccRulesLine{font-size:11.5px;color:#B9B9BE;line-height:1.35;padding:6px 8px;text-align:left}
+
+/* both lines live on their own row under the hand */
+#ccUnderHand{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:1px 6px 2px;min-height:20px}
+#ccUnderHand #ccScoreLine{display:block!important;font-size:11px!important;color:#B9B9BE!important;text-align:left!important;line-height:1.3!important}
+#ccUnderHand #ccStackBtn{display:inline-block!important;min-height:0!important;height:auto!important;padding:0 2px!important;
+  font-size:10px!important;line-height:1.3!important;background:transparent!important;border:0!important;color:#9a93b8!important;
+  text-decoration:underline!important;white-space:nowrap!important}
+#ccUnderHand #ccStackBtn.hidden{display:none!important}
+#ccStatus #ccScoreLine{display:none!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
