@@ -726,14 +726,14 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
 #ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
-#ccMid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:10px 8px 8px;margin:4px 0 auto;
+#ccMid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:10px 8px 8px;margin:4px 0 0;
   border-radius:22px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 16px 34px rgba(0,0,0,.30)}
 #ccRow{display:flex;align-items:center;justify-content:center;gap:24px;margin:auto 0}
 #ccPileWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
 #ccStatus{flex:0 0 auto;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 6px}
 #ccLine{font-size:13px;line-height:1.25;font-weight:700;color:#efeaff}
 #ccMsg{font-size:11px;color:#fda4af;min-height:13px}
-#ccHandWrap{flex:1 1 auto;min-height:150px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#ccHandWrap{flex:1 1 auto;min-height:150px;position:relative;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #ccStatus{padding:6px 0 4px}
 #ccHandCount{flex:0 0 auto;text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6f6890;font-weight:800;padding-bottom:2px}
 #ccStage .lc.lc-pile{width:122px;height:178px}
@@ -2035,6 +2035,32 @@ function fillReactBar() {
     b.style.cssText = 'flex:0 0 auto;width:38px;height:38px;padding:0;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
   });
 }
+var LAST_REACT = {};
+function floatSticker(key, left, top, size) {
+  var art = stickerSvg(key, size || 40);
+  if (!art) return;
+  var d = document.createElement('div');
+  d.className = 'react-float';
+  d.innerHTML = art;
+  d.style.left = left + 'px';
+  d.style.top = top + 'px';
+  d.style.display = 'flex';
+  d.style.alignItems = 'center';
+  d.style.justifyContent = 'center';
+  d.style.filter = 'drop-shadow(0 6px 14px rgba(0,0,0,.5))';
+  document.body.appendChild(d);
+  setTimeout(function () { d.style.transform = 'translateY(-52px)'; d.style.opacity = '0'; }, 40);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1700);
+}
+// the winner's own reaction flies over the board when a game ends
+function winnerReact(winnerPid) {
+  var r = winnerPid && LAST_REACT[winnerPid];
+  if (!r || Date.now() - r.at > 45000) return;
+  var box = document.querySelector('#ccStage') || document.querySelector('#ludoBoard') || document.querySelector('#bbBoard') || document.getElementById('players');
+  var rect = box ? box.getBoundingClientRect() : { left: 60, top: 200, width: 240, height: 120 };
+  floatSticker(r.key, rect.left + rect.width / 2 - 24, rect.top + rect.height * 0.28, 48);
+  reactSound(r.key);
+}
 function showReact(r, local) {
   if (!r || !r.n || r.n === LAST_REACT_N) return;
   LAST_REACT_N = r.n;
@@ -2045,6 +2071,7 @@ function showReact(r, local) {
   var d = document.createElement('div');
   d.className = 'react-float';
   var REACT_EN = { 'يلا': 'Hurry', 'ولو!': 'No way!', 'يا حرام': 'Poor you', 'هههههه': 'Hahaha', 'غشّاش': 'Sus', 'برافو': 'Bravo', 'نار': 'On fire', 'خلص': 'Done' };
+  if (r.pid) LAST_REACT[r.pid] = { key: r.react, at: Date.now() };
   var art = stickerSvg(r.react, 44);
   if (art) { d.innerHTML = art; d.style.display = 'flex'; d.style.alignItems = 'center'; d.style.justifyContent = 'center'; d.style.filter = 'drop-shadow(0 6px 14px rgba(0,0,0,.5))'; }
   else d.textContent = (typeof LANG !== 'undefined' && LANG === 'ar') ? r.react : (REACT_EN[r.react] || r.react);
@@ -5285,7 +5312,7 @@ function renderCc(st) {
     }).join('');
   }
 
-  if (g.phase === 'over' && !ccWasOver) { ccWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); }
+  if (g.phase === 'over' && !ccWasOver) { ccWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); winnerReact(g.winner); }
   if (g.phase !== 'over') { ccWasOver = false; ccScored = false; }
   var end = $('ccEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
@@ -5381,6 +5408,7 @@ document.addEventListener('click', function (ev) {
 // ---- polish: sound, motion, celebration ---------------------------------
 var SND = { on: true, ctx: null };
 var lastLudoDice = 1, lastSlDice = 1, lastLudoDice2 = [1, 1], lastSlDice2 = [1, 1];
+var LUDO_LAST_CAP = 0;
 var ludoScored = false, ludoWasOver = false, slWasOver = false, slScored = false, c4WasOver = false, c4Scored = false, ccWasOver = false, ccScored = false, oddWasOver = false, c4PrevBoard = null;
 function sndCtx() {
   if (!SND.ctx) {
@@ -5530,6 +5558,11 @@ var Sfx = {
         sndLaugh(); break;
       case '\u063A\u0634\u0651\u0627\u0634': // Cheater: a double buzzer
         sndTone(150, 0.12, 'square', 0.05); sndTone(150, 0.14, 'square', 0.05, 0.15); sndNoise(0.06, 0.03, 700); break;
+      case '\u0646\u0627\u0631':            // On fire: a crackle and a rising whoosh
+        sndNoise(0.18, 0.06, 1800);
+        sndTone(330, 0.1, 'sawtooth', 0.035); sndTone(494, 0.1, 'sawtooth', 0.035, 0.07); sndTone(740, 0.18, 'triangle', 0.05, 0.14); break;
+      case '\u062e\u0644\u0635':            // Done: a firm two-note settle
+        sndTone(587, 0.08, 'triangle', 0.05); sndTone(880, 0.12, 'triangle', 0.045, 0.07); break;
       case '\u0628\u0631\u0627\u0641\u0648': // Bravo: a small three note flourish
         [523, 659, 784, 1047].forEach(function (f, i) { sndTone(f, 0.11, 'triangle', 0.05, i * 0.075); });
         sndNoise(0.12, 0.03, 3200); break;
@@ -7303,6 +7336,11 @@ function renderLudo(st) {
   }
   LUDO_PREV = {};
   (g.tokens || []).forEach(function (t) { LUDO_PREV[t.pid + '-' + t.i] = { r: t.r, x: t.x, y: t.y }; });
+  if (g.lastCapture && g.lastCapture.at && g.lastCapture.at !== LUDO_LAST_CAP) {
+    LUDO_LAST_CAP = g.lastCapture.at;
+    var boardRect = board.getBoundingClientRect();
+    floatSticker('خلص', boardRect.left + boardRect.width / 2 - 20, boardRect.top + boardRect.height * 0.42, 40);
+  }
   if (g.dice) lastLudoDice = g.dice;
   if (g.dice2) lastLudoDice2 = g.dice2;
   var lq = $('ludoQuickBtn');
@@ -7316,7 +7354,7 @@ function renderLudo(st) {
   $('ludoDice').innerHTML = propDiceHTML(ludoFaces);
   $('ludoDice').style.opacity = 1;
   $('ludoDice').classList.toggle('hot', !!(g.myTurn && g.phase !== 'over'));
-  if (g.phase === 'over' && !wasOver) { ludoWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); }
+  if (g.phase === 'over' && !wasOver) { ludoWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); winnerReact(g.winner); }
   if (g.phase !== 'over') { ludoWasOver = false; ludoScored = false; }
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
   $('ludoTurn').style.color = g.turnColour ? LUDO_C[g.turnColour] : '';
@@ -7472,7 +7510,12 @@ function bbPaintBoard(board, g) {
     if (was > 0 && !g.board[k]) cleared.push({ i: k, col: was });
   }
   BB_PREV = g.board.slice();
-  if (cleared.length) bbBurst(board, cleared);
+  if (cleared.length) {
+    bbBurst(board, cleared);
+    // a line clear is the moment to look pleased about
+    var br = board.getBoundingClientRect();
+    floatSticker('نار', br.left + br.width / 2 - 22, br.top + br.height * 0.34, 44);
+  }
 }
 function bbPieceHTML(piece, idx, used, sel) {
   if (!piece) return '<div class="bb-slot used"></div>';
