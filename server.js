@@ -1622,11 +1622,19 @@ const IHJ_CATS = [
   { id: 'hayawan', en: 'Animal', ar: '\u062d\u064a\u0648\u0627\u0646' },
   { id: 'jamad', en: 'Object', ar: '\u062c\u0645\u0627\u062f' },
   { id: 'nabat', en: 'Plant', ar: '\u0646\u0628\u0627\u062a' },
-  { id: 'balad', en: 'Place', ar: '\u0628\u0644\u062f' },
-  { id: 'lawn', en: 'Colour', ar: '\u0644\u0648\u0646' },
-  { id: 'akle', en: 'Food', ar: '\u0623\u0643\u0644\u0629' },
-  { id: 'mehna', en: 'Job', ar: '\u0645\u0647\u0646\u0629' }
+  { id: 'balad', en: 'Place', ar: '\u0628\u0644\u062f' }
 ];
+// the drawn letter has to be the first letter of the answer, with the Arabic letter shapes folded together
+const IHJ_FOLD = { '\u0623': '\u0627', '\u0625': '\u0627', '\u0622': '\u0627', '\u0629': '\u0647', '\u0649': '\u064a', '\u0626': '\u064a', '\u0624': '\u0648' };
+function ihjFirst(v) {
+  const s = String(v || '').trim().replace(/^[\s'"\u2018\u2019\u201c\u201d\u060c.,\-\u2013]+/, '');
+  const ch = Array.from(s)[0] || '';
+  return IHJ_FOLD[ch] || ch.toLowerCase();
+}
+function ihjLetterOk(v, letter) {
+  if (!v) return false;
+  return ihjFirst(v) === (IHJ_FOLD[letter] || String(letter || '').toLowerCase());
+}
 const IHJ_LETTERS = ['\u0623','\u0628','\u062a','\u062b','\u062c','\u062d','\u062e','\u062f','\u0631','\u0632','\u0633','\u0634','\u0635','\u0636','\u0637','\u0639','\u063a','\u0641','\u0642','\u0643','\u0644','\u0645','\u0646','\u0647','\u0648','\u064a'];
 const IHJ_LETTERS_EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 function ihjInit() { return { letter: '', phase: 'pick', answers: {}, scores: {}, round: 0, stopAt: 0, stoppedBy: '', cats: [], used: [], last: null }; }
@@ -1640,11 +1648,13 @@ function ihjScore(g, room) {
   ids.forEach(function (id) { gained[id] = 0; });
   cats.forEach(function (c) {
     const vals = ids.map(function (id) { return { id: id, v: norm((g.answers[id] || {})[c.id] || '') }; });
+    const letter = g.letter || '';
     const counts = {};
     vals.forEach(function (x) { if (x.v) counts[x.v] = (counts[x.v] || 0) + 1; });
     table[c.id] = vals.map(function (x) {
       const shown = String((g.answers[x.id] || {})[c.id] || '').trim().replace(/\s+/g, ' ');
-      return { id: x.id, text: shown, pts: x.v ? (counts[x.v] > 1 ? 5 : 10) : 0 };
+      const okLetter = ihjLetterOk(shown, letter);
+      return { id: x.id, text: shown, bad: !!shown && !okLetter, pts: x.v ? (okLetter ? (counts[x.v] > 1 ? 5 : 10) : 0) : 0 };
     });
     table[c.id].forEach(function (x) { gained[x.id] += x.pts; });
   });
