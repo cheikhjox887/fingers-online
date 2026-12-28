@@ -5580,4 +5580,36 @@ setInterval(function () {
   });
 });
 
+// rules 13 and 14: the room pauses when nobody is connected, and the host passes on if it is gone
+setInterval(function () {
+  const now = Date.now();
+  rooms.forEach(function (room) {
+    if (!room || room.game !== 'watch') return;
+    const w = watchRoom(room);
+    const live = room.players.filter(function (p) { return p.connected; });
+    if (!live.length) {
+      if (!w.emptySince) { w.emptySince = now; return; }
+      if (now - w.emptySince > 15000 && (w.state === 'PLAYING' || w.state === 'SCHEDULED')) {
+        w.anchorPos = watchPos2(w, now); w.anchorAt = now; w.state = 'PAUSED';
+        w.resume = false; w.startAt = 0; w.playing = false; w.rev = (w.rev || 0) + 1;
+        w.reason = 'empty';
+        broadcast(room);
+      }
+      return;
+    }
+    w.emptySince = 0;
+    const host = room.players.filter(function (p) { return p.id === room.host; })[0];
+    if (!host || !host.connected) {
+      if (!w.hostGoneSince) { w.hostGoneSince = now; return; }
+      if (now - w.hostGoneSince > 30000) {
+        const next = live[0];
+        if (next) {
+          room.host = next.id; w.hostGoneSince = 0; w.rev = (w.rev || 0) + 1;
+          broadcast(room);
+        }
+      }
+    } else { w.hostGoneSince = 0; }
+  });
+}, 5000);
+
 server.listen(PORT, function () { console.log('fingers-online on ' + PORT); });
