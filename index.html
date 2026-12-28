@@ -1861,6 +1861,7 @@ function showReact(r) {
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
 }
 function render(st) {
+  if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
   try { if (typeof CALL !== 'undefined' && CALL.on) syncCallState(st); } catch (e) {}
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
@@ -1885,7 +1886,7 @@ function render(st) {
   var bbNow = st.game === 'bb';
   var watchNow = st.game === 'watch';
   var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow || bbNow || watchNow;
-  $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : '') : 'Never have I ever';
+  $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : '') : ihjNow ? ccT('Insan Hayawan Jamad', 'إنسان حيوان جماد') : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
   $('tier').textContent = todNow
     ? (st.current ? (st.current.kind === 'dare' ? 'DARE' : 'TRUTH') : 'TRUTH OR DARE')
@@ -1908,11 +1909,11 @@ function render(st) {
   var started = st.started !== false;
   var nh0 = st.nhie || {};
   $('waitCard').classList.toggle('hidden', started);
-  $('qcard').classList.toggle('hidden', !started || escNow || boardGame);
-  var needGuess = started && st.game !== 'tod' && !escNow && !boardGame && (nh0.guess === null || nh0.guess === undefined) && !(st.nhie || {}).all;
-  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame || needGuess);
+  $('qcard').classList.toggle('hidden', !started || escNow || boardGame || ihjNow);
+  var needGuess = started && st.game !== 'tod' && !escNow && !boardGame && !ihjNow && (nh0.guess === null || nh0.guess === undefined) && !(st.nhie || {}).all;
+  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame || ihjNow || needGuess);
   var nh = st.nhie || {};
-  var showGuess = started && st.game !== 'tod' && !escNow && !boardGame && !nh.all;
+  var showGuess = started && st.game !== 'tod' && !escNow && !boardGame && !ihjNow && !nh.all;
   $('guessRow').classList.toggle('hidden', !showGuess);
   if (showGuess) {
     var gn = (st.players || []).filter(function (p) { return p.connected; }).length;
@@ -1949,7 +1950,7 @@ function render(st) {
     $('dareBar').style.width = Math.max(0, Math.min(100, (leftMs / 30000) * 100)) + '%';
     $('dareNote').textContent = iDared ? ('Your dare. ' + dr.votesIn + ' of ' + dr.needed + ' have voted.') : (dr.myVote ? ('You voted ' + (dr.myVote === 'done' ? 'done' : 'chickened') + '. ' + dr.votesIn + ' of ' + dr.needed + ' voted.') : ('Done ' + dr.done + ' · chickened ' + dr.chickened + '. A tie counts as done.'));
   }
-  $('nextRow').classList.toggle('hidden', !started || escNow || boardGame);
+  $('nextRow').classList.toggle('hidden', !started || escNow || boardGame || ihjNow);
   $('escView').classList.toggle('hidden', !(started && escNow));
   $('xoView').classList.toggle('hidden', !(started && xoNow));
   $('ihjView').classList.toggle('hidden', !(started && ihjNow));
@@ -1999,7 +2000,7 @@ function render(st) {
     $('roomStd').setAttribute('aria-pressed', st.mature ? 'false' : 'true');
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
   }
-  $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame);
+  $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame || ihjNow);
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
   var cqPh = isTod ? (CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …') : 'Never have I ever…';
   if (typeof LANG !== 'undefined' && LANG === 'ar') cqPh = langLookup(cqPh) || cqPh;
@@ -2545,6 +2546,7 @@ $('createBtn').onclick = function () {
       $('err').textContent = r.body.error || 'Could not create the room.'; return;
     }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = isPublic ? '' : $('pin').value.trim();
+    S.roomGame = r.body.game || GAME;
     history.replaceState(null, '', '?room=' + S.code);
     remember();
     rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'watch' ? 'Watch together' : GAME === 'tod' ? 'Truth or Dare' : GAME === 'escape' ? ('Escape \u00b7 ' + ((CHAPTER_META.filter(function (c) { return c.id === CHAPTER; })[0] || {}).title || 'Escape')) : CATS[CATEGORY].label);
