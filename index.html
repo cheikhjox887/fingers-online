@@ -1653,6 +1653,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div id="bbBanner" class="bb-banner hidden"></div>
       <div id="bbBoard" class="bb-board"></div>
       <div id="bbTray" class="bb-tray"></div>
+      <button id="bbSolo" class="btn bb-solo hidden">Play solo</button>
       <div id="bbMsg" class="bb-msg"></div>
       <div class="card hidden" id="bbEnd" style="padding:18px;gap:10px"></div>
     </div>
@@ -2052,7 +2053,7 @@ function render(st) {
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
   $('slView').classList.toggle('hidden', !(started && slNow));
   $('c4View').classList.toggle('hidden', !(started && c4Now));
-  $('bbView').classList.toggle('hidden', !(started && bbNow));
+  $('bbView').classList.toggle('hidden', !(bbNow && (started || (st.bb && st.bb.solo))));
   $('watchView').classList.toggle('hidden', !(started && watchNow));
   $('roomView').classList.toggle('watchmode', !!(started && watchNow));
   if ($('resetBtn')) $('resetBtn').classList.toggle('hidden', !(started && watchNow));
@@ -2137,6 +2138,8 @@ function render(st) {
       ? 'The screen opens as soon as a second player is in.'
       : escNow
       ? 'The clock starts as soon as a second player is in. This one is for two players.'
+      : bbNow
+        ? 'The board opens as soon as a second player is in, or play solo now.'
       : boardGame
         ? 'The board opens as soon as a second player is in.'
         : 'The first card opens as soon as a second player is in.';
@@ -2331,7 +2334,7 @@ function render(st) {
   if (slNow && started) renderSl(st);
   if (c4Now && started) renderC4(st);
   if (propNow && started) renderProp(st);
-  if (bbNow && started) renderBb(st);
+  if (bbNow && (started || (st.bb && st.bb.solo))) renderBb(st);
   if (watchNow && started) renderWatch(st);
   if (hangNow && started) renderHang(st);
 }
@@ -5529,7 +5532,7 @@ function endScreen(o) {
   return endHeadHtml(o) +
     rows + scoreRowsHtml(o.scoreName || o.name) +
     '<div style="display:flex;gap:8px;margin-top:12px">' +
-      '<button class="btn primary" id="' + o.rematchId + '" style="flex:1">Rematch</button>' +
+      '<button class="btn primary" id="' + o.rematchId + '" style="flex:1">' + (o.rematchLabel || 'Rematch') + '</button>' +
       '<button class="btn ghost" id="anotherGame" style="flex:1">Another game</button></div>';
 }
 document.addEventListener('click', function (ev) {
@@ -7248,11 +7251,11 @@ function bbPlace(pieceIdx, r, c) {
     }
     if (b.lines > 0) {
       bbFlash();
-      if (b.lines > 1) { Sfx.bbCombo(b.lines); bbBanner(ccT(b.lines + ' lines!', b.lines + ' سطور!')); }
+      if (b.lines > 1) { Sfx.bbCombo(b.lines); bbPraise(b.lines, Math.min(8, b.streak || 0)); }
       else { Sfx.bbClear(1); }
       if (b.attack > 0) $('bbMsg').textContent = b.attack === 1 ? ccT('You sent 1 block.', 'بعتت قالب واحد.') : ccT('You sent ' + b.attack + ' blocks.', 'بعتت ' + b.attack + ' قوالب.');
     }
-    if (b.revived) { bbBanner(ccT('Saved!', 'نجيت!')); $('bbMsg').textContent = ccT('Your board was full. The middle opened up.', 'اللوح كان معبي. الوسط انفتح.'); }
+    if (b.revived) { bbBanner(ccT('Saved!', 'نجيت!')); $('bbMsg').textContent = ccT('One save per run. Three rows cleared, combo reset.', 'نجاة وحدة بالجولة. تلات سطور انمسحوا والكومبو رجع صفر.'); }
     if (b.out) { var bd = $('bbBoard'); bd.classList.remove('shake'); void bd.offsetWidth; bd.classList.add('shake'); }
   });
 }
@@ -7268,10 +7271,22 @@ function renderBb(st) {
     for (var i = 0; i < (g.pieces || []).length; i++) html += bbPieceHTML(g.pieces[i], i, !!(g.used || [])[i], BB_SEL === i);
     tray.innerHTML = html;
   }
+  if ($('bbSolo')) {
+    var soloBtn = $('bbSolo');
+    soloBtn.classList.toggle('hidden', !(g.solo && !g.started));
+    soloBtn.textContent = ccT('Play solo \u2014 no timer', 'العب لحالك \u2014 بلا وقت');
+  }
+  if ($('bbPendingTxt')) { var meters = $('bbPendingTxt').parentNode; if (meters) meters.classList.toggle('hidden', !!g.solo); }
+  if ($('bbBoard')) $('bbBoard').classList.toggle('hidden', !g.started);
+  if ($('bbTray')) $('bbTray').classList.toggle('hidden', !g.started);
+  if ($('bbOppCard')) $('bbOppCard').classList.toggle('hidden', !!g.solo);
+  if ($('bbVs')) $('bbVs').classList.toggle('hidden', !!g.solo);
+  if ($('bbOppMini')) $('bbOppMini').classList.toggle('hidden', !!g.solo);
+  if ($('bbWarn')) $('bbWarn').classList.toggle('hidden', !!g.solo || !(g.pending > 0));
   if ($('bbTurn')) $('bbTurn').textContent = ccT('BLAST', 'بلاست');
   if ($('bbVs')) $('bbVs').textContent = ccT('VS', 'ضد');
   if ($('bbYou')) $('bbYou').textContent = ccT('YOU', 'انت');
-  $('bbScore').textContent = g.score;
+  bbScoreTo(g.score);
   if (BB_LASTSCORE >= 0 && g.score > BB_LASTSCORE) {
     var se = $('bbScore');
     se.classList.remove('pop'); void se.offsetWidth; se.classList.add('pop');
@@ -7286,7 +7301,7 @@ function renderBb(st) {
   }
   $('bbOppName').textContent = String(g.oppName || 'THEM').toUpperCase();
   $('bbOppSent').textContent = g.oppSent ? ccT('sent ' + g.oppSent, 'بعت ' + g.oppSent) : '';
-  $('bbCombo').textContent = g.streak > 1 ? ccT('streak ' + g.streak + 'x', 'ستريك ' + g.streak + '\u00d7') : '';
+  $('bbCombo').textContent = g.combo > 1 ? ccT('combo x' + g.combo, 'كومبو x' + g.combo) : '';
   $('bbPendingTxt').textContent = g.pending > 0 ? ccT(g.pending + ' junk coming', g.pending + ' بالمقابل') : ccT('no junk', 'ما في قوالب');
   $('bbJunkBar').style.width = Math.min(100, (g.pending / 12) * 100) + '%';
   $('bbStreak').textContent = g.revive === false ? ccT('save used', 'النجاة استعملت') : '';
@@ -7314,9 +7329,11 @@ function renderBb(st) {
     BB_OPPJUNK = oppJunk;
   }
   var bbAuto = (g.autoIn !== undefined && g.autoIn >= 0) ? ccT('  ·  auto in ' + g.autoIn + 's', '  ·  بينزّل حالياً ' + g.autoIn + 'ث') : '';
+  if (g.over && g.solo) { var pb = bbBest(); if (g.score > pb) { try { localStorage.setItem('fingers-bb-best', String(g.score)); } catch (e) {} } }
+  var comboLine = (g.combo > 1 && !g.over) ? ccT('  ·  combo x' + g.combo, '  ·  كومبو x' + g.combo) : '';
   $('bbLine').textContent = (g.over
-    ? ccT('Match over.', 'خلصت المباراة.')
-    : (g.out ? ccT('Your board is full.', 'لوحك معبي.') : ccT('Fill a row or a column to clear it. Big clears drop junk on the other board.', 'عبي سطر أو عمود تا ينمسح. المسح الكبير بيبعت قوالب على لوح الخصم.'))) + bbAuto;
+    ? (g.solo ? ccT('Run over. Best ' + bbBest(), 'خلصت الجولة. الأفضل ' + bbBest()) : ccT('Match over.', 'خلصت المباراة.'))
+    : (g.out ? ccT('Your board is jammed.', 'لوحك انسدّ.') : ccT('Fill a row or a column to clear it. Big clears drop junk on the other board.', 'عبي سطر أو عمود تا ينمسح. المسح الكبير بيبعت قوالب على لوح الخصم.'))) + comboLine + bbAuto;
   var end = $('bbEnd');
   if (end) {
     end.classList.toggle('hidden', !g.over);
@@ -7325,22 +7342,48 @@ function renderBb(st) {
       var iWon = g.winner === S.playerId;
       var drawn = !g.winner;
       if (iWon) { celebrate(); Sfx.win(); } else { Sfx.bbOver(); }
+      setTimeout(function () { try { end.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 250);
+      var best = bbBest();
+      if (g.score > best) { try { localStorage.setItem('fingers-bb-best', String(g.score)); } catch (e) {} best = g.score; }
       end.innerHTML = endScreen({
         facePid: g.winner,
-        kicker: drawn ? ccT('Draw', 'تعادل') : (iWon ? 'You win' : 'You lost'),
-        name: drawn ? ccT('Nobody takes it', 'ما حد ربح') : (iWon ? 'You blasted it' : (g.winnerName || 'Nobody') + ' takes it'),
-        sub: ccT('You ' + g.score + ' \u00b7 ' + (g.oppName || 'them') + ' ' + g.oppScore, 'انت ' + g.score + ' \u00b7 ' + (g.oppName || 'الخصم') + ' ' + g.oppScore),
-        rows: [
+        kicker: g.solo ? ccT('Run over', 'خلصت الجولة') : (drawn ? ccT('Draw', 'تعادل') : (iWon ? 'You win' : 'You lost')),
+        name: g.solo ? ccT('You scored ' + g.score, 'جبت ' + g.score) : (drawn ? ccT('Nobody takes it', 'ما حد ربح') : (iWon ? 'You blasted it' : (g.winnerName || 'Nobody') + ' takes it')),
+        sub: g.solo ? ccT('Best ' + best, 'الأفضل ' + best) : ccT('You ' + g.score + ' \u00b7 ' + (g.oppName || 'them') + ' ' + g.oppScore, 'انت ' + g.score + ' \u00b7 ' + (g.oppName || 'الخصم') + ' ' + g.oppScore),
+        rows: g.solo ? [{ name: ccT('You', 'انت'), colour: '#a78bfa', value: g.score }] : [
           { name: ccT('You', 'انت'), colour: '#a78bfa', value: g.score },
           { name: g.oppName || ccT('Them', 'الخصم'), colour: '#f87171', value: g.oppScore }
         ],
         rematchId: 'bbAgain',
+        rematchLabel: g.solo ? ccT('Play again', 'العب مرة تانية') : ccT('Rematch', 'مباراة تانية'),
         scoreName: iWon ? S.name : g.oppName
       });
     }
     if (!g.over) BB_OVER = false;
   }
   bbTick(g);
+}
+function bbScoreTo(target) {
+  var el = $('bbScore');
+  if (!el) return;
+  var from = Number(String(el.textContent).replace(/[^0-9]/g, '')) || 0;
+  if (from === target) { el.textContent = target; return; }
+  if (BB_COUNTING) { clearInterval(BB_COUNTING); BB_COUNTING = 0; }
+  var t0 = Date.now(), dur = 420;
+  BB_COUNTING = setInterval(function () {
+    var k = Math.min(1, (Date.now() - t0) / dur);
+    el.textContent = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 2)));
+    if (k >= 1) { clearInterval(BB_COUNTING); BB_COUNTING = 0; el.textContent = target; }
+  }, 40);
+}
+var BB_COUNTING = 0;
+function bbBest() { try { return Number(localStorage.getItem('fingers-bb-best')) || 0; } catch (e) { return 0; } }
+function bbPraise(lines, combo) {
+  if (!lines) return;
+  var msg = lines >= 5 ? ccT('Five!', 'خمسة!') : lines === 4 ? ccT('Four lines!', 'أربع سطور!') : lines === 3 ? ccT('Three lines!', 'تلات سطور!') : lines === 2 ? ccT('Two lines!', 'سطرين!') : '';
+  if (!msg) return;
+  if (combo > 1) msg += ' x' + combo;
+  bbBanner(msg);
 }
 function bbTick(g) {
   var el = $('bbTimer');
@@ -7441,6 +7484,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   if (ev.target && ev.target.id === 'bbAgain') { BB_OVER = false; post('/api/bb/again', { code: S.code, playerId: S.playerId }); }
+  if (ev.target && ev.target.id === 'bbSolo') { post('/api/bb/solo', { code: S.code, playerId: S.playerId }); }
 });
 
 // ---- odd one out -------------------------------------------------------
@@ -9262,6 +9306,7 @@ Object.assign(AR, {
   'The screen opens as soon as a second player is in.': 'الشاشة بتفتح أول ما يدخل لاعب تاني.',
   'The clock starts as soon as a second player is in.': 'الوقت بيبلّش أول ما يدخل لاعب تاني. هي للاعبين تنين.',
   'The board opens as soon as a second player is in.': 'اللوح بيفتح أول ما يدخل لاعب تاني.',
+  'The board opens as soon as a second player is in, or play solo now.': 'اللوح بيفتح أول ما يدخل لاعب تاني، أو العب لحالك هلق.',
   'BEYTI': 'بيتي',
   'Four switches around the lamp, two on each side of the room. Set your two in the order of the glasses, and your partner does the same on their side.': 'أربع مفاتيح حوالين الضو، تنين ع كل جهة. رتّب تنينك ع ترتيب القزازات، وشريكك بيعمل نفس الشي ع جهتو.',
   'The lamp is lit, and the boat sees it.': 'الضو ولع، والبابور شافو.',

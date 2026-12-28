@@ -2225,9 +2225,10 @@ function bbSeats(room) {
 }
 function bbStart(room) {
   const g = bbRoom(room);
-  if (g.endsAt) return;
+  if (g.startedAt) return;
+  g.startedAt = Date.now();
   g.seed = g.seed || Math.floor(Math.random() * 1e9);
-  g.endsAt = Date.now() + BB_SECONDS * 1000;
+  g.endsAt = 0;
   const st = bbSeats(room);
   Object.keys(st).forEach(function (id) { st[id].pieces = bbSet(g.seed, 0); st[id].setAt = Date.now(); });
 }
@@ -2294,8 +2295,19 @@ function bbDropJunk(p, n, rnd) {
   }
   return placed;
 }
+// the rescue clears the three fullest rows, scores nothing and kills the combo
 function bbRevive(p) {
-  for (let r = 2; r <= 5; r++) for (let c = 2; c <= 5; c++) p.board[r * BB_N + c] = 0;
+  const rows = [];
+  for (let r = 0; r < BB_N; r++) {
+    let n = 0;
+    for (let c = 0; c < BB_N; c++) if (p.board[r * BB_N + c]) n++;
+    rows.push([n, r]);
+  }
+  rows.sort(function (a, b) { return b[0] - a[0]; });
+  for (let k = 0; k < 3; k++) {
+    const r = rows[k][1];
+    for (let c = 0; c < BB_N; c++) p.board[r * BB_N + c] = 0;
+  }
 }
 function bbOther(room, pid) {
   const g = bbRoom(room);
@@ -2357,14 +2369,14 @@ function bbPlace(room, pid, pieceIdx, r, c) {
   p.used[pieceIdx] = true;
   let gained = piece.cells.length;
   const cleared = bbClearLines(p.board);
-  let attack = 0, streakBonus = 0, mult = 0;
+  let attack = 0, comboNow = 0;
   if (cleared.n > 0) {
-    mult = BB_MULT[Math.min(cleared.n, 6)];
-    gained += Math.round(100 * cleared.n * mult);
+    // 10 x L x L per clear, then the combo multiplies it: 1, 2, 3 ... up to 8
     p.streak += 1;
     p.dry = 0;
-    if (p.streak > 1) streakBonus = Math.min(250, 50 * (p.streak - 1));
-    gained += streakBonus;
+    comboNow = Math.min(8, p.streak);
+    const linePts = 10 * cleared.n * cleared.n;
+    gained += linePts * comboNow;
     p.lines += cleared.n;
     if (p.board.every(function (v) { return !v; })) gained += 300;
     let cells = BB_ATTACK[Math.min(cleared.n, 4)];
@@ -2389,12 +2401,20 @@ function bbPlace(room, pid, pieceIdx, r, c) {
   // in hand cannot go anywhere at all: that is the deadlock, and it is dealt with
   // right here instead of leaving the player with a board and nothing to do
   if (p.used.every(Boolean) || !bbUnusedFit(p)) {
-    junkIn = bbRefill(room, p);
-    dealt = true;
+    if (p.used.every(Boolean)) junkIn = bbRefill(room, p);
     if (!bbUnusedFit(p)) {
-      if (p.revive) { p.revive = false; bbRevive(p); revived = true; }
+      // nothing left in hand fits: that is the jam. one rescue, then it is over.
+      if (p.revive) {
+        p.revive = false;
+        bbRevive(p);
+        p.streak = 0;
+        p.dry = 0;
+        revived = true;
+        if (p.used.every(Boolean) || !bbUnusedFit(p)) { if (p.used.every(Boolean)) junkIn += bbRefill(room, p); }
+      }
       if (!bbUnusedFit(p)) { p.out = true; outNow = true; }
     }
+    dealt = true;
   }
   p.last = { gained: gained, lines: cleared.n, attack: attack, junkIn: junkIn, streak: p.streak, revived: revived };
   if (outNow) {
@@ -2444,8 +2464,8 @@ function bbState(room, pid) {
   const g = bbRoom(room);
   const st = bbSeats(room);
   const nameOf = function (id) { const pl = room.players.filter(function (x) { return x.id === id; })[0]; return pl ? pl.name : ''; };
-  if (room.started && !g.endsAt) bbStart(room);
-  if (!g.over && g.endsAt && Date.now() >= g.endsAt) bbFinishTime(room);
+  if (room.started && !g.startedAt) bbStart(room);
+  // no clock: a blast run ends when a tray cannot be placed, never on a timer
   const ids = Object.keys(st);
   const meId = st[pid] ? pid : ids[0];
   const me = st[meId] || null;
@@ -2469,6 +2489,9 @@ function bbState(room, pid) {
     out: me ? me.out : false,
     oppOut: opp ? opp.out : false,
     setIndex: me ? me.setIndex : 0,
+    combo: me ? Math.min(8, me.streak) : 0,
+    solo: ids.length < 2,
+    started: !!g.startedAt,
     endsAt: g.endsAt || 0,
     seconds: BB_SECONDS,
     over: g.over,
@@ -4832,6 +4855,24 @@ const server = http.createServer(function (req, res) {
       room.bb = bbInit();
       room.started = false;
       maybeStart(room);
+      if (!room.started && room.players.length === 1) { room.started = true; room.startedAt = Date.now(); bbSeats(room); bbStart(room); }
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/bb/solo') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'bb') return json(res, 400, { error: 'not a blast room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.players.length > 1) return json(res, 400, { error: 'other players are here' });
+      room.started = true;
+      room.startedAt = Date.now();
+      bbSeats(room);
+      bbStart(room);
       broadcast(room);
       return json(res, 200, { ok: true });
     });
