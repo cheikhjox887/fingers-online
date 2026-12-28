@@ -3990,7 +3990,7 @@ function renderXo(st) {
   $('xoLine').textContent = x.done
     ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
     : (x.myTurn ? ccT('Your turn. Tap a square.', 'دورك. اضغط ع مربع.') : ccT('Their turn…', 'دور رفيقك…'));
-  $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : 'Waiting for a second player.';
+  $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.');
   var end = $('xoEnd');
   end.classList.toggle('hidden', !x.done);
   if (x.done) {
@@ -4255,7 +4255,7 @@ function renderHang(st) {
   if (setMode && !h.setterName) {
     // nobody has set a word yet: the mode bar and the box are the whole screen
     $('hangWord').textContent = '';
-    $('hangCat').textContent = h.twoPlayers ? '' : 'Waiting for a second player.';
+    $('hangCat').textContent = h.twoPlayers ? '' : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.');
     $('hangLives').textContent = '';
     $('hangWrong').textContent = '';
     $('hangKeys').innerHTML = '';
@@ -6609,7 +6609,7 @@ document.addEventListener('click', function (ev) {
     var idx = t.getAttribute('data-ludo');
     post('/api/ludo/move', { code: S.code, playerId: S.playerId, tokenIdx: Number(idx) }).then(function (r) {
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.captured) { LUDO_CAPTURED = true; Sfx.capture(); $('ludoMsg').textContent = 'Token sent home.'; }
+      else if (r.body && r.body.captured) { LUDO_CAPTURED = true; Sfx.capture(); $('ludoMsg').textContent = ccT('Token sent home.', 'القطعة رجعت عالبداية.'); }
       else if (r.ok) Sfx.move();
       else $('ludoMsg').textContent = '';
     });
@@ -7009,7 +7009,7 @@ function renderOdd(st) {
   $('oddRound').textContent = 'Round ' + (o.round || 1);
   var needMore = !!o.needMore;
   var nm = $('oddNeedMore'); if (nm) nm.classList.toggle('hidden', !needMore);
-  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = 'Waiting for a second player (' + (o.playerCount || 1) + '/2)';
+  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = ccT('Waiting for a second player (', 'ناطرين لاعب تاني (') + (o.playerCount || 1) + '/2)';
   var needThird = !!o.needMore;
   var oddR = $('oddRound'); if (oddR) oddR.style.display = needThird ? 'none' : '';
   var oddC = $('oddCat'); if (oddC) oddC.style.display = needThird ? 'none' : '';
@@ -7304,7 +7304,7 @@ function renderEscape(st, started) {
   $('escScene').classList.toggle('hidden', !!(e.won || e.lost));
   if (e.won) $('escLine').textContent = e.winLine || 'You are out.';
   else if (e.lost) $('escLine').textContent = e.loseLine || 'Out of time.';
-  else if (e.solved.length >= e.total) $('escLine').textContent = 'The last lock is open.';
+  else if (e.solved.length >= e.total) $('escLine').textContent = ccT('The last lock is open.', 'آخر قفل انفتح.');
   else if (e.solved.length) $('escLine').textContent = e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.');
   else {
     var introTxt = e.intro || '';
@@ -7812,7 +7812,7 @@ function joinCode(code) {
   $('code').value = code;
   $('joinPinWrap').classList.add('hidden');
   $('joinPin').value = '';
-  if (!$('name').value.trim()) { $('err').textContent = 'Type your name first, then tap Join.'; $('name').focus(); return; }
+  if (!$('name').value.trim()) { $('err').textContent = ccT('Type your name first, then tap Join.', 'اكتب اسمك أول، بعدين كبوس انضم.'); $('name').focus(); return; }
   $('err').textContent = '';
   $('joinBtn').click();
 }
@@ -7910,7 +7910,7 @@ $('pubRefresh').onclick = function () {
   var b = $('pubRefresh');
   if (b.disabled) return;
   b.disabled = true;
-  b.textContent = 'Refreshing…';
+  b.textContent = ccT('Refreshing…', 'عم يحدّث…');
   loadPublic().then(function () {
     setTimeout(function () { b.disabled = false; b.textContent = 'Refresh'; }, 350);
   });
@@ -8879,6 +8879,10 @@ Object.assign(AR, {
   'Waiting for the next clue.': 'ناطرين الكلمة الجاية.',
   'Watching your partner guess. No board on this side.': 'عم تنتظر شريكك يخمّن. ما في لوحة ع هالجهة.',
   'Waiting for a second player.': 'ناطرين لاعب تاني.',
+  'X O · one square each turn': 'إكس أو · مربع كل دور',
+  'X starts. Take a square, then it is their turn. Three in a row wins.': 'إكس بيبلّش. خود مربع، وبعدها دورو. تلاتة عالخط بيفوزوا.',
+  'New game': 'لعبة جديدة',
+  'Waiting for a second player (': 'ناطرين لاعب تاني (',
   'Round over.': 'خلصت الجولة.',
   'Pick a letter.': 'اختار حرف.',
   'Tap a column to drop your disc.': 'كبوس ع عمود تا تنزّل القرص.',
