@@ -5195,6 +5195,7 @@ roumieh: '<path d="M4 5h16v14H4zM9 5v14M15 5v14"/>',
   zahle: '<path d="M3 19h18M6 19v-5l4-4 3 3 5-6v12"/>',
   
   sobhiye: '<path d="M7 9h8l1.5 11H5.5zM15 11h2.5a2.5 2.5 0 0 1 0 5H15M9 5h4v4"/>',
+  hazz: '<circle cx="9.4" cy="9.4" r="3"/><circle cx="14.6" cy="9.4" r="3"/><circle cx="9.4" cy="14.6" r="3"/><circle cx="14.6" cy="14.6" r="3"/><path d="M12 16.5V21"/>',
   chorta: '<path d="M3 9c3-6 15-6 18 0l-2 5H5zM5 14v3h14v-3M7 17c1 5 9 5 10 0"/><circle cx="12" cy="9.5" r="1.2"/>',
   roumieh: '<path d="M8 7l4-5 4 5M4 7h16v14H4zM9 7v14M15 7v14"/>',
   istiraha: '<path d="M7 3h10v9H7zM4 14h16M7 14l-2 7M17 14l2 7M10 6v3M14 6v3"/>'
@@ -5342,6 +5343,7 @@ var PROP_AR = {
 // the board keeps its own log on the server in English; the Arabic board says the same things in Arabic
 var PROP_LOG_AR = [
   [/^(.+) drew Sobhiye: (.+?)( \((\+?-?\d+)\))?$/, '$1 سحب صبحيّة: $2$3'],
+  [/^(.+) drew Hazz: (.+?)( \((\+?-?\d+)\))?$/, '$1 سحب حظ: $2$3'],
   [/^(.+) drew Wasta: (.+)$/, '$1 سحب واسطة: $2'],
   [/^(.+) moved to (.+)\.$/, '$1 مشي ل$2.'],
   [/^(.+) is stuck in Zahmeh traffic\. The next roll is halved\.$/, '$1 وقع بالزحمة. الرمية الجاية بتنصّف.'],
@@ -5959,7 +5961,7 @@ function propSheetHtml(g, t, mode) {
   var gc = t.group ? (PROP_GC[t.group] || '#221C35') : '#221C35';
   var ownerCol = t.ownerColour ? PROP_SC[t.ownerColour] : '';
   var rows = '';
-  var groupName = (t.group && LANG === 'ar' && PROP_GROUP_AR[t.group]) ? PROP_GROUP_AR[t.group] : t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : t.kind === 'fee' ? 'Fee' : t.kind === 'powercut' ? 'Power cut' : 'Corner');
+  var groupName = (t.group && LANG === 'ar' && PROP_GROUP_AR[t.group]) ? PROP_GROUP_AR[t.group] : t.group || (t.kind === 'st' ? 'Station' : t.kind === 'ut' ? 'Utility' : t.kind === 'tax' ? 'Tax' : t.kind === 'hospital' ? 'Hospital' : t.kind === 'card' ? 'Sobhiye' : t.kind === 'card2' ? ccT('Hazz', '\u062d\u0638') : t.kind === 'fee' ? 'Fee' : t.kind === 'powercut' ? 'Power cut' : 'Corner');
   if (mode === 'buy') {
     var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
     rows += '<div class="ps-row"><span>Price</span><b>' + (g.pendingPrice || t.price) + '</b></div>';
@@ -6006,11 +6008,11 @@ function propCardFx(g) {
   PROP_CARD_AT = c.at;
   var el = $('propCardFx');
   if (!el) return;
-  var sob = c.deck === 'sob';
+  var sob = c.deck === 'sob', hazz = c.deck === 'hazz';
   el.innerHTML = '<div class="pc-card">' +
-    '<div class="pc-top" style="background:' + (sob ? '#B23A6F' : '#221C35') + '">' + propIcon(sob ? 'sobhiye' : 'chorta') + '</div>' +
-    '<div class="pc-deck">' + (sob ? 'Sobhiye' : 'Wasta') + (c.name ? ' \u00b7 ' + escText(c.name) : '') + '</div>' +
-    '<div class="pc-txt">' + escText(c.text) + '</div>' +
+    '<div class="pc-top" style="background:' + (hazz ? '#1F6B4A' : sob ? '#B23A6F' : '#221C35') + '">' + propIcon(hazz ? 'hazz' : sob ? 'sobhiye' : 'chorta') + '</div>' +
+    '<div class="pc-deck">' + (hazz ? ccT('Hazz', '\u062d\u0638') : sob ? ccT('Sobhiye', '\u0635\u0628\u062d\u064a\u0629') : ccT('Wasta', '\u0648\u0627\u0633\u0637\u0629')) + (c.name ? ' \u00b7 ' + escText(c.name) : '') + '</div>' +
+    '<div class="pc-txt">' + escText(LANG === 'ar' && c.text_ar ? c.text_ar : c.text) + '</div>' +
     '<div class="pc-num">' + (c.held ? 'Held \u00b7 use it when you need it' : (c.delta ? (c.delta > 0 ? '+' : '\u2212') + Math.abs(c.delta) : 'No money moves')) + '</div>' +
     '</div>';
   el.classList.remove('hidden');
@@ -8343,6 +8345,7 @@ var AR = {
   'Zahmeh': 'زحمة',
   'Wasta': 'واسطة',
   'Sobhiye': 'صبيحة',
+  'Hazz': 'حظ',
   'Generator shop': 'محل المولّدة',
   'Say something…': 'قول شي…',
   'No messages yet. This is just for the room.': 'ما في رسائل بعد. هاد للغرفة بس.',
@@ -8621,6 +8624,7 @@ Object.assign(AR, {
   'Tax': 'ضريبة',
   'Hospital': 'مستشفى',
   'Sobhiye': 'صبحيّة',
+  'Hazz': 'حظ',
   'Wasta': 'واسطة',
   'Corner': 'زاوية',
   'Close': 'سكّر',
@@ -8636,6 +8640,7 @@ Object.assign(AR, {
   'Not now.': 'مش هلق.',
   'Pass and collect 200': 'مرق وخد 200',
   'Draw a Sobhiye card': 'اسحب كرت صبحيّة',
+  'Draw a Hazz card': 'اسحب كرت حظ',
   'Pay 40': 'ادفع 40',
   'Pay 50': 'ادفع 50',
   'Pay 60': 'ادفع 60',
@@ -9159,6 +9164,7 @@ var LANG_PATS = [
   [/^Land here and you pay (\d+)\.$/, 'إذا وقفت هون بتدفع $1.'],
   [/^(.+) · yours$/, '$1 · إلك'],
   [/^Sobhiye · (.+)$/, 'صبحيّة · $1'],
+  [/^Hazz · (.+)$/, 'حظ · $1'],
   [/^Wasta · (.+)$/, 'واسطة · $1'],
   [/^\+(\d+)$/, '+$1'],
   [/^(\d+) disc$/, '$1 قرص'],

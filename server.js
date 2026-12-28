@@ -768,7 +768,7 @@ const PROP_TILES = [
   { kind: 'corner', name: 'Start', note: 'Pass and collect 200' },
   { kind: 'p', name: 'Hamra', group: 'Beirut', price: 90, rent: 18 },
   { kind: 'p', name: 'Achrafie', sn: 'Achrafie', group: 'Beirut', price: 110, rent: 22 },
-  { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
+  { kind: 'card2', name: 'Hazz', note: 'Draw a Hazz card' },
   { kind: 'p', name: 'Gemmayze', sn: 'Gemmayze', group: 'Beirut', price: 130, rent: 26 },
   { kind: 'tax', name: 'Mazout', amount: 40, note: 'Pay 40' },
   { kind: 'p', name: 'Brummana', sn: 'Brummana', group: 'Matn', price: 150, rent: 30 },
@@ -810,25 +810,39 @@ const PROP_ST_RENT = [0, 25, 50, 100, 200], PROP_UT_MULT = [0, 4, 10];
 const PROP_HOUSE_MULT = [0, 5, 14, 39, 49, 58], PROP_HOUSE_MAX = 5;
 // Sobhiye: the morning coffee visit. Money only, drawn at random, no deck to hold.
 const PROP_SOB = [
-  { k: 'teta', text: 'Teta slipped you an envelope.', cash: 80, n: 3 },
-  { k: 'gen', text: 'The generator bill arrived.', cash: -50, n: 3 },
-  { k: 'wedding', text: 'Your cousin is getting married. You pay 20 to each player.', each: -20, n: 2 },
-  { k: 'nameday', text: 'It is your name day. Each player pays you 20.', each: 20, n: 2 },
-  { k: 'road', text: 'Traffic on the highway. Go back two squares and settle there.', back: 2, n: 3 },
-  { k: 'service', text: 'You caught a service. Move up three squares and settle there.', fwd: 3, n: 2 },
-  { k: 'pipes', text: 'Winter burst the pipes. You pay 15 per square you own, 90 at most.', perProp: -15, cap: 90, n: 1 },
-  { k: 'olives', text: 'A good olive harvest. You collect 20 per square you own.', perProp: 20, n: 1 },
-  { k: 'bank', text: 'The bank is short of dollars and charges you 30.', cash: -30, n: 3 },
-  { k: 'electricite', text: 'Electricite de Zahlé sends a bill. Pay 25.', cash: -25, n: 2 }
+  { k: 'teta', ar: 'ستي عطتك ظرف.', text: 'Teta slipped you an envelope.', cash: 80, n: 3 },
+  { k: 'gen', ar: 'وصلت فاتورة المولّدة.', text: 'The generator bill arrived.', cash: -50, n: 3 },
+  { k: 'wedding', ar: 'ابن خالتك عم يتجوّز. بتدفع ٢٠ لكل لاعب.', text: 'Your cousin is getting married. You pay 20 to each player.', each: -20, n: 2 },
+  { k: 'nameday', ar: 'عيدك اليوم. كل لاعب بيدفعلك ٢٠.', text: 'It is your name day. Each player pays you 20.', each: 20, n: 2 },
+  { k: 'road', ar: 'زحمة على الأوتوستراد. ارجع خانتين وسدّد هناك.', text: 'Traffic on the highway. Go back two squares and settle there.', back: 2, n: 3 },
+  { k: 'service', ar: 'مسكتك خدمة. تقدّم ٣ خانات وسدّد هناك.', text: 'You caught a service. Move up three squares and settle there.', fwd: 3, n: 2 },
+  { k: 'pipes', ar: 'الشتا فجّر البواري. بتدفع ١٥ عن كل عقار عندك، ٩٠ بالأقصى.', text: 'Winter burst the pipes. You pay 15 per square you own, 90 at most.', perProp: -15, cap: 90, n: 1 },
+  { k: 'olives', ar: 'زيتون سنة خير. بتقبض ٢٠ عن كل عقار عندك.', text: 'A good olive harvest. You collect 20 per square you own.', perProp: 20, n: 1 },
+  { k: 'bank', ar: 'ما في دولارات بالمصرف وعم ياخدوا منك ٣٠.', text: 'The bank is short of dollars and charges you 30.', cash: -30, n: 3 },
+  { k: 'electricite', ar: 'كهرباء زحلة بعتت فاتورة. ادفع ٢٥.', text: 'Electricite de Zahlé sends a bill. Pay 25.', cash: -25, n: 2 }
 ];
 const PROP_WAS = [
-  { k: 'cousin', text: 'A cousin at the station. Walk out of Roumieh free.', n: 2 },
-  { k: 'baladiye', text: 'A friend at the baladiye. One fee is cancelled.', n: 3 },
-  { k: 'family', text: 'We are practically family. Pay half of one rent.', n: 2 },
-  { k: 'call', text: 'One phone call. Roll again after this move.', n: 3 },
-  { k: 'sell', text: 'The neighbour wants to sell. Buy the square you land on at a quarter off.', n: 1 },
-  { k: 'smile', text: 'Collect with a smile. Your next rent received is half again.', n: 1 },
-  { k: 'jomrok', text: 'A word at the jomrok. One tax is cancelled.', n: 2 }
+  { k: 'cousin', ar: 'ابن عمّك بالمركز. اطلع من رومية ببلاش.', text: 'A cousin at the station. Walk out of Roumieh free.', n: 2 },
+  { k: 'baladiye', ar: 'صاحبك بالبلدية. بيلغى رسم واحد.', text: 'A friend at the baladiye. One fee is cancelled.', n: 3 },
+  { k: 'family', ar: 'نحنا تقريباً أهل. ادفع نص إيجار واحد.', text: 'We are practically family. Pay half of one rent.', n: 2 },
+  { k: 'call', ar: 'تلفون واحد. ارمِ الزهر مرة تانية بعد هالحركة.', text: 'One phone call. Roll again after this move.', n: 3 },
+  { k: 'sell', ar: 'الجار بدو يبيع. اشتري الخانة اللي بتوقف عليها بربع السعر ناقص.', text: 'The neighbour wants to sell. Buy the square you land on at a quarter off.', n: 1 },
+  { k: 'smile', ar: 'اقبض بضحكة. أول إيجار بتقبضه بيزيد النص.', text: 'Collect with a smile. Your next rent received is half again.', n: 1 },
+  { k: 'jomrok', ar: 'واسطة بالجمرك. بيلغى ضريبة واحدة.', text: 'A word at the jomrok. One tax is cancelled.', n: 2 }
+];
+const PROP_HAZZ = [
+  { k: 'lottery', ar: 'ربحت اللوتو. اقبض ١٥٠.', text: 'You won the lottery. Collect 150.', cash: 150, n: 2 },
+  { k: 'car', ar: 'السيارة بدها قطعة. ادفع ٦٠.', text: 'The car needs a part. Pay 60.', cash: -60, n: 2 },
+  { k: 'wedding2', ar: 'معزوم على عرس. بتدفع ٢٥ لكل لاعب.', text: 'You are invited to a wedding. Pay 25 to each player.', each: -25, n: 2 },
+  { k: 'harvest', ar: 'الزيتون جاب منيح. كل لاعب بيدفعلك ١٥.', text: 'The olives did well. Each player pays you 15.', each: 15, n: 2 },
+  { k: 'shortcut', ar: 'بتعرف طريق أخصر. تقدّم ٤ خانات.', text: 'You know a shortcut. Move up four squares.', fwd: 4, n: 2 },
+  { k: 'traffic', ar: 'الطرقات مسكّرة. ارجع ٣ خانات.', text: 'Roads are blocked. Go back three squares.', back: 3, n: 2 },
+  { k: 'solar', ar: 'الطاقة الشمسية سدّدت حالها. اقبض ٢٠ عن كل عقار عندك.', text: 'Solar panels paid for themselves. Collect 20 for each place you own.', perProp: 20, n: 1 },
+  { k: 'repair', ar: 'تصليح السطح. ادفع ٢٥ عن كل عقار عندك، ١٠٠ بالأقصى.', text: 'Roof repairs. Pay 25 for each place you own, 100 at most.', perProp: -25, cap: 100, n: 1 },
+  { k: 'passport', ar: 'باسبورك جاهز. روح على البداية واقبض ٢٠٠.', text: 'Your passport is ready. Go to Start and collect 200.', start: true, n: 2 },
+  { k: 'baladiye2', ar: 'صاحبك بالبلدية. بيلغى رسم واحد.', text: 'A friend at the baladiye. One fee is cancelled.', favour: 'baladiye', n: 2 },
+  { k: 'mazout2', ar: 'وصلت فاتورة المازوت. ادفع ٤٥.', text: 'The mazout bill landed. Pay 45.', cash: -45, n: 2 },
+  { k: 'teta2', ar: 'ستي اتصلت وبعتت مصاري. اقبض ٩٠.', text: 'Teta called and sent money. Collect 90.', cash: 90, n: 2 }
 ];
 const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
@@ -1063,6 +1077,37 @@ function propSell(g, room, pid, name) {
 function propBust(g, room) {
   g.seats.forEach(function (s) { if (s.cash < 0) { s.out = true; propRelease(g, s.pid); propLog(g, propNameOf(room, s.pid) + ' is out of cash.'); } });
 }
+function propDeckDraw(g, room, seat, name, which, cards) {
+  const card = cards[Math.floor(Math.random() * cards.length)];
+  if (!card) return;
+  const others = g.seats.filter(function (s) { return s.pid !== seat.pid && !s.out; });
+  let delta = 0;
+  if (card.cash) delta = card.cash;
+  else if (card.each) {
+    delta = card.each * others.length;
+    others.forEach(function (o) { o.cash -= card.each; });
+  } else if (card.perProp) {
+    const n = PROP_TILES.filter(function (t) { return t.price && g.owner[t.name] === seat.pid; }).length;
+    delta = card.perProp * n;
+    if (card.cap && Math.abs(delta) > card.cap) delta = delta > 0 ? card.cap : -card.cap;
+  }
+  seat.cash += delta;
+  g.card = { deck: which, text: card.text, text_ar: card.ar || '', delta: delta, name: name, at: Date.now() };
+  propLog(g, name + ' drew ' + (which === 'hazz' ? 'Hazz' : 'Sobhiye') + ': ' + card.text + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : ''));
+  if (card.start) {
+    seat.pos = 0;
+    seat.cash += PROP_PASS_GO;
+    propLog(g, name + ' goes back to Start and collects ' + PROP_PASS_GO + '.');
+  } else if (card.back || card.fwd) {
+    seat.pos = (seat.pos + (card.fwd || -card.back) + PROP_TILES.length) % PROP_TILES.length;
+    propLog(g, name + ' moved to ' + PROP_TILES[seat.pos].name + '.');
+    propResolve(g, room, seat, name, 1, true);
+  } else if (card.favour) {
+    if (!seat.held) seat.held = [];
+    seat.held.push({ k: card.favour, text: card.text });
+  }
+  propBust(g, room);
+}
 function propSobhiye(g, room, seat, name) {
   const card = propDrawCard(g, 'sob');
   if (!card) return;
@@ -1078,7 +1123,7 @@ function propSobhiye(g, room, seat, name) {
     if (card.cap && Math.abs(delta) > card.cap) delta = delta > 0 ? card.cap : -card.cap;
   }
   seat.cash += delta;
-  g.card = { deck: 'sob', text: card.text, delta: delta, name: name, at: Date.now() };
+  g.card = { deck: 'sob', text: card.text, text_ar: card.ar || '', delta: delta, name: name, at: Date.now() };
   propLog(g, name + ' drew Sobhiye: ' + card.text + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : ''));
   if (card.back || card.fwd) {
     seat.pos = (seat.pos + (card.fwd || -card.back) + PROP_TILES.length) % PROP_TILES.length;
@@ -1135,6 +1180,8 @@ function propResolve(g, room, seat, name, roll, noChain) {
     }
   } else if (tile.kind === 'card') {
     propSobhiye(g, room, seat, name);
+  } else if (tile.kind === 'card2') {
+    propDeckDraw(g, room, seat, name, 'hazz', PROP_HAZZ);
   } else if (buyable) {
     const owner = g.owner[tile.name];
     if (!owner) {
