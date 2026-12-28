@@ -6619,13 +6619,13 @@ function propSheetHtml(g, t, mode) {
     rows += '<div class="ps-row"><span>Rent you collect</span><b>' + (t.rentLabel || t.rentNow || t.rent || 0) + '</b></div>';
     if (mySeat) rows += '<div class="ps-row small"><span>Your cash</span><b>' + mySeat.cash + '</b></div>';
     if (t.group) rows += '<div class="ps-row small"><span>Rent with the whole group</span><b>' + ((t.rent || 0) * 2) + '</b></div>';
-    if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2, 3, 4 stations</span><b>50 · 100 · 200</b></div>';
+    if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2 or 3 stations</span><b>50 · 100</b></div>';
     if (t.kind === 'ut') rows += '<div class="ps-row small"><span>One, both utilities</span><b>4x · 10x dice</b></div>';
   } else {
     rows += '<div class="ps-row"><span>Owner</span><b>' + (t.owner ? (t.owner === S.playerId ? 'Yours' : escText(t.ownerName)) : 'Not owned') + '</b></div>';
     rows += '<div class="ps-row"><span>' + (t.owner ? 'Rent now' : 'Price') + '</span><b>' + (t.owner ? (t.rentLabel || t.rentNow || t.rent || 0) : (t.price || t.amount || 0)) + '</b></div>';
     if (t.group) rows += '<div class="ps-row small"><span>Rent with the whole group</span><b>' + ((t.rent || 0) * 2) + '</b></div>';
-    if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2, 3, 4 stations</span><b>50 · 100 · 200</b></div>';
+    if (t.kind === 'st') rows += '<div class="ps-row small"><span>With 2 or 3 stations</span><b>50 · 100</b></div>';
     if (t.kind === 'ut') rows += '<div class="ps-row small"><span>One, both utilities</span><b>4x · 10x dice</b></div>';
   }
   var foot = mode === 'buy'
