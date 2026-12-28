@@ -1829,11 +1829,26 @@ function saveSnap() {
   }).catch(function () {});
 }
 
+// a room that was closed while this phone was in a pocket must not leave anyone sitting in it
+var ROOM_GONE_BUSY = false;
+function roomGoneCheck() {
+  if (!S.code || ROOM_GONE_BUSY) return;
+  ROOM_GONE_BUSY = true;
+  var code = S.code;
+  fetch('/api/full?code=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) {
+    ROOM_GONE_BUSY = false;
+    if (r.status === 404 && S.code === code) { dropRoom(code); leaveToHome(); }
+  }).catch(function () { ROOM_GONE_BUSY = false; });
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) roomGoneCheck();
+});
 function connect() {
   if (S.es) S.es.close();
   var start = function () {
     var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));
     S.es = es;
+    es.onerror = function () { roomGoneCheck(); };
     es.onmessage = function (ev) {
       try {
         var msg = JSON.parse(ev.data);
