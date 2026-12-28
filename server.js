@@ -579,6 +579,7 @@ function ccState(room, pid) {
     phase: g.phase, winner: g.winner, winnerName: g.winner ? ccName(room, g.winner) : '',
     scores: live.map(function (id) { return { id: id, name: ccName(room, id), pts: (g.scores || {})[id] || 0 }; }),
     stackOn: !!room.ccStack,
+    plus: !!room.ccPlus,
     pending: g.pending || 0,
     lastRound: g.lastRound || null,
     colour: g.colour, dir: g.dir,
@@ -1749,6 +1750,21 @@ const HANG_WORDS = [
   ['velvet','a fabric'],['village','a place'],['violin','an instrument'],['voyage','a journey'],['wagon','a thing with wheels'],
   ['walnut','a nut'],['window','a part of a room'],['winter','a season'],['wizard','a person in a story'],['yellow','a colour']
 ];
+// Arabizi: how Lebanese actually write. Digits stand in for letters - 3 for ع, 2 for ء/ق,
+// 5 for خ, 7 for ح, 9 for ق, 8 for غ - so the letter grid has to offer them.
+const HANG_WORDS_AB = [
+  ['kebbe','أكل'],['tabbouli','أكل'],['man2oushe','أكل'],['7ummus','أكل'],['falafel','أكل'],
+  ['mlou7iye','أكل'],['bazella','أكل'],['khebez','أكل'],['zaytoun','أكل'],['labne','أكل'],
+  ['2ahwe','شراب'],['shay','شراب'],['7alib','شراب'],['3asir','شراب'],['may','شراب'],
+  ['ba7r','مكان'],['bayrout','مكان'],['loubnan','مكان'],['madrase','مكان'],['moustashfa','مكان'],
+  ['dar','مكان'],['2asr','مكان'],['jabal','مكان'],['sou2','مكان'],['mataar','مكان'],
+  ['2amar','شي بالسما'],['shames','شي بالسما'],['najme','شي بالسما'],['ghayme','شي بالسما'],
+  ['sayyara','شي'],['tayyara','شي'],['telefon','شي'],['miftah','شي'],['sa3a','شي'],
+  ['2alam','شي'],['3arabi','شي'],['shanta','شي'],['mazbout','شي'],
+  ['3asfour','حيوان'],['2attous','حيوان'],['kalb','حيوان'],['7san','حيوان'],['3anze','حيوان'],
+  ['2alb','جسم'],['3ain','جسم'],['iid','جسم'],['sha3er','جسم'],['rijl','جسم'],
+  ['tuffa7a','فاكهة'],['mawz','فاكهة'],['toot','فاكهة'],['battikh','فاكهة'],['3enab','فاكهة']
+];
 const HANG_WORDS_AR = [
   ['قمر','شي بالسما'],['بحر','مكان'],['بيت','مكان'],['كتاب','شي'],['تلفون','شي'],['قهوة','شراب'],['طاولة','شي بالغرفة'],
   ['كرسي','شي بالغرفة'],['شباك','شي بالبيت'],['مفتاح','شي'],['ساعة','شي'],['قلم','شي'],['صابون','شي'],['خبز','أكل'],
@@ -1771,10 +1787,11 @@ function hangNormAr(w) {
 }
 function hangWord(used, lang) {
   const isAr = String(lang || '').toLowerCase() === 'ar';
-  const list = isAr ? HANG_WORDS_AR : HANG_WORDS;
+  // Arabic rooms deal Arabizi words, the way people here write
+  const list = isAr ? HANG_WORDS_AB : HANG_WORDS;
   const pool = list.filter(function (w) { return used.indexOf(w[0]) === -1; });
   const pick = pool[Math.floor(Math.random() * pool.length)] || list[0];
-  return { word: isAr ? hangNormAr(pick[0]) : pick[0], cat: pick[1] };
+  return { word: isAr ? String(pick[0]).toLowerCase() : pick[0], cat: pick[1] };
 }
 function roomIsAr(room) {
   if (String(room.lang || '').toLowerCase() === 'ar') return true;
@@ -2789,7 +2806,8 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
-      room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : 'nhie';
+      room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : 'nhie';
+      if (b.game === 'ccp') { room.ccPlus = true; room.ccStack = true; }
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
       room.category = CATEGORIES[b.category] ? b.category : 'popular';
       if (room.game === 'escape') {
@@ -2918,6 +2936,7 @@ const server = http.createServer(function (req, res) {
       mode: room.mode || 'fingers',
       lang: room.lang || 'en',
       game: room.game || 'nhie',
+      ccPlus: !!room.ccPlus,
       mature: !!room.mature,
       category: room.category || 'popular',
       piles: room.piles || null,
@@ -3697,6 +3716,7 @@ const server = http.createServer(function (req, res) {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
       if (room.host !== me.id) return json(res, 403, { error: 'only the host can change this' });
+      if (room.ccPlus) return json(res, 400, { error: 'Last Card Plus always stacks' });
       room.ccStack = !!b.on;
       const g = ccRoom(room);
       g.stackOn = room.ccStack;
@@ -4445,7 +4465,7 @@ const server = http.createServer(function (req, res) {
         return json(res, 200, { ok: true, hit: false, word: true });
       }
       // letters only: no digits, and nothing but a single letter counts as a letter guess
-      if (!/^[a-z]$/.test(raw) && !/^[\u0600-\u06FF]$/.test(raw)) return json(res, 400, { error: 'letters only, or the whole word' });
+      if (!/^[a-z0-9]$/.test(raw) && !/^[\u0600-\u06FF]$/.test(raw)) return json(res, 400, { error: 'a letter, a number, or the whole word' });
       const letter = raw;
       if (g.indexOf(letter) > -1 || bad.indexOf(letter) > -1) return json(res, 400, { error: 'already tried' });
       if (word.indexOf(letter) > -1) g.push(letter); else bad.push(letter);
@@ -5057,7 +5077,8 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
-      const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : b.game === 'nhie' ? 'nhie' : null;
+      const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : b.game === 'nhie' ? 'nhie' : null;
+      if (game === 'cc') { room.ccPlus = b.game === 'ccp'; room.ccStack = !!room.ccPlus; }
       if (!game) return json(res, 400, { error: 'unknown game' });
       propResetGame(room, game);
       broadcast(room);
