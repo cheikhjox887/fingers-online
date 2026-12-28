@@ -11121,6 +11121,21 @@ body.watchfull #callStrip.floatcall > div[id^="tile-"]{width:112px!important;hei
 body.watchfull #callStrip.floatcall{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 64px)!important;left:auto!important;right:8px!important}
 body.watchfull.cam-hidden #callStrip.floatcall{display:none!important}
 body.watchfull #watchCams{border-color:#ffd166!important}
+
+/* Big: the movie is a 16:9 stage with the camera strip under it */
+body.watchzoom:not(.watchfull) #watchStage{top:calc(env(safe-area-inset-top,0px) + 52px)!important;bottom:auto!important;
+  height:calc((100vw - 16px) * 0.5625)!important;left:8px!important;right:8px!important;border-radius:12px!important}
+body.watchzoom:not(.watchfull) #callStrip.floatcall{top:calc(env(safe-area-inset-top,0px) + 52px + (100vw - 16px) * 0.5625 + 10px)!important;
+  bottom:auto!important;left:8px!important;right:auto!important}
+body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:112px!important;height:84px!important}
+/* landscape: theatre, player on the left, camera strip down the right */
+@media (orientation:landscape){
+  body.watchzoom #watchStage,body.watchzoom:not(.watchfull) #watchStage{top:8px!important;bottom:8px!important;left:8px!important;
+    right:126px!important;height:auto!important;width:auto!important}
+  body.watchzoom #callStrip.floatcall,body.watchzoom:not(.watchfull) #callStrip.floatcall{top:8px!important;bottom:auto!important;
+    left:auto!important;right:8px!important;flex-direction:column!important;flex-wrap:nowrap!important;max-height:calc(100dvh - 16px)!important}
+  body.watchzoom #callStrip.floatcall > div[id^="tile-"],body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:102px!important;height:56px!important}
+}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
