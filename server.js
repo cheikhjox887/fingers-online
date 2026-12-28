@@ -4610,9 +4610,9 @@ const server = http.createServer(function (req, res) {
         broadcast(room);
         const arRoom = roomIsAr(room);
         const msg = n2 >= 3
-          ? (arRoom ? 'لسا مو هو. التلميح فوق هو كل الشي.' : 'Still not it. The hint above is the whole of it.')
+          ? (arRoom ? 'لسا مو هو.' : 'Still not it.')
           : (n2 === 2
-            ? (arRoom ? 'مو هو. في تلميح عالبطاقة.' : 'Not it. A hint is on the card.')
+            ? (arRoom ? 'مو هو.' : 'Not it.')
             : (arRoom ? 'مو هو. رجّع شوف شو انعطى للتنين.' : 'Not it. Look again at what you were both given.'));
         return json(res, 200, {
           ok: false,
