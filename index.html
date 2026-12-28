@@ -11175,6 +11175,12 @@ body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:112
     left:auto!important;right:8px!important;flex-direction:column!important;flex-wrap:nowrap!important;max-height:calc(100dvh - 16px)!important}
   body.watchzoom #callStrip.floatcall > div[id^="tile-"],body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:102px!important;height:56px!important}
 }
+
+/* Big: the cameras are a grid under the stage, 2 up to four people, 2x3 up to six */
+body.watchzoom:not(.watchfull) #callStrip.floatcall{display:grid!important;grid-template-columns:repeat(2,1fr)!important;
+  gap:8px!important;width:calc(100% - 16px)!important;left:8px!important;right:8px!important;box-sizing:border-box!important}
+body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:auto!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important}
+body.watchzoom:not(.watchfull) #callStrip.floatcall #callBar{grid-column:1/-1!important;justify-content:center!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
