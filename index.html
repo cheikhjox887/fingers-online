@@ -1561,6 +1561,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Your places</div>
         <div id="propPlaces" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
+      <div class="card hidden" id="propTradeCard" style="padding:13px;gap:8px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Trade</div>
+        <div id="propTradeBody" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
       <div class="card hidden" id="propEnd" style="padding:18px;gap:10px"></div>
       <div class="hidden" id="propSheet"></div>
       <div class="hidden" id="propCardFx"></div>
@@ -5560,6 +5564,62 @@ function propPlaces(g) {
       '</div>';
   }).join('');
 }
+var TRADE_SEL = { give: {}, want: {} };
+function propTrade(g) {
+  var card = $('propTradeCard'), box = $('propTradeBody');
+  if (!card || !box) return;
+  var tiles = g.tiles || [];
+  var mine = tiles.filter(function (t) { return t.owner === S.playerId && t.tradeable; });
+  var theirs = tiles.filter(function (t) { return t.owner && t.owner !== S.playerId && t.tradeable; });
+  var tr = g.trade;
+  var live = g.phase !== 'over';
+  card.classList.toggle('hidden', !live || (!mine.length && !theirs.length && !tr));
+  if (card.classList.contains('hidden')) { box.innerHTML = ''; return; }
+  var sig = (tr ? 'T' + tr.n + (tr.mine ? 'me' : 'them') : 'B') + '|' + mine.map(function (t) { return t.name; }).join(',') + '|' + theirs.map(function (t) { return t.name; }).join(',') + '|' + LANG + '|' + Object.keys(TRADE_SEL.give).join(',') + '|' + Object.keys(TRADE_SEL.want).join(',');
+  if (box.getAttribute('data-sig') === sig) return;
+  box.setAttribute('data-sig', sig);
+  if (tr) {
+    var names = function (arr) { return arr.length ? arr.map(function (n) { return escText(n); }).join(', ') : ccT('nothing', '\u0648\u0644\u0627 \u0634\u064a'); };
+    var line = (tr.mine ? escText(tr.fromName) + ' ' + ccT('offers', '\u0639\u0627\u0631\u0636') : ccT('Your offer:', '\u0639\u0631\u0636\u0643:')) +
+      ' ' + names(tr.give) + (tr.cashGive ? ' + ' + tr.cashGive : '') + ' ' + ccT('for', '\u0645\u0642\u0627\u0628\u0644') + ' ' +
+      names(tr.want) + (tr.cashWant ? ' + ' + tr.cashWant : '');
+    box.innerHTML = '<div style="font-size:13px;line-height:1.4">' + line + '</div>' +
+      (tr.mine
+        ? '<div style="display:flex;gap:8px"><button class="btn primary grow" id="trAccept" type="button" style="padding:10px;font-size:13px">' + ccT('Accept', '\u0627\u0642\u0628\u0644') + '</button><button class="btn ghost grow" id="trDecline" type="button" style="padding:10px;font-size:13px">' + ccT('Decline', '\u0631\u0641\u0636') + '</button></div>'
+        : '<button class="btn ghost" id="trCancel" type="button" style="padding:10px;font-size:13px">' + ccT('Take the offer back', '\u0627\u0633\u062d\u0628 \u0627\u0644\u0639\u0631\u0636') + '</button>');
+    return;
+  }
+  var chips = function (list, key) {
+    return list.map(function (t) {
+      var on = !!TRADE_SEL[key][t.name];
+      return '<button class="btn ghost tr-chip" type="button" data-key="' + key + '" data-name="' + escText(t.name) + '" style="padding:7px 10px;font-size:12px' + (on ? ';background:#7c3aed;border-color:#a78bfa;color:#fff' : '') + '">' + escText(t.name) + '</button>';
+    }).join('');
+  };
+  box.innerHTML =
+    '<div style="font-size:11px;color:#9a93b8;font-weight:700">' + ccT('You give', '\u062a\u0639\u0637\u064a') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (chips(mine, 'give') || '<span style="font-size:12px;color:#8f88a8">' + ccT('No streets to offer yet.', '\u0645\u0627 \u0641\u064a \u0634\u0648\u0627\u0631\u0639 \u062a\u0639\u0631\u0636\u0647\u0627 \u0628\u0639\u062f.') + '</span>') + '</div>' +
+    '<div style="font-size:11px;color:#9a93b8;font-weight:700">' + ccT('You want', '\u062a\u0628\u062f\u064a \u062a\u0627\u062e\u062f') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (chips(theirs, 'want') || '<span style="font-size:12px;color:#8f88a8">' + ccT('They own nothing you can take yet.', '\u0645\u0627 \u0639\u0646\u062f\u0646 \u0634\u064a \u062a\u0627\u062e\u062f\u0648 \u0628\u0639\u062f.') + '</span>') + '</div>' +
+    '<div style="display:flex;gap:8px;align-items:center">' +
+    '<input id="trCashGive" type="number" inputmode="numeric" min="0" placeholder="' + ccT('cash you add', '\u0643\u0627\u0634 \u0645\u0646 \u0639\u0646\u062f\u0643') + '" style="flex:1;margin:0;padding:9px;font-size:13px">' +
+    '<input id="trCashWant" type="number" inputmode="numeric" min="0" placeholder="' + ccT('cash you ask', '\u0643\u0627\u0634 \u0628\u062a\u0637\u0644\u0628') + '" style="flex:1;margin:0;padding:9px;font-size:13px">' +
+    '</div>' +
+    '<button class="btn primary" id="trSend" type="button" style="padding:11px;font-size:13px">' + ccT('Send the offer', '\u0627\u0628\u0639\u062a \u0627\u0644\u0639\u0631\u0636') + '</button>' +
+    '<div style="font-size:11px;color:#8f88a8">' + ccT('Nothing moves until they accept.', '\u0645\u0627 \u0628\u064a\u062a\u062d\u0631\u0643 \u0634\u064a \u0644\u062d\u062f \u0645\u0627 \u064a\u0642\u0628\u0644.') + '</div>';
+}
+function propTradePost(action) {
+  var body = { code: S.code, playerId: S.playerId, action: action };
+  if (action === 'offer') {
+    body.give = Object.keys(TRADE_SEL.give);
+    body.want = Object.keys(TRADE_SEL.want);
+    body.cashGive = Number(($('trCashGive') || {}).value || 0);
+    body.cashWant = Number(($('trCashWant') || {}).value || 0);
+  }
+  post('/api/prop/trade', body).then(function (r) {
+    if (!r.ok) { var m = $('propMsg'); if (m) m.textContent = (r.body && r.body.error) || 'Not now.'; }
+    else if (action === 'offer') { TRADE_SEL = { give: {}, want: {} }; var b2 = $('propTradeBody'); if (b2) b2.setAttribute('data-sig', ''); }
+  });
+}
 function renderProp(st) {
   var g = st.prop; if (!g) return;
   if (PROP_BUSY) { PROP_PENDING = st; return; }
@@ -5653,6 +5713,7 @@ function renderProp(st) {
   $('propActions').innerHTML = acts;
   $('propScores').innerHTML = propMoneyRows(g);
   propPlaces(g);
+  propTrade(g);
   propMoneyFx(g);
   var jailCard = $('propJail');
   var jailedMe = mine && g.myJail > 0 && g.phase !== 'over';
@@ -5790,6 +5851,18 @@ document.addEventListener('click', function (ev) {
     else if (st.sl && st.sl.myTurn && st.sl.phase !== 'over') { var sb = document.getElementById('slRoll'); if (sb) sb.click(); }
     return;
   }
+  var chip = t.closest ? t.closest('.tr-chip') : null;
+  if (chip) {
+    var key = chip.getAttribute('data-key'), nm = chip.getAttribute('data-name');
+    if (TRADE_SEL[key][nm]) delete TRADE_SEL[key][nm]; else TRADE_SEL[key][nm] = 1;
+    var bd = $('propTradeBody'); if (bd) bd.setAttribute('data-sig', '');
+    if (S.state && S.state.prop) propTrade(S.state.prop);
+    return;
+  }
+  if (t.id === 'trSend') { propTradePost('offer'); return; }
+  if (t.id === 'trAccept') { propTradePost('accept'); return; }
+  if (t.id === 'trDecline') { propTradePost('decline'); return; }
+  if (t.id === 'trCancel') { propTradePost('cancel'); return; }
   var pb = t.closest ? t.closest('.pp-b') : null;
   if (pb) {
     var pdir = pb.getAttribute('data-dir');

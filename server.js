@@ -832,7 +832,7 @@ const PROP_WAS = [
 ];
 const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
-function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, mort: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
+function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, mort: {}, trade: null, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
 function propCut(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 1) > -1; }
 function propCutNext(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 2) > -1; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
@@ -942,6 +942,57 @@ function propSellErr(g, pid, name) {
   const group = propGroupTiles(t.group);
   const high = Math.max.apply(null, group.map(function (x) { return propHouses(g, x.name); }));
   if (propHouses(g, name) < high) return 'Sell the fullest one first.';
+  return '';
+}
+function propTradeClean(g, names, pid) {
+  for (let i = 0; i < names.length; i++) {
+    const n = names[i];
+    const t = propTileByName(n);
+    if (!t) return 'Unknown place: ' + n;
+    if (g.owner[n] !== pid) return propNameOf({ players: [] }, pid) + ' does not own ' + n;
+    if (propHouses(g, n) > 0) return 'Sell the houses on ' + n + ' first.';
+  }
+  return '';
+}
+function propTradeOffer(g, room, pid, b) {
+  const other = room.players.filter(function (x) { return x.id !== pid; })[0];
+  if (!other) return 'There is nobody to trade with yet.';
+  const give = (Array.isArray(b.give) ? b.give : []).map(String).slice(0, 8);
+  const want = (Array.isArray(b.want) ? b.want : []).map(String).slice(0, 8);
+  const cashGive = Math.max(0, Math.min(9999, Math.round(Number(b.cashGive) || 0)));
+  const cashWant = Math.max(0, Math.min(9999, Math.round(Number(b.cashWant) || 0)));
+  if (!give.length && !want.length && !cashGive && !cashWant) return 'Pick something to trade.';
+  let err = propTradeClean(g, give, pid);
+  if (err) return err;
+  err = propTradeClean(g, want, other.id);
+  if (err) return err;
+  const me = propSeatOf(g, pid);
+  if (me && me.cash < cashGive) return 'Not enough cash for that offer.';
+  const them = propSeatOf(g, other.id);
+  if (them && them.cash < cashWant) return 'They do not have that much cash.';
+  g.trade = { from: pid, fromName: propNameOf(room, pid), to: other.id, toName: other.name || '', give: give, want: want, cashGive: cashGive, cashWant: cashWant, at: Date.now(), n: (g.tradeN = (g.tradeN || 0) + 1) };
+  propLog(g, propNameOf(room, pid) + ' offered a trade to ' + (other.name || 'the other player') + '.');
+  return '';
+}
+function propTradeAnswer(g, room, pid, accept) {
+  const tr = g.trade;
+  if (!tr) return 'No trade on the table.';
+  if (tr.to !== pid) return 'That offer is not yours to answer.';
+  if (!accept) {
+    propLog(g, propNameOf(room, pid) + ' said no to the trade.');
+    g.trade = null;
+    return '';
+  }
+  const bad = propTradeClean(g, tr.give, tr.from) || propTradeClean(g, tr.want, tr.to);
+  if (bad) { g.trade = null; return bad; }
+  const a = propSeatOf(g, tr.from), b = propSeatOf(g, tr.to);
+  if (a && a.cash < tr.cashGive) { g.trade = null; return 'They no longer have that cash.'; }
+  if (b && b.cash < tr.cashWant) { g.trade = null; return 'You no longer have that cash.'; }
+  tr.give.forEach(function (n) { g.owner[n] = tr.to; });
+  tr.want.forEach(function (n) { g.owner[n] = tr.from; });
+  if (a && b) { a.cash -= tr.cashGive; b.cash += tr.cashGive; b.cash -= tr.cashWant; a.cash += tr.cashWant; }
+  propLog(g, 'Trade done: ' + (tr.give.join(', ') || 'nothing') + ' for ' + (tr.want.join(', ') || 'nothing') + (tr.cashGive ? ' plus ' + tr.cashGive : '') + '.');
+  g.trade = null;
   return '';
 }
 function propMortValue(t) { return Math.floor((t.price || 0) / 2); }
@@ -1194,7 +1245,7 @@ function propState(room, pid) {
       const full = !!own && t.kind === 'p' && propGroupCount(g, t.group, own) === propGroupSize(t.group);
       const rentNow = (t.kind === 'p' || t.kind === 'st' || t.kind === 'ut') ? propRent(g, t, 1) : (t.rent || 0);
       const rentLabel = t.kind === 'ut' ? (propOwnedCount(g, 'ut', own) > 1 ? '10×' : '4×') : String(rentNow);
-      return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]), houses: propHouses(g, t.name), housePrice: propHousePrice(t), canBuild: !propBuildErr(g, me, t.name), canSell: !propSellErr(g, me, t.name), mortgaged: propIsMort(g, t.name), mortValue: propMortValue(t), unmortCost: propUnmortCost(t), canMortgage: !propMortErr(g, me, t.name), canUnmortgage: !propUnmortErr(g, me, t.name) };
+      return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]), houses: propHouses(g, t.name), housePrice: propHousePrice(t), canBuild: !propBuildErr(g, me, t.name), canSell: !propSellErr(g, me, t.name), mortgaged: propIsMort(g, t.name), mortValue: propMortValue(t), unmortCost: propUnmortCost(t), canMortgage: !propMortErr(g, me, t.name), canUnmortgage: !propUnmortErr(g, me, t.name), tradeable: (t.kind === 'p' || t.kind === 'st' || t.kind === 'ut') && propHouses(g, t.name) === 0 };
     }),
     seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, net: propWorth(g, s.pid), out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
@@ -1202,6 +1253,7 @@ function propState(room, pid) {
     turnColour: turnSeat ? turnSeat.colour : '',
     myTurn: !!turnSeat && turnSeat.pid === me,
     myJail: turnSeat ? (turnSeat.jail || 0) : 0,
+    trade: g.trade ? { from: g.trade.from, fromName: g.trade.fromName, to: g.trade.to, toName: g.trade.toName, give: g.trade.give, want: g.trade.want, cashGive: g.trade.cashGive, cashWant: g.trade.cashWant, n: g.trade.n, mine: g.trade.to === me } : null,
     jailTurns: PROP_JAIL_TURNS,
     jailFee: PROP_JAIL_FEE,
     myCash: turnSeat ? turnSeat.cash : 0,
@@ -3407,6 +3459,25 @@ const server = http.createServer(function (req, res) {
       const out = propRoll(room);
       broadcast(room);
       return json(res, 200, { ok: true, dice: out ? out.dice : g.dice, dice2: g.dice2 || null, phase: g.phase, pending: g.pending });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/prop/trade') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not this game' });
+      const g = propRoom(room);
+      if (g.winner) return json(res, 400, { error: 'the game is over' });
+      let err = '';
+      if (b.action === 'accept' || b.action === 'decline') err = propTradeAnswer(g, room, me.id, b.action === 'accept');
+      else if (b.action === 'cancel') { if (g.trade && g.trade.from === me.id) { g.trade = null; } }
+      else err = propTradeOffer(g, room, me.id, b);
+      if (err) return json(res, 400, { error: err });
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 
