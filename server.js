@@ -2808,6 +2808,11 @@ function watchState(room) {
     title: w.title || '',
     playing: !!w.playing,
     at: Math.round(watchPos(w) * 1000) / 1000,
+    mediaTime: (w.mediaTime != null) ? w.mediaTime : Math.round(watchPos(w) * 1000) / 1000,
+    atMs: w.atMs || 0,
+    startAt: w.startAt || 0,
+    reason: w.reason || '',
+    host: room.host || '',
     seq: w.seq || 0,
     by: w.by || '',
     byName: w.byName || '',
@@ -4960,6 +4965,10 @@ setInterval(function () {
     });
   }
 
+  if ((req.method === 'GET' || req.method === 'POST') && p === '/api/watch/ping') {
+    return json(res, 200, { ts: Date.now() });
+  }
+
   if (req.method === 'POST' && p === '/api/watch/sync') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -4971,14 +4980,22 @@ setInterval(function () {
       // a room driven by the browser extension has no YouTube video of its own;
       // its page-driven sync must still be accepted
       if (!w.video && !b.page) return json(res, 400, { error: 'no video' });
+      // the host publishes its own player's second, stamped with the server's clock at receipt.
+      // every phone then works out the same target from this one timeline.
+      var mt = Number(b.mediaTime != null ? b.mediaTime : b.t);
+      w.mediaTime = Math.max(0, Math.min(86400, isFinite(mt) ? mt : 0));
       w.playing = !!b.playing;
-      w.at = Math.max(0, Math.min(86400, Number(b.t) || 0));
+      w.at = w.mediaTime;
       w.atMs = Date.now();
+      w.reason = String(b.reason || '');
+      // a play or a seek gets a scheduled start so both phones begin on the same instant
+      w.startAt = (w.playing && (w.reason === 'play' || w.reason === 'seek' || w.reason === 'video' || w.reason === 'stall'))
+        ? Date.now() + 1200 : 0;
       w.seq = (w.seq || 0) + 1;
       w.by = me.id;
       w.byName = me.name || '';
       broadcast(room);
-      return json(res, 200, { ok: true, seq: w.seq });
+      return json(res, 200, { ok: true, seq: w.seq, atMs: w.atMs, startAt: w.startAt });
     });
   }
 
