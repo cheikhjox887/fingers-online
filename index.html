@@ -7910,6 +7910,7 @@ function renderOdd(st) {
     var r = o.reveal;
     var mine = r.oddId === S.playerId;
     var head = r.caught ? 'The crew caught the imposter' : 'The imposter got away';
+    if (r.matchOver) head = r.matchWinner === 'crew' ? 'The crew wins the match' : 'The imposter survives the match';
     if (r.mode === 'call') head = mine ? (r.right ? 'You got called out' : 'You got away with it') : (r.right ? 'You called it right' : 'You called it wrong');
     var ballots = (r.ballots || []).map(function (b, bi) {
       var zebra = bi % 2 ? 'rgba(255,255,255,.045)' : 'rgba(255,255,255,.015)';
@@ -7921,6 +7922,7 @@ function renderOdd(st) {
     }).join('');
     rev.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + escText(head) + '</div>' +
       '<div id="oddRevealLine" style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + oddRevealBody(r) + '</div>' +
+      (r.eliminatedName ? '<div style="text-align:center;font-size:12px;color:#fda4af;margin-top:4px">' + escText(r.eliminatedName) + ' is out of the game.</div>' : '') +
       (r.hint ? '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:4px">Hint: ' + escText(r.hint) + '</div>' : '') +
       (r.mode === 'call' ? '' : '<div style="text-align:center;font-size:12px;color:#9a93b8;margin-top:6px">' + (mine ? (r.caught ? 'They saw through you.' : 'You survived the vote.') : (r.iVotedRight ? 'You voted right.' : 'You voted for someone else.')) + '</div>') +
       (ballots ? '<div style="margin-top:14px"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 0 6px">Who voted for whom</div><div style="display:flex;flex-direction:column;gap:5px">' + ballots + '</div></div>' : '') +
@@ -7936,12 +7938,12 @@ function renderOdd(st) {
           var lead = rank === 1 && sc > 0;
           out += '<div dir="' + (LANG === 'ar' ? 'rtl' : 'ltr') + '" style="display:grid;grid-template-columns:22px minmax(0,1fr) 42px;align-items:center;background:' + zb + '">' +
             '<div style="padding:6px 6px;font-size:11px;font-weight:800;color:' + (lead ? '#ffd166' : 'var(--muted)') + ';text-align:center;font-variant-numeric:tabular-nums">' + rank + '</div>' +
-            '<div dir="auto" style="padding:6px 4px;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start">' + escText(p.name) + '</div>' +
+            '<div dir="auto" style="padding:6px 4px;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;' + (p.out ? 'opacity:.45;text-decoration:line-through' : '') + '">' + escText(p.name) + '</div>' +
             '<div style="padding:6px 6px;font-size:15px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:' + (lead ? '#ffd166' : '#f6f4ff') + '">' + sc + '</div></div>';
         });
         return out;
       })() + '</div>' +
-      '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>';
+      (r.matchOver ? '' : '<button class="btn primary" id="oddNext" style="margin-top:10px">Next round</button>');
     // the name lands a beat after the reveal, so the room looks up before it reads who it was
     var revKey = (o.round || 1) + ':' + (r.word || '') + ':' + (r.mode || '');
     if (oddRevealHeld !== revKey) {
