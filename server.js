@@ -4749,6 +4749,21 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  // the host can call the end of a game that has run long enough, which is what puts the room on the final result
+  if (req.method === 'POST' && p === '/api/nhie/end') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'nhie') return json(res, 400, { error: 'not this game' });
+      if (room.host !== me.id) return json(res, 403, { error: 'only the host can end the game' });
+      room.index = (room.deck || []).length;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/restart') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
