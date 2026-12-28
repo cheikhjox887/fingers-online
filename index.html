@@ -10772,7 +10772,7 @@ body.cc-lock #roomLocked,body.cc-lock #roomMature{display:none!important}
 #ccMsg.on{display:block!important}
 #ccStatus{padding:2px 0 0!important}
 /* 2. the call floats in front of the table, tiles 64x80 */
-body.cc-lock #callStrip.floatcall{position:fixed!important;z-index:66!important;left:8px!important;right:auto!important;
+body.cc-lock #callStrip.floatcall:not(.hidden){position:fixed!important;z-index:66!important;left:8px!important;right:auto!important;
   top:calc(var(--sat) + 48px)!important;bottom:auto!important;display:flex!important;flex-direction:row!important;
   align-items:flex-start!important;gap:4px!important;padding:4px!important;border-radius:12px!important;
   background:rgba(12,9,20,.9)!important;border:1px solid rgba(255,255,255,.16)!important;pointer-events:none!important;overflow:visible!important}
@@ -10841,6 +10841,11 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
   text-decoration:underline!important;white-space:nowrap!important}
 #ccUnderHand #ccStackBtn.hidden{display:none!important}
 #ccStatus #ccScoreLine{display:none!important}
+
+/* the top seat's name sits above the played card, and the card always paints over a seat */
+.cc-ro.pos-top .nm{margin-top:-32px!important}
+#ccPileWrap{position:relative;z-index:9}
+#ccRingOpp{z-index:6}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
