@@ -2105,8 +2105,36 @@ function publicState(room, forPid) {
     hasPin: !!room.pinHash,
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
+    dare: room.game === 'tod' && room.current && room.current.kind === 'dare' ? (function () {
+      const votes = room.dareVotes || {};
+      const ids = Object.keys(votes);
+      const done = ids.filter(function (k) { return votes[k] === 'done'; }).length;
+      const chick = ids.filter(function (k) { return votes[k] === 'chickened'; }).length;
+      const needed = Math.max(0, room.players.filter(function (p) { return p.connected; }).length - 1);
+      let verdict = ids.length >= Math.max(1, needed) ? (chick > done ? 'chickened' : 'done') : null;
+      if (!verdict && room.dareAt && Date.now() > room.dareAt) verdict = 'chickened';
+      if (verdict && !room.dareCounted) {
+        room.dareCounted = true;
+        const who = room.current && room.current.byId ? room.players.filter(function (p) { return p.id === room.current.byId; })[0] : null;
+        if (who) {
+          if (verdict === 'done') { who.dares = (who.dares || 0) + 1; who.tdScore = (who.tdScore || 0) + 2; }
+          else { who.chicks = (who.chicks || 0) + 1; who.tdScore = (who.tdScore || 0) - 1; }
+        }
+      }
+      return {
+        endsAt: room.dareAt || 0,
+        votesIn: ids.length,
+        needed: needed,
+        done: done, chickened: chick,
+        myVote: forPid ? (votes[forPid] || null) : null,
+        verdict: verdict,
+        byId: room.current ? (room.current.byId || null) : null,
+        byName: room.current && room.current.byId ? (room.players.filter(function (p) { return p.id === room.current.byId; })[0] || {}).name || '' : '',
+        score: verdict ? (verdict === 'done' ? 2 : -1) : 0
+      };
+    })() : null,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
+      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
     }),
     done: room.game === 'nhie' && started && room.index >= room.deck.length,
     escape: room.game === 'escape' ? escState(room, forPid) : null,
@@ -2153,29 +2181,6 @@ function publicState(room, forPid) {
         result: all ? room.nhieResult : null
       };
     })(),
-    dare: room.game === 'tod' && room.current && room.current.kind === 'dare' ? (function () {
-      const votes = room.dareVotes || {};
-      const ids = Object.keys(votes);
-      const done = ids.filter(function (k) { return votes[k] === 'done'; }).length;
-      const chick = ids.filter(function (k) { return votes[k] === 'chickened'; }).length;
-      const needed = Math.max(0, room.players.filter(function (p) { return p.connected; }).length - 1);
-      const verdict = ids.length >= Math.max(1, needed) ? (chick > done ? 'chickened' : 'done') : null;
-      if (verdict && !room.dareCounted) {
-        room.dareCounted = true;
-        if (verdict === 'done' && room.current && room.current.byId) {
-          const who = room.players.filter(function (p) { return p.id === room.current.byId; })[0];
-          if (who) who.dares = (who.dares || 0) + 1;
-        }
-      }
-      return {
-        endsAt: room.dareAt || 0,
-        votesIn: ids.length,
-        needed: needed,
-        done: done, chickened: chick,
-        myVote: forPid ? (votes[forPid] || null) : null,
-        verdict: verdict
-      };
-    })() : null,
     chat: (room.chat || []).slice(-60)
   };
 }
@@ -3249,6 +3254,16 @@ const server = http.createServer(function (req, res) {
       room.dareAt = kind === 'dare' ? Date.now() + 30000 : 0;
       room.dareVotes = {};
       if (kind === 'dare') room.dareCounted = false; else me.truths = (me.truths || 0) + 1;
+      if (kind === 'dare') {
+        // when the ring runs out the room has to hear about it, so the vote closes on its own
+        if (room.dareTimer) clearTimeout(room.dareTimer);
+        const dareCode = room.code;
+        room.dareTimer = setTimeout(function () {
+          const r2 = rooms.get(dareCode);
+          if (!r2 || !r2.current || r2.current.kind !== 'dare') return;
+          broadcast(r2);
+        }, Math.max(1000, (room.dareAt || 0) - Date.now() + 1200));
+      }
       broadcast(room);
       return json(res, 200, { ok: true, card: room.current });
     });
