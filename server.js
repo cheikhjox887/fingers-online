@@ -750,7 +750,23 @@ function ludoState(room, pid) {
 // ---- snakes and ladders -------------------------------------------------
 const SL_LADDERS = { 2: 38, 7: 14, 8: 31, 15: 26, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 78: 98 };
 const SL_SNAKES = { 16: 6, 46: 25, 49: 11, 62: 19, 64: 60, 74: 53, 89: 68, 92: 88, 95: 75, 99: 80 };
-function slInit() { return { players: [], turn: 0, dice: null, dice2: null, phase: 'roll', winner: null, order: [], log: [], startedAt: 0 }; }
+// The Jawaker board: obstacles and power-up squares, placed by us and written into the rules.
+// Spikes send you back one, a bouncer pushes you one forward, and a trap box drops you
+// to the snake head at or below it, so the snake does the falling.
+const SL_SPIKES = [19, 44, 73];
+const SL_BOUNCERS = [25, 58, 84];
+const SL_TRAPS = [33, 61, 92];
+const SL_POWER = { 12: 'switch', 27: 'mult', 39: 'advance', 52: 'red', 64: 'blizzard', 77: 'shield', 88: 'reverse' };
+const SL_POWER_NAME = {
+  switch: 'Switch', mult: 'Multiplier', advance: 'Advancement', red: 'Red Button',
+  blizzard: 'Blizzard', shield: 'Shield', reverse: 'Reverse'
+};
+function slTrapTarget(square) {
+  let best = 0;
+  Object.keys(SL_SNAKES).forEach(function (k) { const h = Number(k); if (h < square && h > best) best = h; });
+  return best ? SL_SNAKES[best] : Math.max(1, square - 10);
+}
+function slInit() { return { players: [], turn: 0, dice: null, dice2: null, phase: 'roll', winner: null, order: [], log: [], startedAt: 0, power: {}, mult: {}, adv: {}, reverse: {}, blizzard: {}, rolls: {}, orderReady: false }; }
 function slRoom(room) { if (!room.sl) room.sl = slInit(); return room.sl; }
 function slSeats(room) {
   const g = slRoom(room);
@@ -781,8 +797,30 @@ function slState(room, pid) {
     order: (g.order || []).map(function (id) { return nameOf(id); }),
     ladders: SL_LADDERS,
     snakes: SL_SNAKES,
+    spikes: SL_SPIKES,
+    bouncers: SL_BOUNCERS,
+    traps: SL_TRAPS,
+    powerAt: SL_POWER,
+    powerNames: SL_POWER_NAME,
+    held: g.power[(pid || ids[0])] || null,
+    heldName: g.power[(pid || ids[0])] ? SL_POWER_NAME[g.power[(pid || ids[0])]] : '',
+    canUse: !!(g.power[(pid || ids[0])] && turnSeat && turnSeat.pid === (pid || ids[0]) && g.phase !== 'over'),
+    orderRolls: (g.rolls || {}),
     last: g.log[g.log.length - 1] || null
   };
+}
+// turn order is decided by a roll before the first turn
+function slOrderRoll(room) {
+  const g = slRoom(room);
+  const seats = slSeats(room);
+  g.rolls = {};
+  seats.forEach(function (s) { g.rolls[s.pid] = 1 + Math.floor(Math.random() * 6); });
+  const ranked = seats.slice().sort(function (a, b) { return (g.rolls[b.pid] || 0) - (g.rolls[a.pid] || 0); });
+  g.players = ranked;
+  g.turn = 0;
+  g.orderReady = true;
+  g.log.push({ move: 'order', rolls: g.rolls });
+  return ranked;
 }
 
 // ---- four in a row -----------------------------------------------------
@@ -3865,30 +3903,95 @@ const server = http.createServer(function (req, res) {
       if (g.phase === 'over') return json(res, 400, { error: 'the game is over' });
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      if (!g.orderReady) { slOrderRoll(room); broadcast(room); return json(res, 200, { ok: true, order: true, rolls: g.rolls }); }
       // one die, and you never stand still at the top: overshooting bounces you back
       const s1 = 1 + Math.floor(Math.random() * 6);
-      const dice = s1;
+      let dice = s1;
+      if (g.mult[seat.pid]) { dice = s1 * 2; g.mult[seat.pid] = false; }
+      if (g.adv[seat.pid]) { dice = g.adv[seat.pid]; g.adv[seat.pid] = 0; }
+      const backwards = !!g.reverse[seat.pid];
+      if (backwards) g.reverse[seat.pid] = false;
+      const laddersFrozen = !!g.blizzard[seat.pid];
+      if (laddersFrozen) g.blizzard[seat.pid] = false;
       g.dice = dice;
       g.dice2 = [s1];
       g.startedAt = g.startedAt || Date.now();
       let pos = seat.pos;
       let move = 'moved';
-      if (pos + dice > 100) { pos = 200 - (pos + dice); move = 'bounce'; }
+      if (backwards) {
+        pos = pos - dice;
+        if (pos < 1) pos = 1 + (1 - pos);
+        move = 'reverse';
+      } else if (pos + dice > 100) { pos = 200 - (pos + dice); move = 'bounce'; }
       else pos = pos + dice;
-      if (pos < 100 && SL_LADDERS[pos]) { pos = SL_LADDERS[pos]; move = 'ladder'; }
-      else if (pos < 100 && SL_SNAKES[pos]) { pos = SL_SNAKES[pos]; move = 'snake'; }
+      // ladders and snakes
+      if (!backwards) {
+        if (!laddersFrozen && pos < 100 && SL_LADDERS[pos]) { pos = SL_LADDERS[pos]; move = 'ladder'; }
+        else if (pos < 100 && SL_SNAKES[pos]) {
+          if (g.power[seat.pid] === 'shield') { g.power[seat.pid] = null; move = 'shield'; }
+          else { pos = SL_SNAKES[pos]; move = 'snake'; }
+        }
+      }
+      // obstacles
+      if (SL_SPIKES.indexOf(pos) > -1) {
+        if (g.power[seat.pid] === 'shield') { g.power[seat.pid] = null; move = 'shield'; }
+        else { pos = Math.max(1, pos - 1); move = 'spike'; }
+      } else if (SL_BOUNCERS.indexOf(pos) > -1) { pos = Math.min(100, pos + 1); move = 'bouncer'; }
+      else if (SL_TRAPS.indexOf(pos) > -1) {
+        if (g.power[seat.pid] === 'shield') { g.power[seat.pid] = null; move = 'shield'; }
+        else { pos = slTrapTarget(pos); move = 'trap'; }
+      }
       seat.pos = pos;
-      g.log.push({ pid: seat.pid, dice: dice, dice2: [s1], to: pos, move: move });
+      // landing on a power-up square claims it, but only if your hands are empty
+      let claimed = null;
+      if (SL_POWER[pos] && !g.power[seat.pid]) { g.power[seat.pid] = SL_POWER[pos]; claimed = SL_POWER[pos]; }
+      g.log.push({ pid: seat.pid, dice: dice, dice2: [s1], to: pos, move: move, claimed: claimed });
       if (pos >= 100 && !g.winner) {
         g.winner = seat.pid;
-        g.order = [seat.pid].concat(seats.filter(function (s) { return s.pid !== seat.pid; }).sort(function (a, b) { return b.pos - a.pos; }).map(function (s) { return s.pid; }));
+        g.order = [seat.pid].concat(seats.filter(function (x) { return x.pid !== seat.pid; }).sort(function (a, b) { return b.pos - a.pos; }).map(function (x) { return x.pid; }));
         g.phase = 'over';
         broadcast(room);
-        return json(res, 200, { ok: true, dice: dice, dice2: [s1], won: true, pos: pos });
+        return json(res, 200, { ok: true, dice: dice, dice2: [s1], won: true, pos: pos, move: move, claimed: claimed });
       }
       g.turn = (g.turn + 1) % seats.length;
       broadcast(room);
-      return json(res, 200, { ok: true, dice: dice, dice2: [s1], pos: pos, move: move });
+      return json(res, 200, { ok: true, dice: dice, dice2: [s1], pos: pos, move: move, claimed: claimed });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/sl/use') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'sl') return json(res, 400, { error: 'not a snakes and ladders room' });
+      const g = slRoom(room);
+      const seats = slSeats(room);
+      const seat = seats[g.turn];
+      if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
+      const held = g.power[me.id];
+      if (!held) return json(res, 400, { error: 'you are not holding a power-up' });
+      if (held === 'shield') return json(res, 400, { error: 'the shield works by itself' });
+      if (held === 'switch') {
+        const spots = seats.map(function (x) { return x.pos; });
+        for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+        seats.forEach(function (x, i) { x.pos = spots[i]; });
+        g.log.push({ move: 'power', by: me.id, power: 'switch' });
+      } else if (held === 'mult') { g.mult[me.id] = true; g.log.push({ move: 'power', by: me.id, power: 'mult' }); }
+      else if (held === 'advance') {
+        const steps = Math.max(1, Math.min(3, Number(b.steps) || 3));
+        g.adv[me.id] = steps;
+        g.log.push({ move: 'power', by: me.id, power: 'advance', steps: steps });
+      } else if (held === 'red') {
+        Object.keys(g.power).forEach(function (k) { g.power[k] = null; });
+        g.mult = {}; g.adv = {};
+        g.log.push({ move: 'power', by: me.id, power: 'red' });
+      } else if (held === 'blizzard') { g.blizzard[me.id] = true; g.log.push({ move: 'power', by: me.id, power: 'blizzard' }); }
+      else if (held === 'reverse') { g.reverse[me.id] = true; g.log.push({ move: 'power', by: me.id, power: 'reverse' }); }
+      g.power[me.id] = null;
+      broadcast(room);
+      return json(res, 200, { ok: true, used: held });
     });
   }
 
