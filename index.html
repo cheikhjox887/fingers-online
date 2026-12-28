@@ -7924,10 +7924,18 @@ try {
 } catch (e) {}
 
 // ---- new build notice -------------------------------------------------
-var BUILD = null;
+var BUILD = null, UPD_TOLD = false;
+function updBusy() {
+  var rv = document.getElementById('roomView');
+  if (!rv || rv.classList.contains('hidden')) return false;
+  var st = (window.S && S.state) || {};
+  if (st.game && st.prop && st.prop.phase === 'over') return false;
+  return true;
+}
 function showUpd() {
+  if (UPD_TOLD || updBusy()) return;
   var el = document.getElementById('updBar');
-  if (el) el.classList.add('show');
+  if (el) { UPD_TOLD = true; el.classList.add('show'); }
 }
 function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
