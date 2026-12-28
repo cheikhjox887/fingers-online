@@ -10853,6 +10853,15 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #callStrip.floatcall > div[id^="tile-"]{touch-action:none!important}
 #callStrip.floatcall > div[id^="tile-"] video,
 #callStrip.floatcall > div[id^="tile-"] > div{pointer-events:none!important}
+
+/* in the floating strip the mic and camera buttons are always there: the room's "light"
+   mode used to hide them three seconds after the call started, so taps hit nothing */
+body.call-light #callStrip.floatcall #callBar #micBtn,
+body.call-light #callStrip.floatcall #callBar #camBtn{display:inline-flex!important}
+#callStrip.floatcall #callBar .btn{min-width:34px!important;min-height:30px!important;flex:0 0 auto!important}
+/* an enlarged tile is a child of the page, not of the strip, so its video has to be
+   told separately not to eat the second tap that shrinks it again */
+.zoomed-tile video,.zoomed-tile > div{pointer-events:none!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
