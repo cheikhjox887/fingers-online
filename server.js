@@ -5020,7 +5020,8 @@ setInterval(function () {
       } else {
         w.startAt = 0;
       }
-      w.seq = (w.seq || 0) + 1;
+      // a heartbeat refreshes the timeline but is not a command: no new seq, nothing re-applies
+      if (String(b.reason || '') !== 'beat') w.seq = (w.seq || 0) + 1;
       w.by = me.id;
       w.byName = me.name || '';
       broadcast(room);
