@@ -1281,8 +1281,8 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div class="qcard" data-tier="escape">
         <div class="top"><span id="xoStatus">Round 1</span><span id="xoYou"></span></div>
         <div>
-          <div class="eyebrow">X O · both of you pick at the same time</div>
-          <p class="q" id="xoLine" style="font-size:16px;line-height:1.38;font-weight:700">Pick a square. Your partner is picking one too. If you both pick the same square it is burned and nobody gets it.</p>
+          <div class="eyebrow">X O · one square each turn</div>
+          <p class="q" id="xoLine" style="font-size:16px;line-height:1.38;font-weight:700">X starts. Take a square, then it is their turn. Three in a row wins.</p>
         </div>
         <div id="xoSub" style="font-size:12px;opacity:.9"></div>
       </div>
@@ -3923,18 +3923,17 @@ function renderXo(st) {
       else if (mk === 'O') b.innerHTML = '<svg viewBox="0 0 40 40" style="width:56%;height:56%;display:block" aria-hidden="true"><circle cx="20" cy="20" r="10.6" fill="none" stroke="#5ee9a4" stroke-width="4.4"/></svg>';
       else b.textContent = mk;
     }
-    b.disabled = x.done || !!cell || x.myPick != null || !x.twoPlayers;
+    b.disabled = x.done || !!cell || !x.twoPlayers || !x.myTurn;
     if (x.line && x.line.indexOf(i) > -1) b.style.boxShadow = 'inset 0 0 0 2px rgba(255,209,102,.9),0 0 22px rgba(255,209,102,.28)';
     b.onclick = function () { post('/api/xo/pick', { code: S.code, playerId: S.playerId, cell: i }); };
     grid.appendChild(b);
   });
   $('xoStatus').textContent = x.done ? 'Finished' : ('Round ' + (x.round + 1));
   $('xoYou').textContent = 'You ' + x.myWins + ' – ' + x.oppWins + ' them';
-  var justBurned = !x.done && x.myPick == null && x.last && x.last.clash != null;
   $('xoLine').textContent = x.done
     ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
-    : (x.myPick != null ? 'Picked. Waiting for your partner…' : (justBurned ? 'Same square. It burned.' : 'Pick a square. Your partner is picking one too. Same square burns.'));
-  $('xoSub').textContent = x.twoPlayers ? ('Burned: ' + x.board.filter(function (c) { return c === '#'; }).length) : 'Waiting for a second player.';
+    : (x.myTurn ? ccT('Your turn. Tap a square.', 'دورك. اضغط ع مربع.') : ccT('Their turn…', 'دور رفيقك…'));
+  $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : 'Waiting for a second player.';
   var end = $('xoEnd');
   end.classList.toggle('hidden', !x.done);
   if (x.done) {

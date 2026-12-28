@@ -1136,7 +1136,7 @@ function propState(room, pid) {
 
 // ---- x o and hangman ---------------------------------------------------
 const XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false }; }
+function xoInit() { return { picks: {}, marks: {}, board: [null,null,null,null,null,null,null,null,null], round: 0, winner: null, line: null, done: false, last: null, wins: {}, matchOver: false, turn: 'X' }; }
 function xoRoom(room) { if (!room.xo) room.xo = xoInit(); return room.xo; }
 function xoMarks(room) {
   const x = xoRoom(room);
@@ -1157,7 +1157,9 @@ function xoState(room, pid) {
     myWins: x.wins[me] || 0, oppWins: x.wins[opp] || 0, matchOver: !!x.matchOver,
     myPick: x.picks[me] == null ? null : x.picks[me],
     oppPicked: x.picks[opp] == null ? false : true,
-    twoPlayers: ids.length >= 2
+    twoPlayers: ids.length >= 2,
+    turn: x.turn || 'X',
+    myTurn: (marks[me] || 'X') === (x.turn || 'X')
   };
 }
 function xoCheck(board) {
@@ -2566,9 +2568,22 @@ const server = http.createServer(function (req, res) {
       const cell = Number(b.cell);
       if (!(cell >= 0 && cell <= 8)) return json(res, 400, { error: 'bad square' });
       if (x.board[cell]) return json(res, 400, { error: 'that square is gone' });
-      if (x.picks[me.id] != null) return json(res, 400, { error: 'already picked' });
-      x.picks[me.id] = cell;
-      xoResolve(room);
+      const marks = xoMarks(room);
+      const myMark = marks[me.id] || 'X';
+      if (x.turn && myMark !== x.turn) return json(res, 400, { error: 'not your turn' });
+      x.board[cell] = myMark;
+      x.last = { cell: cell, mark: myMark };
+      x.turn = myMark === 'X' ? 'O' : 'X';
+      x.picks = {};
+      const xr = xoCheck(x.board);
+      if (xr) {
+        x.winner = xr.winner; x.line = xr.line; x.done = true;
+        if (xr.winner !== 'draw') {
+          const wid = room.players.filter(function (pp) { return (marks[pp.id] || 'X') === xr.winner; })[0];
+          if (wid) x.wins[wid.id] = (x.wins[wid.id] || 0) + 1;
+          if (wid && x.wins[wid.id] >= 2) x.matchOver = true;
+        }
+      }
       broadcast(room);
       return json(res, 200, { ok: true });
     });
