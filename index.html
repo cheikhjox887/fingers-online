@@ -1176,7 +1176,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
 .wildminis i:nth-child(2){transform:translateX(-50%) rotate(-10deg)}
 .wildminis i:nth-child(3){transform:translateX(-50%) rotate(10deg)}
 .wildminis i:nth-child(4){transform:translateX(-50%) rotate(30deg)}
-.lc.c-wild .lc-sym{right:auto!important;left:8px!important;top:auto!important;bottom:auto!important;width:34px!important;height:34px!important;margin-top:70px}
+.lc.c-wild .lc-sym{width:34px!important;height:34px!important}
 </style>
 </head>
 <body>
@@ -1804,7 +1804,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
           <button class="btn ghost" data-ccdraw id="ccDrawBtn" type="button" style="flex:1;min-height:46px;font-size:14px">Draw a card</button>
         </div>
         <div id="ccActions">
-          <button class="btn primary" id="ccCall" type="button" style="width:100%">Last card!</button>
+          <div id="ccMe"><span id="ccMeTring"></span><div id="ccMeAv">?</div><div id="ccMeName"></div></div><button class="btn primary" id="ccCall" type="button">Last card!</button>
         </div>
         <div id="ccPickBox" class="hidden"><div id="ccPickTitle"></div><div id="ccPickRow"></div><button id="ccPickCancel" type="button"></button></div>
         <div id="ccEnd" class="hidden"></div>
@@ -5248,8 +5248,8 @@ function lcCardHtml(card, opts) {
   if (opts.rise) cls += ' rise';
   if (opts.flip) cls += ' flip';
   var drawN = v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : '';
-  var corner = drawN ? escText(drawN) : isNum ? escText(v) : lcSym(v);
-  var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '<span class="lc-bignum">' + escText(v) + '</span>' : '<span class="lc-sym">' + lcSym(v) + '</span>';
+  var corner = drawN ? escText(drawN) : isNum ? escText(v) : (v === 'wild' ? 'W' : lcSym(v));
+  var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '<span class="lc-bignum">' + escText(v) + '</span>' : (v === 'wild' ? '<span class="lc-big">W</span>' : '<span class="lc-sym">' + lcSym(v) + '</span>');
   var minis = ((card && card.c) === 'wild') ? '<span class="wildminis"><i></i><i></i><i></i><i></i></span>' : '';
   var suit = lcSuitMark((card && card.c) || '');
   var cornerHtml = '<span class="lc-v">' + corner + '</span>' + (suit ? '<span class="lc-st">' + suit + '</span>' : '');
@@ -5317,18 +5317,34 @@ function ccLayoutHand() {
   }
 }
 
-var ccTimerRAF = null;
-function ccPaintTimer(g) {
-  if (ccTimerRAF) { cancelAnimationFrame(ccTimerRAF); ccTimerRAF = null; }
+var ccTimerInt = null;
+function ccPaintTimer() {
+  var st = (window.S && S.state && S.state.cc) ? S.state.cc : null;
   var el = document.querySelector('.cc-ro.on .tring');
-  if (!el || !g || !g.turnEnds || g.phase === 'over') return;
-  var span = g.turnMs || 30000;
-  var left = Math.max(0, g.turnEnds - Date.now());
-  var p = Math.max(0, Math.min(1, left / span));
-  el.style.setProperty('--p', (p * 360).toFixed(1) + 'deg');
-  if (p <= 0) return;
-  ccTimerRAF = requestAnimationFrame(function () { ccPaintTimer(g); });
+  var mine = document.getElementById('ccMeTring');
+  var over = !st || st.phase === 'over' || !st.turnEnds;
+  var span = (st && st.turnMs) || 30000;
+  var p = over ? 0 : Math.max(0, Math.min(1, (st.turnEnds - Date.now()) / span));
+  var deg = (p * 360).toFixed(1) + 'deg';
+  function spark(node, rad) {
+    var sp = node.querySelector('i');
+    if (!sp) { sp = document.createElement('i'); node.appendChild(sp); }
+    var ang = p * 2 * Math.PI;
+    sp.style.transform = 'translate(' + (rad * Math.sin(ang)).toFixed(1) + 'px,' + (-rad * Math.cos(ang)).toFixed(1) + 'px)';
+  }
+  if (el) { el.style.setProperty('--p', deg); spark(el, 32.5); }
+  if (mine) {
+    var on = !!(st && st.myTurn && st.phase !== 'over');
+    mine.style.display = on ? 'block' : 'none';
+    if (on) { mine.style.setProperty('--p', deg); spark(mine, 30.5); }
+  }
 }
+function ccTimerStart() {
+  if (ccTimerInt) return;
+  ccTimerInt = setInterval(ccPaintTimer, 200);
+  ccPaintTimer();
+}
+ccTimerStart();
 function renderCc(st) {
   var g = st.cc; if (!g) return;
   if (ccPendingWild && (!g.myTurn || !(g.hand || []).some(function (c) { return c.id === ccPendingWild; }))) ccPendingWild = null;
@@ -5491,6 +5507,10 @@ function renderCc(st) {
   ccCb.disabled = g.phase === 'over' || notMine || g.called || (g.counts.filter(function (c) { return c.id === S.playerId; })[0] || {}).n !== 2;
   ccCb.style.borderColor = g.called ? 'rgba(34,197,94,.6)' : '';
   ccCb.textContent = g.called ? ccT('Called', 'منادى') : ccT('Last card!', 'آخر كرت!');
+  var meAv = $('ccMeAv'), meNm = $('ccMeName');
+  var meName = (S.name || (S.me && S.me.name) || 'You');
+  if (meAv) meAv.textContent = (meName.charAt(0) || '?').toUpperCase();
+  if (meNm) meNm.textContent = meName;
 
   var sndB = $('ccSound'); if (sndB) { sndB.classList.toggle('off', !SND.on); sndB.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off'); }
   var pick = $('ccPickBox');
@@ -10560,6 +10580,37 @@ langSet(LANG);
 <style>
 #ageGate{background:rgba(6,4,14,.9)!important;}
 #ageGate .card{background:linear-gradient(180deg,#1c1633,#120e1f)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 30px 90px rgba(0,0,0,.72)}
+
+/* turn timer: 5px ring with a spark dot at the draining head */
+.cc-ro .tring{-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))!important;
+  mask:radial-gradient(circle closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))!important}
+.cc-ro .tspark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+  background:#FFC21A;box-shadow:0 0 7px rgba(255,194,26,.95);pointer-events:none;z-index:2}
+
+/* player bar: own avatar, name pill and the gold primary */
+#ccActions{flex:0 0 auto;display:flex;align-items:center;gap:14px;height:112px;box-sizing:border-box;
+  background:#0E0E10;border-radius:14px 14px 0 0;margin:2px 8px -8px;padding:12px 14px;position:relative}
+#ccMe{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;width:58px}
+#ccMeAv{width:58px;height:58px;border-radius:50%;background:#1B1B1F;border:2px solid #FFC21A;color:#FFC21A;
+  display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:800;line-height:1}
+#ccMeName{font-size:11px;font-weight:600;color:#fff;background:#0D0D0F;border:1px solid rgba(255,255,255,.85);
+  border-radius:9px;padding:1px 8px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#ccActions #ccCall{flex:1;min-height:44px;height:44px;border-radius:8px;font-size:18px;font-weight:800;
+  background:linear-gradient(180deg,#FFD60A,#E8A800 55%,#C4741C);color:#fff;border:0;
+  box-shadow:0 3px 0 #7A4A0E,0 6px 10px rgba(0,0,0,.4);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#ccActions #ccCall:disabled{background:#3A3A3E;color:#8B8B90;box-shadow:none;text-shadow:none;opacity:1;filter:none;border:0}
+
+#ccMe{position:relative}
+#ccMeTring{position:absolute;top:-4px;left:50%;margin-left:-33px;width:66px;height:66px;border-radius:50%;display:none;
+  pointer-events:none;z-index:2;
+  background:conic-gradient(#FFC21A var(--p,360deg),rgba(255,255,255,.10) 0);
+  -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+  mask:radial-gradient(circle closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+  filter:drop-shadow(0 0 4px rgba(255,194,26,.55))}
+#ccMeTring .tspark,#ccMeTring i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+  border-radius:50%;background:#FFC21A;box-shadow:0 0 7px rgba(255,194,26,.95)}
+
+.lc-hand.c-wild .wildminis{right:auto;left:6px;bottom:8px;transform:scale(.82);transform-origin:0 100%}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
