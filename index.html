@@ -1037,7 +1037,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         </button>
         <button class="gcard" id="gameCc" data-cat="cards" aria-pressed="false" type="button">
           <span class="gcard-ico" aria-hidden="true"></span>
-          <span class="gcard-name">Last Card</span>
+          <span class="gcard-name">OONO</span>
           <span class="gcard-cat">Cards · 2-6 players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
@@ -1449,6 +1449,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         </div>
       </div>
       <div id="hangKeys" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px"></div>
+      <div style="display:flex;gap:6px;width:100%;margin-top:6px">
+        <input id="hangWordIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Guess the whole word" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#f6f4ff;font-size:13px">
+        <button class="btn ghost" id="hangWordGo" type="button" style="padding:10px 12px;font-size:12px">Guess</button>
+      </div>
       <div id="hangEnd" class="card hidden" style="padding:18px;gap:10px"></div>
     </div>
 
@@ -4828,25 +4832,6 @@ function renderHang(st) {
     };
     keys.appendChild(b);
   });
-  var drow = document.createElement('div');
-  drow.style.cssText = 'display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin-top:2px';
-  '0123456789'.split('').forEach(function (ch) {
-    var hit = h.guessed.indexOf(ch) > -1;
-    var used = hit || h.wrong.indexOf(ch) > -1;
-    var db = document.createElement('button');
-    db.type = 'button'; db.textContent = ch;
-    db.style.cssText = 'flex:1 1 0;min-width:0;padding:9px 0;border-radius:9px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
-    db.disabled = used || h.done || !h.twoPlayers || !!h.waiting;
-    db.onclick = function () {
-      post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }).then(function (r) {
-        if (!r || !r.ok || !r.body) return;
-        if (r.body.hit === false) { hangShake(); Sfx.wrong(); }
-        else if (r.body.hit === true) Sfx.hop(2);
-      });
-    };
-    drow.appendChild(db);
-  });
-  keys.appendChild(drow);
   var end = $('hangEnd');
   end.classList.toggle('hidden', !h.done);
   if (h.done) {
@@ -5577,7 +5562,7 @@ var PICK_ICONS = {
   gameWatch: '<rect x="2.8" y="4.5" width="18.4" height="12.4" rx="2.4"/><path d="M10.4 8.2v5.2l4.6-2.6z" fill="currentColor" stroke="none"/><path d="M8 20.2h8"/>'
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
-var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
+var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'OONO', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
 function paintHeroCount() {
   var el = document.getElementById('heroSub');
   if (!el) return;
@@ -7003,6 +6988,15 @@ function renderSl(st) {
 }
 document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'slUse') { post('/api/sl/use', { code: S.code, playerId: S.playerId }).then(function () { Sfx.tap(); }); return; }
+  if (ev.target && ev.target.id === 'hangWordGo') {
+    var wi = $('hangWordIn');
+    var val = (wi && wi.value || '').trim();
+    if (val.length > 1) post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: val }).then(function (r) {
+      if (r && r.ok && r.body) { if (r.body.hit) Sfx.hop(3); else { hangShake(); Sfx.wrong(); } }
+      if (wi) wi.value = '';
+    });
+    return;
+  }
   if (ev.target && /^slUse[123]$/.test(ev.target.id)) { post('/api/sl/use', { code: S.code, playerId: S.playerId, steps: Number(ev.target.id.slice(-1)) }).then(function () { Sfx.tap(); }); return; }
   if (ev.target && ev.target.id === 'slRoll') {
     var over = S.state && S.state.sl && S.state.sl.phase === 'over';
@@ -8329,7 +8323,7 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever'; }
+function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'OONO' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever'; }
 // one description per game, so no game ever shows another game's cards or rules
 var GAME_NOTE = {
   nhie: 'Everyone answers each card. Points for confessions.',
@@ -8338,7 +8332,7 @@ var GAME_NOTE = {
   xo: 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.',
   hang: 'Both of you get your own word and race to solve it. Six misses and you are out.',
   odd: 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.',
-  cc: 'Last Card: match the colour or the number, and the first hand to empty wins the round. Call your last card before you play it.',
+  cc: 'OONO: match the colour or the number, and the first hand to empty wins the round. Call your last card before you play it. OONO Plus adds stacking: a Draw 2 takes a Draw 2 or a Wild Draw 4, a Wild Draw 4 takes only another Wild Draw 4, and whoever cannot answer draws the pile.',
   ludo: 'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.',
   sl: 'Roll the die and race to square 100. Overshoot and you bounce back. Jawaker board on our own 100 squares: spikes at 19, 44 and 73 send you back one; bouncers at 25, 58 and 84 push you one forward; trap boxes at 33, 61 and 92 drop you to the snake head below. Power-up squares at 12 (Switch), 27 (Multiplier), 39 (Advancement), 52 (Red Button), 64 (Blizzard), 77 (Shield) and 88 (Reverse): landing on one claims it, you hold one at a time, and you use it before you roll. Turn order is decided by a roll before the first turn.',
   c4: 'Drop a disc in a column. Four in a row, across, down or diagonal, wins.',
@@ -8972,7 +8966,7 @@ var AR = {
   'Your turn': 'دورك',
   'Haggle': 'فاصل',
   'Red': 'أحمر',
-  'Last Card · match the colour or the number': 'آخر كرت · لاقي نفس اللون أو نفس الرقم',
+  'OONO · match the colour or the number': 'أونو · لاقي نفس اللون أو نفس الرقم',
   'Match the colour or the number. Wilds go on anything.': 'طابق اللون أو الرقم. الوايلد على أي شي.',
   'Draw a card': 'اسحب كرت',
   'Last card!': 'آخر كرت!',
@@ -9180,7 +9174,7 @@ Object.assign(AR, {
   'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.': 'التنين بتختارو مربّع بنفس الوقت. نفس المربّع بيحرق وما حدا بياخدو. تلاتة ع خط بتربح.',
   'Both of you get your own word and race to solve it. Six misses and you are out.': 'كل واحد عندو كلمة مخفية، والتلزيم مين يخلّصها أول. ست غلطات وبتطلع من اللعبة.',
   'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.': 'الكل بياخد نفس الكلمة السرّية إلا واحد منكن، ما بياخد شي وعليه يلفّق. إشارات، وبعدها تصويت.',
-  'Last Card: match the colour or the number, and the first hand to empty wins. Call your last card before you play it.': 'آخر كرت: لاقي نفس اللون أو نفس الرقم، وأول واحد تفرغ إيدو بيربح. نادي «آخر كرت!» قبل ما تلعبو.',
+  'OONO: match the colour or the number, and the first hand to empty wins the round. Call your last card before you play it. OONO Plus adds stacking: a Draw 2 takes a Draw 2 or a Wild Draw 4, a Wild Draw 4 takes only another Wild Draw 4, and whoever cannot answer draws the pile.': 'أونو: لاقي نفس اللون أو نفس الرقم، وأول واحد تفرغ إيدو بيربح الجولة. نادي «آخر كرت!» قبل ما تلعبو. أونو بلس بيضيف التجميع: الجومرك بترد عليها جومرك أو ٢ات٣، وال٢ات٣ ما بترد عليها غير ٢ات٣، واللي ما عندو جواب بيسحب الكومة.',
   'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.': 'أربع قطع لكل واحد. ارمي ستّة تا تطلّع وحدة، وإذا وقفت ع قطعة غيرك بترجّعها، وأول واحد يوصّل الأربعة عالبيت بيربح.',
   'Roll the dice, climb the ladders and slide down the snakes, and the first to square 100 wins.': 'ارمي الزهر، اطلّع عالسلالم وانزل عالحيّات، وأول واحد بيوصل المربّع ١٠٠ بيربح.',
   'Drop a disc in a column. Four in a row, across, down or diagonal, wins.': 'نزّل قرص بعمود. أربعة ع خط، بالعرض أو بالطول أو بالزاوية، بتربح.',
@@ -9488,7 +9482,7 @@ Object.assign(AR, {
   'Under 18: leave this room. Public rooms are for adults.': 'أقل من 18: اطلع من هالغرفة. الغرف العامة للكبار.',
   'Put your date of birth first.': 'حط تاريخ ميلادك أول شي.',
   'This room is 18+ only. You can join a private room instead.': 'هالغرفة 18+ بس. فيك تنضم لغرفة خاصة.',
-  'Last Card · match the suit or the number': 'آخر كرت · طابق اللون أو الرقم',
+  'OONO · match the suit or the number': 'أونو · طابق اللون أو الرقم',
   'Pick a suit': 'اختار اللون',
   'Pick a colour': 'اختار اللون',
   'Your turn: say one word.': 'دورك: قول كلمة وحدة.',
@@ -9755,7 +9749,7 @@ Object.assign(AR, {
   'Truth or Dare': 'صدق ولا تحدي',
   'Hangman': 'المشنقة',
   'Imposter': 'الجاسوس',
-  'Last Card': 'الكارت الأخير',
+  'OONO': 'أونو',
   'Ludo': 'لودو',
   'Snakes & Ladders': 'الحيّة والسلّم',
   '4 in a Row': 'أربعة ع خط',
