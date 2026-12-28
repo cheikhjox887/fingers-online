@@ -3900,6 +3900,7 @@ function watchMake() {
 // ---- Watch Together sync -------------------------------------------------
 // One clock per phone against the server, one authority for the timeline (the host),
 // and corrections that never jump the picture unless they have to.
+var WATCH_CORRECT = false;
 var WC = { off: 0, ok: false, samples: [], joined: 0 };
 function wcNow() { return performance.now() + WC.off; }
 function wcPing() {
@@ -4038,6 +4039,9 @@ function watchTick() {
   }
   if (state === 3 || frozen) return;             // buffering: wait for it, never fight it
   var err = curNow - watchTarget();               // positive means this phone is ahead
+  // corrections are off in this build: measure only, never change rate or seek on our own.
+  // Playing reliably comes first; the correction state machine is re-added behind this flag.
+  if (!WATCH_CORRECT) { W.lastErr = err; return; }
   // learn the leads from the error that is left after the last correction
   if (W.afterStart || W.afterSeek) {
     if (Math.abs(err) < 0.7) {
