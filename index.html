@@ -845,7 +845,8 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 .watch-empty-note{font-size:12px;line-height:1.45;color:#b9b2d0;margin:0;max-width:290px}
 #watchTools{display:none;gap:6px;flex-wrap:nowrap;align-items:center}
 #watchTools.on{display:flex}
-#watchSound,#watchBig,#watchPlay,#watchBack,#watchFwd{font-size:11px;font-weight:800;padding:6px 8px;white-space:nowrap;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166}
+#watchSound,#watchBig,#watchPlay,#watchBack,#watchFwd,#watchRejoin{font-size:11px;font-weight:800;padding:6px 8px;white-space:nowrap;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166}
+#watchRejoin{border-color:#ffd166!important;background:#3a2a00!important;color:#ffd166!important}
 #watchBack,#watchFwd,#watchPlay{color:#bfe8ff}
 #watchTap{position:absolute;inset:0;z-index:3;display:none;background:transparent}
 #watchTap.on{display:block}
@@ -1481,6 +1482,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <div id="watchTools">
         <button id="watchSound" class="hidden" type="button">Sound</button>
         <button id="watchPlay" class="hidden" type="button">Pause</button>
+        <button id="watchRejoin" class="hidden" type="button">Rejoin</button>
         <button id="watchBack" class="hidden" type="button">-10</button>
         <button id="watchFwd" class="hidden" type="button">+10</button>
         <button id="watchBig" class="hidden" type="button">Big</button>
@@ -3545,6 +3547,8 @@ function watchToolsSync(on) {
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn);
   if (big) { big.classList.toggle('hidden', !mediaOn || document.body.classList.contains('watchfull')); big.textContent = WATCH_ZOOM ? 'Small' : 'Big'; }
+  var rj = $('watchRejoin');
+  if (rj) rj.classList.toggle('hidden', !W.localPaused);
   var full = $('watchFull');
   if (full) {
     full.classList.toggle('hidden', !mediaOn);
@@ -4030,6 +4034,11 @@ function watchTick() {
   var state = -1;
   try { state = W.p.getPlayerState(); } catch (e) { return; }
   if (state === 0) return;                       // ended
+  // rule 10: if this phone stopped on its own, only this phone is paused, and it says so
+  if (w.playing && state !== 1 && !W.startT && !(W.applying && Date.now() < W.applying)) {
+    W.localPauseSince = W.localPauseSince || Date.now();
+    if (Date.now() - W.localPauseSince > 2000) W.localPaused = true;
+  } else if (state === 1) { W.localPauseSince = 0; W.localPaused = false; }
   if (W.startT) return;                          // a scheduled start is pending
   var curNow = watchCur();
   var nowMs = Date.now();
@@ -4730,6 +4739,11 @@ function watchTogglePlay() {
   setTimeout(function () { watchToolsSync(); }, 250);
 }
 $('watchPlay').onclick = watchTogglePlay;
+$('watchRejoin').onclick = function () {
+  W.localPaused = false; W.localPauseSince = 0;
+  watchApply(true);
+  watchToolsSync();
+};
 $('watchBack').onclick = function () { watchNudge(-10); };
 $('watchFwd').onclick = function () { watchNudge(10); };
 $('watchSound').onclick = function () {
