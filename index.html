@@ -3853,7 +3853,7 @@ $('fsBtn').onclick = function () {
 // playing or not, and the second it was at); every phone runs its own player
 // and pulls itself back to that second, so a phone that buffers catches up
 // instead of drifting away.
-var W = { p: null, ready: false, video: '', seq: -1, applying: false, applyAt: 0, lastLocal: 0,
+var W = { p: null, ready: false, video: '', seq: -1, applying: false, applyAt: 0, lastLocal: 0, appliedSeq: -1, med: [], lead: 300, seekLead: 700, lastPost: 0,
   at: 0, playing: false, recvAt: 0, lastCur: 0, lastTick: 0, drift: 0, blocked: 0, sig: '',
   screen: null, peers: {}, remote: null, remoteFrom: '' };
 
@@ -3897,99 +3897,164 @@ function watchMake() {
     }
   });
 }
-function watchPost(playing, t) {
-  if (!S.code || !S.playerId) return;
-  W.lastLocal = Date.now();
-  var pos = (t === null || t === undefined) ? watchTarget() : t;
-  post('/api/watch/sync', { code: S.code, playerId: S.playerId, playing: !!playing, t: Math.max(0, Math.round(pos * 10) / 10) });
+// ---- Watch Together sync -------------------------------------------------
+// One clock per phone against the server, one authority for the timeline (the host),
+// and corrections that never jump the picture unless they have to.
+var WC = { off: 0, ok: false, samples: [], joined: 0 };
+function wcNow() { return performance.now() + WC.off; }
+function wcPing() {
+  if (!S.code) return;
+  var t0 = performance.now();
+  fetch('/api/watch/ping', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var t1 = performance.now();
+    if (!j || !j.ts) return;
+    var rtt = t1 - t0;
+    WC.samples.push({ rtt: rtt, off: Number(j.ts) - (t0 + t1) / 2 });
+    while (WC.samples.length > 12) WC.samples.shift();
+    var best = WC.samples[0];
+    for (var i = 1; i < WC.samples.length; i++) if (WC.samples[i].rtt < best.rtt) best = WC.samples[i];
+    WC.off = best.off; WC.ok = true;
+  }).catch(function () {});
 }
-// put this phone's player on the room's second, and on the room's play state
+function wcJoin() {
+  WC.joined = Date.now();
+  for (var i = 0; i < 8; i++) setTimeout(wcPing, i * 150);
+}
+setInterval(wcPing, 5000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { wcJoin(); if (typeof watchApply === 'function') watchApply(true); } });
+
+function watchIsHost() { return !!(S.state && S.state.host && S.state.host === S.playerId); }
+function watchCur() { try { return W.p ? (W.p.getCurrentTime() || 0) : 0; } catch (e) { return 0; } }
+function watchTarget() {
+  var w = watchNow(S.state);
+  var mt = Number(w.mediaTime);
+  if (!isFinite(mt)) mt = Number(w.at) || 0;
+  if (!w.playing) return mt;
+  var stamp = Number(w.atMs) || 0;
+  var now = WC.ok ? wcNow() : Date.now();
+  return mt + Math.max(0, (now - stamp) / 1000);
+}
+// the host tells the room where its player is, and when
+function watchPost(reason, t) {
+  if (!S.code || !S.playerId) return;
+  var w = watchNow(S.state);
+  if (!w.video) return;
+  var cur = (t === null || t === undefined) ? watchCur() : t;
+  W.lastPost = Date.now();
+  post('/api/watch/sync', {
+    code: S.code, playerId: S.playerId,
+    mediaTime: Math.max(0, Math.round(cur * 100) / 100),
+    playing: !!W.playing, reason: reason || 'beat'
+  });
+}
+// put this phone's player on the room's timeline, at the room's state
 function watchApply(force) {
   if (!W.ready || !W.p) return;
   var w = watchNow(S.state);
   if (!w.video) return;
   if (W.video !== w.video) {
     W.video = w.video;
-    W.seq = w.seq;
-    W.applying = true;
-    W.applyAt = Date.now() + 2500;
+    W.appliedSeq = w.seq;
+    W.med = [];
     try { W.p.loadVideoById({ videoId: w.video, startSeconds: Math.max(0, watchTarget()) }); } catch (e) {}
-    if (!W.playing) setTimeout(function () { try { W.p.pauseVideo(); } catch (e) {} }, 500);
+    if (!w.playing) setTimeout(function () { try { W.p.pauseVideo(); } catch (e) {} }, 400);
     return;
   }
-  if (!force && w.seq === W.seq) return;
-  W.seq = w.seq;
-  W.applying = true;
-  W.applyAt = Date.now() + 400;
+  if (!force && w.seq === W.appliedSeq) return;
+  W.appliedSeq = w.seq;
+  W.med = [];
   var target = watchTarget();
-  var cur = 0, state = -1;
-  try { cur = W.p.getCurrentTime() || 0; state = W.p.getPlayerState(); } catch (e) {}
-  var playingNow = state === 1;
-  // a play, pause or seek from either phone is applied here exactly, not drifted towards
-  if (Math.abs(cur - target) > 0.35) { try { W.p.seekTo(target, true); } catch (e) {} }
-  if (W.playing && !playingNow) { try { W.p.playVideo(); } catch (e) {} }
-  if (!W.playing && playingNow) { try { W.p.pauseVideo(); } catch (e) {} }
-  W.lastCur = cur; W.lastTick = Date.now();
+  var cur = watchCur();
+  clearTimeout(W.startT);
+  if (!w.playing) {
+    // pause lands on the frame, immediately: stop first, then only correct real error
+    try { W.p.pauseVideo(); } catch (e) {}
+    if (Math.abs(cur - target) > 0.1) { try { W.p.seekTo(target, true); } catch (e) {} try { W.p.pauseVideo(); } catch (e) {} }
+    return;
+  }
+  var startAt = Number(w.startAt) || 0;
+  var wait = (WC.ok && startAt) ? (startAt - wcNow()) : 0;
+  if (wait > 80) {
+    // scheduled start: everyone lines up on the same second, then plays together
+    if (Math.abs(cur - target) > 0.1) { try { W.p.seekTo(target, true); } catch (e) {} }
+    try { W.p.pauseVideo(); } catch (e) {}
+    W.startT = setTimeout(function () {
+      try { W.p.seekTo(watchTarget(), true); W.p.playVideo(); } catch (e) {}
+    }, Math.max(0, wait - (W.lead || 300)));
+    return;
+  }
+  if (Math.abs(cur - target) > 0.15) { try { W.p.seekTo(target, true); } catch (e) {} }
+  try { W.p.playVideo(); } catch (e) {}
 }
+function watchRate(r) { try { if (W.p && W.p.getPlaybackRate && W.p.getPlaybackRate() !== r) W.p.setPlaybackRate(r); } catch (e) {} }
+// a finger on this phone's own player: the host publishes it for the room
 function watchOnState(e) {
   if (!W.ready || !W.p) return;
   var d = e.data;
-  if (Date.now() < W.applyAt) return;          // this change came from the room, not from a finger
-  var cur = 0;
-  try { cur = W.p.getCurrentTime() || 0; } catch (er) {}
-  if (d === 1) { watchPost(true, cur); }
-  else if (d === 2) { watchPost(false, cur); }
+  if (d === 1) { if (watchIsHost() || W.userAction) watchPost('play'); }
+  else if (d === 2) { if (watchIsHost() || W.userAction) watchPost('pause'); }
   else if (d === 0) { watchEnded(); }
-  W.lastCur = cur; W.lastTick = Date.now();
+  W.userAction = false;
 }
 function watchEnded() {
   var w = watchNow(S.state);
   if (w.queue && w.queue.length) post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'next' });
-  else watchPost(false, 0);
+  else watchPost('pause', 0);
 }
-// twice a second: notice a seek, notice drift, and start a video the phone refused to autoplay
+// every 200ms: is this phone on the room's second, and if not, the smallest correction that fixes it
 function watchTick() {
   if (!W.ready || !W.p || !S.state || S.state.game !== 'watch') return;
   var w = watchNow(S.state);
   if (!w.video) return;
-  var now = Date.now(), cur = 0, state = -1;
-  try { cur = W.p.getCurrentTime() || 0; state = W.p.getPlayerState(); } catch (e) { return; }
-  var dt = (now - (W.lastTick || now)) / 1000;
-  var dc = cur - (W.lastCur || 0);
-  W.lastTick = now; W.lastCur = cur;
-  var applying = now < W.applyAt;
-  if (!applying && W.playing && dt > 0.2 && dt < 2 && Math.abs(dc - dt) > 2.2 && now - W.lastLocal > 1500) {
-    watchPost(true, cur);                      // a finger dragged the bar
+  var state = -1;
+  try { state = W.p.getPlayerState(); } catch (e) { return; }
+  if (state === 3) return;                       // buffering: wait for it, do not fight it
+  if (state === 0) return;                       // ended
+  if (W.startT) return;                          // a scheduled start is pending
+  if (!w.playing) {
+    if (state === 1) { try { W.p.pauseVideo(); } catch (e) {} }
     return;
   }
-  if (!W.playing) {
-    if (state === 1 && now - W.applyAt > 1200 && now - W.lastLocal > 2000) { try { W.p.pauseVideo(); } catch (e) {} }
+  var err = watchCur() - watchTarget();          // positive means this phone is ahead
+  W.med = W.med || [];
+  W.med.push(err);
+  while (W.med.length > 5) W.med.shift();
+  if (W.med.length < 3) return;
+  var s = W.med.slice().sort(function (a, b) { return a - b; });
+  var e = s[Math.floor(s.length / 2)];
+  var now = Date.now();
+  if (Math.abs(e) < 0.15) { if (!W.burstT) watchRate(1); return; }
+  if (Math.abs(e) > 0.7) {
+    if (now - (W.lastSeek || 0) < 4000) return;
+    W.lastSeek = now; W.med = []; W.burstT = 0;
+    try { W.p.seekTo(watchTarget() + (W.seekLead || 700) / 1000, true); } catch (er) {}
+    watchRate(1);
     return;
   }
-  if (state === 3) { W.drift = 0; return; }    // buffering: wait for it, then catch up
-  if (state !== 1) {
-    if (now - W.applyAt > 1200 && now - W.lastLocal > 2000 && now - (W.blocked || 0) > 2500) {
-      W.blocked = now;
-      try { W.p.playVideo(); } catch (e) {}
-      // a desktop browser will not start a video with sound without a click, so
-      // start it silent and offer the sound, every time it stalls, not just once
-      if (now - (W.mutedTry || 0) > 4000) {
-        W.mutedTry = now;
-        try { W.p.mute(); } catch (e) {}
-        try { W.p.playVideo(); } catch (e) {}
-        if ($('watchSound')) $('watchSound').classList.remove('hidden');
-      }
-    }
-    return;
+  if (e < 0) {
+    // behind: a short 1.25x burst, because YouTube has no 1.05x
+    watchRate(1.25);
+    clearTimeout(W.burstT);
+    W.burstT = setTimeout(function () { W.burstT = 0; watchRate(1); }, Math.max(150, Math.abs(e) / 0.25 * 1000));
+  } else {
+    // ahead: hold still for exactly the error's length
+    watchRate(1);
+    try { W.p.pauseVideo(); } catch (er) {}
+    clearTimeout(W.pauseT);
+    W.pauseT = setTimeout(function () {
+      if (watchNow(S.state).playing) { try { W.p.playVideo(); } catch (er) {} }
+    }, Math.max(120, e * 1000));
   }
-  W.everPlayed = true;
-  var off = cur - watchTarget();
-  if (Math.abs(off) > 0.7) {
-    W.drift = 0;
-    W.applying = true; W.applyAt = now + 400;
-    try { W.p.seekTo(watchTarget(), true); } catch (e) {}
-  } else { W.drift = 0; }
 }
+// the host keeps the room's timeline fresh while it plays, and checks itself
+setInterval(function () {
+  if (!S.state || S.state.game !== 'watch' || !W.ready || !W.p) return;
+  var w = watchNow(S.state);
+  if (!w.video || !watchIsHost()) return;
+  if (W.playing && !W.startT && Date.now() - (W.lastPost || 0) > 2000) watchPost('beat');
+}, 2000);
+setTimeout(wcJoin, 500);
+
 function renderWatch(st) {
   var w = watchNow(st);
   if (!W.p && (typeof YT === 'undefined' || !YT.Player)) ytLoad();
