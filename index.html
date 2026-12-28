@@ -545,8 +545,8 @@ button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:acti
 .cc-moment-t{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.05;text-shadow:0 10px 34px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.5)}
 @keyframes ccMoment{0%{transform:scale(.6) rotate(-6deg);opacity:0}70%{transform:scale(1.08) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .flycard{will-change:transform}
-#ccTop.pile-hit{animation:pileHit 260ms cubic-bezier(.34,1.56,.64,1)}
-@keyframes pileHit{0%{transform:scale(1)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
+#ccTop.pile-hit{animation:pileHit 240ms ease-out}
+@keyframes pileHit{0%{outline:0 solid rgba(255,209,102,0);outline-offset:0}45%{outline:3px solid rgba(255,209,102,.9);outline-offset:3px}100%{outline:0 solid rgba(255,209,102,0);outline-offset:6px}}
 #pickRow .btn,#voteRow .btn{background:rgba(255,255,255,.07);color:#efeaff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);opacity:1}
 #pickRow .btn:disabled,#voteRow .btn:disabled{opacity:.42}
 #pickRow .btn:active,#voteRow .btn:active{background:rgba(255,255,255,.14)}
@@ -678,8 +678,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 .lc-dir .on{color:#ffd166}
 .lc-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .lc-dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.28)}
-@keyframes lcFlip{from{transform:rotateY(88deg) translateY(-12px);opacity:.15}to{transform:rotateY(0) translateY(0);opacity:1}}
-#ccHand .lc.flip{animation:lcFlip 330ms ease-out}
+@keyframes lcFlip{from{opacity:.15}to{opacity:1}}
+#ccHand .lc.flip{animation:lcFlip 240ms ease-out}
 @keyframes lcHit{0%{transform:scale(1)}45%{transform:scale(1.1) rotate(-3deg)}100%{transform:scale(1)}}
 .pile-hit{animation:lcHit 260ms ease-out}
 #ccHand{display:flex!important;align-items:flex-end;justify-content:flex-start;overflow-x:auto;overflow-y:visible;padding:16px 10px 22px;min-height:176px;scrollbar-width:none}
@@ -744,7 +744,7 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccOpp .oppfan{height:44px;width:74px}
 #ccOpp .oppfan .lc-back{width:26px;height:38px}
 #ccHand{display:flex!important;align-items:flex-end;justify-content:center;gap:0;padding:16px 0 18px;min-height:0;overflow:visible!important;overflow-x:visible!important}
-#ccHand .lc.dim{opacity:1!important;filter:brightness(.66) saturate(.5)}
+#ccHand .lc.dim{opacity:.55!important}
 #ccHand .lc.playable{opacity:1!important}
 #ccHand .lc{transform-origin:50% 130%}
 #ccHand.many .lc{width:76px;height:112px}
@@ -752,10 +752,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccHand.lots .lc{width:66px;height:98px}
 #ccHand.lots .lc .lc-num{font-size:26px}
 #ccStage .lc-badge{direction:ltr;unicode-bidi:isolate}
-#ccHand .lc{margin-left:-16px;transition:transform 180ms ease,filter 180ms ease;filter:brightness(1)}
+#ccHand .lc{margin-left:-16px;transition:transform 180ms ease,opacity 180ms ease}
 #ccHand .lc:first-child{margin-left:0}
-#ccHand .lc.dim{filter:brightness(.66) saturate(.5)}
-#ccHand .lc.playable{filter:brightness(1.06)}
+#ccHand .lc.dim{opacity:.55}
+#ccHand .lc.playable{opacity:1}
 #ccActions{flex:0 0 auto;display:flex;gap:8px;padding-top:2px}
 #ccActions .btn{flex:1;padding:12px 10px;font-size:13px;font-weight:800}
 #ccPickBox{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;display:flex;gap:10px;
@@ -778,8 +778,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 .sl-cell.power b{color:#c4b5fd}
 .sl-cell.spike,.sl-cell.trap,.sl-cell.bounce,.sl-cell.power{background:rgba(255,255,255,.09)}
 /* ---- Last Card: state on the table, turn light, colour halo ---- */
-#ccOpp .opp .oppfan{transition:transform 200ms ease,box-shadow 200ms ease;border-radius:10px}
-#ccOpp .opp.active .oppfan{background:radial-gradient(circle at 50% 42%,rgba(255,209,102,.34),rgba(255,209,102,0) 72%);border-radius:12px}
+#ccOpp .opp .oppfan{transition:box-shadow 200ms ease;border-radius:10px}
+#ccOpp .opp.active .oppfan{background:rgba(255,209,102,.22);border-radius:12px}
 #ccOpp .opp.active .oppfan .lc-back{border-color:#ffd166;box-shadow:0 0 9px rgba(255,209,102,.75);width:28px;height:39px}
 #ccOpp .opp.active .oppname{margin-top:3px}
 #ccOpp .opp.active .oppn{color:#ffd166}
@@ -789,9 +789,9 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccTurnBig:empty{display:none}
 #ccTurnBig.mine{font-size:21px;letter-spacing:.01em;color:#ffd166}
 #ccPileWrap{position:relative}
-#ccHalo{position:absolute;left:50%;top:44%;width:290px;height:290px;margin:-145px 0 0 -145px;border-radius:50%;
-  background:radial-gradient(circle,rgba(85,85,85,.42) 0%,rgba(85,85,85,.22) 34%,rgba(85,85,85,.08) 58%,rgba(85,85,85,0) 76%);
-  pointer-events:none;z-index:0;transition:background 260ms ease}
+#ccHalo{position:absolute;left:50%;top:44%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+  box-shadow:0 0 60px 30px rgba(85,85,85,.30);
+  pointer-events:none;z-index:0}
 #ccTop{position:relative;z-index:1}
 #ccColourName{font-size:10.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#efeaff;opacity:.92;margin-top:1px}
 #ccHandWrap{min-height:0!important}
@@ -908,7 +908,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 body.call-light #micBtn,body.call-light #camBtn{display:none!important}
 body.call-light #callStatus{display:none!important}
 #callStrip > div[id^="tile-"].tile-sel{outline:2px solid #a78bfa;outline-offset:2px;border-radius:12px;box-shadow:0 0 0 3px rgba(167,139,250,.22)}
-#callStrip.floatcall{position:fixed;top:66px;inset-inline-end:10px;inset-inline-start:auto;bottom:auto;width:auto;max-width:calc(100% - 20px);display:flex;flex-direction:row;align-items:center;gap:4px;padding:4px;overflow-x:auto;overflow-y:hidden;z-index:66;border-radius:14px;background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);touch-action:none;transition:box-shadow .15s;will-change:transform;transform:translateZ(0);isolation:isolate}
+#callStrip.floatcall{position:fixed;top:66px;inset-inline-end:10px;inset-inline-start:auto;bottom:auto;width:auto;max-width:calc(100% - 20px);display:flex;flex-direction:row;align-items:center;gap:4px;padding:4px;overflow-x:auto;overflow-y:hidden;z-index:66;border-radius:14px;background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);touch-action:none;transition:box-shadow .15s}
 #callStrip.floatcall.call-tl{top:66px;bottom:auto;inset-inline-start:10px;inset-inline-end:auto}
 #callStrip.floatcall.call-tr{top:66px;bottom:auto;inset-inline-start:auto;inset-inline-end:10px}
 #callStrip.floatcall.call-bl{top:auto;bottom:104px;inset-inline-start:10px;inset-inline-end:auto}
@@ -5052,7 +5052,7 @@ function renderCc(st) {
       : '<span class="lc-dot" style="background:' + colHex + '"></span>') +
     escText(colName) + '</span>';
   var haloEl = $('ccHalo');
-  if (haloEl) haloEl.style.background = 'radial-gradient(circle,' + ccHexRgba(colHex, .58) + ' 0%,' + ccHexRgba(colHex, .2) + ' 46%,' + ccHexRgba(colHex, 0) + ' 72%)';
+  if (haloEl) haloEl.style.boxShadow = '0 0 60px 30px ' + ccHexRgba(colHex, .30);
   var cnEl = $('ccColourName'); if (cnEl) cnEl.textContent = colName;
   var hwEl = $('ccHandWrap');
   if (hwEl) {
