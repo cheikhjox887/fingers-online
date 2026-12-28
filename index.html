@@ -938,7 +938,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccRing{width:min(80%,26vh)}
 #ccRingOpp{position:absolute;inset:0;transform:none;display:block;pointer-events:none;z-index:6}
 .cc-ro{position:absolute;display:flex;flex-direction:column;align-items:center;pointer-events:none}
-.cc-ro.pos-top{top:0;left:50%;transform:translate(-50%,-72%)}
+.cc-ro.pos-top{top:0;left:50%;transform:translate(-50%,-50%)}
 .cc-ro.pos-left{top:50%;left:0;transform:translate(-50%,-50%)}
 .cc-ro.pos-right{top:50%;right:0;transform:translate(50%,-50%)}
 .cc-ro .fan{position:relative;width:44px;height:20px;margin-bottom:-13px}
@@ -976,7 +976,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccHand .lc.c-sun .lc-corner.tl,#ccHand .lc.c-sun .lc-corner.tl .lc-v,#ccHand .lc.c-sun .lc-corner.tl .lc-st{color:#2a1c02;text-shadow:none}
 #ccHand .lc:first-child{margin-left:0!important}
 #ccHandWrap{padding-bottom:10px!important;overflow:visible!important}
-#ccHandCount{top:5px!important;font-size:9px!important}
+#ccHandCount{top:6px!important;font-size:9px!important;color:#B9B7B0!important;letter-spacing:.12em}
 #ccHand{padding:20px 12px 8px!important;box-sizing:border-box!important;justify-content:center!important;flex-wrap:nowrap!important}
 #ccHand{padding:6px 0 10px!important;align-items:center!important}
 #ccHand .lc.c-wild{background:linear-gradient(160deg,#2b2350,#171129)}
@@ -1030,6 +1030,65 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 .lc-dir .ar{font-size:14px;line-height:1}
 #ccPickBox{left:10px;right:10px;bottom:74px;top:auto;transform:none;display:block;padding:12px 12px 10px;z-index:40;
   border-radius:18px;background:rgba(11,8,22,.995);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.7)}
+
+/* ===== OONO design system: charcoal environment, gold table, real cards ===== */
+#ccStage{background-color:#151515!important;background-image:radial-gradient(120% 92% at 50% 16%,#202020 0%,#161616 55%,#0B0B0B 100%)!important}
+#ccMid{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:74px 0 0!important;margin:0!important}
+#ccRing{width:300px!important;max-width:86vw!important;aspect-ratio:1/1;border-radius:50%!important;
+  background:radial-gradient(circle at 50% 42%,#756443 0%,#59492F 56%,#302719 100%)!important;
+  border:6px solid #EAB52C!important;
+  box-shadow:0 0 5px rgba(255,196,46,.9),0 0 17px rgba(255,190,38,.28),inset 0 0 0 2px rgba(255,225,138,.18),inset 0 0 22px rgba(0,0,0,.25)!important}
+#ccRingArt path{stroke:#FFE5A0!important;stroke-width:1.7!important;opacity:.92!important}
+#ccRingArt path[fill]{fill:#FFE5A0!important;stroke:none!important}
+.cc-ro .av{width:58px!important;height:58px!important;border-width:4px!important;border-color:#F3C64C!important;background:#252525!important}
+.cc-ro.pos-left .av,.cc-ro.pos-right .av{width:48px!important;height:48px!important}
+.cc-ro .nm{min-width:84px!important;height:22px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-color:#D8D8D8!important;background:#090909!important;font-size:11px!important}
+.cc-ro .cn{background:#24211C!important;color:#F5D37B!important;border-radius:12px!important;padding:3px 8px!important;font-size:10px!important}
+.cc-ro .fan i{width:25px!important;height:39px!important;background:linear-gradient(160deg,#C52232,#B71929)!important;border:1px solid #8E1420!important;border-radius:3px!important}
+#ccColourName,#ccDir{display:none!important}
+/* card faces */
+.lc{border-radius:9px!important}
+.lc.c-cedar{--lc:#C92336;background:linear-gradient(145deg,#EF4655 0%,#C92336 45%,#831727 100%)!important}
+.lc.c-wave{--lc:#2869C4;background:linear-gradient(145deg,#4B91E8 0%,#2869C4 45%,#17417F 100%)!important}
+.lc.c-mountain{--lc:#229B58;background:linear-gradient(145deg,#49C97C 0%,#229B58 45%,#12653A 100%)!important}
+.lc.c-sun{--lc:#E8AE05;background:linear-gradient(145deg,#FFD34C 0%,#E8AE05 45%,#986400 100%)!important}
+.lc.c-wild{--lc:#252525;background:linear-gradient(145deg,#333333 0%,#252525 60%,#141414 100%)!important}
+.lc{border-color:rgba(255,255,255,.92)!important}
+.lc .lc-face{background:none!important;border:0!important;inset:0!important}
+.lc .lc-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.16}
+.lc .lc-wm svg{width:58%;height:58%;color:#fff}
+.lc .lc-corner,.lc .lc-corner .lc-v{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+.lc .lc-corner.tl{top:6px!important;left:6px!important;width:auto!important}
+.lc .lc-corner.tl .lc-v{font-size:26px!important;line-height:.95!important;letter-spacing:-.02em}
+.lc .lc-corner.tl .lc-st{width:19px!important;height:19px!important}
+.lc .lc-corner.br .lc-v{font-size:18px!important}
+.lc .lc-corner.br .lc-st{width:14px!important;height:14px!important}
+.lc .lc-num,.lc .lc-big,.lc .lc-sym{color:#fff!important}
+.lc.lc-pile .lc-sym,.lc.lc-pile .lc-big{width:64%!important;height:64%!important;font-size:58px!important}
+/* the pile card */
+#ccStage .lc.lc-pile{width:112px!important;height:160px!important;border-width:2px!important;border-radius:9px!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.55)!important}
+#ccStage .lc.lc-pile .lc-corner.tl .lc-v{font-size:28px!important}
+#ccStage .lc.lc-pile .lc-corner.tl .lc-st{width:23px!important;height:23px!important}
+#ccStage .lc.lc-pile .lc-corner.br .lc-v{font-size:19px!important}
+#ccStage .lc.lc-pile .lc-corner.br .lc-st{width:17px!important;height:17px!important}
+/* card back */
+.lc-back{background:linear-gradient(160deg,#8D1724 0%,#C52232 100%)!important;border:2px solid #E8D6C0!important;
+  border-radius:8px!important;box-shadow:0 3px 10px rgba(0,0,0,.5)!important}
+.lc-back .lc-mark{display:none!important}
+.lc-back .lc-mono{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  color:#F8E7D2!important;font-size:15px!important;font-weight:900!important;letter-spacing:.08em!important}
+#ccDeckRow .lc-back.lc-pile{width:78px!important;height:108px!important}
+#ccDeckRow .lc-count{color:#B9B7B0!important}
+/* gold controls */
+#ccStage .btn.primary,#ccStage .btn.ghost{background:linear-gradient(180deg,#FFD447 0%,#F2A900 100%)!important;color:#fff!important;border:0!important;
+  border-radius:10px!important;font-weight:800!important;box-shadow:0 3px 9px rgba(0,0,0,.35),inset 0 -2px 0 rgba(0,0,0,.18)!important;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+#ccStage .btn.primary:disabled,#ccStage .btn.primary[disabled],#ccStage .btn.ghost:disabled{background:linear-gradient(180deg,#8a6a1c 0%,#6b4f12 100%)!important;color:#e6d6ae!important;box-shadow:none!important}
+/* header */
+#ccStage #ccHeadMid{color:#F8F7F2}
+#ccTurnBig{color:#FFC52E!important}
+#ccLine{color:#B9B7B0!important}
+#ccScoreLine{color:#77756F!important}
 </style>
 </head>
 <body>
@@ -5100,10 +5159,10 @@ function lcCardHtml(card, opts) {
   if (opts.flip) cls += ' flip';
   var drawN = v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : '';
   var corner = drawN ? escText(drawN) : isNum ? escText(v) : lcSym(v);
-  var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '<span class="lc-num">' + escText(v) + '</span>' : '<span class="lc-sym">' + lcSym(v) + '</span>';
+  var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '' : '<span class="lc-sym">' + lcSym(v) + '</span>';
   var suit = lcSuitMark((card && card.c) || '');
   var cornerHtml = '<span class="lc-v">' + corner + '</span>' + (suit ? '<span class="lc-st">' + suit + '</span>' : '');
-  if (suit) mid = mid + '<span class="lc-pip">' + suit + '</span>';
+  if (suit) mid = mid + (isNum ? '<span class="lc-wm">' + suit + '</span>' : '<span class="lc-pip">' + suit + '</span>');
   var badge = '';
   return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
     '<span class="lc-corner tl">' + cornerHtml + '</span>' +
@@ -5146,10 +5205,10 @@ function ccLayoutHand() {
   // sliver tightens, and only if it still cannot fit does the hand scroll sideways
   var rows = 1;
   var availW = hand.clientWidth || safeW;
-  var margin = 14;
+  var margin = 8;
   var W = Math.max(140, availW - margin * 2);
   var READABLE_W = 64;
-  var cardW = n === 1 ? 84 : (n <= 4 ? 84 : n <= 6 ? 78 : READABLE_W);
+  var cardW = n === 1 ? 84 : (n <= 4 ? 84 : n <= 7 ? 76 : READABLE_W);
   var minSliver = 26;
   // the reference look: full-size cards that just touch, so try a small overlap first
   if (n > 1) {
@@ -5170,16 +5229,16 @@ function ccLayoutHand() {
     if ((n - 1) * stepRow + cardW > W) { stepRow = Math.max(14, (W - cardW) / (n - 1)); }
     if ((n - 1) * stepRow + cardW > W) { scrolls = true; }
   }
-  var cardH = Math.round(cardW * 1.47);
+  var cardH = Math.round(cardW * 1.58);
   var handH = cardH + 30;
   var wrapEl0 = $('ccHandWrap');
   var roomH0 = wrapEl0 ? wrapEl0.clientHeight : 0;
   if (roomH0 && handH > roomH0) {
-    var kk = Math.max(0.7, (roomH0 - 20) / cardH);
+    var kk = Math.min(1, Math.max(0.7, (roomH0 - 42) / cardH));
     cardW = Math.round(cardW * kk);
     cardH = Math.round(cardH * kk);
     stepRow = n > 1 ? Math.min(stepRow, (W - cardW) / (n - 1)) : 0;
-    handH = cardH + 20;
+    handH = cardH + 34;
   }
   var rowW = (n - 1) * stepRow + cardW;
   var startX = scrolls ? margin : Math.max(margin, (availW - rowW) / 2);
@@ -5278,7 +5337,7 @@ function renderCc(st) {
   if (haloEl) haloEl.style.boxShadow = '0 0 60px 30px ' + ccHexRgba(colHex, .30);
   var topEl = $('ccTop');
   if (topEl) topEl.style.boxShadow = '0 10px 26px rgba(0,0,0,.55), 0 0 0 3px ' + ccHexRgba(colHex, .85);
-  var cnEl = $('ccColourName'); if (cnEl) cnEl.textContent = colName;
+  var cnEl = $('ccColourName'); if (cnEl) { cnEl.textContent = ''; cnEl.style.display = 'none'; }
   var hwEl = $('ccHandWrap');
   if (hwEl) {
     hwEl.classList.toggle('lit', myTurn);
@@ -5346,8 +5405,7 @@ function renderCc(st) {
     }).join('');
   }
   var dirEl = $('ccDir');
-  if (dirEl) dirEl.innerHTML = '<span class="ar">' + (g.dir === 1 ? '\u21bb' : '\u21ba') + '</span><span class="on">' +
-    escText(g.dir === 1 ? ccT('Clockwise', 'مع عقارب الساعة') : ccT('Anti-clockwise', 'عكس عقارب الساعة')) + '</span>';
+  if (dirEl) { dirEl.innerHTML = ''; dirEl.style.display = 'none'; }
   var dc = $('ccDrawCount'); if (dc) dc.textContent = g.deckLeft;
   $('ccLine').textContent = g.phase === 'over'
     ? (g.winnerName ? ccT(g.winnerName + ' went out.', ccNm(g.winnerName) + ' طلع.') : ccT('Someone went out.', 'حدا طلع.'))
