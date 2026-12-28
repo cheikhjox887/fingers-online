@@ -4620,6 +4620,7 @@ function renderIhj(st) {
           var t = document.createElement('span');
           t.textContent = cell.text || '—';
           t.style.cssText = 'flex:1;color:#e6e1f5;overflow-wrap:anywhere';
+          if (cell.bad) { t.textContent = '✗ ' + t.textContent; t.style.color = '#fda4af'; }
           var w = document.createElement('span');
           w.textContent = nm;
           w.style.cssText = 'color:#9a93b8;font-size:11px';
