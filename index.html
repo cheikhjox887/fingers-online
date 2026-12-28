@@ -1577,10 +1577,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <div id="ccStatus">
             <div id="ccLine">Match the colour or the number.</div>
             <div id="ccMsg"></div>
+            <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center;margin:2px 0 0"></div>
           </div>
         </div>
         <div id="ccHandWrap">
-          <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center;margin:2px 0 0"></div>
           <div id="ccStackRow" style="display:flex;justify-content:center;margin:2px 0 0;opacity:.6">
             <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:3px 9px;font-size:10px;background:transparent;border:1px dashed rgba(255,255,255,.25)">Last Card Plus: off</button>
           </div>
@@ -4984,47 +4984,51 @@ function ccLayoutHand() {
   var stageRect = stage ? stage.getBoundingClientRect() : { left: 0, width: 390 };
   var stageW = Math.round(stageRect.width) || window.innerWidth || 390;
   var edge = 18, safeW = stageW - edge * 2;
-  // eight cards or more go on two rows: a fan you cannot read is worse than a smaller fan
-  var rows = n >= 8 ? 2 : 1;
-  var perRow = Math.ceil(n / rows);
-  var cardW = rows === 2 ? 78 : (n >= 7 ? 76 : 84);
-  var cardH = Math.round(cardW * 1.47);
-  var rowGap = rows === 2 ? Math.round(cardH * 0.58) : 0;
-  var handH = cardH + rowGap + 34;
-  var wrapEl = $('ccHandWrap');
-  var roomH = wrapEl ? wrapEl.clientHeight : 0;
-  if (roomH && handH > roomH) {
-    var k = Math.max(0.62, roomH / handH);
-    cardW = Math.round(cardW * k);
-    cardH = Math.round(cardW * 1.47);
-    rowGap = rows === 2 ? Math.round(cardH * 0.58) : 0;
-    handH = cardH + rowGap + 24;
-  }
-  var rotStep = n > 1 ? Math.min(2.6, 18 / Math.max(1, perRow - 1)) : 0;
-  hand.style.height = handH + 'px';
+  // one row, always: the fan shrinks its cards and its step until every card sits inside the
+  // screen with a margin, and every rank stays visible
+  var rows = 1;
   var availW = hand.clientWidth || safeW;
+  var margin = 10;
+  var W = Math.max(120, availW - margin * 2);
+  var cardW = n >= 9 ? 74 : n >= 7 ? 78 : 84;
+  var stepRow = n > 1 ? (W - cardW) / (n - 1) : 0;
+  var minSliver = 26;
+  if (n > 1 && stepRow < minSliver) {
+    stepRow = minSliver;
+    cardW = Math.max(48, W - (n - 1) * stepRow);
+  }
+  var cardH = Math.round(cardW * 1.47);
+  var handH = cardH + 30;
+  var wrapEl0 = $('ccHandWrap');
+  var roomH0 = wrapEl0 ? wrapEl0.clientHeight : 0;
+  if (roomH0 && handH > roomH0) {
+    var kk = Math.max(0.6, (roomH0 - 20) / cardH);
+    cardW = Math.round(cardW * kk);
+    cardH = Math.round(cardH * kk);
+    stepRow = n > 1 ? Math.min(stepRow, (W - cardW) / (n - 1)) : 0;
+    handH = cardH + 20;
+  }
+  var rowW = (n - 1) * stepRow + cardW;
+  var startX = Math.max(margin, (availW - rowW) / 2);
+  if (startX + rowW > availW - margin) startX = Math.max(margin, availW - margin - rowW);
+  var rotStep = n > 1 ? Math.min(2.2, 12 / (n - 1)) : 0;
+  hand.style.height = handH + 'px';
   var i, el, rot, lift;
   for (i = 0; i < n; i++) {
-    var row = Math.floor(i / perRow);
-    var idxIn = i - row * perRow;
-    var inRow = Math.min(perRow, n - row * perRow);
-    var stepRow = inRow > 1 ? Math.min(cardW * 0.74, (availW - cardW) / (inRow - 1)) : 0;
-    var rowW = (inRow - 1) * stepRow + cardW;
-    var startX = Math.max(0, (availW - rowW) / 2);
-    var arc = inRow > 1 ? (idxIn - (inRow - 1) / 2) : 0;
+    var arc = n > 1 ? (i - (n - 1) / 2) : 0;
     el = kids[i];
     rot = arc * rotStep;
-    lift = Math.min(12, arc * arc * 0.6) + (rows - 1 - row) * rowGap - (el.classList.contains('playable') ? 8 : 0);
+    lift = Math.min(10, arc * arc * 0.5) + (el.classList.contains('playable') ? 9 : 0);
     el.style.position = 'absolute';
     el.style.transition = 'none';
-    el.style.left = (startX + idxIn * stepRow).toFixed(1) + 'px';
-    el.style.bottom = '10px';
+    el.style.left = (startX + i * stepRow).toFixed(1) + 'px';
+    el.style.bottom = '6px';
     el.style.width = cardW + 'px';
     el.style.height = cardH + 'px';
     el.style.marginLeft = '0';
     el.style.transformOrigin = '50% 130%';
     el.style.transform = 'translateY(' + (-lift).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
-    el.style.zIndex = String(10 + row * 100 + idxIn);
+    el.style.zIndex = String(10 + i);
     el.setAttribute('data-lift', (-lift).toFixed(1));
   }
   var union = function () {
@@ -5048,7 +5052,7 @@ function ccLayoutHand() {
     }
   }
   hand.setAttribute('data-fit', JSON.stringify({
-    n: n, w: cardW, rows: rows, perRow: perRow, handH: handH, drop: over,
+    n: n, w: cardW, step: Math.round(stepRow), handH: handH, drop: over,
     left: Math.round(u.l), right: Math.round(u.r), bottom: Math.round(u.b)
   }));
   // the fan was placed with transitions off so every measurement is the final pose; let them back in
