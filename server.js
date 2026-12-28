@@ -459,7 +459,7 @@ function oddState(room, pid) {
 // Hands stay on the server: each phone gets only its own cards.
 const CC_COLOURS = ['cedar', 'wave', 'mountain', 'sun'];
 const CC_LABEL = { cedar: 'Cedar', wave: 'Wave', mountain: 'Mountain', sun: 'Sun', wild: 'Wasla' };
-const CC_SYM = { skip: 'Tannoura', rev: 'U-turn', draw2: 'Jomrok', swap: 'Swap', wild: 'Wasla', wild4: '2at3a', service: 'Service' };
+const CC_SYM = { skip: 'Tannoura', rev: 'U-turn', draw2: 'Jomrok', wild: 'Wasla', wild4: '2at3a' };
 let ccSeq = 0;
 function ccDeck() {
   const out = [];
@@ -468,8 +468,6 @@ function ccDeck() {
     add(c, '0');
     for (let n = 1; n <= 9; n++) { add(c, String(n)); add(c, String(n)); }
     ['skip', 'rev', 'draw2'].forEach(function (v) { add(c, v); add(c, v); });
-    add(c, 'swap');
-    add(c, 'service');
   });
   for (let i = 0; i < 4; i++) { add('wild', 'wild'); add('wild', 'wild4'); }
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
@@ -499,15 +497,25 @@ function ccStart(room) {
   g.order = ids.slice();
   g.deck = ccDeck();
   ids.forEach(function (id) { g.hands[id] = ccDraw(g, 7); });
-  // the first card is a plain card: a skip, a reverse, a draw two or a wild four
-  // on the opening turn would punish someone before they have played at all
+  // a wild on the opening turn goes back in the deck; any other card plays as itself
   let first = g.deck.pop();
-  while (first && (first.v === 'wild4' || first.v === 'skip' || first.v === 'rev' || first.v === 'draw2' || first.v === 'wild')) {
-    g.deck.unshift(first); first = g.deck.pop();
+  let guard = 0;
+  while (first && (first.v === 'wild' || first.v === 'wild4') && guard++ < 60) {
+    g.deck.splice(Math.floor(Math.random() * (g.deck.length + 1)), 0, first);
+    first = g.deck.pop();
   }
   g.discard = [first];
-  g.colour = first.c === 'wild' ? CC_COLOURS[Math.floor(Math.random() * 4)] : first.c;
+  g.colour = first.c;
   g.turn = 0;
+  g.pending = 0; g.pendingKind = null;
+  if (first.v === 'skip' || first.v === 'rev' || first.v === 'draw2') {
+    // the opener hits the first player: they lose the turn, or pick up two and lose it
+    const firstPid = g.order[0];
+    if (first.v === 'draw2') g.hands[firstPid] = (g.hands[firstPid] || []).concat(ccDraw(g, 2));
+    if (first.v === 'rev') g.dir = -1;
+    g.turn = 1 % Math.max(1, g.order.length);
+    g.opener = first.v;
+  } else g.opener = null;
   g.startedAt = Date.now();
   if (g.scores === undefined) g.scores = {};
   g.log = [{ t: 'start' }];
@@ -525,12 +533,13 @@ function ccSeatLate(room) {
 }
 function ccPlayable(card, g, hand) {
   if (!card) return false;
-  if (g.stackOn && g.pending > 0 && card.v !== 'draw2') return false;
-  if (card.v === 'wild4') {
-    // the 2at3a is legal only when the hand holds no card of the colour in play
-    if (!hand) return true;
-    return !hand.some(function (c) { return c.c === g.colour; });
+  // with stacking on, a pile has to be answered: a draw two takes a draw two or a wild four,
+  // a wild four takes only another wild four
+  if (g.stackOn && g.pending > 0) {
+    if (g.pendingKind === 'wild4') return card.v === 'wild4';
+    return card.v === 'draw2' || card.v === 'wild4';
   }
+  if (card.v === 'wild4') return true;
   if (card.c === 'wild') return true;
   const top = ccTop(g);
   if (card.c === g.colour) return true;
@@ -3544,7 +3553,9 @@ const server = http.createServer(function (req, res) {
       g.hands[me.id] = hand;
       g.discard.push(card);
       g.colour = colour;
-      g.pending = 0;
+      // what was already on the pile, before this card adds to it
+      const pileIn = g.pending || 0;
+      g.pending = 0; g.pendingKind = null;
       const next = function (step) { g.turn = (g.turn + g.dir * step + g.order.length * 4) % g.order.length; };
       const victim = function (step) { return g.order[(g.turn + g.dir * step + g.order.length * 4) % g.order.length]; };
       if (card.v === 'skip') { g.turn = g.turn; g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
@@ -3552,31 +3563,25 @@ const server = http.createServer(function (req, res) {
       else if (card.v === 'draw2') {
         const v = victim(1);
         if (g.stackOn) {
-          // with stacking on, a draw two answers a draw two and the pile grows
-          g.pending = (g.pending || 0) + 2;
-          const nextHand = g.hands[v] || [];
-          const canStack = nextHand.some(function (c) { return c.v === 'draw2'; });
-          if (!canStack) { g.hands[v] = nextHand.concat(ccDraw(g, g.pending)); g.pending = 0; }
+          // a draw two on a draw two makes four; it can never answer a wild four
+          g.pending = pileIn + 2;
+          g.pendingKind = 'draw2';
         } else {
           g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 2));
         }
         g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length;
       }
-      else if (card.v === 'wild4') { const v = victim(1); g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 4)); g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length; }
-      else if (card.v === 'swap') {
+      else if (card.v === 'wild4') {
         const v = victim(1);
-        const mine2 = g.hands[me.id] || [];
-        const theirs = g.hands[v] || [];
-        if (mine2.length && theirs.length) {
-          const a = mine2.splice(Math.floor(Math.random() * mine2.length), 1)[0];
-          const b = theirs.splice(Math.floor(Math.random() * theirs.length), 1)[0];
-          mine2.push(b); theirs.push(a);
-          g.hands[me.id] = mine2; g.hands[v] = theirs;
-          g.log.push({ swap: true, a: ccName(room, me.id), b: ccName(room, v) });
+        if (g.stackOn) {
+          // a wild four answers anything on the pile and makes it eight
+          g.pending = pileIn > 0 ? 8 : 4;
+          g.pendingKind = 'wild4';
+        } else {
+          g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 4));
         }
-        next(1);
+        g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length;
       }
-      else if (card.v === 'service') { g.turn = g.turn; }
       else next(1);
       // going out needs the last-card call
       if ((g.hands[me.id] || []).length === 0) {
@@ -3592,10 +3597,24 @@ const server = http.createServer(function (req, res) {
             });
           });
           g.scores = g.scores || {};
-          g.scores[me.id] = (g.scores[me.id] || 0) + round;
-          g.lastRound = { winner: me.id, points: round };
-          if (g.scores[me.id] >= 500) { g.phase = 'over'; g.winner = me.id; }
-          else { const keep = Object.assign({}, g.scores); ccStart(room); room.cc.scores = keep; room.cc.log = [{ t: 'round', by: ccName(room, me.id), points: round }]; }
+          g.order.forEach(function (id) {
+            if (id === me.id) return;
+            let n = 0;
+            (g.hands[id] || []).forEach(function (c) {
+              if (c.c === 'wild') n += 50;
+              else if (/^[0-9]$/.test(c.v)) n += Number(c.v);
+              else n += 20;
+            });
+            g.scores[id] = (g.scores[id] || 0) + n;
+          });
+          g.rounds = (g.rounds || 0) + 1;
+          g.lastRound = { winner: me.id, points: 0, rounds: g.rounds };
+          const keep = Object.assign({}, g.scores);
+          const rounds = g.rounds;
+          ccStart(room);
+          room.cc.scores = keep;
+          room.cc.rounds = rounds;
+          room.cc.log = [{ t: 'round', by: ccName(room, me.id), points: round }];
         } else { g.hands[me.id] = ccDraw(g, 2); g.called[me.id] = false; }
       }
       broadcast(room);
@@ -3629,10 +3648,19 @@ const server = http.createServer(function (req, res) {
       const g = ccRoom(room);
       if (g.phase !== 'play') return json(res, 400, { error: 'the game is over' });
       if (g.order[g.turn] !== me.id) return json(res, 403, { error: 'not your turn' });
+      if (g.stackOn && g.pending > 0) {
+        // nobody answered the pile: you take it and the turn is gone
+        const pile = g.pending;
+        g.hands[me.id] = (g.hands[me.id] || []).concat(ccDraw(g, pile));
+        g.pending = 0; g.pendingKind = null;
+        g.turn = (g.turn + g.dir + g.order.length * 4) % g.order.length;
+        broadcast(room);
+        return json(res, 200, { ok: true, pile: pile, turnEnded: true });
+      }
       const got = ccDraw(g, 1);
       g.hands[me.id] = (g.hands[me.id] || []).concat(got);
       const drawn = got[0];
-      const playable = drawn && ccPlayable(drawn, g);
+      const playable = drawn && ccPlayable(drawn, g, g.hands[me.id] || []);
       if (!playable) g.turn = (g.turn + g.dir + g.order.length * 4) % g.order.length;
       broadcast(room);
       return json(res, 200, { ok: true, drew: drawn ? { c: drawn.c, v: drawn.v } : null, playable: !!playable, turnEnded: !playable });
