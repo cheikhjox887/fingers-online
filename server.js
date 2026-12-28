@@ -371,7 +371,7 @@ function oddPickWord(used, custom, isAr) {
   return { cat: cat, word: list[Math.floor(Math.random() * list.length)] };
 }
 function oddInit() {
-  return { round: 0, phase: 'deal', mode: 'deal', cat: '', word: '', oddId: null, order: [], turnIdx: 0, clues: [], votes: {}, scores: {}, startedAt: 0, revealed: null, usedCats: [], setterId: null };
+  return { round: 0, phase: 'deal', mode: 'deal', cat: '', word: '', oddId: null, order: [], turnIdx: 0, clues: [], votes: {}, scores: {}, startedAt: 0, revealed: null, usedCats: [], setterId: null, out: {}, gameOver: false, matchWinner: null };
 }
 function oddRoom(room) { if (!room.odd) room.odd = oddInit(); return room.odd; }
 function oddName(room, id) {
@@ -380,7 +380,7 @@ function oddName(room, id) {
 }
 function oddDeal(room) {
   const o = oddRoom(room);
-  const ids = room.players.map(function (p) { return p.id; });
+  const ids = room.players.map(function (p) { return p.id; }).filter(function (id) { return !(o.out && o.out[id]); });
   if (ids.length < 2) return;
   const pick = oddPickWord(o.usedCats || [], room.oddCustom || [], roomIsAr(room));
   o.usedCats = (o.usedCats || []).concat([pick.cat]).slice(-6);
@@ -388,7 +388,7 @@ function oddDeal(room) {
   o.round = (o.round || 0) + 1;
   o.cat = pick.cat;
   o.word = pick.word;
-  o.oddId = ids[Math.floor(Math.random() * ids.length)];
+  o.oddId = (o.oddId && ids.indexOf(o.oddId) > -1) ? o.oddId : ids[Math.floor(Math.random() * ids.length)];
   o.phase = 'clue';
   o.order = ids.slice();
   o.turnIdx = 0;
@@ -401,7 +401,7 @@ function oddDeal(room) {
 // the room can grow or shrink between rounds: keep the clue order in step with the room
 function oddSync(room) {
   const o = oddRoom(room);
-  const ids = room.players.map(function (p) { return p.id; });
+  const ids = room.players.map(function (p) { return p.id; }).filter(function (id) { return !(o.out && o.out[id]); });
   if (o.phase === 'deal' || !o.order || !o.order.length) return;
   if (!o.clues || !o.clues.length) {
     // someone joined before the first clue: deal them in, but it is still the same round
@@ -433,7 +433,9 @@ function oddState(room, pid) {
     word: o.phase === 'reveal' ? o.word : (isOdd ? '' : o.word),
     hint: isOdd ? '' : (o.hint || ''),
     customCount: (room.oddCustom || []).length,
-    players: room.players.map(function (p) { return { id: p.id, name: p.name, score: o.scores[p.id] || 0, hasClued: cluesGiven.indexOf(p.id) > -1, votes: votesFor[p.id] || 0 }; }),
+    players: room.players.map(function (p) { return { id: p.id, name: p.name, score: o.scores[p.id] || 0, hasClued: cluesGiven.indexOf(p.id) > -1, votes: votesFor[p.id] || 0, out: !!(o.out && o.out[p.id]) }; }),
+    gameOver: !!o.gameOver,
+    matchWinner: o.matchWinner || null,
     order: order.map(function (id) { return { id: id, name: oddName(room, id) }; }),
     turnId: o.phase === 'clue' ? turnId : null,
     myTurn: o.phase === 'clue' && turnId === me,
@@ -3567,6 +3569,17 @@ const server = http.createServer(function (req, res) {
         let top = null, topN = -1, tie = false;
         Object.keys(tally).forEach(function (id) { if (tally[id] > topN) { top = id; topN = tally[id]; tie = false; } else if (tally[id] === topN) tie = true; });
         const caught = !!top && !tie && top === o.oddId;
+        let eliminatedId = null, matchOver = false, matchWinner = null;
+        o.out = o.out || {};
+        if (caught) {
+          o.out[o.oddId] = true; eliminatedId = o.oddId; matchOver = true; matchWinner = 'crew';
+        } else if (top && !tie) {
+          o.out[top] = true; eliminatedId = top;
+          const alive = ids.filter(function (id) { return !o.out[id]; });
+          if (alive.length <= 2 && alive.indexOf(o.oddId) > -1) { matchOver = true; matchWinner = 'odd'; }
+        }
+        o.gameOver = !!matchOver;
+        o.matchWinner = matchWinner;
         if (caught) {
           o.scores[top] = (o.scores[top] || 0); // the odd one scores nothing
           ids.forEach(function (id) { if (id !== o.oddId) o.scores[id] = (o.scores[id] || 0) + 1; });
@@ -3579,7 +3592,9 @@ const server = http.createServer(function (req, res) {
           ballots: ids.filter(function (id) { return !!o.votes[id]; }).map(function (id) {
             return { from: id, fromName: oddName(room, id), to: o.votes[id], toName: oddName(room, o.votes[id]), right: o.votes[id] === o.oddId };
           }),
-          iVotedRight: o.votes[me.id] === o.oddId
+          iVotedRight: o.votes[me.id] === o.oddId,
+          eliminatedId: eliminatedId, eliminatedName: eliminatedId ? oddName(room, eliminatedId) : '',
+          matchOver: matchOver, matchWinner: matchWinner
         };
         o.phase = 'reveal';
       }
@@ -3624,6 +3639,7 @@ const server = http.createServer(function (req, res) {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'odd') return json(res, 400, { error: 'not an odd one out room' });
+      if (oddRoom(room).gameOver) return json(res, 400, { error: 'the match is over' });
       oddDeal(room);
       broadcast(room);
       return json(res, 200, { ok: true, round: oddRoom(room).round });
