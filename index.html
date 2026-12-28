@@ -726,10 +726,16 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
 #ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
-#ccMid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 8px 6px;margin:2px 0 0;
+#ccMid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:18px 8px 6px;margin:6px 0 0;
   border-radius:22px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 16px 34px rgba(0,0,0,.30)}
 #ccRow{display:flex;align-items:center;justify-content:center;gap:24px;margin:0}
 #ccRing{position:relative;width:min(84%,25vh);aspect-ratio:1/1;margin:0 auto;display:flex;align-items:center;justify-content:center}
+#ccRingOpp{position:absolute;top:4px;left:50%;transform:translate(-50%,-34%);display:flex;flex-direction:column;align-items:center;gap:1px;z-index:4}
+#ccRingOpp .av{width:44px;height:44px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;background:#0b0714;border:2px solid rgba(255,209,102,.75);box-shadow:0 6px 16px rgba(0,0,0,.55)}
+#ccRingOpp .av img{width:100%;height:100%;object-fit:cover;display:block}
+#ccRingOpp .nm{font-size:10px;font-weight:800;color:#efeaff;background:rgba(12,9,20,.9);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:1px 7px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ccRingOpp .cn{font-size:9.5px;font-weight:800;color:#ffd166}
+#ccOpp{display:none!important}
 #ccRingArt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #ccDeckRow{display:flex;align-items:center;gap:12px;padding:8px 4px 2px}
 #ccDeckRow .lc-drawbtn{flex:0 0 auto}
@@ -1570,6 +1576,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
               <path d="M50 95 A45 45 0 0 1 8 67" fill="none" stroke="rgba(255,209,102,.85)" stroke-width="1.6" stroke-linecap="round"/>
               <path d="M11.6 71.6 L7.6 66.6 L13.4 65.4 Z" fill="rgba(255,209,102,.9)"/>
             </svg>
+            <div id="ccRingOpp"></div>
             <div id="ccRow">
               <div id="ccPileWrap">
                 <div id="ccHalo"></div>
@@ -2477,6 +2484,12 @@ function render(st) {
     var rr = st.nhie.result;
     $('turnNote').textContent = rr.have + ' said I have' + (rr.hits && rr.hits.length ? ' · guessed it: ' + rr.hits.join(', ') : ' · nobody guessed it');
   } else $('turnNote').textContent = st.game === 'tod' ? (st.dare && st.dare.verdict ? (st.dare.byName + (st.dare.verdict === 'done' ? ' did it · +2' : ' chickened · -1')) : '') : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
+  if (st.game === 'tod') {
+    var vv = st.dare && st.dare.verdict;
+    var vk = vv ? (st.dare.byId || '') + ':' + vv : '';
+    if (vk && vk !== TOD_VERDICT_KEY) { TOD_VERDICT_KEY = vk; Sfx.verdict(vv === 'done'); }
+    if (!vk) TOD_VERDICT_KEY = '';
+  }
   renderNhieBoard(st, started);
   fillReactBar();
   if (st.react) showReact(st.react);
@@ -5255,6 +5268,19 @@ function renderCc(st) {
         '<div class="oppn">' + c.n + (c.called ? ' \u00b7 called' : '') + '</div></div>';
     }).join('');
   }
+  var ringOpp = $('ccRingOpp');
+  if (ringOpp) {
+    var foes = (g.counts || []).filter(function (c) { return c.id !== S.playerId; });
+    var f = foes[0];
+    if (!f) { ringOpp.innerHTML = ''; }
+    else {
+      var pl = (st.players || []).filter(function (x) { return x.id === f.id; })[0] || {};
+      var face = pl.photo ? '<img src="' + pl.photo + '" alt="">' : escText(pl.avatar || (f.name || '?').slice(0, 1).toUpperCase());
+      ringOpp.innerHTML = '<div class="av">' + face + '</div>' +
+        '<div class="nm">' + escText(f.name) + (f.id === g.turnId && g.phase !== 'over' ? ' \u25cf' : '') + '</div>' +
+        '<div class="cn">' + f.n + '</div>';
+    }
+  }
   var dirEl = $('ccDir');
   if (dirEl) dirEl.innerHTML = '<span class="ar">' + (g.dir === 1 ? '\u21bb' : '\u21ba') + '</span><span class="on">' +
     escText(g.dir === 1 ? ccT('Clockwise', 'مع عقارب الساعة') : ccT('Anti-clockwise', 'عكس عقارب الساعة')) + '</span>';
@@ -5408,6 +5434,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   if (ev.target && ev.target.closest && ev.target.closest('#ccDraw, [data-ccdraw]')) {
+    Sfx.draw();
     post('/api/card/draw', { code: S.code, playerId: S.playerId }).then(function (r) {
       if (!r.ok) { $('ccMsg').textContent = (r.body && r.body.error) || 'Not now.'; return; }
       var b = r.body || {};
@@ -5433,6 +5460,7 @@ document.addEventListener('click', function (ev) {
 var SND = { on: true, ctx: null };
 var lastLudoDice = 1, lastSlDice = 1, lastLudoDice2 = [1, 1], lastSlDice2 = [1, 1];
 var LUDO_LAST_CAP = 0;
+var TOD_VERDICT_KEY = '';
 var ludoScored = false, ludoWasOver = false, slWasOver = false, slScored = false, c4WasOver = false, c4Scored = false, ccWasOver = false, ccScored = false, oddWasOver = false, c4PrevBoard = null;
 function sndCtx() {
   if (!SND.ctx) {
@@ -5599,6 +5627,20 @@ var Sfx = {
     sndNoise(0.07, 0.055, 1500);
     sndTone(392, 0.13, 'triangle', 0.062, 0.02);
     sndTone(587, 0.18, 'triangle', 0.058, 0.13);
+  },
+  // drawing from the deck: a soft slip of card on card
+  draw: function () { sndNoise(0.11, 0.045, 3600); sndTone(520, 0.05, 'sine', 0.022, 0.02); },
+  // buying a place in Beyti: two coins, then a thud of the deed
+  buy: function () { sndTone(1046, 0.05, 'triangle', 0.05); sndTone(1568, 0.06, 'triangle', 0.035, 0.045); sndNoise(0.07, 0.035, 700); },
+  // rent going the other way: coins leaving, lower and flatter
+  rent: function () { sndTone(784, 0.06, 'triangle', 0.04); sndTone(523, 0.09, 'triangle', 0.038, 0.06); sndNoise(0.06, 0.03, 600); },
+  // a snake takes you down, a ladder takes you up
+  snake: function () { for (var i = 0; i < 5; i++) sndTone(520 - i * 70, 0.1, 'sawtooth', 0.03, i * 0.06); sndNoise(0.2, 0.03, 800); },
+  ladder: function () { for (var i = 0; i < 5; i++) sndTone(392 + i * 90, 0.09, 'triangle', 0.035, i * 0.055); },
+  // a dare settles: done rings up, chickened drops
+  verdict: function (done) {
+    if (done) { sndTone(659, 0.1, 'triangle', 0.045); sndTone(988, 0.14, 'triangle', 0.04, 0.08); }
+    else { sndTone(392, 0.12, 'sine', 0.045); sndTone(262, 0.18, 'sine', 0.04, 0.1); }
   },
   // landing a card on the pile: a short wooden tap, no ring
   lay: function () { sndNoise(0.05, 0.042, 2600); sndTone(240, 0.05, 'sine', 0.035); },
@@ -6664,9 +6706,9 @@ document.addEventListener('click', function (ev) {
   }
   if (t.id === 'propHaggle') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: true }); return; }
   if (t.id === 'propPayRent') { post('/api/prop/haggle', { code: S.code, playerId: S.playerId, roll: false }); return; }
-  if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
+  if (t.id === 'propBuy') { propPost('/api/prop/buy', function () { Sfx.buy(); }); return; }
   if (t.id === 'propPass') { propPost('/api/prop/pass', function () { Sfx.tap(); }); return; }
-  if (t.id === 'propPay') { propPost('/api/prop/pay', function () { Sfx.coin(); }); return; }
+  if (t.id === 'propPay') { propPost('/api/prop/pay', function () { Sfx.rent(); }); return; }
   if (t.id === 'propAgain') { post('/api/prop/next', { code: S.code, playerId: S.playerId }); return; }
   if (t.id === 'propZoomIn') { propSetZoom(PROP_VIEW.z * 1.35); return; }
   if (t.id === 'propZoomOut') { propSetZoom(PROP_VIEW.z / 1.35); return; }
@@ -6819,7 +6861,7 @@ function propOverlays(g, mine) {
 document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t) return;
-  if (t.id === 'psBuy') { propHideSheet(); propPost('/api/prop/buy', function () { Sfx.coin(); }); return; }
+  if (t.id === 'psBuy') { propHideSheet(); propPost('/api/prop/buy', function () { Sfx.buy(); }); return; }
   if (t.id === 'psPass') { propHideSheet(); propPost('/api/prop/pass', function () { Sfx.tap(); }); return; }
   if (t.id === 'propBid') { propBidPost({ amount: (S.prop && S.prop.auction ? S.prop.auction.min : 10) }, function () { Sfx.coin(); }); return; }
   if (t.id === 'propBidPass') { propBidPost({ pass: true }, function () { Sfx.tap(); }); return; }
@@ -7106,11 +7148,15 @@ function renderSl(st) {
     tokEls[p.pid] = el;
   });
   if (SL_PREV) {
+    var jumped = null;
     (g.players || []).forEach(function (p) {
       var el = tokEls[p.pid], was = prevPos[p.pid];
       if (!el || was === undefined || was === p.pos) return;
+      if (!jumped && Math.abs(p.pos - was) > 6) jumped = p.pos > was ? 'ladder' : 'snake';
       hopSlToken(el, was, p.pos, g.last, p.pid);
     });
+    if (jumped === 'ladder') Sfx.ladder();
+    else if (jumped === 'snake') Sfx.snake();
   }
   SL_PREV = {};
   (g.players || []).forEach(function (p) { SL_PREV[p.pid] = p.pos; });
@@ -7409,7 +7455,7 @@ function renderLudo(st) {
     ludoBtn.style.background = ludoCan ? (LUDO_C[(mySeat || {}).colour] || 'var(--brand)') : 'rgba(255,255,255,.06)';
     ludoBtn.style.color = ludoCan ? '#1a1024' : '#a9a2c4';
     ludoBtn.style.boxShadow = ludoCan ? 'var(--press)' : 'none';
-    ludoBtn.textContent = g.myTurn ? (g.phase === 'roll' ? 'Roll the dice' : 'Move a token') : 'Waiting for ' + (g.turnName || 'the next player');
+    ludoBtn.textContent = g.myTurn ? (g.phase === 'roll' ? 'Roll the die' : 'Move a token') : 'Waiting for ' + (g.turnName || 'the next player');
   }
   var end = $('ludoEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
