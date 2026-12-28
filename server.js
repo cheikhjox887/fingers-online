@@ -5043,7 +5043,9 @@ const server = http.createServer(function (req, res) {
     rooms.forEach(function (r) {
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
-      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: !r.public });
+      // a private room is not listed at all: the code or the invite link is the only way in
+      if (!r.public) return;
+      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });
