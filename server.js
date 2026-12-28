@@ -85,6 +85,7 @@ const CHAPTERS = {
         keeper: 'Three hooks above the chest, each with a brass tag: WICK 4, OIL 7, LENS 2.',
         visitor: 'Stencilled on the chest lid: PACKED IN ORDER, OIL then WICK then LENS. The padlock takes the tag numbers in that order.',
         answer: '742',
+        hint: 'The lid gives the order, the hooks give the numbers: oil, then wick, then lens.',
         slot: '3 digits',
         found: 'The chest opens. Inside: a fuse, wrapped in oilcloth.'
       },
@@ -95,6 +96,7 @@ const CHAPTERS = {
         keeper: 'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.',
         visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
         answer: 'المد',
+        hint: 'The moon pulls the sea twice a day. Dials 2 and 3 already hold the middle of the word.',
         slot: '4 letters',
         found: 'The radio crackles. The power switch for the lamp is live.'
       },
@@ -105,6 +107,7 @@ const CHAPTERS = {
         keeper: 'Four lamp glasses on the shelf, numbered: 1 red, 2 green, 3 blue, 4 amber.',
         visitor: 'A rhyme in the keeper\u2019s hand, pinned over the chart: "Set the glasses as the day goes: first the sun, then the grass, then the sea, then the warning light."',
         answer: '4231',
+        hint: 'Sun is amber, grass is green, sea is blue, warning light is red. Read their numbers in that order.',
         slot: '4 digits',
         found: 'Glass order: amber, green, blue, red.'
       }
@@ -139,6 +142,7 @@ const CHAPTERS = {
         keeper: 'Three brass plates above the door, stamped: LAMP 6, COAL 3, WATER 9.',
         visitor: 'Chalked under the plates: "When the whistle goes the order is WATER, then LAMP, then COAL." The lock takes the numbers in that order.',
         answer: '963',
+        hint: 'The whistle order decides the order; the plates are stamped in a different one.',
         slot: '3 digits',
         found: 'The lock drops. A guard\u2019s key on a string, still warm.'
       },
@@ -149,6 +153,7 @@ const CHAPTERS = {
         keeper: 'The menu card: SOUP 2/6, PIE 1/9, CHEESE 4/1, PORT 7/3.',
         visitor: 'On the back, in pencil: "The safe takes the second number of the soup, the first of the pie, the second of the cheese, the first of the port."',
         answer: '6117',
+        hint: 'Second digit of the soup, first of the pie, second of the cheese, first of the port.',
         slot: '4 digits',
         found: 'The safe opens. A folded timetable, one line circled in red.'
       },
@@ -159,6 +164,7 @@ const CHAPTERS = {
         keeper: 'The corridor lamp blinks three groups: dot dot dash dot, then dash dash dash, then dash dash dot.',
         visitor: 'A morse card in the seat pocket: F is dot dot dash dot, O is dash dash dash, G is dash dash dot. The lock takes the three letters.',
         answer: 'FOG',
+        hint: 'One group per letter, and the card gives you all three of them: F, O, G.',
         slot: '3 letters',
         found: 'The lamp steadies. The corridor door is unlocked from this side.'
       }
@@ -193,6 +199,7 @@ const CHAPTERS = {
         keeper: 'A drawer of labelled springs: QUARTER 15, HALF 30, THREE-QUARTER 45, FULL 60. The safe beside it has a dial for minutes, one for hours, one for seconds.',
         visitor: 'A note pinned inside the drawer: "Minutes in a quarter. Hours in a full turn of the clock. Seconds in half a minute. In that order."',
         answer: '151230',
+        hint: 'Minutes in a quarter, hours in a full turn, seconds in half a minute.',
         slot: '6 digits',
         found: 'The safe clicks. Inside: a brass key, too small for any door here.'
       },
@@ -203,6 +210,7 @@ const CHAPTERS = {
         keeper: 'Four gears on the bench, stamped: 8 with R, 12 with I, 24 with N, 40 with G.',
         visitor: 'Chalk on the bench: "Smallest to largest, the letters spell the lock."',
         answer: 'RING',
+        hint: 'Smallest gear first: 8, 12, 24, 40. Read the letters in that order.',
         slot: '4 letters',
         found: 'The gear train turns. Something heavy shifts behind the wall.'
       },
@@ -213,6 +221,7 @@ const CHAPTERS = {
         keeper: 'The chime barrel is pinned in four places: 3, 7, 1, 9.',
         visitor: 'A note under the barrel: "Play the pins backwards, then the last two digits of the hour the clock stopped." The lock takes six digits.',
         answer: '917312',
+        hint: 'Pins backwards first, then the two digits of the hour every clock stopped at.',
         slot: '6 digits',
         found: 'The barrel turns. The clock face is lit from behind.'
       }
@@ -4586,8 +4595,16 @@ const server = http.createServer(function (req, res) {
       const given = escNorm(b.answer);
       if (given !== escNorm(st.answer)) {
         e.wrong = (e.wrong || 0) + 1;
+        e.tries = e.tries || {};
+        e.tries[st.id] = (e.tries[st.id] || 0) + 1;
+        const n2 = e.tries[st.id];
         broadcast(room);
-        return json(res, 200, { ok: false, error: 'not it' });
+        return json(res, 200, {
+          ok: false,
+          tries: n2,
+          error: n2 >= 3 ? 'Still not it. The hint above is the whole of it.' : (n2 === 2 ? 'Not it. A hint is on the card.' : 'Not it. Look again at what you were both given.'),
+          hint: n2 >= 2 ? (st.hint || '') : ''
+        });
       }
       e.solved.push(st.id);
       broadcast(room);
