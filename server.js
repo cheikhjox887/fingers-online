@@ -832,7 +832,7 @@ const PROP_WAS = [
 ];
 const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
-function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
+function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, mort: {}, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
 function propCut(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 1) > -1; }
 function propCutNext(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 2) > -1; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
@@ -913,6 +913,7 @@ function propHousePrice(t) { return Math.round((t.price || 0) / 2); }
 function propRent(g, tile, roll) {
   if (tile.kind === 'st') return PROP_ST_RENT[propOwnedCount(g, 'st', g.owner[tile.name])] || 25;
   if (tile.kind === 'ut') return (PROP_UT_MULT[propOwnedCount(g, 'ut', g.owner[tile.name])] || 4) * (roll || 1);
+  if (propIsMort(g, tile.name)) return 0;
   const base = tile.rent || Math.round((tile.price || 0) * 0.2);
   const h = propHouses(g, tile.name);
   if (h > 0) return Math.round(base * PROP_HOUSE_MULT[Math.min(h, PROP_HOUSE_MAX)]);
@@ -941,6 +942,48 @@ function propSellErr(g, pid, name) {
   const group = propGroupTiles(t.group);
   const high = Math.max.apply(null, group.map(function (x) { return propHouses(g, x.name); }));
   if (propHouses(g, name) < high) return 'Sell the fullest one first.';
+  return '';
+}
+function propMortValue(t) { return Math.floor((t.price || 0) / 2); }
+function propUnmortCost(t) { return Math.ceil(propMortValue(t) * 1.1); }
+function propIsMort(g, name) { return !!(g.mort && g.mort[name]); }
+function propMortErr(g, pid, name) {
+  const t = propTileByName(name);
+  if (!t || (t.kind !== 'p' && t.kind !== 'st' && t.kind !== 'ut')) return 'That one cannot be mortgaged.';
+  if (g.owner[name] !== pid) return 'That one is not yours.';
+  if (propIsMort(g, name)) return 'Already mortgaged.';
+  if (propHouses(g, name) > 0) return 'Sell the houses on it first.';
+  const group = t.group ? propGroupTiles(t.group) : [];
+  if (group.some(function (x) { return propHouses(g, x.name) > 0; })) return 'Sell the houses in that group first.';
+  return '';
+}
+function propUnmortErr(g, pid, name) {
+  const t = propTileByName(name);
+  if (!t || !propIsMort(g, name)) return 'That one is not mortgaged.';
+  if (g.owner[name] !== pid) return 'That one is not yours.';
+  const seat = propSeatOf(g, pid);
+  if (!seat || seat.cash < propUnmortCost(t)) return 'Not enough cash to buy it back.';
+  return '';
+}
+function propMortgage(g, room, pid, name) {
+  const err = propMortErr(g, pid, name);
+  if (err) return err;
+  const t = propTileByName(name);
+  const seat = propSeatOf(g, pid);
+  g.mort = g.mort || {};
+  g.mort[name] = true;
+  seat.cash += propMortValue(t);
+  propLog(g, propNameOf(room, pid) + ' mortgaged ' + name + ' for ' + propMortValue(t) + '.');
+  return '';
+}
+function propUnmortgage(g, room, pid, name) {
+  const err = propUnmortErr(g, pid, name);
+  if (err) return err;
+  const t = propTileByName(name);
+  const seat = propSeatOf(g, pid);
+  seat.cash -= propUnmortCost(t);
+  delete g.mort[name];
+  propLog(g, propNameOf(room, pid) + ' bought ' + name + ' back for ' + propUnmortCost(t) + '.');
   return '';
 }
 function propBuild(g, room, pid, name) {
@@ -1151,7 +1194,7 @@ function propState(room, pid) {
       const full = !!own && t.kind === 'p' && propGroupCount(g, t.group, own) === propGroupSize(t.group);
       const rentNow = (t.kind === 'p' || t.kind === 'st' || t.kind === 'ut') ? propRent(g, t, 1) : (t.rent || 0);
       const rentLabel = t.kind === 'ut' ? (propOwnedCount(g, 'ut', own) > 1 ? '10×' : '4×') : String(rentNow);
-      return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]), houses: propHouses(g, t.name), housePrice: propHousePrice(t), canBuild: !propBuildErr(g, me, t.name), canSell: !propSellErr(g, me, t.name) };
+      return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]), houses: propHouses(g, t.name), housePrice: propHousePrice(t), canBuild: !propBuildErr(g, me, t.name), canSell: !propSellErr(g, me, t.name), mortgaged: propIsMort(g, t.name), mortValue: propMortValue(t), unmortCost: propUnmortCost(t), canMortgage: !propMortErr(g, me, t.name), canUnmortgage: !propUnmortErr(g, me, t.name) };
     }),
     seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, net: propWorth(g, s.pid), out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
@@ -3364,6 +3407,23 @@ const server = http.createServer(function (req, res) {
       const out = propRoll(room);
       broadcast(room);
       return json(res, 200, { ok: true, dice: out ? out.dice : g.dice, dice2: g.dice2 || null, phase: g.phase, pending: g.pending });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/prop/mortgage') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not this game' });
+      const g = propRoom(room);
+      if (g.winner) return json(res, 400, { error: 'the game is over' });
+      const name = String(b.tile || '');
+      const err = b.dir === 'unmortgage' ? propUnmortgage(g, room, me.id, name) : propMortgage(g, room, me.id, name);
+      if (err) return json(res, 400, { error: err });
+      broadcast(room);
+      return json(res, 200, { ok: true });
     });
   }
 

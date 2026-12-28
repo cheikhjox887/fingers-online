@@ -5541,19 +5541,22 @@ function propPlaces(g) {
   var mine = (g.tiles || []).filter(function (t) { return t.kind === 'p' && t.owner === S.playerId; });
   card.classList.toggle('hidden', !mine.length);
   if (!mine.length) { box.innerHTML = ''; return; }
-  var sig = mine.map(function (t) { return t.name + ':' + t.houses + ':' + (t.canBuild ? 1 : 0) + (t.canSell ? 1 : 0); }).join('|') + '|' + LANG;
+  var sig = mine.map(function (t) { return t.name + ':' + t.houses + ':' + (t.canBuild ? 1 : 0) + (t.canSell ? 1 : 0) + (t.mortgaged ? 'm' : '') + (t.canUnmortgage ? 'u' : ''); }).join('|') + '|' + LANG;
   if (box.getAttribute('data-sig') === sig) return;
   box.setAttribute('data-sig', sig);
   box.innerHTML = mine.map(function (t) {
     var h = t.houses || 0;
     var label = h >= 5 ? ccT('Hotel', '\u0641\u0646\u062f\u0642') : h ? ccT(h + (h === 1 ? ' house' : ' houses'), h + (h === 1 ? ' \u0628\u064a\u062a' : ' \u0628\u064a\u0648\u062a')) : ccT('No houses yet', '\u0628\u0644\u0627 \u0628\u064a\u0648\u062a \u0628\u0639\u062f');
     if (t.fullGroup) label += ' \u00b7 ' + ccT('whole group', '\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0643\u0627\u0645\u0644\u0629');
+    if (t.mortgaged) label = ccT('Mortgaged', '\u0645\u0631\u0647\u0648\u0646') + ' \u00b7 ' + t.unmortCost;
     return '<div style="display:flex;align-items:center;gap:8px">' +
       '<div style="flex:1;min-width:0">' +
       '<div style="font-size:13px;font-weight:700">' + escText(t.name) + '</div>' +
       '<div style="font-size:11px;color:#9a93b8">' + label + (t.canBuild || t.canSell ? ' \u00b7 ' + t.housePrice : '') + '</div></div>' +
       (t.canBuild ? '<button class="btn ghost pp-b" type="button" data-tile="' + escText(t.name) + '" data-dir="build" style="padding:8px 11px;font-size:12px">' + ccT('Build', '\u0628\u0646\u064a') + '</button>' : '') +
       (t.canSell ? '<button class="btn ghost pp-b" type="button" data-tile="' + escText(t.name) + '" data-dir="sell" style="padding:8px 11px;font-size:12px">' + ccT('Sell', '\u0628\u064a\u0639') + '</button>' : '') +
+      (t.canMortgage ? '<button class="btn ghost pp-b" type="button" data-tile="' + escText(t.name) + '" data-dir="mortgage" style="padding:8px 11px;font-size:12px">' + ccT('Mortgage', '\u0631\u0647\u0646') + '</button>' : '') +
+      (t.canUnmortgage ? '<button class="btn ghost pp-b" type="button" data-tile="' + escText(t.name) + '" data-dir="unmortgage" style="padding:8px 11px;font-size:12px">' + ccT('Buy back', '\u0627\u0633\u062a\u0631\u062c\u0639') + '</button>' : '') +
       '</div>';
   }).join('');
 }
@@ -5789,7 +5792,8 @@ document.addEventListener('click', function (ev) {
   }
   var pb = t.closest ? t.closest('.pp-b') : null;
   if (pb) {
-    post('/api/prop/build', { code: S.code, playerId: S.playerId, tile: pb.getAttribute('data-tile'), dir: pb.getAttribute('data-dir') }).then(function (r) {
+    var pdir = pb.getAttribute('data-dir');
+    post(pdir === 'mortgage' || pdir === 'unmortgage' ? '/api/prop/mortgage' : '/api/prop/build', { code: S.code, playerId: S.playerId, tile: pb.getAttribute('data-tile'), dir: pdir }).then(function (r) {
       if (!r.ok) { var m = document.getElementById('propMsg'); if (m) m.textContent = (r.body && r.body.error) || 'Not now.'; }
       else { Sfx.coin(); }
     });
