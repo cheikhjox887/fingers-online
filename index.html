@@ -8220,7 +8220,12 @@ function escUnlock(id) {
   if (!v) { escSetMsg(id, 'Type the answer first.'); return; }
   post('/api/escape/unlock', { code: S.code, playerId: S.playerId, station: id, answer: v }).then(function (r) {
     if (!r.ok) { escSetMsg(id, (r.body && r.body.error) || 'Not now.'); return; }
-    if (r.body && r.body.ok === false) { escSetMsg(id, 'Not it. Try again.'); escShake(id); input.value = ''; input.focus(); return; }
+    if (r.body && r.body.ok === false) {
+      var msg = (r.body.error || 'Not it.');
+      if (r.body.hint) msg += ' Hint: ' + r.body.hint;
+      escSetMsg(id, msg);
+      escShake(id); input.value = ''; input.focus(); return;
+    }
     escNotes[id] = '';
     input.value = '';
   });
