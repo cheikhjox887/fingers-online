@@ -915,7 +915,9 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 /* the movie fills the screen when you tap it, and the camera keeps out of the controls */
 body.watchzoom{overflow:hidden}
 body.watchzoom #watchStage{position:fixed;inset:0;z-index:90;width:100%;height:100%;aspect-ratio:auto;border-radius:0;border:0;background:#000}
-body.watchzoom #watchTools{position:fixed;top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));inset-inline:8px;z-index:130;display:flex;justify-content:center;transition:opacity .35s ease}
+body.watchzoom #watchView{position:fixed;inset:0;z-index:125;display:block}
+body.watchzoom #watchTools{position:absolute;top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:8px;right:8px;z-index:140;display:flex;justify-content:center;transition:opacity .35s ease}
+body.watchzoom #watchZoomClose{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:10px;z-index:150;width:38px;height:38px}
 body.watchzoom #watchZoomClose{transition:opacity .35s ease}
 body.watchzoom #callStrip.floatcall{transition:opacity .35s ease,transform .35s ease}
 body.watchzoom.chrome-hidden #watchTools,body.watchzoom.chrome-hidden #watchZoomClose{opacity:0;pointer-events:none}
@@ -924,8 +926,8 @@ body.watchzoom #watchBig{display:none}
 body.watchzoom #watchZoomClose{display:flex}
 body.watchzoom #callStrip.floatcall{z-index:120}
 
-body.watchzoom #callStrip.floatcall.call-tl,body.watchzoom #callStrip.floatcall.call-tr{top:calc(10px + env(safe-area-inset-top,0px))}
-body.watchzoom #callStrip.floatcall.call-bl,body.watchzoom #callStrip.floatcall.call-br{bottom:76px}
+body.watchzoom #callStrip.floatcall{top:calc(10px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:10px!important;right:auto!important;inset-inline-start:10px!important;inset-inline-end:auto!important}
+
 #watchZoomClose{position:absolute;top:10px;inset-inline-end:10px;z-index:4;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#fff;font-size:18px;font-weight:800;line-height:1}
 #callStrip.floatcall > div[id^="tile-"]{width:52px!important;height:52px!important;aspect-ratio:auto;flex:0 0 auto;order:0}
 body.watchzoom #callStrip.floatcall > div[id^="tile-"]{width:64px!important;height:64px!important}
@@ -2975,6 +2977,19 @@ function watchZoom(on) {
   document.body.classList.toggle('watchzoom', WATCH_ZOOM);
   // lift the camera panel out of the room layout while the movie is full screen,
   // so nothing in the room's own stacking order can paint over it
+  // anything outside the full-screen element is not painted at all, so the control row
+  // and the strip both move inside the stage while it is full screen
+  var toolsEl = $('watchTools');
+  if (toolsEl) {
+    if (WATCH_ZOOM && toolsEl.parentNode !== stage) {
+      toolsEl.__home = toolsEl.parentNode;
+      toolsEl.__next = toolsEl.nextSibling;
+      stage.appendChild(toolsEl);
+    } else if (!WATCH_ZOOM && toolsEl.__home) {
+      toolsEl.__home.insertBefore(toolsEl, toolsEl.__next || null);
+      toolsEl.__home = null;
+    }
+  }
   var strip = $('callStrip');
   if (strip) {
     if (WATCH_ZOOM && strip.parentNode !== document.body) {
@@ -2998,7 +3013,9 @@ function watchZoom(on) {
   if (typeof watchFloatTick === 'function') setTimeout(watchFloatTick, 0);
 }
 document.addEventListener('fullscreenchange', function () {
-  if (!document.fullscreenElement && WATCH_ZOOM) { WATCH_ZOOM = false; document.body.classList.remove('watchzoom'); }
+  // the browser can drop full screen on its own (a rotation, a call, a system gesture);
+  // put the chrome and the strip back where they belong instead of leaving them inside the stage
+  if (!document.fullscreenElement && WATCH_ZOOM) watchZoom(false);
 });
 document.addEventListener('click', function (ev) {
   var t = ev.target;
@@ -8411,7 +8428,7 @@ function loadPublic() {
       var cnt = document.createElement('div');
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
-      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'XO · two players' : r.game === 'hang' ? 'Hangman · two players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
+      var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'XO · two players' : r.game === 'hang' ? 'Hangman · two players' : r.game === 'bb' ? 'Blast · 2 players' : r.game === 'ludo' ? 'Ludo · 2 players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
       box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
@@ -9459,7 +9476,7 @@ Object.assign(AR, {
   'The reveal.': 'النتيجة.',
   'Next round': 'جولة تانية',
   'Categories': 'الفئات',
-  'Blocks · 2 players': 'بلوكات · لعبتين',
+  'Blocks · 2 players': 'بلوكات · لاعبين',
   'Stop!': 'ستوب!',
   'Draw a letter': 'اسحب حرف',
   'The crew caught the imposter': 'الشباب لقطوا الجاسوس',
