@@ -720,23 +720,25 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccMore svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ccHome,#ccSound{display:none!important}
 .cc-hbtn.off{color:#6f6890}
-#ccOpp{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:56px;padding:0 4px;overflow:hidden;margin-bottom:auto}
+#ccOpp{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:56px;padding:0 4px;overflow:hidden}
 #ccOpp .opp{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:68px;flex:1 1 0;min-width:0}
 #ccOpp .oppfan{position:relative;height:40px;width:54px}
 #ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
 #ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
-#ccMid{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:26px;padding:2px 0;margin-bottom:auto}
+#ccMid{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:26px;padding:14px 6px;margin:auto 0;
+  border-radius:22px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 18px 40px rgba(0,0,0,.28)}
 #ccPileWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
-#ccStatus{flex:0 0 auto;text-align:center;min-height:38px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#ccStatus{flex:0 0 auto;text-align:center;min-height:30px;display:flex;flex-direction:column;justify-content:center;gap:1px}
 #ccLine{font-size:13px;line-height:1.25;font-weight:700;color:#efeaff}
 #ccMsg{font-size:11px;color:#fda4af;min-height:13px}
 #ccHandWrap{flex:0 0 auto;min-height:172px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
 #ccStatus{padding:6px 0 4px}
 #ccHandCount{flex:0 0 auto;text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6f6890;font-weight:800;padding-bottom:2px}
-#ccStage .lc.lc-pile{width:118px;height:172px}
-#ccStage .lc.lc-pile .lc-num{font-size:58px}
-#ccStage .lc-back.lc-pile{width:118px;height:172px}
+#ccStage .lc.lc-pile{width:132px;height:192px}
+#ccStage .lc.lc-pile .lc-num{font-size:66px}
+#ccStage .lc-back.lc-pile{width:106px;height:156px}
+#ccTop{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.10)}
 #ccHand .lc{width:88px;height:128px}
 #ccHand .lc .lc-num{font-size:34px}
 #ccMid{gap:30px;padding:6px 0 2px}
@@ -1577,7 +1579,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           </div>
           <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center;margin:2px 0 0"></div>
           <div id="ccStackRow" style="display:flex;justify-content:center;margin:4px 0 0">
-            <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:5px 10px;font-size:11px">Last Card Plus: off</button>
+            <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:4px 9px;font-size:10px;opacity:.75">Last Card Plus: off</button>
           </div>
           <div id="ccHandCount"></div>
           <div id="ccHand"></div>
@@ -5079,6 +5081,8 @@ function renderCc(st) {
     escText(colName) + '</span>';
   var haloEl = $('ccHalo');
   if (haloEl) haloEl.style.boxShadow = '0 0 60px 30px ' + ccHexRgba(colHex, .30);
+  var topEl = $('ccTop');
+  if (topEl) topEl.style.boxShadow = '0 10px 26px rgba(0,0,0,.55), 0 0 0 3px ' + ccHexRgba(colHex, .85);
   var cnEl = $('ccColourName'); if (cnEl) cnEl.textContent = colName;
   var hwEl = $('ccHandWrap');
   if (hwEl) {
