@@ -5312,12 +5312,27 @@ var ccToastT = null;
 
 // put each avatar's centre on the ring's line, whatever the seat's own column looks like
 function ccSeatAlign() {
+  // the avatars straddle the gold ring: each avatar's centre sits exactly on the ring's
+  // stroke line, so half of the circle is inside the table and half of it outside
+  var ring = $('ccRing');
   var seats = document.querySelectorAll('#ccRingOpp .cc-ro');
+  var rrect = ring ? ring.getBoundingClientRect() : null;
   for (var i = 0; i < seats.length; i++) {
     var ro = seats[i], av = ro.querySelector('.av');
     if (!av) continue;
+    var base = ro.classList.contains('pos-right') ? 'translate(50%,-50%)' : 'translate(-50%,-50%)';
+    ro.style.transform = base;                       // measure the seat where the CSS puts it
     var rr = ro.getBoundingClientRect(), ar = av.getBoundingClientRect();
     if (!rr.width || !ar.width) continue;
+    if (rrect && rrect.width) {
+      var cx = rrect.left + rrect.width / 2, cy = rrect.top + rrect.height / 2;
+      var R = rrect.width / 2 - 3;                   // the 6px gold border: its centre line
+      var acx = ar.left + ar.width / 2, acy = ar.top + ar.height / 2;
+      var dx = acx - cx, dy = acy - cy, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var tx = cx + dx / d * R, ty = cy + dy / d * R;
+      ro.style.transform = base + ' translate(' + (tx - acx).toFixed(1) + 'px,' + (ty - acy).toFixed(1) + 'px)';
+      rr = ro.getBoundingClientRect();
+    }
     var ax = (ar.left + ar.width / 2) - (rr.left + rr.width / 2);
     var ay = (ar.top + ar.height / 2) - (rr.top + rr.height / 2);
     ro.style.setProperty('--ax', ax.toFixed(1) + 'px');
@@ -10716,13 +10731,15 @@ body.cc-lock #callStrip.floatcall.call-bl,body.cc-lock #callStrip.floatcall.call
 body.cc-lock #callStrip.floatcall.call-tl{left:10px!important;right:auto!important}
 
 /* the top seat sits a little further down so its fan clears the turn label */
-body.cc-lock .cc-ro.pos-top{top:34px!important}
+body.cc-lock .cc-ro.pos-top{top:3px!important}
+body.cc-lock .cc-ro.pos-left{left:-3px!important}
+body.cc-lock .cc-ro.pos-right{right:-3px!important}
 
 /* ================= Last Card: layout pass 2 (Claude review) ================= */
 /* 1. the turn banner is its own row, and the table zone reserves the top seat's overhang */
 #ccTurnBig{flex:0 0 24px!important;height:24px!important;font-size:16px!important;line-height:24px!important;
   font-weight:800!important;text-align:center!important;color:#FFC21A!important;margin:0!important;padding:0!important}
-#ccMid{flex:1 1 0!important;min-height:0!important;overflow:visible!important;padding:40px 0 0!important;
+#ccMid{flex:1 1 0!important;min-height:0!important;overflow:visible!important;padding:68px 0 0!important;
   box-sizing:border-box!important;container-type:size;display:flex!important;flex-direction:column!important;
   align-items:center!important;justify-content:center!important;gap:2px!important}
 #ccRing{--d:min(304px, calc(100cqw - 80px), calc(100cqh - 24px))!important;width:var(--d)!important;height:var(--d)!important;
@@ -10843,7 +10860,7 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #ccStatus #ccScoreLine{display:none!important}
 
 /* the top seat's name sits above the played card, and the card always paints over a seat */
-.cc-ro.pos-top .nm{margin-top:0!important;transform:translateY(-110px)!important;position:relative!important;z-index:12!important}
+.cc-ro.pos-top .nm{margin-top:0!important;transform:translateY(0)!important;position:relative!important;z-index:12!important}
 #ccPileWrap{position:relative;z-index:9}
 #ccRingOpp{z-index:6}
 
