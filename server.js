@@ -2419,7 +2419,8 @@ function bbPlace(room, pid, pieceIdx, r, c) {
   p.last = { gained: gained, lines: cleared.n, attack: attack, junkIn: junkIn, streak: p.streak, revived: revived };
   if (outNow) {
     const opp = bbOther(room, pid);
-    bbFinish(room, opp ? opp.pid : null);
+    if (opp && opp.p.out) bbFinishTime(room);
+    else bbFinish(room, opp ? opp.pid : null);
   } else {
     broadcast(room);
   }
@@ -2490,8 +2491,8 @@ function bbState(room, pid) {
     oppOut: opp ? opp.out : false,
     setIndex: me ? me.setIndex : 0,
     combo: me ? Math.min(8, me.streak) : 0,
-    solo: ids.length < 2,
     started: !!g.startedAt,
+    solo: false,
     endsAt: g.endsAt || 0,
     seconds: BB_SECONDS,
     over: g.over,
@@ -4856,23 +4857,6 @@ const server = http.createServer(function (req, res) {
       room.started = false;
       maybeStart(room);
       if (!room.started && room.players.length === 1) { room.started = true; room.startedAt = Date.now(); bbSeats(room); bbStart(room); }
-      broadcast(room);
-      return json(res, 200, { ok: true });
-    });
-  }
-
-  if (req.method === 'POST' && p === '/api/bb/solo') {
-    return readBody(req, function (b) {
-      const room = rooms.get(String(b.code || '').toUpperCase());
-      if (!room) return json(res, 404, { error: 'no room' });
-      if (room.game !== 'bb') return json(res, 400, { error: 'not a blast room' });
-      const me = room.players.find(function (x) { return x.id === b.playerId; });
-      if (!me) return json(res, 403, { error: 'not in room' });
-      if (room.players.length > 1) return json(res, 400, { error: 'other players are here' });
-      room.started = true;
-      room.startedAt = Date.now();
-      bbSeats(room);
-      bbStart(room);
       broadcast(room);
       return json(res, 200, { ok: true });
     });
