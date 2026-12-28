@@ -159,6 +159,7 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .c4-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 0 6px}
 .c4-col{width:auto;height:26px;background:transparent;border:0;color:#cfc7e6;font-size:11px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:background .12s,color .12s}
 .c4-col:disabled{cursor:default;color:transparent}
+.c4-col.c4-full:not(:disabled){background:rgba(255,255,255,.03);color:rgba(255,255,255,.22);cursor:not-allowed}
 .c4-col:not(:disabled){background:rgba(255,255,255,.08);color:#f6f4ff}
 .c4-col:not(:disabled):active{background:rgba(255,255,255,.22)}
 .c4-arrow{display:block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid currentColor}
@@ -464,6 +465,10 @@ button:active:not(:disabled),.btn:active:not(:disabled),.tile:active,.gcard:acti
 /* lobby tiles */
 .p{position:relative}
 .p .crown{position:absolute;top:6px;inset-inline-end:8px;line-height:0}
+.p .host-tag{display:block;width:max-content;margin:1px 0 0;font-size:9px;font-weight:800;letter-spacing:.02em;color:#ffd166;background:rgba(255,209,102,.16);border-radius:999px;padding:1px 5px;line-height:1.35;white-space:nowrap}
+.players-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:#9a93b8;padding:2px 2px 0}
+.players-legend svg{width:11px;height:11px;vertical-align:-1px}
+.players-legend.hidden{display:none}
 .p .ready-dot{position:absolute;top:8px;inset-inline-start:8px;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .p.empty{opacity:.65}
 .p.empty .av2{border:2px dashed #4b4368!important;background:transparent!important}
@@ -689,7 +694,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccStage{position:fixed;left:0;right:0;bottom:0;top:calc(58px + env(safe-area-inset-top));z-index:50;display:flex;flex-direction:column;gap:6px;
   height:calc(100dvh - 58px - env(safe-area-inset-top));max-height:calc(100dvh - 58px - env(safe-area-inset-top));box-sizing:border-box;overflow:hidden;
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
-  background:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
+  background-color:#08070f;isolation:isolate;
+  background-image:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
 #ccHead{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 #ccHeadMid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 #ccTurn{display:none}
@@ -800,6 +806,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccDrawerBody .card{background:none;border:none;box-shadow:none;padding:0}
 #ccDrawerBody .card>div:first-child{display:none!important}
 body.cc-lock{overflow:hidden}
+/* the room chat card lives behind the fixed Last Card table; it is only meant to be
+   seen inside the table's own chat drawer, and on Android leaving it painted under a
+   fixed layer made the panel bleed through as corrupted bars */
+body.cc-lock #roomView > #chatCard{display:none}
 /* update strip: shown when the open page is an older build than the server */
 #upStrip{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:10px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(11,8,22,.98);border-top:1px solid rgba(167,139,250,.55);box-shadow:0 -10px 28px rgba(0,0,0,.55)}
 #upStrip.hidden{display:none}
@@ -1054,17 +1064,6 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <p class="note" id="ageNote" style="margin:0">Saved on this phone only, and it is what the 18+ decks and public rooms check.</p>
       <label>Room name</label>
       <input id="roomName" placeholder="e.g. Friday night" maxlength="24" autocomplete="off">
-      <div id="catWrap">
-        <label>Choose category</label>
-        <div id="catRow" style="display:flex;flex-wrap:wrap;gap:8px">
-          <button class="btn ghost visbtn cat" data-cat="popular" aria-pressed="true" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg>Popular</button>
-          <button class="btn ghost visbtn cat" data-cat="normal" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16v9.5H12l-4.5 3.5V16H4z"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".9" fill="currentColor" stroke="none"/></svg>Normal</button>
-          <button class="btn ghost visbtn cat" data-cat="party" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-11 6.8 6.8zM14.6 5.4l1.6 2.2 2.6-.7-.7 2.6 2.2 1.6-2.2 1.6.7 2.6-2.6-.7-1.6 2.2-1.6-2.2-2.6.7.7-2.6L9.9 11l2.2-1.6-.7-2.6 2.6.7z"/></svg>Party</button>
-          <button class="btn ghost visbtn cat" data-cat="couple" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14" r="4.4"/><circle cx="15" cy="14" r="4.4"/><path d="M9 9.6V7a2 2 0 0 1 4 0v1.2"/></svg>For Couple</button>
-          <button class="btn ghost visbtn cat" data-cat="teens" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2c.9 1.4 2 2 3.4 2s2.5-.6 3.4-2"/><circle cx="9.2" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>Teens</button>
-        </div>
-        <p class="note" id="catNote" style="margin:8px 0 10px">Party and Spicy cards.</p>
-      </div>
       <label>Who can join</label>
       <div class="row" style="gap:8px">
         <button class="btn ghost visbtn grow" id="privBtn" aria-pressed="true" style="padding:10px 12px;font-size:13px">Private</button>
@@ -1155,11 +1154,21 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <button class="btn ghost visbtn" id="room18" aria-pressed="false" style="padding:8px 12px;font-size:12px">18+</button>
       <p id="roomDeckNote" class="note hidden" style="flex:1 1 100%;text-align:start;margin:0;color:#ffd166"></p>
     </div>
+    <div id="roomCatRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Category</div>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="popular" aria-pressed="true" style="padding:8px 12px;font-size:12px">Popular</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="normal" aria-pressed="false" style="padding:8px 12px;font-size:12px">Normal</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="party" aria-pressed="false" style="padding:8px 12px;font-size:12px">Party</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="couple" aria-pressed="false" style="padding:8px 12px;font-size:12px">For Couple</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="teens" aria-pressed="false" style="padding:8px 12px;font-size:12px">Teens</button>
+      <p id="roomCatNote" class="note" style="flex:1 1 100%;text-align:start;margin:0">Its own deck: the broad, funny, most-playable cards.</p>
+    </div>
     <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div id="mixLabel" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
       <div id="mixRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     </div>
     <div class="players strip" id="players"></div>
+    <div id="playersLegend" class="players-legend hidden"></div>
 
     <div id="watchView" class="hidden" style="display:flex;flex-direction:column;gap:10px">
       <div id="watchStage">
@@ -1657,7 +1666,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">It joins this room's deck, after the deck you are playing now. Your name stays on it.</p>
     </div>
 
-    <div class="card" style="padding:0;overflow:hidden">
+    <div class="card" id="chatCard" style="padding:0;overflow:hidden">
       <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room chat</div>
         <div style="flex:1"></div>
@@ -1837,7 +1846,14 @@ function roomGoneCheck() {
   var code = S.code;
   fetch('/api/full?code=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) {
     ROOM_GONE_BUSY = false;
-    if (r.status === 404 && S.code === code) { dropRoom(code); leaveToHome(); }
+    if (r.status !== 404 || S.code !== code) return;
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem('fingers-snap-' + code) || 'null'); } catch (e) {}
+    if (!snap) { dropRoom(code); leaveToHome(); return; }
+    post('/api/restore', { code: code, playerId: S.playerId, snapshot: snap }).then(function (res) {
+      if (res && res.ok && S.code === code) { connect(); return; }
+      dropRoom(code); leaveToHome();
+    }).catch(function () { dropRoom(code); leaveToHome(); });
   }).catch(function () { ROOM_GONE_BUSY = false; });
 }
 document.addEventListener('visibilitychange', function () {
@@ -2027,6 +2043,19 @@ function render(st) {
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
   }
   $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame || ihjNow);
+  var nhieCat = st.game === 'nhie';
+  $('roomCatRow').classList.toggle('hidden', !nhieCat);
+  if (nhieCat) {
+    var catNow = st.category || 'popular';
+    [].forEach.call(document.querySelectorAll('#roomCatRow .rcat'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-rcat') === catNow ? 'true' : 'false');
+    });
+    if ($('roomCatNote')) $('roomCatNote').textContent = (CATS[catNow] || CATS.popular).note;
+    try {
+      var rl = myRooms(), r0 = rl.filter(function (r) { return r.code === S.code; })[0];
+      if (r0 && (r0.category || '') !== (st.categoryLabel || '')) { r0.category = st.categoryLabel || ''; saveMyRooms(rl); }
+    } catch (e) {}
+  }
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
   var cqPh = isTod ? (CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …') : 'Never have I ever…';
   if (typeof LANG !== 'undefined' && LANG === 'ar') cqPh = langLookup(cqPh) || cqPh;
@@ -2150,12 +2179,21 @@ function render(st) {
     d.setAttribute('data-pid', p.id);
     d.innerHTML = '<div class="av2" style="border-radius:50%"></div><div class="nm"></div><div class="an"></div>' +
       (st.host === p.id ? '<div class="crown" title="Host">' + CROWN + '</div>' : '') +
+
       (p.connected ? '<div class="ready-dot"></div>' : '');
     d.querySelector('.av2').innerHTML = avatarImg(p);
     var seatCol = SEAT_COL[st.players.indexOf(p) % SEAT_COL.length];
     d.querySelector('.av2').style.boxShadow = '0 0 0 2px ' + seatCol;
     d.style.boxShadow = 'inset ' + (LANG === 'ar' ? '-3px' : '3px') + ' 0 0 ' + seatCol;
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
+    if (st.host === p.id) {
+      var ht = document.createElement('span');
+      ht.className = 'host-tag';
+      ht.textContent = ccT('Host', 'المضيف');
+      var anEl = d.querySelector('.an');
+      if (anEl && anEl.parentNode) anEl.parentNode.insertBefore(ht, anEl);
+      else d.appendChild(ht);
+    }
     if (p.id !== S.playerId) {
       var acts = document.createElement('div');
       acts.style.cssText = 'position:absolute;top:2px;inset-inline-end:2px;display:flex;gap:2px';
@@ -2187,6 +2225,17 @@ function render(st) {
     d.querySelector('.an').textContent = tileStatus(st, p, { todNow: todNow, escNow: escNow, started: started });
     box.appendChild(d);
   });
+  var legend = $('playersLegend');
+  if (legend) {
+    var showLegend = st.players.length > 1;
+    legend.classList.toggle('hidden', !showLegend);
+    if (showLegend) {
+      var bits = [CROWN + ' ' + ccT('Host', 'المضيف')];
+      if (st.host === S.playerId) bits.push('\u00d7 ' + ccT('remove a player', 'شيل لاعب'));
+      bits.push('\u2691 ' + ccT('report a player', 'بلّغ عن لاعب'));
+      legend.innerHTML = bits.join(' <span style="opacity:.45">·</span> ');
+    }
+  }
   if (!started) {
     var cap = MAXP[st.game] || 12;
     var seats = Math.min(Math.max(cap - st.players.length, 0), 2);
@@ -3026,7 +3075,7 @@ function startCall() {
       if (p.id !== S.playerId && p.inCall && S.playerId < p.id) connectPeer(p.id, true);
     });
   }).catch(function (e) {
-    var msg = (e && e.name === 'NotAllowedError') ? 'Camera and mic are blocked. Allow them for this site, then tap Call again.' : 'Could not start the camera. Try again.';
+    var msg = (e && e.name === 'NotAllowedError') ? ccT('Camera and mic are blocked. Allow them for this site, then tap Call again.', '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627 \u0648\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0633\u062f\u0651\u062f\u064a\u0646. \u0627\u0633\u0645\u062d \u0641\u064a\u0647\u0646 \u0644\u0647\u0627\u0644\u0645\u0648\u0642\u0639 \u0648\u0628\u0639\u062f\u064a\u0646 \u0627\u0636\u063a\u0637 \u0645\u0643\u0627\u0644\u0645\u0629.') : ccT('Could not start the camera. Try again.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627. \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a.');
     callStatus(msg);
   });
 
@@ -3990,12 +4039,12 @@ function renderXo(st) {
   $('xoLine').textContent = x.done
     ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
     : (x.myTurn ? ccT('Your turn. Tap a square.', 'دورك. اضغط ع مربع.') : ccT('Their turn…', 'دور رفيقك…'));
-  $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : 'Waiting for a second player.';
+  $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.');
   var end = $('xoEnd');
   end.classList.toggle('hidden', !x.done);
   if (x.done) {
     var head = x.winner === 'draw' ? 'Burned out. Nobody won that round.' : (x.winner === x.mark ? 'You took the round.' : 'Your partner took the round.');
-    var tail = x.matchOver ? (x.myWins > x.oppWins ? 'You win the match ' + x.myWins + '–' + x.oppWins + '.' : 'Your partner wins the match ' + x.oppWins + '–' + x.myWins + '.') : ('Match: you ' + x.myWins + ' – ' + x.oppWins + '. First to two.');
+    var tail = x.matchOver ? (x.myWins > x.oppWins ? ccT('You win the match ', 'ربحت الماتش ') + x.myWins + '–' + x.oppWins + '.' : ccT('Your partner wins the match ', 'رفيقك فاز بالماتش ') + x.oppWins + '–' + x.myWins + '.') : (ccT('Match: you ', 'الماتش: إنت ') + x.myWins + ' – ' + x.oppWins + ccT('. First to two.', '. أول واحد بيوصل تنتين.'));
     end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + head + '</div>' +
       '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + tail + '</div>' +
       '<button class="btn primary" id="xoAgain" style="margin-top:10px">Play again</button>';
@@ -4255,7 +4304,7 @@ function renderHang(st) {
   if (setMode && !h.setterName) {
     // nobody has set a word yet: the mode bar and the box are the whole screen
     $('hangWord').textContent = '';
-    $('hangCat').textContent = h.twoPlayers ? '' : 'Waiting for a second player.';
+    $('hangCat').textContent = h.twoPlayers ? '' : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.');
     $('hangLives').textContent = '';
     $('hangWrong').textContent = '';
     $('hangKeys').innerHTML = '';
@@ -4439,6 +4488,7 @@ var CC_COLOUR_INK = { cedar: '#fff', wave: '#fff', mountain: '#fff', sun: '#2a1c
 var CC_COLOUR_AR = { cedar: 'أرز', wave: 'موجة', mountain: 'جبل', sun: 'شمس' };
 // the table speaks the page's language, and names stay isolated inside Arabic
 function ccT(en, ar) { return LANG === 'ar' ? ar : en; }
+function ccD(s) { s = String(s == null ? '' : s); return LANG === 'ar' ? (langLookup(langKey(s)) || s) : s; }
 function ccNm(n) { return '\u2068' + String(n == null ? '' : n) + '\u2069'; }
 function ccHexRgba(hex, a) {
   var h = String(hex || '#555555').replace('#', '');
@@ -6106,7 +6156,8 @@ function renderC4(st) {
     for (var r = 0; r < 6; r++) if (!g.board[r][c]) { free = true; break; }
     var mySeat = (g.seats || []).filter(function (s) { return s.pid === S.playerId; })[0];
     var arrowCol = '';
-    html += '<button class="c4-col" data-c4col="' + c + '" ' + (mine && free && g.phase !== 'over' ? '' : 'disabled') + ' style="color:' + arrowCol + '" aria-label="drop in column ' + (c + 1) + '">' +
+    var fullCol = !free;
+    html += '<button class="c4-col' + (fullCol ? ' c4-full' : '') + '" data-c4col="' + c + '" data-full="' + (fullCol ? '1' : '0') + '" ' + (mine && g.phase !== 'over' ? '' : 'disabled') + ' style="color:' + arrowCol + '" aria-label="' + (fullCol ? 'column ' + (c + 1) + ' is full' : 'drop in column ' + (c + 1)) + '">' +
       '<span class="c4-arrow"></span></button>';
   }
   html += '</div><div class="c4-grid">';
@@ -6141,11 +6192,13 @@ function renderC4(st) {
     }
   }
   c4PrevBoard = JSON.stringify(g.board);
-  $('c4Turn').textContent = g.phase === 'over' ? 'Game over' : (mine ? 'Your turn' : g.turnName + "'s turn");
+  $('c4Turn').textContent = g.phase === 'over' ? ccT('Game over', 'خلصنا') : (mine ? ccT('Your turn', 'دورك') : ccT(g.turnName + "'s turn", 'دور ' + g.turnName));
   $('c4Turn').style.color = g.turnColour ? C4_C[g.turnColour] : '';
   $('c4Line').textContent = g.phase === 'over'
-    ? (g.winnerName ? g.winnerName + ' got four in a row.' : 'Full board, nobody got four. A draw.')
-    : (mine ? 'Tap a column to drop your disc.' : 'Waiting for ' + g.turnName + '.');
+    ? (g.winnerName
+      ? ccT(g.winnerName + ' got four in a row.', g.winnerName + ' عمل أربعة ع خط.')
+      : ccT('Full board, nobody got four. A draw.', 'اللوحة امتلت، وما حدا عمل أربعة. تعادل.'))
+    : (mine ? ccT('Tap a column to drop your disc.', 'دوس ع عمود تا تنزّل قرصك.') : ccT('Waiting for ' + g.turnName + '.', 'ناطرين ' + g.turnName + '.'));
   $('c4Scores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + C4_C[s.colour] + ';display:inline-block"></span><span>' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span></div>';
   }).join('');
@@ -6174,6 +6227,7 @@ document.addEventListener('click', function (ev) {
   var t = ev.target && ev.target.closest ? ev.target.closest('[data-c4col]') : null;
   if (t) {
     Sfx.move();
+    if (t.getAttribute('data-full') === '1') { $('c4Msg').textContent = ccT('That column is full. Pick another one.', 'هالعمود معبّي. اختار غيرو.'); return; }
     post('/api/c4/drop', { code: S.code, playerId: S.playerId, col: Number(t.getAttribute('data-c4col')) }).then(function (r) {
       if (!r.ok) $('c4Msg').textContent = (r.body && r.body.error) || 'Not now.';
       else $('c4Msg').textContent = '';
@@ -6354,7 +6408,7 @@ function renderSl(st) {
   $('slTurn').style.color = g.turnColour ? SL_C[g.turnColour] : '';
   var last = g.last;
   $('slLine').textContent = g.phase === 'over'
-    ? (g.winnerName ? g.winnerName + ' reached 100.' : 'Game over.')
+    ? (g.winnerName ? ccT(g.winnerName + ' reached 100.', g.winnerName + ' وصل ١٠٠.') : ccT('Game over.', 'خلصنا.'))
     : (mine ? 'Roll the dice. Ladders take you up, snakes take you down.' : 'Waiting for ' + g.turnName + '.')
       + (last && last.move === 'ladder' ? ' Someone climbed a ladder.' : last && last.move === 'snake' ? ' Someone slid down a snake.' : '');
   $('slScores').innerHTML = (g.players || []).map(function (p) {
@@ -6371,7 +6425,7 @@ function renderSl(st) {
     end.innerHTML = endScreen({
       facePid: g.winner,
       kicker: g.winner ? 'Winner' : 'Game over',
-      name: g.winner === S.playerId ? 'You reached 100' : (g.winnerName || 'Nobody') + ' reached 100',
+      name: g.winner === S.playerId ? ccT('You reached 100', 'وصلت ١٠٠') : ccT((g.winnerName || 'Nobody') + ' reached 100', (g.winnerName || 'ما حد') + ' وصل ١٠٠'),
       sub: order.length > 1 ? order.length + ' finished the climb.' : 'All the way up the board.',
       rows: order.map(function (n, i) { return { name: (i + 1) + '. ' + n, colour: i === 0 ? '#ffd166' : '#6b6386', value: i === 0 ? 'winner' : 'finished' }; }),
       rematchId: 'slAgain',
@@ -6496,10 +6550,21 @@ function ludoPips(n) {
   for (var i = 0; i < 9; i++) out += '<div style="width:100%;height:100%;border-radius:50%;background:' + (on.indexOf(i) > -1 ? '#0b0714' : 'transparent') + '"></div>';
   return out;
 }
-function ludoLegalClient(r, dice) {
+// the two dice are two moves: a 6 lifts a token out of home, the other die moves after it
+function ludoLegalClient(r, dice, left) {
+  var q = (left && left.length) ? left : (dice ? [dice] : []);
   if (r >= 56) return false;
-  if (r < 0) return dice === 6;
-  return r + dice <= 56;
+  if (r < 0) return q.indexOf(6) > -1;
+  for (var i = 0; i < q.length; i++) if (r + q[i] <= 56) return true;
+  return false;
+}
+function ludoStepText(g, ar) {
+  var q = (g.diceLeft && g.diceLeft.length) ? g.diceLeft : (g.dice ? [g.dice] : []);
+  if (!q.length) return String(g.dice || '');
+  // 6 and 6 is one number, not "6 or 6"
+  var uniq = q.filter(function (v, i) { return q.indexOf(v) === i; });
+  if (ar) return uniq.map(function (v) { return String(v).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; }); }).join(' أو ');
+  return uniq.join(' or ');
 }
 function renderLudo(st) {
   var g = st.ludo; if (!g) return;
@@ -6507,8 +6572,10 @@ function renderLudo(st) {
   var wasOver = ludoWasOver;
   var mine = g.turnPid === S.playerId;
   var myMoves = [];
-  if (mine && g.phase === 'move' && g.dice) {
-    (g.tokens || []).forEach(function (t) { if (t.pid === S.playerId && ludoLegalClient(t.r, g.dice)) myMoves.push(t.i); });
+  if (mine && g.phase === 'move' && (g.dice || (g.diceLeft && g.diceLeft.length))) {
+    // the server owns the rule; only fall back to the local check if it sent nothing
+    if (Array.isArray(g.moves) && g.moves.length) myMoves = g.moves.slice();
+    else (g.tokens || []).forEach(function (t) { if (t.pid === S.playerId && ludoLegalClient(t.r, g.dice, g.diceLeft)) myMoves.push(t.i); });
   }
   g.myTurn = mine;
   g.moves = myMoves;
@@ -6564,9 +6631,13 @@ function renderLudo(st) {
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
   $('ludoTurn').style.color = g.turnColour ? LUDO_C[g.turnColour] : '';
   $('ludoLine').textContent = g.phase === 'over'
-    ? (g.winnerName ? g.winnerName + ' got all four home.' : 'Game over.')
+    ? (g.winnerName ? ccT(g.winnerName + ' got all four home.', g.winnerName + ' وصّل الأربعة عالبيت.') : ccT('Game over.', 'خلصنا.'))
     : g.myTurn
-      ? (g.phase === 'roll' ? 'Roll the dice. A six on either die brings a token out and gives you another roll.' : (g.moves.length ? 'Tap a ringed token to move it ' + g.dice + '.' : 'Tap the dice to roll.'))
+      ? (g.phase === 'roll'
+        ? ccT('Roll the dice. A six on either die brings a token out and gives you another roll.', 'ارمي الزهر. الستّة على أي زهر بتطلّع حجر وبتعطيك رمية تانية.')
+        : (g.moves.length
+          ? ccT('Tap a ringed token to move it ' + ludoStepText(g) + '.', 'دوس عالقطعة المحيّطة تا تحرّكها ' + ludoStepText(g, true) + '.')
+          : ccT('Nothing can move this turn. The turn passes.', 'ما في شي يتحرك هالدور. الدور بيمشي ع غيرك.')))
       : 'Waiting for ' + (g.turnName || 'the next player') + '.';
   $('ludoScores').innerHTML = (g.seats || []).map(function (s) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
@@ -6609,7 +6680,7 @@ document.addEventListener('click', function (ev) {
     var idx = t.getAttribute('data-ludo');
     post('/api/ludo/move', { code: S.code, playerId: S.playerId, tokenIdx: Number(idx) }).then(function (r) {
       if (!r.ok) $('ludoMsg').textContent = (r.body && r.body.error) || 'Not now.';
-      else if (r.body && r.body.captured) { LUDO_CAPTURED = true; Sfx.capture(); $('ludoMsg').textContent = 'Token sent home.'; }
+      else if (r.body && r.body.captured) { LUDO_CAPTURED = true; Sfx.capture(); $('ludoMsg').textContent = ccT('Token sent home.', 'القطعة رجعت عالبداية.'); }
       else if (r.ok) Sfx.move();
       else $('ludoMsg').textContent = '';
     });
@@ -7009,7 +7080,7 @@ function renderOdd(st) {
   $('oddRound').textContent = 'Round ' + (o.round || 1);
   var needMore = !!o.needMore;
   var nm = $('oddNeedMore'); if (nm) nm.classList.toggle('hidden', !needMore);
-  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = 'Waiting for a second player (' + (o.playerCount || 1) + '/2)';
+  var nmT = $('oddNeedMoreT'); if (nmT) nmT.textContent = ccT('Waiting for a second player (', 'ناطرين لاعب تاني (') + (o.playerCount || 1) + '/2)';
   var needThird = !!o.needMore;
   var oddR = $('oddRound'); if (oddR) oddR.style.display = needThird ? 'none' : '';
   var oddC = $('oddCat'); if (oddC) oddC.style.display = needThird ? 'none' : '';
@@ -7295,17 +7366,17 @@ function renderEscape(st, started) {
   if (LANG === 'ar') placeTxt = langLookup(langKey(placeTxt)) || placeTxt;
   if (pl) pl.textContent = placeTxt;
   var sub = '';
-  if (e.won) sub = 'Out with ' + mmss(e.msLeft) + ' to spare.';
-  else if (e.lost) sub = 'The clock ran out.';
-  else if (e.solved.length >= e.total) sub = 'Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : '');
-  else if (e.solved.length) sub = e.solved.length + ' of ' + e.total + ' open. Keep talking.';
-  else sub = 'Nothing is open yet. Read your side out to your partner.';
+  if (e.won) sub = ccT('Out with ' + mmss(e.msLeft) + ' to spare.', 'طلعت وباقي ' + mmss(e.msLeft) + '.');
+  else if (e.lost) sub = ccT('The clock ran out.', 'خلص الوقت.');
+  else if (e.solved.length >= e.total) sub = ccT('Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : ''), 'كل شي انفتح. ' + (e.finale && e.finale.title ? 'باقي ' + ccD(e.finale.title) + '.' : ''));
+  else if (e.solved.length) sub = ccT(e.solved.length + ' of ' + e.total + ' open. Keep talking.', e.solved.length + ' من ' + e.total + ' انفتحوا. كمّلوا حكي.');
+  else sub = ccT('Nothing is open yet. Read your side out to your partner.', 'ما انفتح شي بعد. اقرأ شقّك لرفيقك.');
   $('escSub').textContent = sub;
   $('escScene').classList.toggle('hidden', !!(e.won || e.lost));
-  if (e.won) $('escLine').textContent = e.winLine || 'You are out.';
-  else if (e.lost) $('escLine').textContent = e.loseLine || 'Out of time.';
-  else if (e.solved.length >= e.total) $('escLine').textContent = 'The last lock is open.';
-  else if (e.solved.length) $('escLine').textContent = e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.');
+  if (e.won) $('escLine').textContent = e.winLine || ccT('You are out.', 'طلعت.');
+  else if (e.lost) $('escLine').textContent = e.loseLine || ccT('Out of time.', 'خلص الوقت.');
+  else if (e.solved.length >= e.total) $('escLine').textContent = ccT('The last lock is open.', 'آخر قفل انفتح.');
+  else if (e.solved.length) $('escLine').textContent = e.solved.length + ccT(e.solved.length === 1 ? ' lock open.' : ' locks open.', e.solved.length === 1 ? ' قفل انفتح.' : ' أقفال انفتحوا.');
   else {
     var introTxt = e.intro || '';
     if (LANG === 'ar') introTxt = langLookup(langKey(introTxt)) || introTxt;
@@ -7330,17 +7401,17 @@ function renderEscape(st, started) {
     if (s.solved) {
       return '<div class="card" style="padding:13px;gap:6px;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.07)">' +
         '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
-        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">OPEN \u2713</div></div>' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#4ade80">' + ccT('OPEN \u2713', '\u0645\u0641\u062a\u0648\u062d \u2713') + '</div></div>' +
         '<div style="font-size:12px;line-height:1.4;color:#c9f7d8">' + escText(s.found) + '</div></div>';
     }
     var numeric = String(s.slot || '').indexOf('digit') > -1;
     return '<div class="card" id="escCard-' + s.id + '" style="padding:13px;gap:8px">' +
       '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:14px">' + escText(s.title) + '</div><div style="flex:1"></div>' +
-      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">LOCKED</div></div>' +
+      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + ccT('LOCKED', '\u0645\u0633\u0643\u0651\u0631') + '</div></div>' +
       '<div style="font-size:12px;line-height:1.4;color:#a9a2c0">' + escText(s.prompt) + '</div>' +
       '<div style="display:flex;gap:8px">' +
       '<input id="escIn-' + s.id + '" maxlength="8" placeholder="' + escText(s.slot) + '" ' + (numeric ? 'inputmode="numeric" ' : 'autocapitalize="characters" ') + 'autocomplete="off" spellcheck="false" style="margin:0;letter-spacing:.18em;font-weight:800;text-transform:uppercase">' +
-      '<button class="btn primary" data-esc="' + s.id + '" style="padding:10px 15px;font-size:14px">Unlock</button></div>' +
+      '<button class="btn primary" data-esc="' + s.id + '" style="padding:10px 15px;font-size:14px">' + ccT('Unlock', '\u0627\u0641\u062a\u062d') + '</button></div>' +
       '<div id="escMsg-' + s.id + '" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes[s.id] || '') + '</div></div>';
   }).join('');
   $('escStations').innerHTML = html;
@@ -7382,9 +7453,9 @@ function renderFinale(e) {
   var show = f.open && !e.won && !e.lost;
   lamp.classList.toggle('hidden', !show);
   if (!show) return;
-  var head = '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">' + escText(f.title) + '</div><div style="flex:1"></div>' +
-    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (f.type === 'code' ? 'TWO HALVES' : f.type === 'together' ? 'TWO HANDS' : 'TWO SWITCHES') + '</div></div>' +
-    '<div style="font-size:12px;line-height:1.45;color:#a9a2c0">' + escText(f.note) + '</div>';
+  var head = '<div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:15px">' + escText(ccD(f.title)) + '</div><div style="flex:1"></div>' +
+    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd166">' + (f.type === 'code' ? ccT('TWO HALVES', '\u0646\u0635\u0651\u064a\u0646') : f.type === 'together' ? ccT('TWO HANDS', '\u0625\u064a\u062f\u064a\u0646') : ccT('TWO SWITCHES', '\u0633\u0648\u064a\u062a\u0634\u064a\u0646')) + '</div></div>' +
+    '<div style="font-size:12px;line-height:1.45;color:#a9a2c0">' + escText(ccD(f.note)) + '</div>';
   var body = '';
 
   if (f.type === 'sequence') {
@@ -7401,25 +7472,25 @@ function renderFinale(e) {
     var mine = all.map(function (c) {
       var set = f.pressed.indexOf(c) > -1;
       var col = (f.colors && f.colors[c]) || '#7c4dff';
-      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 8px;font-size:13px;font-weight:800;background:' + (set ? col : 'rgba(255,255,255,.05)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : col + '66') + ';box-shadow:' + (set ? '0 0 14px ' + col + '88' : 'inset 0 0 0 1px rgba(0,0,0,.25)') + '">' + escText((f.labels && f.labels[c]) || c) + '</button>';
+      return '<button class="btn" data-lamp="' + c + '" ' + (f.ready ? 'disabled' : '') + ' style="flex:1;padding:14px 8px;font-size:13px;font-weight:800;background:' + (set ? col : 'rgba(255,255,255,.05)') + ';color:' + (set ? '#0b0714' : '#f6f4ff') + ';border:1px solid ' + (set ? col : col + '66') + ';box-shadow:' + (set ? '0 0 14px ' + col + '88' : 'inset 0 0 0 1px rgba(0,0,0,.25)') + '">' + escText(ccD((f.labels && f.labels[c]) || c)) + '</button>';
     }).join('');
     body = '<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.10)">' +
         '<div style="width:44px;height:44px;border-radius:50%;flex:0 0 auto;background:conic-gradient(' + beams + ');border:2px solid rgba(255,255,255,.35);box-shadow:0 0 20px ' + glow + ',inset 0 0 10px rgba(0,0,0,.55)"></div>' +
-        '<div style="min-width:0"><div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#cfc9e6;font-weight:800;margin-bottom:4px">Your switches, in order</div>' +
+        '<div style="min-width:0"><div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#cfc9e6;font-weight:800;margin-bottom:4px">' + ccT('Your switches, in order', '\u0633\u0648\u064a\u062a\u0634\u0627\u062a\u0643\u060c \u0628\u0627\u0644\u062a\u0631\u062a\u064a\u0628') + '</div>' +
         '<div style="display:flex;gap:5px">' + slots + '</div></div></div>' +
       '<div style="display:flex;gap:8px">' + mine + '</div>' +
-      '<div style="font-size:12px;color:#9a93b8">Your side: ' + f.pressed.length + ' of ' + all.length + ' set \u00b7 ' + escText(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set</div>';
+      '<div style="font-size:12px;color:#9a93b8">' + ccT('Your side: ' + f.pressed.length + ' of ' + all.length + ' set \u00b7 ' + ccD(f.partnerLabel) + ': ' + f.partnerPressed + ' of ' + (f.partnerTotal || 2) + ' set', '\u062c\u0647\u062a\u0643: ' + f.pressed.length + ' \u0645\u0646 ' + all.length + ' \u00b7 ' + ccD(f.partnerLabel) + ': ' + f.partnerPressed + ' \u0645\u0646 ' + (f.partnerTotal || 2)) + '</div>';
   } else if (f.type === 'together') {
-    body = '<button class="btn primary" id="escPull" style="padding:15px;font-size:15px;font-weight:800">' + escText(f.mineLabel || 'Pull') + '</button>' +
-      '<div style="font-size:12px;color:#9a93b8;line-height:1.45">' + (f.pulled ? 'You are holding it. Your partner has about two seconds to pull.' : (f.partnerPulled ? 'Your partner is holding theirs. Pull now.' : 'Neither valve is pulled. Count it out loud together.')) + '</div>' +
-      '<div style="font-size:11px;color:#6f6890">It only holds if both of you pull within ' + Math.round((f.window || 2500) / 100) / 10 + ' seconds.</div>';
+    body = '<button class="btn primary" id="escPull" style="padding:15px;font-size:15px;font-weight:800">' + escText(ccD(f.mineLabel || 'Pull')) + '</button>' +
+      '<div style="font-size:12px;color:#9a93b8;line-height:1.45">' + (f.pulled ? ccT('You are holding it. Your partner has about two seconds to pull.', '\u0625\u0646\u062a \u0645\u0627\u0633\u0643\u0647\u0627. \u0634\u0631\u064a\u0643\u0643 \u0639\u0646\u062f\u0648 \u062a\u0642\u0631\u064a\u0628\u0627\u064b \u062b\u0627\u0646\u064a\u062a\u064a\u0646 \u064a\u0633\u062d\u0628.') : (f.partnerPulled ? ccT('Your partner is holding theirs. Pull now.', '\u0634\u0631\u064a\u0643\u0643 \u0645\u0627\u0633\u0643 \u062d\u0642\u0647. \u0627\u0633\u062d\u0628 \u0647\u0644\u0642.') : ccT('Neither valve is pulled. Count it out loud together.', '\u0645\u0627 \u062d\u062f\u0627 \u0633\u0627\u062d\u0628. \u0639\u062f\u0648\u0647\u0627 \u0639\u0627\u0644\u064a \u0633\u0648\u0627.'))) + '</div>' +
+      '<div style="font-size:11px;color:#6f6890">' + ccT('It only holds if both of you pull within ' + Math.round((f.window || 2500) / 100) / 10 + ' seconds.', '\u0645\u0627 \u0628\u064a\u0645\u0633\u0643 \u0625\u0644\u0627 \u0625\u0630\u0627 \u0633\u062d\u0628\u062a\u0648 \u0627\u0644\u062a\u0646\u064a\u0646 \u0628\u062d\u062f\u0648\u062f ' + Math.round((f.window || 2500) / 100) / 10 + ' \u062b\u0627\u0646\u064a\u0629.') + '</div>';
   } else {
     body = '<div style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3)">' +
-      '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;font-weight:800">Your half</div>' +
+      '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;font-weight:800">' + ccT('Your half', '\u0646\u0635\u0651\u0643') + '</div>' +
       '<div style="font-size:26px;font-weight:800;letter-spacing:.16em">' + escText(f.half || '') + '</div></div>' +
-      '<div style="display:flex;gap:8px"><input id="escCode" maxlength="' + (f.len || 4) + '" inputmode="numeric" placeholder="' + (f.len || 4) + ' digits" autocomplete="off" style="margin:0;letter-spacing:.2em;font-weight:800">' +
-      '<button class="btn primary" id="escCodeGo" style="padding:10px 15px;font-size:14px">Enter</button></div>' +
-      '<div style="font-size:12px;color:#9a93b8">You: ' + (f.myDone ? 'in \u2713' : 'not yet') + ' \u00b7 ' + escText(f.partnerLabel) + ': ' + (f.partnerDone ? 'in \u2713' : 'not yet') + '</div>';
+      '<div style="display:flex;gap:8px"><input id="escCode" maxlength="' + (f.len || 4) + '" inputmode="numeric" placeholder="' + ccT((f.len || 4) + ' digits', (f.len || 4) + ' \u0623\u0631\u0642\u0627\u0645') + '" autocomplete="off" style="margin:0;letter-spacing:.2em;font-weight:800">' +
+      '<button class="btn primary" id="escCodeGo" style="padding:10px 15px;font-size:14px">' + ccT('Enter', '\u062f\u062e\u0648\u0644') + '</button></div>' +
+      '<div style="font-size:12px;color:#9a93b8">' + ccT('You: ' + (f.myDone ? 'in \u2713' : 'not yet') + ' \u00b7 ' + ccD(f.partnerLabel) + ': ' + (f.partnerDone ? 'in \u2713' : 'not yet'), '\u0625\u0646\u062a: ' + (f.myDone ? '\u062f\u0627\u062e\u0644 \u2713' : '\u0644\u0633\u0651\u0627') + ' \u00b7 ' + ccD(f.partnerLabel) + ': ' + (f.partnerDone ? '\u062f\u0627\u062e\u0644 \u2713' : '\u0644\u0633\u0651\u0627')) + '</div>';
   }
   lamp.innerHTML = head + body + '<div id="escMsg-lamp" style="font-size:12px;color:#fda4af;min-height:14px">' + escText(escNotes.lamp || '') + '</div>';
 }
@@ -7431,18 +7502,18 @@ function renderEscEnd(e) {
   if (!over) return;
   if (e.won) {
     end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#fde68a,#f59e0b 60%,rgba(245,158,11,.15) 72%);box-shadow:0 0 34px rgba(245,158,11,.55)"></div>' +
-      '<div style="font-size:24px;font-weight:800;margin-top:10px">You are out</div>' +
-      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + escText(e.winLine || '') + ' ' + mmss(e.msLeft) + ' to spare.</div></div>' +
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('You are out', '\u0637\u0644\u0639\u062a') + '</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + ccT(escText(ccD(e.winLine || '')) + ' ' + mmss(e.msLeft) + ' to spare.', '\u0628\u0627\u0642\u064a ' + mmss(e.msLeft) + '.') + '</div></div>' +
       '<div style="display:flex;gap:10px;text-align:center;margin-top:6px">' +
-      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Time</div></div>' +
-      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">Wrong tries</div></div>' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Time', '\u0627\u0644\u0648\u0642\u062a') + '</div></div>' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Wrong tries', '\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u063a\u0644\u0637') + '</div></div>' +
       '</div>' +
-      '<button class="btn primary" id="escAgain" style="margin-top:4px">Play again</button>';
+      '<button class="btn primary" id="escAgain" style="margin-top:4px">' + ccT('Play again', '\u0627\u0644\u0639\u0628\u0647\u0627 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u0629') + '</button>';
   } else {
     end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:#1b1830;border:1px solid rgba(255,255,255,.16)"></div>' +
-      '<div style="font-size:24px;font-weight:800;margin-top:10px">Out of time</div>' +
-      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + escText(e.loseLine || '') + ' The room resets.</div></div>' +
-      '<button class="btn primary" id="escAgain" style="margin-top:4px">Try again</button>';
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('Out of time', '\u062e\u0644\u0635 \u0627\u0644\u0648\u0642\u062a') + '</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + ccT(escText(ccD(e.loseLine || '')) + ' The room resets.', '\u0627\u0644\u063a\u0631\u0641\u0629 \u0628\u062a\u0631\u062c\u0639 \u0645\u0646 \u0627\u0644\u0623\u0648\u0651\u0644.') + '</div></div>' +
+      '<button class="btn primary" id="escAgain" style="margin-top:4px">' + ccT('Try again', '\u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a') + '</button>';
   }
 }
 
@@ -7559,8 +7630,17 @@ function setCategory(k) {
   [].forEach.call(document.querySelectorAll('#catRow .cat'), function (b) {
     b.setAttribute('aria-pressed', b.dataset.cat === CATEGORY ? 'true' : 'false');
   });
-  $('catNote').textContent = CATS[CATEGORY].note;
+  if ($('catNote')) $('catNote').textContent = CATS[CATEGORY].note;
 }
+// the category is picked inside the never-have-i-ever room, not on the home page
+[].forEach.call(document.querySelectorAll('#roomCatRow .rcat'), function (b) {
+  b.onclick = function () {
+    var cat = b.getAttribute('data-rcat');
+    if (!S.code || !cat) return;
+    if (cat === ((S.state && S.state.category) || 'popular')) return;
+    post('/api/category', { code: S.code, playerId: S.playerId, category: cat });
+  };
+});
 [].forEach.call(document.querySelectorAll('#catRow .cat'), function (b) {
   b.onclick = function () { setCategory(b.dataset.cat); };
 });
@@ -7642,6 +7722,23 @@ function setChapter(id) {
   renderChapters();
 }
 function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever'; }
+// one description per game, so no game ever shows another game's cards or rules
+var GAME_NOTE = {
+  nhie: 'Everyone answers each card. Points for confessions.',
+  tod: 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.',
+  escape: 'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.',
+  xo: 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.',
+  hang: 'Both of you get your own word and race to solve it. Six misses and you are out.',
+  odd: 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.',
+  cc: 'Last Card: match the colour or the number, and the first hand to empty wins. Call your last card before you play it.',
+  ludo: 'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.',
+  sl: 'Roll the dice, climb the ladders and slide down the snakes, and the first to square 100 wins.',
+  c4: 'Drop a disc in a column. Four in a row, across, down or diagonal, wins.',
+  prop: 'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.',
+  bb: 'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.',
+  ihj: 'A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.',
+  watch: 'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.'
+};
 function setGame(g) {
   GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : g === 'ihj' ? 'ihj' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
@@ -7658,25 +7755,10 @@ function setGame(g) {
   if ($('gameBb')) $('gameBb').setAttribute('aria-pressed', GAME === 'bb' ? 'true' : 'false');
   if ($('gameIhj')) $('gameIhj').setAttribute('aria-pressed', GAME === 'ihj' ? 'true' : 'false');
   if ($('gameWatch')) $('gameWatch').setAttribute('aria-pressed', GAME === 'watch' ? 'true' : 'false');
-  if (GAME === 'bb') $('gameNote').textContent = 'Blast: fill rows and columns on your own 8x8 board, and every big clear drops junk on the other board.';
-  $('gameNote').textContent = GAME === 'watch'
-    ? ccT('One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.', 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.')
-    : GAME === 'tod'
-    ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
-    : GAME === 'escape'
-      ? 'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.'
-      : GAME === 'xo'
-        ? 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.'
-        : GAME === 'hang'
-          ? 'Both of you get your own word and race to solve it. Six misses and you are out.'
-          : GAME === 'odd'
-            ? 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.'
-          : 'Everyone answers each card. Points for confessions.';
-  if (GAME === 'ihj' && $('gameNote')) $('gameNote').textContent = ccT('A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.', 'بينسحب حرف، وكل واحد يعبّي الفئات على تلفونه، وأول واحد يخلص بيقول ستوب. عشرة للجواب اللي ما حدا غيرك كتبه، وخمسة إذا تطابق.');
+  if ($('gameNote')) $('gameNote').textContent = GAME_NOTE[GAME] || GAME_NOTE.nhie;
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
   $('chapterPick').classList.toggle('hidden', GAME !== 'escape');
   if (GAME === 'escape') renderChapters();
-  $('catWrap').classList.toggle('hidden', GAME !== 'nhie');
   if (GAME !== 'tod') setDeck(false, true);
 }
 var MATURE = false;
@@ -7812,7 +7894,7 @@ function joinCode(code) {
   $('code').value = code;
   $('joinPinWrap').classList.add('hidden');
   $('joinPin').value = '';
-  if (!$('name').value.trim()) { $('err').textContent = 'Type your name first, then tap Join.'; $('name').focus(); return; }
+  if (!$('name').value.trim()) { $('err').textContent = ccT('Type your name first, then tap Join.', 'اكتب اسمك أول، بعدين كبوس انضم.'); $('name').focus(); return; }
   $('err').textContent = '';
   $('joinBtn').click();
 }
@@ -7890,7 +7972,7 @@ function loadPublic() {
     if (!list.length) {
       var e = document.createElement('div');
       e.style.cssText = 'font-size:12px;color:var(--muted)';
-      e.textContent = 'No public rooms open right now. Create one and pick Public.';
+      e.textContent = ccT('No public rooms open right now. Create one and pick Public.', 'ما في غرف عامة فاتحة هلق. افتح غرفة واختار عامة.');
       box.appendChild(e);
       return;
     }
@@ -7910,7 +7992,7 @@ $('pubRefresh').onclick = function () {
   var b = $('pubRefresh');
   if (b.disabled) return;
   b.disabled = true;
-  b.textContent = 'Refreshing…';
+  b.textContent = ccT('Refreshing…', 'عم يحدّث…');
   loadPublic().then(function () {
     setTimeout(function () { b.disabled = false; b.textContent = 'Refresh'; }, 350);
   });
@@ -8085,7 +8167,13 @@ function updBusy() {
 function showUpd() {
   if (UPD_TOLD || updBusy()) return;
   var el = document.getElementById('updBar');
-  if (el) { UPD_TOLD = true; el.classList.add('show'); }
+  if (el) {
+    UPD_TOLD = true;
+    var t = el.querySelector('.ut'), b = el.querySelector('#updBtn');
+    if (t) t.innerHTML = escText(ccT('New update, refresh to get it', 'في نسخة جديدة، حدّث تا تاخدها')) + '<span class="us">' + escText(ccT('You can finish this round first.', 'بتقدر تخلّص هالجولة أول.')) + '</span>';
+    if (b) b.textContent = ccT('Refresh', 'حدّث');
+    el.classList.add('show');
+  }
 }
 function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -8113,6 +8201,13 @@ var AR = {
   'Party · 2-12 players': 'سهرة · \u202a2-12\u202c لاعبين',
   'Party · 2 players': 'سهرة · ‪2‬ لاعبين',
   'Party · 2-10 players': 'سهرة · \u202a2-10\u202c لاعبين',
+  'Party · 2-8 players': 'سهرة · \u202a2-8\u202c لاعبين',
+  'Refresh the list': 'حدّث اللستة',
+  'Refresh the public rooms list': 'حدّث لستة الغرف العامة',
+  '18 or over, saved on this phone': '١٨ أو أكثر، محفوظة على هالتيلفون',
+  'Under 18, saved on this phone': 'تحت ١٨، محفوظة على هالتيلفون',
+  'Not set · needed to play': 'ما محدد · لازم تا تلعب',
+  'No public rooms open right now. Create one and pick Public.': 'ما في غرف عامة فاتحة هلق. افتح غرفة واختار عامة.',
   'Cards · 2-6 players': 'شدّة · \u202a2-6\u202c لاعبين',
   'Board · 2-4 players': 'طاولة · \u202a2-4\u202c لاعبين',
   'Board · 2 players': 'طاولة · ‪2‬ لاعبين',
@@ -8391,7 +8486,7 @@ var AR = {
   '12 party games for friends, each on their own phone': '12 لعبة للشلّة، وكلّ واحد على تلفونه',
   'Make a room and send the invite.': 'افتحوا غرفة وابعتوا الدعوة.',
   'Turn on the video call without leaving the game.': 'وفيكن تحكوا فيديو بلا ما تطلعوا من اللعبة.',
-  'Watch together: play the same video on both phones.': 'وWatch together: نفس الفيديو شغّال على التلفونين سوا.',
+  'Watch together: play the same video on both phones.': 'اتفرجوا سوا: نفس الفيديو شغّال على التلوفينين سوا.',
   'Leave room': 'اطلع من الغرفة',
   'Start over': 'من جديد',
   'You': 'إنت',
@@ -8427,6 +8522,26 @@ var AR = {
   'READY': 'جاهز',
   'WAITING': 'ناطر'
 };
+// the game descriptions, and the category label inside the never-have-i-ever room
+Object.assign(AR, {
+  'Category': 'الجو',
+  'Move a token': 'حرّك قطعة',
+  'New game': 'لعبة جديدة',
+  'Waiting for the next player': 'ناطرين اللاعب اللي بعدك',
+  'Waiting for': 'ناطرين',
+  'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.': 'واحد بيختار «صراحة أو تحدي» كل دور، بينقرأ الكرت، وبعدها الدور بيمشي ع غيرو.',
+  'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.': 'قصة بتلعبوها سوا، فصل ورا فصل. كل تلفون عندو نصّو من المكان، فلازم تحكو سوا تا تطلعوا.',
+  'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.': 'التنين بتختارو مربّع بنفس الوقت. نفس المربّع بيحرق وما حدا بياخدو. تلاتة ع خط بتربح.',
+  'Both of you get your own word and race to solve it. Six misses and you are out.': 'كل واحد عندو كلمة مخفية، والتلزيم مين يخلّصها أول. ست غلطات وبتطلع من اللعبة.',
+  'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.': 'الكل بياخد نفس الكلمة السرّية إلا واحد منكن، ما بياخد شي وعليه يلفّق. إشارات، وبعدها تصويت.',
+  'Last Card: match the colour or the number, and the first hand to empty wins. Call your last card before you play it.': 'آخر كرت: لاقي نفس اللون أو نفس الرقم، وأول واحد تفرغ إيدو بيربح. نادي «آخر كرت!» قبل ما تلعبو.',
+  'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.': 'أربع قطع لكل واحد. ارمي ستّة تا تطلّع وحدة، وإذا وقفت ع قطعة غيرك بترجّعها، وأول واحد يوصّل الأربعة عالبيت بيربح.',
+  'Roll the dice, climb the ladders and slide down the snakes, and the first to square 100 wins.': 'ارمي الزهر، اطلّع عالسلالم وانزل عالحيّات، وأول واحد بيوصل المربّع ١٠٠ بيربح.',
+  'Drop a disc in a column. Four in a row, across, down or diagonal, wins.': 'نزّل قرص بعمود. أربعة ع خط، بالعرض أو بالطول أو بالزاوية، بتربح.',
+  'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.': 'بيتي: ارمي، اشتري أماكن ببيروت، وخُد إيجار لمّا يوقفوا ع أملاكك، وأكتر بيت معبّي بيربح.',
+  'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.': 'بلاست: نزّل القطع ع لوحتك 8×8، فكّي الصفوف والأعمدة تا تجيب نقاط، وكل فكّي كبير بينزّل زبالة ع لوحة التاني.',
+  'A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.': 'بينسحب حرف، وكل واحد يعبّي الفئات على تلفونه، وأول واحد يخلص بيقول ستوب. عشرة للجواب اللي ما حدا غيرك كتبه، وخمسة إذا تطابق.'
+});
 var LANG = 'en';
 try { LANG = localStorage.getItem('fingers-lang') === 'ar' ? 'ar' : 'en'; } catch (e) { LANG = 'en'; }
 var LANG_EN = new WeakMap(), LANG_AR = new WeakMap(), LANG_APPLYING = false, LANG_QUEUE = null;
@@ -8756,6 +8871,10 @@ Object.assign(AR, {
   'A lamp room above a cold sea. The keeper’s wall and the visitor’s wall, and one light between you.': 'غرفة ضو فوق بحر بارد. حيطة الحارس وحيطة الزائر، وضو واحد بيناتكن.',
   'Ten past four, and the lamp room is cold enough to see your breath. The door shut behind you and the handle came away in your hand. Below, the sea is doing what it always does. At dawn the supply boat comes past the point, and it only comes if the light is turning. Two of you, two sides of the same room, and neither of you can see the other’s wall.': 'أربعة وعشر، وغرفة الضو بردانية لدرجة إنك تشوف نفسك. الباب تسكّر وراك والمقبض فضل بإيدك. تحت، البحر عم يعمل اللي بيعملو دايما. ع الفجر بيعدّي بابور التموين ع الراس، وما بيعدّي إلا إذا الضو كان داير. تنين، وتنتين جوانب نفس الغرفة، وما حدا فيكن بيشوف حيطة التاني.',
   'The lamp': 'الضو',
+  'The screen opens as soon as a second player is in.': 'الشاشة بتفتح أول ما يدخل لاعب تاني.',
+  'The clock starts as soon as a second player is in.': 'الوقت بيبلّش أول ما يدخل لاعب تاني. هي للاعبين تنين.',
+  'The board opens as soon as a second player is in.': 'اللوح بيفتح أول ما يدخل لاعب تاني.',
+  'BEYTI': 'بيتي',
   'Four switches around the lamp, two on each side of the room. Set your two in the order of the glasses, and your partner does the same on their side.': 'أربع مفاتيح حوالين الضو، تنين ع كل جهة. رتّب تنينك ع ترتيب القزازات، وشريكك بيعمل نفس الشي ع جهتو.',
   'The lamp is lit, and the boat sees it.': 'الضو ولع، والبابور شافو.',
   'The boat passed in the dark.': 'البابور مرق بالعتمة.',
@@ -8837,6 +8956,10 @@ Object.assign(AR, {
   'Chapter III · Twelve Past Midnight': 'الفصل التالت · Twelve Past Midnight',
   'Escape · The lamp room': 'هروب · غرفة الضو',
   'Play again': 'العابها مرة تانية',
+  'Host': 'المضيف',
+  'host': 'المضيف',
+  'remove a player': 'شيل لاعب',
+  'report a player': 'بلّغ عن لاعب',
   'Try again': 'جرّب مرة تانية',
   'Out of time': 'خلص الوقت',
   'You are out': 'طلعتم',
@@ -8866,6 +8989,17 @@ Object.assign(AR, {
   'Waiting for the next clue.': 'ناطرين الكلمة الجاية.',
   'Watching your partner guess. No board on this side.': 'عم تنتظر شريكك يخمّن. ما في لوحة ع هالجهة.',
   'Waiting for a second player.': 'ناطرين لاعب تاني.',
+  'X O · one square each turn': 'إكس أو · مربع كل دور',
+  'X starts. Take a square, then it is their turn. Three in a row wins.': 'إكس بيبلّش. خود مربع، وبعدها دورو. تلاتة عالخط بيفوزوا.',
+  'New game': 'لعبة جديدة',
+  'Nobody won. The board ran out.': 'ما حد فاز. اللوح خلص.',
+  'You won.': 'ربحت.',
+  'Your partner won.': 'رفيقك فاز.',
+  'Burned out. Nobody won that round.': 'انحرقت. ما حد فاز هالجولة.',
+  'You took the round.': 'خدت الجولة.',
+  'Your partner took the round.': 'رفيقك خد الجولة.',
+  'Play again': 'العابها مرة تانية',
+  'Waiting for a second player (': 'ناطرين لاعب تاني (',
   'Round over.': 'خلصت الجولة.',
   'Pick a letter.': 'اختار حرف.',
   'Tap a column to drop your disc.': 'كبوس ع عمود تا تنزّل القرص.',
@@ -9078,6 +9212,7 @@ var LANG_PATS = [
   [/^(.+) wins\.$/, '$1 فاز.'],
   // beyti: the board header and the turn line
   [/^(.+) takes the board\.$/, '$1 خد اللوح.'],
+  [/^(.+)'s room$/, 'غرفة $1'],
   [/^Roll a six to get out, or pay (\d+)\.$/, 'ارمي 6 تا تطلع، أو ادفع $1.'],
   [/^Buy (.+) for (\d+)\?$/, 'تشتري $1 بـ$2؟'],
   [/^(.+) · (\d+) on the table$/, '$1 · $2 عالطاولة'],
