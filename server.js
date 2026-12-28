@@ -3716,24 +3716,26 @@ const server = http.createServer(function (req, res) {
       else if (card.v === 'draw2') {
         const v = victim(1);
         if (g.stackOn) {
-          // a draw two on a draw two makes four; it can never answer a wild four
+          // the pile is a question now: it goes to the next player to answer, it does not skip them
           g.pending = pileIn + 2;
           g.pendingKind = 'draw2';
+          next(1);
         } else {
           g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 2));
+          g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length;
         }
-        g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length;
       }
       else if (card.v === 'wild4') {
         const v = victim(1);
         if (g.stackOn) {
-          // a wild four answers anything on the pile and makes it eight
-          g.pending = pileIn > 0 ? 8 : 4;
+          // a wild four answers anything on the pile, and adds its own four
+          g.pending = pileIn + 4;
           g.pendingKind = 'wild4';
+          next(1);
         } else {
           g.hands[v] = (g.hands[v] || []).concat(ccDraw(g, 4));
+          g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length;
         }
-        g.turn = (g.turn + g.dir * 2 + g.order.length * 4) % g.order.length;
       }
       else next(1);
       // going out needs the last-card call
