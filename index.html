@@ -3912,7 +3912,7 @@ function watchMake() {
 // ---- Watch Together sync -------------------------------------------------
 // One clock per phone against the server, one authority for the timeline (the host),
 // and corrections that never jump the picture unless they have to.
-var WATCH_CORRECT = false;
+var WATCH_CORRECT = true;
 var WC = { off: 0, ok: false, samples: [], joined: 0 };
 function wcNow() { return performance.now() + WC.off; }
 function wcPing() {
@@ -3987,6 +3987,8 @@ function watchApply(force) {
   if (!rev) return;                              // no revision: nothing to apply
   W.seenRev = rev;
   W.med = [];
+  W.settleUntil = Date.now() + 4000;             // start-up buffering is not drift
+  W.rateOn = 0; W.outSince = 0;
   clearTimeout(W.startT); W.startT = 0;
   var st = String(w.state || '');
   var target = watchPosServer(w);
@@ -4061,9 +4063,46 @@ function watchTick() {
   }
   if (state === 3 || frozen) return;             // buffering: wait for it, never fight it
   var err = curNow - watchTarget();               // positive means this phone is ahead
-  // corrections are off in this build: measure only, never change rate or seek on our own.
-  // Playing reliably comes first; the correction state machine is re-added behind this flag.
-  if (!WATCH_CORRECT) { W.lastErr = err; return; }
+  W.lastErr = err;
+  if (!WATCH_CORRECT) return;
+  // ---- corrections: this phone only, never a command, never while settling or hidden ----
+  if (document.hidden) return;
+  if (watchIsHost()) return;                      // the server's timeline is the truth; followers follow it
+  if (nowMs < (W.settleUntil || 0)) return;
+  var DEAD = 0.5, EXIT = 0.2, SEEK_TH = 2.0, COOLDOWN = 8000, SEEK_AHEAD = 0.8;
+  W.med = W.med || []; W.med.push(err);
+  while (W.med.length > 5) W.med.shift();
+  if (W.med.length >= 3) {
+    var ms = W.med.slice().sort(function (a, b) { return a - b; });
+    err = ms[Math.floor(ms.length / 2)];
+  }
+  var ad = Math.abs(err);
+  if (ad < DEAD) {
+    if (W.rateOn) { watchRate(1); W.rateOn = 0; }
+    W.outSince = 0;
+    return;
+  }
+  if (ad >= SEEK_TH) {
+    if (!W.outSince) W.outSince = nowMs;
+    if (nowMs - W.outSince >= 3000 && nowMs - (W.lastSeek || 0) >= COOLDOWN && (W.seekTimes || []).filter(function (t) { return nowMs - t < 60000; }).length < 3) {
+      W.seekTimes = (W.seekTimes || []).concat([nowMs]).filter(function (t) { return nowMs - t < 60000; });
+      W.lastSeek = nowMs; W.outSince = 0; W.med = [];
+      W.settleUntil = nowMs + 4000;
+      watchRate(1); W.rateOn = 0;
+      var aim = watchTarget() + SEEK_AHEAD;
+      wApply(function () { W.p.seekTo(aim, true); });
+    }
+    return;
+  }
+  W.outSince = 0;
+  // between the deadband and the seek threshold: nudge the rate, only if the player offers it
+  if (W.rateOn && ad < EXIT) { watchRate(1); W.rateOn = 0; return; }
+  var want = err < 0 ? 1.25 : 0.75;
+  var rates = null;
+  try { rates = W.p.getAvailablePlaybackRates ? W.p.getAvailablePlaybackRates() : null; } catch (e) { rates = null; }
+  if (rates && rates.indexOf(want) === -1) { want = 1; }
+  if (want !== 1) { watchRate(want); W.rateOn = 1; }
+  else if (W.rateOn) { watchRate(1); W.rateOn = 0; }
   // learn the leads from the error that is left after the last correction
   if (W.afterStart || W.afterSeek) {
     if (Math.abs(err) < 0.7) {
