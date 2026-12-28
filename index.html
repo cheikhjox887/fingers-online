@@ -1120,7 +1120,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 .lc .lc-big{position:absolute!important;right:10px!important;bottom:6px!important;font-size:44px!important;color:#fff!important}
 /* hand row */
 #ccHand .lc{background-clip:padding-box!important}
-#ccHand.noturn:after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.35);border-radius:12px;pointer-events:none;z-index:60}
+#ccHand.noturn .lc{filter:brightness(.6)}
 #ccHand .lc.playable{transform:translateY(-16px)!important;border-color:#FFE27A!important;
   box-shadow:0 0 0 2px #FFC21A,0 0 12px rgba(255,194,26,.7)!important}
 /* card back */
@@ -1146,6 +1146,13 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
   background:#3A3A3E!important;color:#8B8B90!important;box-shadow:none!important;text-shadow:none}
 #ccLine{display:none!important}
 #ccHandCount{display:none!important}
+body.cc-lock{background:#171719!important}
+body.cc-lock::before{background:radial-gradient(120% 90% at 50% 0%,#202022 0%,#191919 60%,#101012 100%)!important}
+#ccHandWrap,#ccHand{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+#ccHandWrap{padding-left:0!important;padding-right:0!important}
+#ccHand{width:100%!important;box-sizing:border-box!important}
+#ccHand .lc.sel{transform:translateY(-28px)!important;z-index:80!important;border-color:#FFE27A!important;box-shadow:0 0 0 2px #FFC21A,0 0 14px rgba(255,194,26,.85)!important}
+#ccDeckRow .lc-back.lc-pile{width:76px!important;height:64px!important;border-radius:7px!important;box-shadow:-7px -5px 0 -1px #7E131C,-14px -10px 0 -2px #5F0F16,0 4px 10px rgba(0,0,0,.5)!important}
 #ccColour{display:none!important}
 #ccScoreLine{font-size:11px!important;color:#77756F!important}
 </style>
@@ -5230,6 +5237,7 @@ function lcCardHtml(card, opts) {
     '<span class="lc-face">' + mid + '</span>' +
     '<span class="lc-corner br">' + cornerHtml + '</span>' + badge + '</div>';
 }
+var ccSelId = null;
 var ccHandSeen = 0, ccWasMyTurn = null, ccPrevTurn = null, ccPrevTop = '', ccPassId = null, ccPassAt = 0;
 var ccCountSeen = {};
 var CC_COLOUR_INIT = { cedar: 'C', wave: 'W', mountain: 'M', sun: 'S', wild: '\u2605' };
@@ -5510,6 +5518,15 @@ document.addEventListener('click', function (ev) {
     var id = t.getAttribute('data-cc');
     var card = (S.state && S.state.cc && S.state.cc.hand || []).filter(function (c) { return c.id === id; })[0];
     if (!card || !card.playable || !(S.state.cc.myTurn)) { Sfx.wrong(); $('ccMsg').textContent = ccT('That one does not fit the pile.', 'هالكرت ما بيمشي ع الكومة.'); return; }
+    // first tap lifts the card, the second tap plays it
+    if (ccSelId !== id) {
+      ccSelId = id;
+      Array.prototype.forEach.call(document.querySelectorAll('#ccHand .lc'), function (el) {
+        el.classList.toggle('sel', el.getAttribute('data-cc') === id);
+      });
+      return;
+    }
+    ccSelId = null;
     if (card.c === 'wild') { ccPendingWild = id; renderCc(S.state); return; }
     Sfx.move();
     flyClone(t, $('ccTop'), { ms: 300 });
