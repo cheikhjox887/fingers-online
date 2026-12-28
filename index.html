@@ -874,7 +874,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
    so both people still see each other; tapping it swaps the sizes */
 /* a call is thumbnails until someone taps one: mic and camera stay out of the way,
    the way out of the call never does */
-body.call-light #micBtn,body.call-light #camBtn{display:none!important}
+body.call-light #micBtn,body.call-light #camBtn,body.call-light #fsBtn,body.call-light #hangBtn{display:none!important}
 body.call-light #callStatus{display:none!important}
 #callStrip > div[id^="tile-"].tile-sel{outline:2px solid #a78bfa;outline-offset:2px;border-radius:12px;box-shadow:0 0 0 3px rgba(167,139,250,.22)}
 #callStrip.floatcall{position:fixed;top:66px;inset-inline-end:10px;inset-inline-start:auto;bottom:auto;width:auto;max-width:calc(100% - 20px);display:flex;flex-direction:row;align-items:center;gap:4px;padding:4px;overflow-x:auto;overflow-y:hidden;z-index:66;border-radius:14px;background:rgba(12,9,20,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);touch-action:none;transition:box-shadow .15s}
@@ -3273,6 +3273,8 @@ function addTile(pid, label, stream, isLocal) {
       if (CALL_DRAG_MOVED) { if (ev && ev.stopPropagation) ev.stopPropagation(); return; }
       if ($('callStrip') && $('callStrip').classList.contains('floatcall')) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
+        // your own tile only brings the controls back; another player's tile enlarges them
+        if (pid === S.playerId) { callTileShow(pid); return; }
         toggleZoom(pid);
         return;
       }
@@ -10898,12 +10900,6 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #callStrip.floatcall > div[id^="tile-"] video,
 #callStrip.floatcall > div[id^="tile-"] > div{pointer-events:none!important}
 
-/* in the floating strip the mic and camera buttons are always there: the room's "light"
-   mode used to hide them three seconds after the call started, so taps hit nothing */
-body.call-light #callStrip.floatcall #callBar #micBtn,
-body.call-light #callStrip.floatcall #callBar #camBtn,
-body.call-light #callStrip.floatcall #callBar #fsBtn,
-body.call-light #callStrip.floatcall #callBar #hangBtn{display:inline-flex!important}
 #callStrip.floatcall #callBar .btn{min-width:34px!important;min-height:30px!important;flex:0 0 auto!important}
 /* an enlarged tile is a child of the page, not of the strip, so its video has to be
    told separately not to eat the second tap that shrinks it again */
