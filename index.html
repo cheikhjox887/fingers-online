@@ -61,15 +61,6 @@ body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
 h1{font-size:30px;margin:0;letter-spacing:-.03em;font-weight:800}
 .sub{color:var(--muted);font-size:14px;margin:6px 0 0;line-height:1.45}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
-/* home: a calmer, more deliberate landing page (same words, same sections) */
-.brand{gap:12px;padding-bottom:2px}
-#brandWord{font-size:30px;letter-spacing:-.015em;background:linear-gradient(180deg,#ffffff,#cfc4ff 78%);-webkit-background-clip:text;background-clip:text;color:transparent}
-#heroSub{font-size:15.5px;line-height:1.5;color:#e2dcf3;max-width:36ch;margin-top:8px}
-#tagline{font-size:12px!important;opacity:.62!important;border-top:1px solid rgba(255,255,255,.08);padding-top:12px;margin-top:14px!important;line-height:1.5}
-#joinView>.card{box-shadow:0 12px 34px rgba(0,0,0,.24);border-radius:24px}
-.gcard{transition:transform .12s ease,box-shadow .14s ease}
-.gcard:active{transform:scale(.985)}
-#pickGrid{gap:9px}
 label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
 input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px 16px;font-size:16px;font-family:inherit;outline:none}
 input:focus{border-color:rgba(167,139,250,.75)}
@@ -1147,7 +1138,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <button class="btn ghost hidden" id="chgBtn">Change game</button>
         <button class="btn ghost hidden" id="closeBtn">Close room for everyone</button>
         <button class="btn ghost" id="playAgainBtn">Play again</button>
-        <button class="btn ghost" id="leaveBtn">Leave room (the room stays open)</button>
+        <button class="btn ghost" id="leaveBtn">Leave room</button>
       </div>
     </div>
     <div id="roomDeckRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1557,7 +1548,6 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         </div>
       </div>
       <div class="bb-sub">
-        <span id="bbTimer">3:00</span>
         <span id="bbCombo"></span>
         <span id="bbOppSent" style="margin-left:auto"></span>
         <div id="bbOppMini" class="bb-opp"></div>
@@ -3952,7 +3942,7 @@ function renderXo(st) {
     var tail = x.matchOver ? (x.myWins > x.oppWins ? 'You win the match ' + x.myWins + '–' + x.oppWins + '.' : 'Your partner wins the match ' + x.oppWins + '–' + x.myWins + '.') : ('Match: you ' + x.myWins + ' – ' + x.oppWins + '. First to two.');
     end.innerHTML = '<div style="text-align:center;font-size:20px;font-weight:800">' + head + '</div>' +
       '<div style="text-align:center;font-size:13px;color:#c9bfff;margin-top:6px">' + tail + '</div>' +
-      '<button class="btn primary" id="xoAgain" style="margin-top:10px">' + (x.matchOver ? 'New match' : 'Next round') + '</button>';
+      '<button class="btn primary" id="xoAgain" style="margin-top:10px">Play again</button>';
     $('xoAgain').onclick = function () {
       post(x.matchOver ? '/api/xo/reset' : '/api/xo/next', { code: S.code, playerId: S.playerId });
     };
@@ -6539,6 +6529,7 @@ function renderBb(st) {
 function bbTick(g) {
   var el = $('bbTimer');
   if (!el || !g) return;
+  el.style.display = 'none';
   var left = Math.max(0, Math.round(((g.endsAt || 0) - Date.now()) / 1000));
   var m = Math.floor(left / 60), sec = left % 60;
   el.textContent = m + ':' + (sec < 10 ? '0' + sec : sec);
@@ -8012,7 +8003,7 @@ var AR = {
   'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
   'Tap for sound': 'دوس للصوت',
   'Play again': 'العب من جديد',
-  'Leave room (the room stays open)': 'اطلع من الغرفة (بتضل مفتوحة)',
+  'Leave room': 'اطلع من الغرفة',
   'Start over': 'من جديد',
   'You': 'إنت',
   'Mic on': 'المايك شغّال',
