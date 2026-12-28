@@ -3548,7 +3548,8 @@ function watchToolsSync(on) {
   var full = $('watchFull');
   if (full) {
     full.classList.toggle('hidden', !mediaOn);
-    full.textContent = document.body.classList.contains('watchfull') ? 'Small' : 'Full screen';
+    var sz = (typeof watchSizeGet === 'function') ? watchSizeGet() : 'small';
+    full.textContent = sz === 'small' ? 'Small' : sz === 'big' ? 'Big' : 'Full';
   }
   if (back) back.classList.toggle('hidden', !mediaOn);
   if (fwd) fwd.classList.toggle('hidden', !mediaOn);
@@ -3937,60 +3938,65 @@ function watchTarget() {
   return mt + Math.max(0, Math.min(60, (now - stamp) / 1000));
 }
 // the host tells the room where its player is, and when
-function watchPost(reason, t) {
+// one command endpoint, carrying the revision it was based on so a double tap cannot apply twice
+function watchCmd(type, pos) {
   if (!S.code || !S.playerId) return;
   var w = watchNow(S.state);
-  if (!w.video) return;
-  var cur = (t === null || t === undefined) ? watchCur() : t;
-  W.lastPost = Date.now();
-  post('/api/watch/sync', {
-    code: S.code, playerId: S.playerId,
-    mediaTime: Math.max(0, Math.round(cur * 100) / 100),
-    playing: (reason === 'stall') ? false : !!W.playing, reason: reason || 'beat'
-  });
+  if (!w.video && type !== 'add') return;
+  post('/api/watch/cmd', { code: S.code, playerId: S.playerId, type: type, pos: pos, baseRev: Number(w.rev) || 0 });
+}
+function watchPost(reason, t) {
+  if (reason === 'play' || reason === 'pause') { watchCmd(reason); return; }
+  if (reason === 'seek') { watchCmd('seek', t); return; }
 }
 // put this phone's player on the room's timeline, at the room's state
+// the server owns the timeline: one snapshot, applied on its revision
+function watchPosServer(w) {
+  var anchor = Number(w.anchorPos) || Number(w.mediaTime) || 0;
+  if (String(w.state || '') === 'PLAYING') {
+    var now = WC.ok ? wcNow() : Date.now();
+    anchor += Math.max(0, (now - (Number(w.anchorAt) || now)) / 1000);
+  }
+  return Math.max(0, anchor);
+}
 function watchApply(force) {
   if (!W.ready || !W.p) return;
   var w = watchNow(S.state);
   if (!w.video) return;
+  var rev = Number(w.rev) || 0;
   if (W.video !== w.video) {
     W.video = w.video;
-    W.appliedSeq = w.seq;
+    W.seenRev = rev;
     W.med = [];
-    try { W.p.loadVideoById({ videoId: w.video, startSeconds: Math.max(0, watchTarget()) }); } catch (e) {}
-    if (!w.playing) setTimeout(function () { try { W.p.pauseVideo(); } catch (e) {} }, 400);
+    var at = watchPosServer(w);
+    wApply(function () { W.p.loadVideoById({ videoId: w.video, startSeconds: at }); });
     return;
   }
-  if (!force && w.seq === W.appliedSeq) return;
-  W.appliedSeq = w.seq;
+  if (!force && rev && rev === W.seenRev) return;
+  if (!rev) return;                              // no revision: nothing to apply
+  W.seenRev = rev;
   W.med = [];
-  var target = watchTarget();
-  var cur = watchCur();
-  clearTimeout(W.startT);
-  if (!w.playing) {
-    // pause lands on the frame, immediately: stop first, then only correct real error
+  clearTimeout(W.startT); W.startT = 0;
+  var st = String(w.state || '');
+  var target = watchPosServer(w);
+  if (st === 'PAUSED' || st === 'ENDED' || st === 'EMPTY') {
     wApply(function () { W.p.pauseVideo(); });
-    if (Math.abs(cur - target) > 0.1) wApply(function () { W.p.seekTo(target, true); });
+    if (Math.abs(watchCur() - target) > 1) wApply(function () { W.p.seekTo(target, true); });
     return;
   }
-  var startAt = Number(w.startAt) || 0;
-  var wait = (WC.ok && startAt) ? (startAt - wcNow()) : 0;
-  if (wait > 80) {
-    // scheduled start: everyone lines up on the same second, then plays together
-    if (Math.abs(cur - target) > 0.1) { try { W.p.seekTo(target, true); } catch (e) {} }
-    try { W.p.pauseVideo(); } catch (e) {}
-    W.startT = setTimeout(function () {
-      W.startT = 0;
-      try { W.p.seekTo(watchTarget(), true); W.p.playVideo(); } catch (e) {}
-      W.afterStart = true;
-    }, Math.max(0, wait - (W.lead || 300)));
-    // tell the room this phone is lined up, so the start waits for the slowest phone
-    post('/api/watch/ready', { code: S.code, playerId: S.playerId });
-    return;
-  }
-  if (Math.abs(cur - target) > 0.15) wApply(function () { W.p.seekTo(target, true); });
-  wApply(function () { W.p.playVideo(); });
+  // SCHEDULED or PLAYING: line up on the room's second, then play at the room's start instant
+  wApply(function () { W.p.pauseVideo(); });
+  wApply(function () { W.p.seekTo(target, true); });
+  var now = WC.ok ? wcNow() : Date.now();
+  var wait = Math.max(0, (Number(w.startAt) || 0) - now);
+  W.startT = setTimeout(function () {
+    W.startT = 0;
+    wApply(function () {
+      var cur2 = watchPosServer(watchNow(S.state));
+      W.p.seekTo(cur2, true);
+      W.p.playVideo();
+    });
+  }, wait);
 }
 function watchLeadGet() {
   try {
@@ -4649,11 +4655,19 @@ $('watchTap').onclick = function () {
   else lvv.pause();
 };
 $('watchBig').onclick = function () { watchZoom(!WATCH_ZOOM); };
+function watchSizeGet() {
+  if (!WATCH_ZOOM) return 'small';
+  return document.body.classList.contains('watchfull') ? 'full' : 'big';
+}
+function watchSizeSet(size) {
+  if (size === 'small') { document.body.classList.remove('watchfull'); if (WATCH_ZOOM) watchZoom(false); }
+  else if (size === 'big') { document.body.classList.remove('watchfull'); if (!WATCH_ZOOM) watchZoom(true); }
+  else { if (!WATCH_ZOOM) watchZoom(true); document.body.classList.add('watchfull'); }
+  watchToolsSync();
+}
 $('watchFull').onclick = function () {
-  if (!WATCH_ZOOM) watchZoom(true);
-  var on = document.body.classList.toggle('watchfull');
-  var b = $('watchFull');
-  if (b) b.textContent = on ? 'Small' : 'Full screen';
+  var now = watchSizeGet();
+  watchSizeSet(now === 'small' ? 'big' : now === 'big' ? 'full' : 'small');
 };
 // one player surface for both sources: the phone video and the YouTube embed
 // answer the same row of controls, the same tap and the same rotation
@@ -4681,7 +4695,7 @@ function watchSeekTo(t) {
   }
   if (src === 'yt') {
     try { W.p.seekTo(t, true); } catch (e) {}
-    watchPost(watchPlayingNow(), t);
+    watchCmd('seek', t);
   }
 }
 function watchNudge(by) {
@@ -4709,8 +4723,9 @@ function watchTogglePlay() {
     if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else v.pause();
   } else if (src === 'yt') {
-    try { if (watchPlayingNow()) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {}
-    watchPost(!watchPlayingNow());
+    var wasPlaying = watchPlayingNow();
+    try { if (wasPlaying) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {}
+    watchCmd(wasPlaying ? 'pause' : 'play');
   }
   setTimeout(function () { watchToolsSync(); }, 250);
 }
