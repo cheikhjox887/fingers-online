@@ -870,9 +870,9 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 .watch-empty-note{font-size:12px;line-height:1.45;color:#b9b2d0;margin:0;max-width:290px}
 #watchTools{display:none;gap:8px;flex-wrap:wrap;align-items:center}
 #watchTools.on{display:flex}
-#watchSound,#watchBig,#watchBack,#watchFwd{font-size:11px;font-weight:800;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166}
-#watchBack,#watchFwd{color:#bfe8ff}
-#watchTap{position:absolute;inset:0 0 64px 0;z-index:3;display:none;background:transparent}
+#watchSound,#watchBig,#watchPlay,#watchBack,#watchFwd{font-size:11px;font-weight:800;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166}
+#watchBack,#watchFwd,#watchPlay{color:#bfe8ff}
+#watchTap{position:absolute;inset:0;z-index:3;display:none;background:transparent}
 #watchTap.on{display:block}
 #watchLocalWait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:12.5px;font-weight:800;line-height:1.45;color:#d8d1ee;background:rgba(7,6,12,.78);z-index:2}
 #watchLocalWait.on{display:flex}
@@ -1216,7 +1216,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
     <div id="watchView" class="hidden" style="display:flex;flex-direction:column;gap:10px">
       <div id="watchStage">
         <div id="ytPlayer"></div>
-        <video id="watchLocalVideo" controls playsinline webkit-playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none"></video>
+        <video id="watchLocalVideo" playsinline webkit-playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none"></video>
         <div id="watchTap"></div>
         <div id="watchLocalWait"></div>
         <div id="watchEmpty">
@@ -1228,6 +1228,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       </div>
       <div id="watchTools">
         <button id="watchSound" class="hidden" type="button">Tap for sound</button>
+        <button id="watchPlay" class="hidden" type="button">Pause</button>
         <button id="watchBack" class="hidden" type="button">Back 10</button>
         <button id="watchFwd" class="hidden" type="button">Forward 10</button>
         <button id="watchBig" class="hidden" type="button">Full screen</button>
@@ -3058,9 +3059,15 @@ function watchToolsSync(on) {
   var tap = $('watchTap');
   if (tap) tap.classList.toggle('on', localOn);
   var back = $('watchBack'), fwd = $('watchFwd');
-  if (big) big.classList.toggle('hidden', !(playing || localOn) || WATCH_ZOOM);
-  if (back) back.classList.toggle('hidden', !localOn);
-  if (fwd) fwd.classList.toggle('hidden', !localOn);
+  var mediaOn = !!(playing || localOn);
+  if (big) big.classList.toggle('hidden', !mediaOn || WATCH_ZOOM);
+  if (back) back.classList.toggle('hidden', !mediaOn);
+  if (fwd) fwd.classList.toggle('hidden', !mediaOn);
+  var pl2 = $('watchPlay');
+  if (pl2) {
+    pl2.classList.toggle('hidden', !mediaOn);
+    pl2.textContent = watchPlayingNow() ? ccT('Pause', 'وقّف') : ccT('Play', 'شغّل');
+  }
   var any = [big, back, fwd, snd].some(function (b) { return b && !b.classList.contains('hidden'); });
   tools.classList.toggle('on', !!any);
   ytFsHook();
@@ -4046,23 +4053,68 @@ $('watchTap').onclick = function () {
   else lvv.pause();
 };
 $('watchBig').onclick = function () { watchZoom(!WATCH_ZOOM); };
-function lvNudge(by) {
+// one player surface for both sources: the phone video and the YouTube embed
+// answer the same row of controls, the same tap and the same rotation
+function watchSource() {
   var v = $('watchLocalVideo');
-  if (!v) return;
-  var loc = lvLoc() || {};
-  if (LV.mine) {
-    var d = v.duration || 0;
-    var t = Math.max(0, Math.min((v.currentTime || 0) + by, d ? d - 0.3 : 1e9));
-    try { v.currentTime = t; } catch (e) {}
-    lvCmd('seek');
-  } else {
-    var dur = Number(loc.dur) || 0;
-    var nt = Math.max(0, Math.min(lvPos(loc) + by, dur ? dur - 0.3 : 1e9));
-    post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'cmd', cmd: 'seek', t: nt, dur: dur });
+  if (v && v.style.display !== 'none' && (v.srcObject || v.src)) return 'local';
+  var w = (S.state && S.state.watch) || {};
+  if (w.video && W.p) return 'yt';
+  return '';
+}
+function watchPlayingNow() {
+  var src = watchSource();
+  if (src === 'local') { var v = $('watchLocalVideo'); return !!(v && !v.paused); }
+  if (src === 'yt') { try { return W.p.getPlayerState() === 1; } catch (e) { return !!W.playing; } }
+  return false;
+}
+function watchSeekTo(t) {
+  var src = watchSource();
+  if (src === 'local') {
+    var v = $('watchLocalVideo');
+    if (!v) return;
+    if (LV.mine) { try { v.currentTime = t; } catch (e) {} lvCmd('seek'); }
+    else { var loc = lvLoc() || {}; post('/api/watch/local', { code: S.code, playerId: S.playerId, action: 'cmd', cmd: 'seek', t: t, dur: Number(loc.dur) || 0 }); }
+    return;
+  }
+  if (src === 'yt') {
+    try { W.p.seekTo(t, true); } catch (e) {}
+    watchPost(watchPlayingNow(), t);
   }
 }
-$('watchBack').onclick = function () { lvNudge(-10); };
-$('watchFwd').onclick = function () { lvNudge(10); };
+function watchNudge(by) {
+  var src = watchSource();
+  if (src === 'local') {
+    var v = $('watchLocalVideo');
+    if (!v) return;
+    var loc = lvLoc() || {};
+    var dur = LV.mine ? (v.duration || 0) : (Number(loc.dur) || 0);
+    var cur = LV.mine ? (v.currentTime || 0) : lvPos(loc);
+    watchSeekTo(Math.max(0, Math.min(cur + by, dur ? dur - 0.3 : 1e9)));
+    return;
+  }
+  if (src === 'yt') {
+    var t = 0;
+    try { t = W.p.getCurrentTime() || 0; } catch (e) {}
+    watchSeekTo(Math.max(0, t + by));
+  }
+}
+function watchTogglePlay() {
+  var src = watchSource();
+  if (src === 'local') {
+    var v = $('watchLocalVideo');
+    if (!v) return;
+    if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    else v.pause();
+  } else if (src === 'yt') {
+    try { if (watchPlayingNow()) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {}
+    watchPost(!watchPlayingNow());
+  }
+  setTimeout(function () { watchToolsSync(); }, 250);
+}
+$('watchPlay').onclick = watchTogglePlay;
+$('watchBack').onclick = function () { watchNudge(-10); };
+$('watchFwd').onclick = function () { watchNudge(10); };
 $('watchSound').onclick = function () {
   var lvv = $('watchLocalVideo');
   if (lvv && lvv.style.display !== 'none') {
