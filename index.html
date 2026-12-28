@@ -5754,11 +5754,12 @@ function renderProp(st) {
     if (!propScored) { bumpScore(g.winnerName); propScored = true; }
     var ranked = (g.seats || []).slice().sort(function (a, b) { return (b.net === undefined ? b.cash : b.net) - (a.net === undefined ? a.cash : a.net); });
     var owned = function (pid) { return (g.tiles || []).filter(function (t) { return t.owner === pid; }).length; };
+    var bustedEnd = (g.seats || []).some(function (x) { return x.out; });
     end.innerHTML = endScreen({
       facePid: g.winner,
       kicker: g.winner ? 'Winner' : 'Game over',
       name: g.winner ? (g.winner === S.playerId ? 'You own Beirut' : (g.winnerName || 'Nobody') + ' owns Beirut') : 'Nobody went furthest',
-      sub: g.winner ? 'Biggest house after ' + (g.roundLimit || 24) + ' rounds: cash plus what you own.' : 'The round limit ran out.',
+      sub: g.winner ? (bustedEnd ? ccT('Last one standing: everyone else ran out of cash.', 'آخر واحد واقف: الباقيين خلصت مصاريهم.') : ccT('Biggest house after ' + (g.roundLimit || 24) + ' rounds: cash plus what you own.', 'أكبر بيت بعد ' + (g.roundLimit || 24) + ' جولة: الكاش مع اللي بتملكو.')) : ccT('The round limit ran out.', 'خلصت الجولات.'),
       rows: ranked.map(function (s) {
         var n = (s.net === undefined ? s.cash : s.net);
         return { name: s.name + (s.pid === S.playerId ? ' (you)' : ''), colour: PROP_SC[s.colour], value: n + ' \u00b7 ' + owned(s.pid) + ' deeds' };
