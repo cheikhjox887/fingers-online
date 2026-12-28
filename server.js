@@ -618,6 +618,7 @@ function ludoDiceLeft(g) {
   return [];
 }
 // two of an opponent's tokens on one square is a block: nobody may pass it or land on it
+const LUDO_STARTS = Object.keys(LUDO_START).map(function (k) { return LUDO_START[k]; });
 function ludoBlocks(seats, seat) {
   const counts = {};
   seats.forEach(function (s) {
@@ -625,6 +626,8 @@ function ludoBlocks(seats, seat) {
     s.tokens.forEach(function (r) {
       if (r >= 0 && r <= 50) {
         const c = (LUDO_START[s.colour] + r) % 52;
+        // a start square is never a block: everybody has to be able to come out
+        if (LUDO_STARTS.indexOf(c) > -1) return;
         counts[c] = (counts[c] || 0) + 1;
       }
     });
@@ -3620,13 +3623,19 @@ const server = http.createServer(function (req, res) {
       const faces = [l1, l2];
       const sixNow = ludoSix(g);
       // three sixes in a row and the turn is gone
-      g.sixes = (l1 === 6 || l2 === 6) ? (g.sixes || 0) + 1 : 0;
+      g.sixes = (l1 === 6 && l2 === 6) ? (g.sixes || 0) + 1 : 0;
       if (g.sixes >= 3) {
         ludoNext(room);
         broadcast(room);
         return json(res, 200, { ok: true, dice: rolled, dice2: faces, forfeit: true, six: sixNow });
       }
       if (!ludoAnyMove(g, seat, seats)) {
+        // no move with a six keeps the roll: the extra turn is the six's reward, not the move's
+        if (sixNow) {
+          g.phase = 'roll';
+          broadcast(room);
+          return json(res, 200, { ok: true, dice: rolled, dice2: faces, skipped: true, six: true, extraRoll: true });
+        }
         ludoNext(room);
         broadcast(room);
         return json(res, 200, { ok: true, dice: rolled, dice2: faces, skipped: true, six: sixNow });
