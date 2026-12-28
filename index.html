@@ -5385,8 +5385,7 @@ function propCentreHtml(g) {
   var centreDie = (g.phase === 'over' || !lastPropDice2) ? '' :
     '<div class="prop-centre-die dicewrap">' + propDiceHTML(lastPropDice2) + '</div>';
   return '<div class="prop-centre">' + propRosette() +
-    '<div class="prop-centre-in">' + (LANG === 'ar' ? '' : '<div class="prop-logo">BEYTI</div>') +
-    '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' +
+    '<div class="prop-centre-in">' + (LANG === 'ar' ? '<div class="prop-logo-ar">\u0628\u064a\u062a\u064a</div>' : '<div class="prop-logo">BEYTI</div>') +
     (g.phase === 'over' ? here : centreDie) +
     (g.phase === 'over' ? '' : '<div class="prop-round">' + ccT('Round ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' of ' + (g.roundLimit || 24), 'الجولة ' + Math.min((g.round || 0) + 1, g.roundLimit || 24) + ' من ' + (g.roundLimit || 24)) + '</div>') + '</div></div>';
 }
