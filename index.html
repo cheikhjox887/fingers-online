@@ -903,7 +903,7 @@ body.watchzoom #watchZoomClose{transition:opacity .35s ease}
 body.watchzoom #callStrip.floatcall{transition:opacity .35s ease,transform .35s ease}
 body.watchzoom.chrome-hidden #watchTools,body.watchzoom.chrome-hidden #watchZoomClose{opacity:0;pointer-events:none}
 body.watchzoom.chrome-hidden #callStrip.floatcall{opacity:1;pointer-events:auto;transform:none}
-body.watchzoom #watchBig{display:none}
+body.watchfull.chrome-hidden #watchTools,body.watchfull.chrome-hidden #watchZoomClose{opacity:1!important;pointer-events:auto!important}
 body.watchzoom #watchZoomClose{display:flex}
 body.watchzoom #callStrip.floatcall{z-index:200!important}
 
@@ -3544,7 +3544,7 @@ function watchToolsSync(on) {
   if (tap) tap.classList.toggle('on', localOn);
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn);
-  if (big) big.classList.toggle('hidden', !mediaOn || WATCH_ZOOM);
+  if (big) { big.classList.toggle('hidden', !mediaOn || document.body.classList.contains('watchfull')); big.textContent = WATCH_ZOOM ? 'Small' : 'Big'; }
   var full = $('watchFull');
   if (full) {
     full.classList.toggle('hidden', !mediaOn);
@@ -4029,22 +4029,24 @@ function watchTick() {
   if (curNow !== W.lastCurV) { W.lastCurV = curNow; W.frozenSince = 0; }
   else if (!W.frozenSince) W.frozenSince = nowMs;
   var frozen = W.frozenSince && nowMs - W.frozenSince > 1200;
+  // a room that is not playing is not stalling: never let a pause judge itself a stall
+  if (!w.playing) {
+    W.bufSince = 0; W.lastStall = 0;
+    if (state === 1) { try { W.p.pauseVideo(); } catch (e) {} }
+    return;
+  }
   if (state === 3 || frozen) {
     // a stall: the host tells the room, a follower only tells the server how far behind it is
     W.bufSince = W.bufSince || nowMs;
     if (watchIsHost()) {
       if (nowMs - W.bufSince > 400 && nowMs - (W.lastStall || 0) > 3000) { W.lastStall = nowMs; watchPost('stall', curNow); }
-    } else if (nowMs - W.bufSince > 1500) {
+    } else if (nowMs - W.bufSince > 1500 && !W.stallSent) {
+      W.stallSent = true;
       post('/api/watch/stall', { code: S.code, playerId: S.playerId, kind: 'follower', behind: Math.abs(curNow - watchTarget()) });
-      W.bufSince = nowMs;
     }
     return;
   }
-  W.bufSince = 0;
-  if (!w.playing) {
-    if (state === 1) { try { W.p.pauseVideo(); } catch (e) {} }
-    return;
-  }
+  W.bufSince = 0; W.stallSent = false;
   if (watchIsHost() && state !== 1) {
     // the host's own player stopped while the room says playing: nudge it, then own up
     try { W.p.playVideo(); } catch (e) {}
@@ -4081,13 +4083,16 @@ function watchTick() {
     clearTimeout(W.burstT);
     W.burstT = setTimeout(function () { W.burstT = 0; watchRate(1); }, Math.max(150, Math.abs(e) / 0.25 * 1000));
   } else {
-    // ahead: hold still for exactly the error's length
+    // ahead: hold still for exactly the error's length, once, then let it run
+    if (W.holdUntil && now < W.holdUntil) return;
     watchRate(1);
     try { W.p.pauseVideo(); } catch (er) {}
+    W.holdUntil = now + Math.max(150, e * 1000) + 200;
     clearTimeout(W.pauseT);
     W.pauseT = setTimeout(function () {
+      W.holdUntil = 0;
       if (watchNow(S.state).playing) { try { W.p.playVideo(); } catch (er) {} }
-    }, Math.max(120, e * 1000));
+    }, Math.max(150, e * 1000));
   }
 }
 // the host keeps the room's timeline fresh while it plays, and checks itself
@@ -4106,7 +4111,8 @@ function renderWatch(st) {
   W.at = Number(w.at) || 0;
   W.playing = !!w.playing;
   W.recvAt = Date.now();
-  var sig = [w.video, w.seq, w.playing ? 1 : 0].join('|');
+  // a beat only moves the reference; only a real action (video, play/pause, a start instant) applies
+  var sig = [w.video, w.playing ? 1 : 0, w.startAt || 0, (w.reason === 'beat' ? '' : w.seq)].join('|');
   if (W.sig !== sig) { W.sig = sig; watchApply(false); }
   $('watchEmpty').classList.toggle('hidden', !!(w.video || w.local));
   var lvv = $('watchLocalVideo');
