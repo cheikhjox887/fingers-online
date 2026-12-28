@@ -1139,10 +1139,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <button class="btn ghost visbtn grow" id="privBtn" aria-pressed="true" style="padding:10px 12px;font-size:13px">Private</button>
         <button class="btn ghost visbtn grow" id="pubBtn" aria-pressed="false" style="padding:10px 12px;font-size:13px">Public</button>
       </div>
-      <p class="note" id="visNote" style="margin:8px 0 10px">Private: only people with the invite link can join. You can add a PIN.</p>
+      <p class="note" id="visNote" style="margin:8px 0 10px">Private: the room is not in the public list. Only people with the code or the invite link can join, and you can add a PIN.</p>
       <div id="pinWrap">
         <label>Room PIN (optional)</label>
-        <input id="pin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
+        <input id="pin" placeholder="4 to 8 digits" maxlength="8" inputmode="numeric" autocomplete="off">
       </div>
       <button class="btn primary hidden" id="createBtn">Create a room</button>
       <div id="savedWrap" style="display:flex;align-items:center;gap:8px;margin-top:10px">
@@ -1190,10 +1190,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <button class="btn ghost visbtn grow" id="lockPriv" aria-pressed="true" type="button" style="padding:10px 12px;font-size:13px">Private</button>
         <button class="btn ghost visbtn grow" id="lockPub" aria-pressed="false" type="button" style="padding:10px 12px;font-size:13px">Public</button>
       </div>
-      <p class="note" id="lockNote" style="margin:0">Private: only people with the invite link or the code can join. You can add a PIN.</p>
+      <p class="note" id="lockNote" style="margin:0">Private: the room is not in the public list. Only people with the code or the invite link can join, and you can add a PIN.</p>
       <div id="lockPinWrap">
         <label>Room PIN (optional)</label>
-        <input id="lockPin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
+        <input id="lockPin" placeholder="4 to 8 digits" maxlength="8" inputmode="numeric" autocomplete="off">
       </div>
       <div id="lockErr" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       <div class="row" style="gap:8px">
@@ -8508,7 +8508,7 @@ function setVis(pub) {
   $('pinWrap').classList.toggle('hidden', pub);
   $('visNote').textContent = pub
     ? 'Public: the room shows in the public list on the front page and anyone can walk in. No PIN.'
-    : 'Private: only people with the invite link can join. You can add a PIN.';
+    : 'Private: the room is not in the public list. Only people with the code or the invite link can join, and you can add a PIN.';
 }
 $('privBtn').onclick = function () { setVis(false); };
 $('pubBtn').onclick = function () { setVis(true); };
@@ -8680,7 +8680,7 @@ function lockSheetOpen() {
   $('lockPriv').setAttribute('aria-pressed', locked ? 'true' : 'false');
   $('lockPub').setAttribute('aria-pressed', locked ? 'false' : 'true');
   $('lockPin').value = '';
-  $('lockNote').textContent = ccT('Private: only people with the invite link or the code can join. You can add a PIN.', 'خاصة: بس اللي معهم اللينك أو الكود بيقدروا ينضموا. فيك تحط رمز.');
+  $('lockNote').textContent = ccT('Private: the room is not in the public list. Only people with the code or the invite link can join, and you can add a PIN.', 'خاصة: الغرفة ما بتبيّن بالقائمة العامة. بس اللي معهم الكود أو اللينك بيقدروا ينضموا، وفيك تحط رمز.');
   $('lockPinWrap').classList.toggle('hidden', !locked);
   $('lockErr').textContent = '';
   sh.classList.remove('hidden');
