@@ -3696,7 +3696,7 @@ function ccDoPlay(room, meId, cardId, wantColour) {
       const at = hand.findIndex(function (c) { return c.id === String(cardId || ''); });
       if (at < 0) return { error: 'that card is not in your hand' };
       const card = hand[at];
-      if (!ccPlayable(card, g, hand)) return { error: card.v === 'wild4' ? 'a 2at3a needs a hand with nothing in the colour' : 'that card does not fit the pile' };
+      if (!ccPlayable(card, g, hand)) return { error: 'that card does not fit the pile' };
       let colour = card.c;
       if (card.c === 'wild') {
         const want = String(wantColour || '').toLowerCase();
