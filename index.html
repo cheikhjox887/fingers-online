@@ -1168,6 +1168,25 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
     </div>
   </div>
 
+  <div id="lockSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle" style="position:fixed;inset:0;z-index:9400;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.66);padding:12px">
+    <div class="card" style="max-width:420px;width:100%;padding:16px;gap:10px;background:#1b1729;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.65)">
+      <div id="lockTitle" style="font-size:16px;font-weight:800">Who can join</div>
+      <div class="row" style="gap:8px">
+        <button class="btn ghost visbtn grow" id="lockPriv" aria-pressed="true" type="button" style="padding:10px 12px;font-size:13px">Private</button>
+        <button class="btn ghost visbtn grow" id="lockPub" aria-pressed="false" type="button" style="padding:10px 12px;font-size:13px">Public</button>
+      </div>
+      <p class="note" id="lockNote" style="margin:0">Private: only people with the invite link or the code can join. You can add a PIN.</p>
+      <div id="lockPinWrap">
+        <label>Room PIN (optional)</label>
+        <input id="lockPin" placeholder="4 to 8 digits, shared with your friends" maxlength="8" inputmode="numeric" autocomplete="off">
+      </div>
+      <div id="lockErr" style="font-size:12px;color:#fda4af;min-height:14px"></div>
+      <div class="row" style="gap:8px">
+        <button class="btn ghost grow" id="lockCancel" type="button" style="padding:11px">Cancel</button>
+        <button class="btn primary grow" id="lockSave" type="button" style="padding:11px">Save</button>
+      </div>
+    </div>
+  </div>
   <div id="gamePick" class="hidden">
     <div class="gp-card">
       <div class="gp-title">Change game</div>
@@ -8494,7 +8513,9 @@ function loadPublic() {
       cnt.style.cssText = 'font-size:12px;color:#9ff5c7;font-weight:800;white-space:nowrap';
       cnt.textContent = '● ' + r.players;
       var sub = (r.game === 'tod' ? ('Truth or Dare' + (r.mature ? ' · 18+' : '')) : r.game === 'escape' ? 'Escape Room · two players' : r.game === 'xo' ? 'XO · two players' : r.game === 'hang' ? 'Hangman · two players' : r.game === 'bb' ? 'Blast · 2 players' : r.game === 'ludo' ? 'Ludo · 2 players' : (r.categoryLabel || deckLabel(r.decks))) + (r.started ? ' · playing' : ' · waiting');
-      box.appendChild(listRow(r.name || 'Room', sub, cnt, 'Join', function () {
+      var rowName = (r.locked ? '\uD83D\uDD12 ' : '') + (r.name || 'Room');
+      if (r.locked) sub += ccT(' · private, needs the code', ' · خاصة، بدها الكود');
+      box.appendChild(listRow(rowName, sub, cnt, 'Join', function () {
         if (r.mature && !confirm('This room is on the 18+ Truth or Dare deck. Everyone in it should be 18 or over. Join anyway?')) return;
         joinCode(r.code);
       }));
@@ -8534,10 +8555,42 @@ $('waitCopy').onclick = function () {
 };
 var waitHomeBtn = $('waitHome'); if (waitHomeBtn) waitHomeBtn.onclick = function () { leaveToHome(); };
 $('lockBtn').onclick = function () {
-  var locking = !(S.state && S.state.locked);
-  if (locking && !confirm('Lock this room? It disappears from the public list, nobody new can join, and anyone who has left cannot come back. Everyone already inside keeps playing.')) return;
-  post('/api/lock', { code: S.code, playerId: S.playerId, locked: locking }).then(function (r) {
-    if (!r.ok) { alert((r.body && r.body.error) || 'Could not change the lock.'); }
+  lockSheetOpen();
+};
+function lockSheetOpen() {
+  var sh = $('lockSheet');
+  if (!sh) return;
+  var locked = !!(S.state && S.state.locked);
+  $('lockPriv').setAttribute('aria-pressed', locked ? 'true' : 'false');
+  $('lockPub').setAttribute('aria-pressed', locked ? 'false' : 'true');
+  $('lockPin').value = '';
+  $('lockNote').textContent = ccT('Private: only people with the invite link or the code can join. You can add a PIN.', 'خاصة: بس اللي معهم اللينك أو الكود بيقدروا ينضموا. فيك تحط رمز.');
+  $('lockPinWrap').classList.toggle('hidden', !locked);
+  $('lockErr').textContent = '';
+  sh.classList.remove('hidden');
+  var mm = $('moreMenu'); if (mm) mm.classList.add('hidden');
+}
+function lockSheetClose() { var sh = $('lockSheet'); if (sh) sh.classList.add('hidden'); }
+$('lockPriv').onclick = function () {
+  $('lockPriv').setAttribute('aria-pressed', 'true');
+  $('lockPub').setAttribute('aria-pressed', 'false');
+  $('lockPinWrap').classList.remove('hidden');
+  $('lockNote').textContent = ccT('Private: only people with the invite link or the code can join. You can add a PIN.', 'خاصة: بس اللي معهم اللينك أو الكود بيقدروا ينضموا. فيك تحط رمز.');
+};
+$('lockPub').onclick = function () {
+  $('lockPriv').setAttribute('aria-pressed', 'false');
+  $('lockPub').setAttribute('aria-pressed', 'true');
+  $('lockPinWrap').classList.add('hidden');
+  $('lockNote').textContent = ccT('Public: anyone can join from the room list. No PIN.', 'عامة: أي حدا بيقدر ينضم من لستة الغرف. بلا رمز.');
+};
+$('lockCancel').onclick = lockSheetClose;
+$('lockSave').onclick = function () {
+  var priv = $('lockPriv').getAttribute('aria-pressed') === 'true';
+  var pin = $('lockPin').value.trim();
+  if (priv && pin && !/^[0-9]{4,8}$/.test(pin)) { $('lockErr').textContent = ccT('The PIN is 4 to 8 digits.', 'الرمز من 4 لـ 8 أرقام.'); return; }
+  post('/api/lock', { code: S.code, playerId: S.playerId, locked: priv, pin: pin }).then(function (r) {
+    if (!r.ok) { $('lockErr').textContent = (r.body && r.body.error) || 'Could not save.'; return; }
+    lockSheetClose();
   });
 };
 $('sndBtn').onclick = sndToggle;
