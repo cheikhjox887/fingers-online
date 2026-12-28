@@ -86,6 +86,7 @@ const CHAPTERS = {
         visitor: 'Stencilled on the chest lid: PACKED IN ORDER, OIL then WICK then LENS. The padlock takes the tag numbers in that order.',
         answer: '742',
         hint: 'The lid gives the order, the hooks give the numbers: oil, then wick, then lens.',
+        hintAr: 'الغطا بيعطي الترتيب، والخطافات بتعطي الأرقام: زيت، بعدين فتيل، بعدين عدسة.',
         slot: '3 digits',
         found: 'The chest opens. Inside: a fuse, wrapped in oilcloth.'
       },
@@ -97,6 +98,7 @@ const CHAPTERS = {
         visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
         answer: 'المد',
         hint: 'The moon pulls the sea twice a day. Dials 2 and 3 already hold the middle of the word.',
+        hintAr: 'القمر بيشد البحر مرتين بالنهار. الدواليب ٢ و٣ عندهم نص الكلمة.',
         slot: '4 letters',
         found: 'The radio crackles. The power switch for the lamp is live.'
       },
@@ -108,6 +110,7 @@ const CHAPTERS = {
         visitor: 'A rhyme in the keeper\u2019s hand, pinned over the chart: "Set the glasses as the day goes: first the sun, then the grass, then the sea, then the warning light."',
         answer: '4231',
         hint: 'Sun is amber, grass is green, sea is blue, warning light is red. Read their numbers in that order.',
+        hintAr: 'الشمس عنبر، العشب أخضر، البحر أزرق، ضو التحذير أحمر. اقرا أرقامهن بهالترتيب.',
         slot: '4 digits',
         found: 'Glass order: amber, green, blue, red.'
       }
@@ -143,6 +146,7 @@ const CHAPTERS = {
         visitor: 'Chalked under the plates: "When the whistle goes the order is WATER, then LAMP, then COAL." The lock takes the numbers in that order.',
         answer: '963',
         hint: 'The whistle order decides the order; the plates are stamped in a different one.',
+        hintAr: 'ترتيب الصفارة هو الترتيب؛ الأرقام محفورة عالصفايح بترتيب تاني.',
         slot: '3 digits',
         found: 'The lock drops. A guard\u2019s key on a string, still warm.'
       },
@@ -154,6 +158,7 @@ const CHAPTERS = {
         visitor: 'On the back, in pencil: "The safe takes the second number of the soup, the first of the pie, the second of the cheese, the first of the port."',
         answer: '6117',
         hint: 'Second digit of the soup, first of the pie, second of the cheese, first of the port.',
+        hintAr: 'تاني رقم من الشوربا، أول رقم من الفطيرة، تاني رقم من الجبنة، أول رقم من البورت.',
         slot: '4 digits',
         found: 'The safe opens. A folded timetable, one line circled in red.'
       },
@@ -165,6 +170,7 @@ const CHAPTERS = {
         visitor: 'A morse card in the seat pocket: F is dot dot dash dot, O is dash dash dash, G is dash dash dot. The lock takes the three letters.',
         answer: 'FOG',
         hint: 'One group per letter, and the card gives you all three of them: F, O, G.',
+        hintAr: 'كل مجموعة حرف، والبطاقة بتعطيك التلاتة: F، O، G.',
         slot: '3 letters',
         found: 'The lamp steadies. The corridor door is unlocked from this side.'
       }
@@ -200,6 +206,7 @@ const CHAPTERS = {
         visitor: 'A note pinned inside the drawer: "Minutes in a quarter. Hours in a full turn of the clock. Seconds in half a minute. In that order."',
         answer: '151230',
         hint: 'Minutes in a quarter, hours in a full turn, seconds in half a minute.',
+        hintAr: 'دقايق ربع الساعة، ساعات الدورة الكاملة، ثواني نص الدقيقة.',
         slot: '6 digits',
         found: 'The safe clicks. Inside: a brass key, too small for any door here.'
       },
@@ -211,6 +218,7 @@ const CHAPTERS = {
         visitor: 'Chalk on the bench: "Smallest to largest, the letters spell the lock."',
         answer: 'RING',
         hint: 'Smallest gear first: 8, 12, 24, 40. Read the letters in that order.',
+        hintAr: 'أصغر ترس أول: ٨، ١٢، ٢٤، ٤٠. اقرا الحروف بهالترتيب.',
         slot: '4 letters',
         found: 'The gear train turns. Something heavy shifts behind the wall.'
       },
@@ -222,6 +230,7 @@ const CHAPTERS = {
         visitor: 'A note under the barrel: "Play the pins backwards, then the last two digits of the hour the clock stopped." The lock takes six digits.',
         answer: '917312',
         hint: 'Pins backwards first, then the two digits of the hour every clock stopped at.',
+        hintAr: 'المسامير بالعكس أول، بعدين رقمين الساعة يلي وقفت عليها كل الساعات.',
         slot: '6 digits',
         found: 'The barrel turns. The clock face is lit from behind.'
       }
@@ -4599,11 +4608,17 @@ const server = http.createServer(function (req, res) {
         e.tries[st.id] = (e.tries[st.id] || 0) + 1;
         const n2 = e.tries[st.id];
         broadcast(room);
+        const arRoom = roomIsAr(room);
+        const msg = n2 >= 3
+          ? (arRoom ? 'لسا مو هو. التلميح فوق هو كل الشي.' : 'Still not it. The hint above is the whole of it.')
+          : (n2 === 2
+            ? (arRoom ? 'مو هو. في تلميح عالبطاقة.' : 'Not it. A hint is on the card.')
+            : (arRoom ? 'مو هو. رجّع شوف شو انعطى للتنين.' : 'Not it. Look again at what you were both given.'));
         return json(res, 200, {
           ok: false,
           tries: n2,
-          error: n2 >= 3 ? 'Still not it. The hint above is the whole of it.' : (n2 === 2 ? 'Not it. A hint is on the card.' : 'Not it. Look again at what you were both given.'),
-          hint: n2 >= 2 ? (st.hint || '') : ''
+          error: msg,
+          hint: n2 >= 2 ? ((arRoom ? st.hintAr : st.hint) || st.hint || '') : ''
         });
       }
       e.solved.push(st.id);
