@@ -10589,7 +10589,7 @@ langSet(LANG);
 
 /* player bar: own avatar, name pill and the gold primary */
 #ccActions{flex:0 0 auto;display:flex;align-items:center;gap:14px;height:112px;box-sizing:border-box;
-  background:#0E0E10;border-radius:14px 14px 0 0;margin:2px 8px -8px;padding:12px 14px;position:relative}
+  background:#0E0E10;border-radius:14px 14px 0 0;margin:2px 8px 0;padding:12px 14px;position:relative}
 #ccMe{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;width:58px}
 #ccMeAv{width:58px;height:58px;border-radius:50%;background:#1B1B1F;border:2px solid #FFC21A;color:#FFC21A;
   display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:800;line-height:1}
@@ -10611,6 +10611,18 @@ langSet(LANG);
   border-radius:50%;background:#FFC21A;box-shadow:0 0 7px rgba(255,194,26,.95)}
 
 .lc-hand.c-wild .wildminis{right:auto;left:6px;bottom:8px;transform:scale(.82);transform-origin:0 100%}
+
+/* vertical budget: safe areas, table flexes, hand and player bar always visible */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+body.cc-lock .wrap{padding-top:calc(6px + var(--sat))!important;padding-bottom:0!important}
+body.cc-lock .rhead{min-height:36px!important}
+#ccStage{top:calc(var(--sat) + 44px)!important;height:calc(100dvh - var(--sat) - 44px)!important;
+  max-height:calc(100dvh - var(--sat) - 44px)!important;padding:4px 12px calc(2px + var(--sab))!important;gap:4px!important}
+#ccMid{flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+#ccRing{width:min(304px,84vw,34vh)!important}
+#ccHandWrap{flex:0 0 auto!important;height:154px!important;min-height:154px!important;max-height:154px!important;overflow:visible!important}
+#ccDeckRow{flex:0 0 auto!important}
+#ccActions{flex:0 0 auto!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
