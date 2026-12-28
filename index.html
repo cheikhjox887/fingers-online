@@ -3547,7 +3547,7 @@ function watchToolsSync(on) {
   if (tap) tap.classList.toggle('on', localOn);
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn);
-  if (big) { big.classList.toggle('hidden', !mediaOn || document.body.classList.contains('watchfull')); big.textContent = WATCH_ZOOM ? 'Small' : 'Big'; }
+  if (big) big.classList.add('hidden');   // the size cycler is the only size control now
   var cams = $('watchCams');
   if (cams) {
     var isFull = document.body.classList.contains('watchfull');
