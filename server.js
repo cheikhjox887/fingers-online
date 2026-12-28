@@ -1075,7 +1075,22 @@ function propSell(g, room, pid, name) {
   return '';
 }
 function propBust(g, room) {
-  g.seats.forEach(function (s) { if (s.cash < 0) { s.out = true; propRelease(g, s.pid); propLog(g, propNameOf(room, s.pid) + ' is out of cash.'); } });
+  let changed = false;
+  g.seats.forEach(function (s) {
+    if (!s.out && s.cash < 0) {
+      s.out = true;
+      propRelease(g, s.pid);
+      propLog(g, propNameOf(room, s.pid) + ' is out of cash.');
+      changed = true;
+    }
+  });
+  if (!changed) return;
+  const alive = g.seats.filter(function (s) { return !s.out; });
+  if (alive.length <= 1) {
+    g.phase = 'over';
+    g.winner = alive[0] ? alive[0].pid : null;
+    if (alive[0]) propLog(g, propNameOf(room, alive[0].pid) + ' is the last one standing.');
+  }
 }
 function propDeckDraw(g, room, seat, name, which, cards) {
   const card = cards[Math.floor(Math.random() * cards.length)];
@@ -1228,6 +1243,7 @@ function propResolve(g, room, seat, name, roll, noChain) {
   } else {
     propLog(g, name + ' landed on ' + tile.name + '. ' + (tile.note || ''));
   }
+  propBust(g, room);
   return 'ok';
 }
 function propRoll(room) {
@@ -1294,7 +1310,7 @@ function propState(room, pid) {
       const rentLabel = t.kind === 'ut' ? (propOwnedCount(g, 'ut', own) > 1 ? '10×' : '4×') : String(rentNow);
       return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]), houses: propHouses(g, t.name), housePrice: propHousePrice(t), canBuild: !propBuildErr(g, me, t.name), canSell: !propSellErr(g, me, t.name), mortgaged: propIsMort(g, t.name), mortValue: propMortValue(t), unmortCost: propUnmortCost(t), canMortgage: !propMortErr(g, me, t.name), canUnmortgage: !propUnmortErr(g, me, t.name), tradeable: (t.kind === 'p' || t.kind === 'st' || t.kind === 'ut') && propHouses(g, t.name) === 0 };
     }),
-    seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: s.cash, net: propWorth(g, s.pid), out: s.out, jail: s.jail || 0 }; }),
+    seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: Math.max(0, s.cash), net: Math.max(0, propWorth(g, s.pid)), out: s.out, jail: s.jail || 0 }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? propNameOf(room, turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
