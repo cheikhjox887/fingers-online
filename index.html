@@ -973,7 +973,9 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccHand .lc.dim{transform:none!important;opacity:1!important}
 #ccHand .lc.c-sun .lc-corner.tl,#ccHand .lc.c-sun .lc-corner.tl .lc-v,#ccHand .lc.c-sun .lc-corner.tl .lc-st{color:#2a1c02;text-shadow:none}
 #ccHand .lc:first-child{margin-left:0!important}
-#ccHandWrap{padding-bottom:12px!important}
+#ccHandWrap{padding-bottom:10px!important;overflow:visible!important}
+#ccHandCount{top:5px!important;font-size:9px!important}
+#ccHand{padding:20px 12px 8px!important;box-sizing:border-box!important;justify-content:center!important;flex-wrap:nowrap!important}
 #ccHand{padding:6px 0 10px!important;align-items:center!important}
 #ccHand .lc.c-wild{background:linear-gradient(160deg,#2b2350,#171129)}
 #ccHand .lc.c-wild .lc-corner.tl,#ccHand .lc.c-wild .lc-corner.tl .lc-v,#ccHand .lc.c-wild .lc-corner.tl .lc-st{color:#ffd166}
@@ -5142,7 +5144,7 @@ function ccLayoutHand() {
   // sliver tightens, and only if it still cannot fit does the hand scroll sideways
   var rows = 1;
   var availW = hand.clientWidth || safeW;
-  var margin = 10;
+  var margin = 14;
   var W = Math.max(140, availW - margin * 2);
   var READABLE_W = 64;
   var cardW = n === 1 ? 84 : (n <= 4 ? 84 : n <= 6 ? 78 : READABLE_W);
@@ -5182,14 +5184,14 @@ function ccLayoutHand() {
   if (!scrolls && startX + rowW > availW - margin) startX = Math.max(margin, availW - margin - rowW);
   hand.style.width = scrolls ? (rowW + margin * 2) + 'px' : '';
   if (wrapEl0) { wrapEl0.style.overflowX = scrolls ? 'auto' : 'hidden'; }
-  var rotStep = n > 1 ? Math.min(2.2, 12 / (n - 1)) : 0;
+  var rotStep = 0; // flat tight row: no fan rotation, so no corner swings past the panel edge
   hand.style.height = handH + 'px';
   var i, el, rot, lift;
   for (i = 0; i < n; i++) {
     var arc = n > 1 ? (i - (n - 1) / 2) : 0;
     el = kids[i];
     rot = arc * rotStep;
-    lift = Math.min(10, arc * arc * 0.5) + (el.classList.contains('playable') ? 9 : 0);
+    lift = el.classList.contains('playable') ? 9 : 0;
     el.style.position = 'absolute';
     el.style.transition = 'none';
     el.style.left = (startX + i * stepRow).toFixed(1) + 'px';
