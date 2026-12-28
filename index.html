@@ -2401,7 +2401,7 @@ function render(st) {
   $('ccView').classList.toggle('hidden', !ccLive);
   document.body.classList.toggle('cc-lock', ccLive);
   ccHeaderCompact(ccLive);
-  ccCallAbove(ccLive);
+  ccCallAbove(!!started);
   if (!ccLive) { var dr = $('ccDrawer'); if (dr && !dr.classList.contains('hidden')) ccDrawerOpen(false); }
   $('ludoView').classList.toggle('hidden', !(started && ludoNow));
   $('slView').classList.toggle('hidden', !(started && slNow));
@@ -10845,6 +10845,11 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #ccRingOpp{z-index:6}
 
 #ccPileWrap{transform:translateY(10px)}
+
+/* the call floats in every room, and a finger drags it by the tile, not by the video inside it */
+#callStrip.floatcall > div[id^="tile-"]{touch-action:none!important}
+#callStrip.floatcall > div[id^="tile-"] video,
+#callStrip.floatcall > div[id^="tile-"] > div{pointer-events:none!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
