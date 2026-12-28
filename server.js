@@ -2721,6 +2721,55 @@ function watchStartSoon(room) {
     if (!w2.startAt) watchStart(room);
   }, 4000);
 }
+// the room's timeline: the server owns it, every phone computes the same position from it
+function watchPos2(w, nowMs) {
+  const now = nowMs || Date.now();
+  const anchor = Math.max(0, Number(w.anchorPos) || 0);
+  if (w.state === 'PLAYING') return anchor + Math.max(0, (now - (Number(w.anchorAt) || now)) / 1000);
+  return anchor;
+}
+function watchCmdAllowed(room, me, type) {
+  const w = watchRoom(room);
+  if (w.mode === 'everyone') return true;
+  if (type === 'add') return true;
+  return room.host === me.id;
+}
+function watchCmdApply(room, me, c) {
+  const w = watchRoom(room);
+  const now = Date.now();
+  const type = String(c.type || '');
+  if (type === 'play') {
+    w.anchorPos = watchPos2(w, now); w.anchorAt = now; w.resume = true;
+    w.state = 'SCHEDULED'; w.startAt = now + 700;
+  } else if (type === 'pause') {
+    w.anchorPos = watchPos2(w, now); w.anchorAt = now; w.resume = false; w.startAt = 0;
+    w.state = 'PAUSED';
+  } else if (type === 'seek') {
+    const pos = Math.max(0, Math.min(86400, Number(c.pos) || 0));
+    w.anchorPos = pos; w.anchorAt = now; w.startAt = now + 1500;
+    w.resume = (w.state === 'PLAYING' || w.state === 'SCHEDULED');
+    w.state = w.resume ? 'SCHEDULED' : 'PAUSED';
+  } else if (type === 'skip' || type === 'prev' || type === 'pick') {
+    const q = w.queue || [];
+    if (q.length) {
+      let i = Number(w.index) || 0;
+      if (type === 'pick') i = Math.max(0, Math.min(q.length - 1, Number(c.index) || 0));
+      else if (type === 'skip') i = Math.min(q.length - 1, i + 1);
+      else i = Math.max(0, i - 1);
+      w.index = i; w.video = q[i].id || q[i].video || ''; w.title = q[i].title || '';
+      w.anchorPos = 0; w.anchorAt = now; w.startAt = now + 1500; w.resume = true; w.state = 'SCHEDULED';
+    }
+  } else {
+    return false;
+  }
+  w.rev = (w.rev || 0) + 1;
+  w.playing = (w.state === 'PLAYING' || w.state === 'SCHEDULED');
+  w.atMs = now;
+  w.mediaTime = w.anchorPos;
+  w.at = w.anchorPos;
+  w.by = me.id; w.byName = me.name || '';
+  return true;
+}
 function watchPos(w) {
   const base = Math.max(0, Number(w.at) || 0);
   if (!w.playing) return base;
@@ -2833,9 +2882,13 @@ function watchState(room) {
     title: w.title || '',
     playing: !!w.playing,
     at: Math.round(watchPos(w) * 1000) / 1000,
-    mediaTime: (w.mediaTime != null) ? w.mediaTime : Math.round(watchPos(w) * 1000) / 1000,
-    atMs: w.atMs || 0,
+    mediaTime: Math.round(watchPos2(w) * 1000) / 1000,
+    atMs: w.anchorAt || 0,
     startAt: w.startAt || 0,
+    rev: w.rev || 0,
+    state: w.state || 'PAUSED',
+    anchorPos: w.anchorPos || 0,
+    mode: w.mode || 'host',
     reason: w.reason || '',
     host: room.host || '',
     seq: w.seq || 0,
@@ -5026,6 +5079,40 @@ setInterval(function () {
       w.byName = me.name || '';
       broadcast(room);
       return json(res, 200, { ok: true, seq: w.seq, atMs: w.atMs, startAt: w.startAt });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/cmd') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      const w = watchRoom(room);
+      // a command based on a stale revision is dropped: a double tap cannot apply twice
+      if (b.baseRev !== undefined && Number(b.baseRev) !== (w.rev || 0)) {
+        return json(res, 200, { ok: false, stale: true, rev: w.rev || 0 });
+      }
+      if (!watchCmdAllowed(room, me, String(b.type || ''))) return json(res, 403, { error: 'only the host can do that' });
+      if (!watchCmdApply(room, me, b)) return json(res, 400, { error: 'unknown command' });
+      broadcast(room);
+      return json(res, 200, { ok: true, rev: w.rev, state: w.state, startAt: w.startAt || 0 });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/watch/mode') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.host !== me.id) return json(res, 403, { error: 'only the host can change this' });
+      const w = watchRoom(room);
+      w.mode = (String(b.mode || '') === 'everyone') ? 'everyone' : 'host';
+      w.rev = (w.rev || 0) + 1;
+      broadcast(room);
+      return json(res, 200, { ok: true, mode: w.mode });
     });
   }
 
