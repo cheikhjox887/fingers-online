@@ -1845,10 +1845,11 @@ function connect() {
 }
 
 var LAST_REACT_N = 0;
-function showReact(r) {
+function showReact(r, local) {
   if (!r || !r.n || r.n === LAST_REACT_N) return;
   LAST_REACT_N = r.n;
-  if (r.pid !== S.playerId) Sfx.react(r.react);
+  if (!local && r.pid === S.playerId) return;
+  Sfx.react(r.react);
   var el = document.querySelector('#players .p[data-pid="' + r.pid + '"]') || document.getElementById('players');
   var rect = el ? el.getBoundingClientRect() : { left: 40, top: 120, width: 120, height: 40 };
   var d = document.createElement('div');
@@ -5723,7 +5724,7 @@ function propPost(url, extra) {
 document.addEventListener('click', function (ev) {
   var t = ev.target;
   if (!t) return;
-  if (t.classList && t.classList.contains('reactbtn')) { var rr = t.getAttribute('data-react'); Sfx.react(rr); post('/api/react', { code: S.code, playerId: S.playerId, react: rr }); var rbx = document.getElementById('reactBar'); if (rbx) rbx.classList.add('hidden'); return; }
+  if (t.classList && t.classList.contains('reactbtn')) { var rr = t.getAttribute('data-react'); showReact({ pid: S.playerId, react: rr, n: 'me' + Date.now() }, true); post('/api/react', { code: S.code, playerId: S.playerId, react: rr }); var rbx = document.getElementById('reactBar'); if (rbx) rbx.classList.add('hidden'); return; }
   var dzTap = t.closest ? t.closest('.dicewrap') : null;
   if (dzTap) {
     var st = S.state || {};
