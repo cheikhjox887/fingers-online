@@ -1837,7 +1837,14 @@ function roomGoneCheck() {
   var code = S.code;
   fetch('/api/full?code=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) {
     ROOM_GONE_BUSY = false;
-    if (r.status === 404 && S.code === code) { dropRoom(code); leaveToHome(); }
+    if (r.status !== 404 || S.code !== code) return;
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem('fingers-snap-' + code) || 'null'); } catch (e) {}
+    if (!snap) { dropRoom(code); leaveToHome(); return; }
+    post('/api/restore', { code: code, playerId: S.playerId, snapshot: snap }).then(function (res) {
+      if (res && res.ok && S.code === code) { connect(); return; }
+      dropRoom(code); leaveToHome();
+    }).catch(function () { dropRoom(code); leaveToHome(); });
   }).catch(function () { ROOM_GONE_BUSY = false; });
 }
 document.addEventListener('visibilitychange', function () {

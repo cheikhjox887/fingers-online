@@ -1703,8 +1703,22 @@ const PORT = process.env.PORT || 3000;
 const rooms = new Map();
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const STORE = path.join(DATA_DIR, 'rooms.json');
+const CLOSED_STORE = path.join(DATA_DIR, 'closed.json');
+let closedCodes = [];
 let saveTimer = null;
+function loadClosed() {
+  try {
+    const list = JSON.parse(fs.readFileSync(CLOSED_STORE, 'utf8'));
+    if (Array.isArray(list)) closedCodes = list.filter(function (c) { return typeof c === 'string'; }).slice(-500);
+  } catch (e) {}
+}
+function markClosed(code) {
+  if (closedCodes.indexOf(code) === -1) closedCodes.push(code);
+  if (closedCodes.length > 500) closedCodes = closedCodes.slice(-500);
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(CLOSED_STORE, JSON.stringify(closedCodes)); } catch (e) {}
+}
 
+loadClosed();
 function loadRooms() {
   try {
     const raw = fs.readFileSync(STORE, 'utf8');
@@ -2722,8 +2736,14 @@ const server = http.createServer(function (req, res) {
       answeredCards: room.answeredCards || 0,
       skippedCards: room.skippedCards || 0,
       hasPin: !!room.pinHash,
-    decks: room.decks || DECKS.slice(),
-      custom: room.custom || []
+      decks: room.decks || DECKS.slice(),
+      custom: room.custom || [],
+      name: room.name || 'Room',
+      started: !!room.started,
+      turnId: room.turnId || null,
+      index: room.index || 0,
+      state: room[room.game || 'nhie'] || null,
+      locked: !!room.locked
     });
   }
 
@@ -2732,17 +2752,19 @@ const server = http.createServer(function (req, res) {
       const code = String(b.code || '').toUpperCase();
       if (!code || code.length < 4) return json(res, 400, { error: 'bad code' });
       if (rooms.has(code)) return json(res, 200, { ok: true, existed: true });
+      if (closedCodes.indexOf(code) > -1) return json(res, 410, { error: 'this room was closed' });
       const snap = b.snapshot || {};
-      if (!Array.isArray(snap.deck) || !snap.deck.length || !Array.isArray(snap.players) || !snap.players.length) {
+      if (!Array.isArray(snap.players) || !snap.players.length) {
         return json(res, 400, { error: 'bad snapshot' });
       }
+      if (!Array.isArray(snap.deck)) snap.deck = [];
       const room = {
         code: code,
         host: snap.players[0].id,
         deck: snap.deck.slice(0, 4000).map(function (c) { return { text: String(c.text || '').slice(0, 200), tier: String(c.tier || 'party'), by: c.by || undefined }; }),
         decks: Array.isArray(snap.decks) && snap.decks.length ? snap.decks.filter(function (d) { return DECKS.indexOf(d) > -1; }) : DECKS.slice(),
         custom: Array.isArray(snap.custom) ? snap.custom.slice(0, 2000) : [],
-        index: Math.max(0, Math.min(Number(snap.index) || 0, snap.deck.length)),
+        index: Math.max(0, Math.min(Number(snap.index) || 0, snap.deck.length || 0)),
         players: snap.players.slice(0, 12).map(function (p) {
           return { id: String(p.id), name: cleanName(p.name) || 'Player', avatar: cleanAvatar(p.avatar), photo: cleanPhoto(p.photo), answer: null, score: 0, have: Number(p.have) || 0, not: Number(p.not) || 0, connected: false, conns: 0 };
         }),
@@ -2750,7 +2772,7 @@ const server = http.createServer(function (req, res) {
         advanceAt: 0,
         name: String(snap.name || 'Room').slice(0, 24),
         public: false,
-        game: snap.game === 'tod' ? 'tod' : snap.game === 'escape' ? 'escape' : snap.game === 'xo' ? 'xo' : snap.game === 'hang' ? 'hang' : snap.game === 'odd' ? 'odd' : snap.game === 'cc' ? 'cc' : game === 'ludo' ? 'ludo' : game === 'sl' ? 'sl' : game === 'c4' ? 'c4' : game === 'prop' ? 'prop' : 'nhie',
+        game: ['nhie', 'tod', 'escape', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'ihj', 'bb'].indexOf(snap.game) > -1 ? snap.game : 'nhie',
         esc: snap.game === 'escape' ? escInit() : null,
         xo: snap.game === 'xo' ? xoInit() : null,
         hang: snap.game === 'hang' ? hangInit() : null,
@@ -2766,6 +2788,25 @@ const server = http.createServer(function (req, res) {
         answeredCards: Number(snap.answeredCards) || 0,
         skippedCards: Number(snap.skippedCards) || 0
       };
+      room.ludo = snap.game === 'ludo' ? ludoInit() : null;
+      room.sl = snap.game === 'sl' ? slInit() : null;
+      room.c4 = snap.game === 'c4' ? c4Init() : null;
+      room.cc = snap.game === 'cc' ? ccInit() : null;
+      room.prop = snap.game === 'prop' ? propInit() : null;
+      room.bb = snap.game === 'bb' ? bbInit() : null;
+      room.ihj = snap.game === 'ihj' ? ihjInit() : null;
+      room.odd = snap.game === 'odd' ? oddInit() : null;
+      room.hang = snap.game === 'hang' ? hangInit() : null;
+      room.xo = snap.game === 'xo' ? xoInit() : null;
+      room.esc = snap.game === 'escape' ? escInit() : null;
+      // put the game itself back: the same board, the same turn, the same scores
+      if (snap.state && typeof snap.state === 'object' && room[room.game]) {
+        const keep = room[room.game];
+        Object.keys(keep).forEach(function (k) { delete keep[k]; });
+        Object.assign(keep, snap.state);
+      }
+      if (snap.turnId) room.turnId = String(snap.turnId);
+      if (typeof snap.started === 'boolean') room.started = snap.started;
       rooms.set(code, room);
       saveRooms();
       console.log('restored room ' + code + ' from a client snapshot');
@@ -4635,6 +4676,7 @@ const server = http.createServer(function (req, res) {
       room.oddCustom = [];
       room.custom = [];
       rooms.delete(code);
+      markClosed(code);
       saveRooms();
       return json(res, 200, { ok: true });
     });
@@ -4657,6 +4699,7 @@ const server = http.createServer(function (req, res) {
         room.oddCustom = [];
         room.custom = [];
         rooms.delete(code);
+        markClosed(code);
         closed++;
       });
       if (closed) saveRooms();
