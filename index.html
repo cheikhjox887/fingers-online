@@ -1002,7 +1002,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <button class="gcard" id="gameBb" data-cat="board" aria-pressed="false" type="button">
           <span class="gcard-ico" aria-hidden="true"></span>
           <span class="gcard-name">Blast</span>
-          <span class="gcard-cat">Blocks · 1v1 attack</span>
+          <span class="gcard-cat">Blocks · 2 player</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
         <button class="gcard" id="gameEsc" data-cat="party" aria-pressed="false" type="button">
@@ -4944,6 +4944,14 @@ var PICK_ICONS = {
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
 var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
+function paintHeroCount() {
+  var el = document.getElementById('heroSub');
+  if (!el) return;
+  var n = (window.GP_GAMES && GP_GAMES.length) ? GP_GAMES.length : 0;
+  if (!n) return;
+  el.textContent = ccT(n + ' party games for friends, each on their own phone', n + ' لعبة للشلّة، وكلّ واحد على تلقونه');
+}
+paintHeroCount();
 function gpOpen() {
   var cur = S.state && S.state.game;
   var grid = document.getElementById('gpGrid');
@@ -8356,6 +8364,7 @@ function langSet(next) {
   propFitNames(document);
   if (LAST_RES_CARD) drawResultCard(LAST_RES_CARD);
   try { if (S && S.state) render(S.state); } catch (e) {}
+  try { paintHeroCount(); } catch (e) {}
 }
 function langToggle() { langSet(LANG === 'ar' ? 'en' : 'ar'); }
 // keep up with everything the game renders after this point
@@ -8662,6 +8671,7 @@ Object.assign(AR, {
   'The reveal.': 'النتيجة.',
   'Next round': 'جولة تانية',
   'Categories': 'الفئات',
+  'Blocks · 2 player': 'بلوكات · لعبتين',
   'Stop!': 'ستوب!',
   'Draw a letter': 'اسحب حرف',
   'The crew caught the imposter': 'الشباب لقطوا الجاسوس',
