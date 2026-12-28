@@ -493,7 +493,7 @@ function ccDeck() {
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
   return out;
 }
-function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0, turnMs: 30000, turnEnds: 0, turnKey: '' }; }
+function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0, turnMs: Number(process.env.CC_TURN_MS || 30000), turnEnds: 0, turnKey: '' }; }
 function ccRoom(room) { if (!room.cc) room.cc = ccInit(); return room.cc; }
 function ccTop(g) { return g.discard[g.discard.length - 1] || null; }
 function ccName(room, id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }
@@ -3686,31 +3686,25 @@ const server = http.createServer(function (req, res) {
     });
   }
 
-  if (req.method === 'POST' && p === '/api/card/play') {
-    return readBody(req, function (b) {
-      const room = rooms.get(String(b.code || '').toUpperCase());
-      if (!room) return json(res, 404, { error: 'no room' });
-      const me = room.players.find(function (x) { return x.id === b.playerId; });
-      if (!me) return json(res, 403, { error: 'not in room' });
-      if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
+function ccDoPlay(room, meId, cardId, wantColour) {
       const g = ccRoom(room);
       g.stackOn = !!room.ccStack;
-      if (g.phase !== 'play') return json(res, 400, { error: 'the game is over' });
+      if (g.phase !== 'play') return { error: 'the game is over' };
       const ids = room.players.map(function (x) { return x.id; });
-      if (g.order[g.turn] !== me.id) return json(res, 403, { error: 'not your turn' });
-      const hand = g.hands[me.id] || [];
-      const at = hand.findIndex(function (c) { return c.id === String(b.cardId || ''); });
-      if (at < 0) return json(res, 400, { error: 'that card is not in your hand' });
+      if (g.order[g.turn] !== meId) return { error: 'not your turn' };
+      const hand = g.hands[meId] || [];
+      const at = hand.findIndex(function (c) { return c.id === String(cardId || ''); });
+      if (at < 0) return { error: 'that card is not in your hand' };
       const card = hand[at];
-      if (!ccPlayable(card, g, hand)) return json(res, 400, { error: card.v === 'wild4' ? 'a 2at3a needs a hand with nothing in the colour' : 'that card does not fit the pile' });
+      if (!ccPlayable(card, g, hand)) return { error: card.v === 'wild4' ? 'a 2at3a needs a hand with nothing in the colour' : 'that card does not fit the pile' };
       let colour = card.c;
       if (card.c === 'wild') {
-        const want = String(b.colour || '').toLowerCase();
-        if (CC_COLOURS.indexOf(want) === -1) return json(res, 400, { error: 'pick a colour' });
+        const want = String(wantColour || '').toLowerCase();
+        if (CC_COLOURS.indexOf(want) === -1) return { error: 'pick a colour' };
         colour = want;
       }
       hand.splice(at, 1);
-      g.hands[me.id] = hand;
+      g.hands[meId] = hand;
       g.discard.push(card);
       g.colour = colour;
       // what was already on the pile, before this card adds to it
@@ -3746,12 +3740,12 @@ const server = http.createServer(function (req, res) {
       }
       else next(1);
       // going out needs the last-card call
-      if ((g.hands[me.id] || []).length === 0) {
-        if (g.called[me.id]) {
+      if ((g.hands[meId] || []).length === 0) {
+        if (g.called[meId]) {
           // numbers face value, actions 20, wilds 50: the round is what the others still hold
           let round = 0;
           g.order.forEach(function (id) {
-            if (id === me.id) return;
+            if (id === meId) return;
             (g.hands[id] || []).forEach(function (c) {
               if (c.c === 'wild') round += 50;
               else if (/^[0-9]$/.test(c.v)) round += Number(c.v);
@@ -3760,7 +3754,7 @@ const server = http.createServer(function (req, res) {
           });
           g.scores = g.scores || {};
           g.order.forEach(function (id) {
-            if (id === me.id) return;
+            if (id === meId) return;
             let n = 0;
             (g.hands[id] || []).forEach(function (c) {
               if (c.c === 'wild') n += 50;
@@ -3770,17 +3764,78 @@ const server = http.createServer(function (req, res) {
             g.scores[id] = (g.scores[id] || 0) + n;
           });
           g.rounds = (g.rounds || 0) + 1;
-          g.lastRound = { winner: me.id, points: 0, rounds: g.rounds };
+          g.lastRound = { winner: meId, points: 0, rounds: g.rounds };
           const keep = Object.assign({}, g.scores);
           const rounds = g.rounds;
           ccStart(room);
           room.cc.scores = keep;
           room.cc.rounds = rounds;
-          room.cc.log = [{ t: 'round', by: ccName(room, me.id), points: round }];
-        } else { g.hands[me.id] = ccDraw(g, 2); g.called[me.id] = false; }
+          room.cc.log = [{ t: 'round', by: ccName(room, meId), points: round }];
+        } else { g.hands[meId] = ccDraw(g, 2); g.called[meId] = false; }
       }
+
+  return { ok: true, won: g.phase === 'over' };
+}
+function ccAuto(room) {
+  const g = ccRoom(room);
+  g.stackOn = !!room.ccStack;
+  if (g.phase !== 'play' || !g.turnEnds || Date.now() < g.turnEnds) return false;
+  const meId = g.order[g.turn];
+  if (!meId) return false;
+  const hand = g.hands[meId] || [];
+  const card = hand.filter(function (c) { return ccPlayable(c, g, hand); })[0];
+  let did = '';
+  if (card) {
+    let colour = card.c;
+    if (card.c === 'wild') {
+      const tally = {};
+      hand.forEach(function (c) { if (c.c !== 'wild') tally[c.c] = (tally[c.c] || 0) + 1; });
+      const best = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; })[0];
+      colour = best || CC_COLOURS[0];
+    }
+    const r = ccDoPlay(room, meId, card.id, colour);
+    if (!r.error) did = 'played';
+  }
+  if (!did) {
+    if (g.stackOn && g.pending > 0) {
+      const pile = g.pending;
+      g.hands[meId] = (g.hands[meId] || []).concat(ccDraw(g, pile));
+      g.pending = 0; g.pendingKind = null;
+    } else {
+      g.hands[meId] = (g.hands[meId] || []).concat(ccDraw(g, 1));
+    }
+    g.turn = (g.turn + g.dir + g.order.length * 4) % g.order.length;
+    did = 'drew and passed';
+  }
+  const gg = ccRoom(room);
+  gg.log = (gg.log || []).concat([{ t: Date.now(), by: ccName(room, meId), auto: did }]);
+  gg.turnKey = String(gg.turn) + ':' + (gg.discard ? gg.discard.length : 0) + ':' + String(gg.phase);
+  gg.turnEnds = Date.now() + (gg.turnMs || 30000);
+  return true;
+}
+setInterval(function () {
+  try {
+    rooms.forEach(function (room) {
+      if (room.game !== 'cc' || !room.started) return;
+      const g = room.cc;
+      if (!g || g.phase !== 'play') return;
+      const tkey = String(g.turn) + ':' + (g.discard ? g.discard.length : 0) + ':' + String(g.phase);
+      if (tkey !== g.turnKey) { g.turnKey = tkey; g.turnEnds = Date.now() + (g.turnMs || 30000); return; }
+      if (ccAuto(room)) broadcast(room);
+    });
+  } catch (e) {}
+}, 1000);
+  if (req.method === 'POST' && p === '/api/card/play') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
+      const r = ccDoPlay(room, me.id, b.cardId, b.colour);
+      if (r.error) return json(res, 400, { error: r.error });
       broadcast(room);
-      return json(res, 200, { ok: true, won: g.phase === 'over' });
+      return json(res, 200, { ok: true, won: !!r.won });
     });
   }
 
