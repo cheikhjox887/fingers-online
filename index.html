@@ -1735,6 +1735,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           </div>
           <div class="pc-note" id="turnNote"></div>
         </div>
+        <div class="hidden" id="nhieBoard" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px"></div>
         <div class="qcard cardback face-back" aria-hidden="true"><span>Fingroon</span></div>
       </div>
     </div>
@@ -2408,6 +2409,7 @@ function render(st) {
     var rr = st.nhie.result;
     $('turnNote').textContent = rr.have + ' said I have' + (rr.hits && rr.hits.length ? ' · guessed it: ' + rr.hits.join(', ') : ' · nobody guessed it');
   } else $('turnNote').textContent = st.game === 'tod' ? '' : (st.done ? '' : (answered ? 'Waiting for ' + waiting + ' more…' : 'Your answer?'));
+  renderNhieBoard(st, started);
   if (st.react) showReact(st.react);
   if (escNow) renderEscape(st, started);
   if (xoNow && started) renderXo(st);
@@ -2497,6 +2499,29 @@ function buildDeckResult(st, tier) {
   $('againBtn').classList.remove('hidden');
   $('againBtn').textContent = 'Rematch';
   drawResultCard({ title: deckName(tier) + ' is done', sub: 'Room ' + st.code + ' · this deck only', answered: d.answered, skipped: d.skipped, rows: d.rows, winner: d.winner, tie: d.tie, breakdown: null });
+}
+
+// the running scoreboard: who is leading on confessions, so the room can see the game moving
+function renderNhieBoard(st, started) {
+  var el = $('nhieBoard');
+  if (!el) return;
+  var on = st.game === 'nhie' && started && !st.done && (st.players || []).length >= 2;
+  el.classList.toggle('hidden', !on);
+  if (!on) { el.innerHTML = ''; return; }
+  var rows = (st.players || []).filter(function (p) { return p.connected !== false; })
+    .map(function (p) { return { name: p.name, score: p.score || 0, have: p.have || 0, me: p.id === S.playerId }; })
+    .sort(function (a, b) { return b.score - a.score || b.have - a.have; });
+  var isHost = st.host === S.playerId;
+  el.innerHTML = rows.map(function (p, i) {
+    var lead = i === 0 && p.score > 0;
+    return '<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:800;' +
+      'background:' + (lead ? 'rgba(255,209,102,.16)' : 'rgba(255,255,255,.055)') + ';' +
+      'border:1px solid ' + (lead ? 'rgba(255,209,102,.5)' : 'rgba(255,255,255,.1)') + ';' +
+      'color:' + (lead ? '#ffd166' : '#cfc7ea') + ';' + (p.me ? 'box-shadow:0 0 0 2px rgba(124,77,255,.25)' : '') + '">' +
+      escText(p.name) + ' <b style="font-variant-numeric:tabular-nums">' + p.score + '</b></span>';
+  }).join('') + (isHost ? '<button id="nhieEnd" type="button" style="margin-left:4px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;background:transparent;border:1px dashed rgba(255,255,255,.24);color:#9a93b8">End game</button>' : '');
+  var endBtn = $('nhieEnd');
+  if (endBtn) endBtn.onclick = function () { post('/api/nhie/end', { code: S.code, playerId: S.playerId }); };
 }
 
 function buildFinal(st) {
