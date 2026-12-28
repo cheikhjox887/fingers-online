@@ -3385,11 +3385,19 @@ const server = http.createServer(function (req, res) {
       if (!(cell >= 0 && cell <= 8)) return json(res, 400, { error: 'bad square' });
       if (x.board[cell]) return json(res, 400, { error: 'that square is gone' });
       const marks = xoMarks(room);
-      const myMark = marks[me.id] || 'X';
-      if (x.turn && myMark !== x.turn) return json(res, 400, { error: 'not your turn' });
-      x.board[cell] = myMark;
-      x.last = { cell: cell, mark: myMark };
-      x.turn = myMark === 'X' ? 'O' : 'X';
+      if (x.picks[me.id] != null) return json(res, 400, { error: 'you already picked' });
+      x.picks[me.id] = cell;
+      const ids = room.players.slice(0, 2).map(function (p) { return p.id; });
+      const ready = ids.length < 2 || ids.every(function (id) { return x.picks[id] != null; });
+      if (!ready) { broadcast(room); return json(res, 200, { ok: true, waiting: true }); }
+      const picks = ids.map(function (id) { return { id: id, cell: x.picks[id], mark: marks[id] || 'X' }; }).filter(function (p) { return p.cell != null; });
+      if (picks.length === 2 && picks[0].cell === picks[1].cell) {
+        x.board[picks[0].cell] = '#';
+        x.last = { burn: picks[0].cell };
+      } else {
+        picks.forEach(function (p) { if (p.cell != null && !x.board[p.cell]) x.board[p.cell] = p.mark; });
+        x.last = { cells: picks.map(function (p) { return p.cell; }) };
+      }
       x.picks = {};
       const xr = xoCheck(x.board);
       if (xr) {
