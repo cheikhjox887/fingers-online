@@ -6386,7 +6386,7 @@ function renderSl(st) {
   $('slTurn').style.color = g.turnColour ? SL_C[g.turnColour] : '';
   var last = g.last;
   $('slLine').textContent = g.phase === 'over'
-    ? (g.winnerName ? g.winnerName + ' reached 100.' : 'Game over.')
+    ? (g.winnerName ? ccT(g.winnerName + ' reached 100.', g.winnerName + ' وصل ١٠٠.') : ccT('Game over.', 'خلصنا.'))
     : (mine ? 'Roll the dice. Ladders take you up, snakes take you down.' : 'Waiting for ' + g.turnName + '.')
       + (last && last.move === 'ladder' ? ' Someone climbed a ladder.' : last && last.move === 'snake' ? ' Someone slid down a snake.' : '');
   $('slScores').innerHTML = (g.players || []).map(function (p) {
@@ -6403,7 +6403,7 @@ function renderSl(st) {
     end.innerHTML = endScreen({
       facePid: g.winner,
       kicker: g.winner ? 'Winner' : 'Game over',
-      name: g.winner === S.playerId ? 'You reached 100' : (g.winnerName || 'Nobody') + ' reached 100',
+      name: g.winner === S.playerId ? ccT('You reached 100', 'وصلت ١٠٠') : ccT((g.winnerName || 'Nobody') + ' reached 100', (g.winnerName || 'ما حد') + ' وصل ١٠٠'),
       sub: order.length > 1 ? order.length + ' finished the climb.' : 'All the way up the board.',
       rows: order.map(function (n, i) { return { name: (i + 1) + '. ' + n, colour: i === 0 ? '#ffd166' : '#6b6386', value: i === 0 ? 'winner' : 'finished' }; }),
       rematchId: 'slAgain',
@@ -6596,7 +6596,7 @@ function renderLudo(st) {
   $('ludoTurn').textContent = g.phase === 'over' ? 'Game over' : (g.myTurn ? 'Your turn' : g.turnName + "'s turn");
   $('ludoTurn').style.color = g.turnColour ? LUDO_C[g.turnColour] : '';
   $('ludoLine').textContent = g.phase === 'over'
-    ? (g.winnerName ? g.winnerName + ' got all four home.' : 'Game over.')
+    ? (g.winnerName ? ccT(g.winnerName + ' got all four home.', g.winnerName + ' وصّل الأربعة عالبيت.') : ccT('Game over.', 'خلصنا.'))
     : g.myTurn
       ? (g.phase === 'roll' ? 'Roll the dice. A six on either die brings a token out and gives you another roll.' : (g.moves.length ? 'Tap a ringed token to move it ' + g.dice + '.' : 'Tap the dice to roll.'))
       : 'Waiting for ' + (g.turnName || 'the next player') + '.';
@@ -7327,17 +7327,17 @@ function renderEscape(st, started) {
   if (LANG === 'ar') placeTxt = langLookup(langKey(placeTxt)) || placeTxt;
   if (pl) pl.textContent = placeTxt;
   var sub = '';
-  if (e.won) sub = 'Out with ' + mmss(e.msLeft) + ' to spare.';
-  else if (e.lost) sub = 'The clock ran out.';
-  else if (e.solved.length >= e.total) sub = 'Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : '');
-  else if (e.solved.length) sub = e.solved.length + ' of ' + e.total + ' open. Keep talking.';
-  else sub = 'Nothing is open yet. Read your side out to your partner.';
+  if (e.won) sub = ccT('Out with ' + mmss(e.msLeft) + ' to spare.', 'طلعت وباقي ' + mmss(e.msLeft) + '.');
+  else if (e.lost) sub = ccT('The clock ran out.', 'خلص الوقت.');
+  else if (e.solved.length >= e.total) sub = ccT('Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : ''), 'كل شي انفتح. ' + (e.finale && e.finale.title ? 'باقي ' + e.finale.title + '.' : ''));
+  else if (e.solved.length) sub = ccT(e.solved.length + ' of ' + e.total + ' open. Keep talking.', e.solved.length + ' من ' + e.total + ' انفتحوا. كمّلوا حكي.');
+  else sub = ccT('Nothing is open yet. Read your side out to your partner.', 'ما انفتح شي بعد. اقرأ شقّك لرفيقك.');
   $('escSub').textContent = sub;
   $('escScene').classList.toggle('hidden', !!(e.won || e.lost));
-  if (e.won) $('escLine').textContent = e.winLine || 'You are out.';
-  else if (e.lost) $('escLine').textContent = e.loseLine || 'Out of time.';
+  if (e.won) $('escLine').textContent = e.winLine || ccT('You are out.', 'طلعت.');
+  else if (e.lost) $('escLine').textContent = e.loseLine || ccT('Out of time.', 'خلص الوقت.');
   else if (e.solved.length >= e.total) $('escLine').textContent = ccT('The last lock is open.', 'آخر قفل انفتح.');
-  else if (e.solved.length) $('escLine').textContent = e.solved.length + (e.solved.length === 1 ? ' lock open.' : ' locks open.');
+  else if (e.solved.length) $('escLine').textContent = e.solved.length + ccT(e.solved.length === 1 ? ' lock open.' : ' locks open.', e.solved.length === 1 ? ' قفل انفتح.' : ' أقفال انفتحوا.');
   else {
     var introTxt = e.intro || '';
     if (LANG === 'ar') introTxt = langLookup(langKey(introTxt)) || introTxt;
