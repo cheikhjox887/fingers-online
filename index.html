@@ -1058,17 +1058,6 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <p class="note" id="ageNote" style="margin:0">Saved on this phone only, and it is what the 18+ decks and public rooms check.</p>
       <label>Room name</label>
       <input id="roomName" placeholder="e.g. Friday night" maxlength="24" autocomplete="off">
-      <div id="catWrap">
-        <label>Choose category</label>
-        <div id="catRow" style="display:flex;flex-wrap:wrap;gap:8px">
-          <button class="btn ghost visbtn cat" data-cat="popular" aria-pressed="true" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg>Popular</button>
-          <button class="btn ghost visbtn cat" data-cat="normal" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16v9.5H12l-4.5 3.5V16H4z"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".9" fill="currentColor" stroke="none"/></svg>Normal</button>
-          <button class="btn ghost visbtn cat" data-cat="party" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-11 6.8 6.8zM14.6 5.4l1.6 2.2 2.6-.7-.7 2.6 2.2 1.6-2.2 1.6.7 2.6-2.6-.7-1.6 2.2-1.6-2.2-2.6.7.7-2.6L9.9 11l2.2-1.6-.7-2.6 2.6.7z"/></svg>Party</button>
-          <button class="btn ghost visbtn cat" data-cat="couple" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14" r="4.4"/><circle cx="15" cy="14" r="4.4"/><path d="M9 9.6V7a2 2 0 0 1 4 0v1.2"/></svg>For Couple</button>
-          <button class="btn ghost visbtn cat" data-cat="teens" aria-pressed="false" style="padding:10px 12px;font-size:13px"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2c.9 1.4 2 2 3.4 2s2.5-.6 3.4-2"/><circle cx="9.2" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>Teens</button>
-        </div>
-        <p class="note" id="catNote" style="margin:8px 0 10px">Party and Spicy cards.</p>
-      </div>
       <label>Who can join</label>
       <div class="row" style="gap:8px">
         <button class="btn ghost visbtn grow" id="privBtn" aria-pressed="true" style="padding:10px 12px;font-size:13px">Private</button>
@@ -1158,6 +1147,15 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <button class="btn ghost visbtn" id="roomStd" aria-pressed="true" style="padding:8px 12px;font-size:12px">Standard</button>
       <button class="btn ghost visbtn" id="room18" aria-pressed="false" style="padding:8px 12px;font-size:12px">18+</button>
       <p id="roomDeckNote" class="note hidden" style="flex:1 1 100%;text-align:start;margin:0;color:#ffd166"></p>
+    </div>
+    <div id="roomCatRow" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Category</div>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="popular" aria-pressed="true" style="padding:8px 12px;font-size:12px">Popular</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="normal" aria-pressed="false" style="padding:8px 12px;font-size:12px">Normal</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="party" aria-pressed="false" style="padding:8px 12px;font-size:12px">Party</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="couple" aria-pressed="false" style="padding:8px 12px;font-size:12px">For Couple</button>
+      <button class="btn ghost visbtn rcat" type="button" data-rcat="teens" aria-pressed="false" style="padding:8px 12px;font-size:12px">Teens</button>
+      <p id="roomCatNote" class="note" style="flex:1 1 100%;text-align:start;margin:0">Its own deck: the broad, funny, most-playable cards.</p>
     </div>
     <div id="mixWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div id="mixLabel" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Mix</div>
@@ -2039,6 +2037,19 @@ function render(st) {
     $('room18').setAttribute('aria-pressed', st.mature ? 'true' : 'false');
   }
   $('mixWrap').classList.toggle('hidden', isTod || escNow || boardGame || ihjNow);
+  var nhieCat = st.game === 'nhie';
+  $('roomCatRow').classList.toggle('hidden', !nhieCat);
+  if (nhieCat) {
+    var catNow = st.category || 'popular';
+    [].forEach.call(document.querySelectorAll('#roomCatRow .rcat'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-rcat') === catNow ? 'true' : 'false');
+    });
+    if ($('roomCatNote')) $('roomCatNote').textContent = (CATS[catNow] || CATS.popular).note;
+    try {
+      var rl = myRooms(), r0 = rl.filter(function (r) { return r.code === S.code; })[0];
+      if (r0 && (r0.category || '') !== (st.categoryLabel || '')) { r0.category = st.categoryLabel || ''; saveMyRooms(rl); }
+    } catch (e) {}
+  }
   $('cqTitle').textContent = isTod ? 'Add your own card' : 'Add your own question';
   var cqPh = isTod ? (CQ_KIND === 'dare' ? 'Dare: …' : 'Truth: …') : 'Never have I ever…';
   if (typeof LANG !== 'undefined' && LANG === 'ar') cqPh = langLookup(cqPh) || cqPh;
@@ -7592,8 +7603,17 @@ function setCategory(k) {
   [].forEach.call(document.querySelectorAll('#catRow .cat'), function (b) {
     b.setAttribute('aria-pressed', b.dataset.cat === CATEGORY ? 'true' : 'false');
   });
-  $('catNote').textContent = CATS[CATEGORY].note;
+  if ($('catNote')) $('catNote').textContent = CATS[CATEGORY].note;
 }
+// the category is picked inside the never-have-i-ever room, not on the home page
+[].forEach.call(document.querySelectorAll('#roomCatRow .rcat'), function (b) {
+  b.onclick = function () {
+    var cat = b.getAttribute('data-rcat');
+    if (!S.code || !cat) return;
+    if (cat === ((S.state && S.state.category) || 'popular')) return;
+    post('/api/category', { code: S.code, playerId: S.playerId, category: cat });
+  };
+});
 [].forEach.call(document.querySelectorAll('#catRow .cat'), function (b) {
   b.onclick = function () { setCategory(b.dataset.cat); };
 });
@@ -7675,6 +7695,23 @@ function setChapter(id) {
   renderChapters();
 }
 function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever'; }
+// one description per game, so no game ever shows another game's cards or rules
+var GAME_NOTE = {
+  nhie: 'Everyone answers each card. Points for confessions.',
+  tod: 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.',
+  escape: 'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.',
+  xo: 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.',
+  hang: 'Both of you get your own word and race to solve it. Six misses and you are out.',
+  odd: 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.',
+  cc: 'Last Card: match the colour or the number, and the first hand to empty wins. Call your last card before you play it.',
+  ludo: 'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.',
+  sl: 'Roll the dice, climb the ladders and slide down the snakes, and the first to square 100 wins.',
+  c4: 'Drop a disc in a column. Four in a row, across, down or diagonal, wins.',
+  prop: 'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.',
+  bb: 'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.',
+  ihj: 'A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.',
+  watch: 'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.'
+};
 function setGame(g) {
   GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : g === 'ihj' ? 'ihj' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
@@ -7691,25 +7728,10 @@ function setGame(g) {
   if ($('gameBb')) $('gameBb').setAttribute('aria-pressed', GAME === 'bb' ? 'true' : 'false');
   if ($('gameIhj')) $('gameIhj').setAttribute('aria-pressed', GAME === 'ihj' ? 'true' : 'false');
   if ($('gameWatch')) $('gameWatch').setAttribute('aria-pressed', GAME === 'watch' ? 'true' : 'false');
-  if (GAME === 'bb') $('gameNote').textContent = 'Blast: fill rows and columns on your own 8x8 board, and every big clear drops junk on the other board.';
-  $('gameNote').textContent = GAME === 'watch'
-    ? ccT('One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.', 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.')
-    : GAME === 'tod'
-    ? 'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.'
-    : GAME === 'escape'
-      ? 'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.'
-      : GAME === 'xo'
-        ? 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.'
-        : GAME === 'hang'
-          ? 'Both of you get your own word and race to solve it. Six misses and you are out.'
-          : GAME === 'odd'
-            ? 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.'
-          : 'Everyone answers each card. Points for confessions.';
-  if (GAME === 'ihj' && $('gameNote')) $('gameNote').textContent = ccT('A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.', 'بينسحب حرف، وكل واحد يعبّي الفئات على تلفونه، وأول واحد يخلص بيقول ستوب. عشرة للجواب اللي ما حدا غيرك كتبه، وخمسة إذا تطابق.');
+  if ($('gameNote')) $('gameNote').textContent = GAME_NOTE[GAME] || GAME_NOTE.nhie;
   $('deckPick').classList.toggle('hidden', GAME !== 'tod');
   $('chapterPick').classList.toggle('hidden', GAME !== 'escape');
   if (GAME === 'escape') renderChapters();
-  $('catWrap').classList.toggle('hidden', GAME !== 'nhie');
   if (GAME !== 'tod') setDeck(false, true);
 }
 var MATURE = false;
@@ -8473,6 +8495,22 @@ var AR = {
   'READY': 'جاهز',
   'WAITING': 'ناطر'
 };
+// the game descriptions, and the category label inside the never-have-i-ever room
+Object.assign(AR, {
+  'Category': 'الجو',
+  'One player picks Truth or Dare each turn, the card is read out, then the turn moves on.': 'واحد بيختار «صراحة أو تحدي» كل دور، بينقرأ الكرت، وبعدها الدور بيمشي ع غيرو.',
+  'A story the two of you play together, one chapter at a time. Each phone holds only its own half of the place, so you have to talk to get out.': 'قصة بتلعبوها سوا، فصل ورا فصل. كل تلفون عندو نصّو من المكان، فلازم تحكو سوا تا تطلعوا.',
+  'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.': 'التنين بتختارو مربّع بنفس الوقت. نفس المربّع بيحرق وما حدا بياخدو. تلاتة ع خط بتربح.',
+  'Both of you get your own word and race to solve it. Six misses and you are out.': 'كل واحد عندو كلمة مخفية، والتلزيم مين يخلّصها أول. ست غلطات وبتطلع من اللعبة.',
+  'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.': 'الكل بياخد نفس الكلمة السرّية إلا واحد منكن، ما بياخد شي وعليه يلفّق. إشارات، وبعدها تصويت.',
+  'Last Card: match the colour or the number, and the first hand to empty wins. Call your last card before you play it.': 'آخر كرت: لاقي نفس اللون أو نفس الرقم، وأول واحد تفرغ إيدو بيربح. نادي «آخر كرت!» قبل ما تلعبو.',
+  'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.': 'أربع قطع لكل واحد. ارمي ستّة تا تطلّع وحدة، وإذا وقفت ع قطعة غيرك بترجّعها، وأول واحد يوصّل الأربعة عالبيت بيربح.',
+  'Roll the dice, climb the ladders and slide down the snakes, and the first to square 100 wins.': 'ارمي الزهر، اطلّع عالسلالم وانزل عالحيّات، وأول واحد بيوصل المربّع ١٠٠ بيربح.',
+  'Drop a disc in a column. Four in a row, across, down or diagonal, wins.': 'نزّل قرص بعمود. أربعة ع خط، بالعرض أو بالطول أو بالزاوية، بتربح.',
+  'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.': 'بيتي: ارمي، اشتري أماكن ببيروت، وخُد إيجار لمّا يوقفوا ع أملاكك، وأكتر بيت معبّي بيربح.',
+  'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.': 'بلاست: نزّل القطع ع لوحتك 8×8، فكّي الصفوف والأعمدة تا تجيب نقاط، وكل فكّي كبير بينزّل زبالة ع لوحة التاني.',
+  'A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.': 'بينسحب حرف، وكل واحد يعبّي الفئات على تلفونه، وأول واحد يخلص بيقول ستوب. عشرة للجواب اللي ما حدا غيرك كتبه، وخمسة إذا تطابق.'
+});
 var LANG = 'en';
 try { LANG = localStorage.getItem('fingers-lang') === 'ar' ? 'ar' : 'en'; } catch (e) { LANG = 'en'; }
 var LANG_EN = new WeakMap(), LANG_AR = new WeakMap(), LANG_APPLYING = false, LANG_QUEUE = null;

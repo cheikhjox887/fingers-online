@@ -1861,6 +1861,7 @@ function propResetGame(room, game) {
   room.skippedCards = 0;
   room.esc = null; room.xo = null; room.hang = null; room.odd = null; room.cc = null;
   room.ludo = null; room.sl = null; room.c4 = null; room.prop = null; room.watch = null;
+  room.ihj = null;
   room.piles = null; room.deck = []; room.decks = [];
   room.players.forEach(function (p) { p.answer = null; p.have = 0; p.not = 0; p.truths = 0; p.dares = 0; });
   if (game === 'watch') { room.watch = watchInit(); }
@@ -1873,6 +1874,7 @@ function propResetGame(room, game) {
   else if (game === 'odd') { room.odd = oddInit(); }
   else if (game === 'xo') { room.xo = xoInit(); }
   else if (game === 'hang') { room.hang = hangInit(); }
+  else if (game === 'ihj') { room.ihj = ihjInit(); }
   else if (game === 'tod') { const src = room.mature ? TOD18 : TOD; room.piles = { truth: shuffle((src.truths || []).slice()), dare: shuffle((src.dares || []).slice()) }; }
   else { room.decks = ['cat:' + (room.category || 'popular')]; room.deck = buildDeck(room.decks); }
   return room;
@@ -4174,6 +4176,22 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/category') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'nhie') return json(res, 400, { error: 'this room is not playing never have i ever' });
+      room.category = CATEGORIES[b.category] ? b.category : 'popular';
+      if (room.category === 'teens') room.mature = false;
+      nhieRebuild(room);
+      broadcast(room);
+      saveRooms();
+      return json(res, 200, { ok: true, category: room.category, total: room.deck.length });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/custom') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -4602,7 +4620,7 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
-      const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'nhie' ? 'nhie' : null;
+      const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : b.game === 'cc' ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : b.game === 'nhie' ? 'nhie' : null;
       if (!game) return json(res, 400, { error: 'unknown game' });
       propResetGame(room, game);
       broadcast(room);
