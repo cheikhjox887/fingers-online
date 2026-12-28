@@ -960,10 +960,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 .cc-ro .bub:after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#fff;border-bottom:0}
 /* one tight row, every corner readable */
 #ccHand{display:flex!important;align-items:flex-end;justify-content:center;gap:0;padding:6px 0 8px;min-height:0;overflow:visible!important}
-#ccHand .lc,#ccHand .lc:nth-child(odd),#ccHand .lc:nth-child(even){transform:none!important;margin-left:-34px!important;border-radius:9px;width:68px!important;height:96px!important}
+#ccHand .lc,#ccHand .lc:nth-child(odd),#ccHand .lc:nth-child(even){transform:none!important;margin-left:0!important;border-radius:8px}
 #ccHand .lc:first-child{margin-left:0}
-#ccHand.many .lc{margin-left:-30px!important;width:64px!important;height:92px!important}
-#ccHand.lots .lc{margin-left:-26px!important;width:58px!important;height:84px!important}
+#ccHand.many .lc{margin-left:0!important}
+#ccHand.lots .lc{margin-left:0!important}
 #ccHand .lc .lc-face{display:none}
 #ccHand .lc{background:var(--lc);border-color:rgba(255,255,255,.55);box-shadow:0 7px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
 #ccHand .lc.c-wild{background:conic-gradient(from 45deg,#D6273C 0 25%,#E3A008 0 50%,#1B8A4B 0 75%,#1668A8 0 100%);border-color:rgba(255,255,255,.55)}
@@ -1148,6 +1148,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccHandCount{display:none!important}
 body.cc-lock{background:#171719!important}
 body.cc-lock::before{background:radial-gradient(120% 90% at 50% 0%,#202022 0%,#191919 60%,#101012 100%)!important}
+body.cc-lock .iconbtn,body.cc-lock .rhead .btn{background:#242426!important;color:#FFC21A!important;border:1px solid rgba(255,194,26,.30)!important;box-shadow:none!important}
+body.cc-lock .iconbtn svg,body.cc-lock .rhead .btn svg{stroke:#FFC21A!important;fill:none!important}
+body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:0!important}
+#ccStage #ccHandWrap,#ccStage #ccHand{border:0!important;box-shadow:none!important;background:transparent!important;outline:0!important;border-radius:0!important}
 #ccHandWrap,#ccHand{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
 #ccHandWrap{padding-left:0!important;padding-right:0!important}
 #ccHand{width:100%!important;box-sizing:border-box!important}
@@ -1164,6 +1168,15 @@ body.cc-lock::before{background:radial-gradient(120% 90% at 50% 0%,#202022 0%,#1
   pointer-events:none;z-index:1;filter:drop-shadow(0 0 4px rgba(255,194,26,.55))}
 .cc-ro.pos-left .tring,.cc-ro.pos-right .tring{width:70px;height:70px}
 .cc-ro:not(.on) .tring{display:none}
+
+.wildminis{position:absolute;right:8px;bottom:10px;width:44px;height:34px;pointer-events:none}
+.wildminis i{position:absolute;bottom:0;left:50%;width:20px;height:28px;border-radius:3px;border:1.5px solid #fff;
+  background:linear-gradient(180deg,#3a3a3e,#1b1b1e);transform-origin:50% 100%}
+.wildminis i:nth-child(1){transform:translateX(-50%) rotate(-30deg)}
+.wildminis i:nth-child(2){transform:translateX(-50%) rotate(-10deg)}
+.wildminis i:nth-child(3){transform:translateX(-50%) rotate(10deg)}
+.wildminis i:nth-child(4){transform:translateX(-50%) rotate(30deg)}
+.lc.c-wild .lc-sym{right:auto!important;left:8px!important;top:auto!important;bottom:auto!important;width:34px!important;height:34px!important;margin-top:70px}
 </style>
 </head>
 <body>
@@ -5237,6 +5250,7 @@ function lcCardHtml(card, opts) {
   var drawN = v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : '';
   var corner = drawN ? escText(drawN) : isNum ? escText(v) : lcSym(v);
   var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '<span class="lc-bignum">' + escText(v) + '</span>' : '<span class="lc-sym">' + lcSym(v) + '</span>';
+  var minis = ((card && card.c) === 'wild') ? '<span class="wildminis"><i></i><i></i><i></i><i></i></span>' : '';
   var suit = lcSuitMark((card && card.c) || '');
   var cornerHtml = '<span class="lc-v">' + corner + '</span>' + (suit ? '<span class="lc-st">' + suit + '</span>' : '');
   if (suit && !isNum) mid = mid + '<span class="lc-pip">' + suit + '</span>';
@@ -5244,7 +5258,7 @@ function lcCardHtml(card, opts) {
   return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
     '<span class="lc-corner tl">' + cornerHtml + '</span>' +
     '<span class="lc-face">' + mid + '</span>' +
-    '<span class="lc-corner br">' + cornerHtml + '</span>' + badge + '</div>';
+    '<span class="lc-corner br">' + cornerHtml + '</span>' + minis + badge + '</div>';
 }
 var ccSelId = null;
 var ccHandSeen = 0, ccWasMyTurn = null, ccPrevTurn = null, ccPrevTop = '', ccPassId = null, ccPassAt = 0;
@@ -5299,6 +5313,7 @@ function ccLayoutHand() {
     el.style.transform = 'translateY(' + (-lift) + 'px)';
     el.style.zIndex = String(10 + i);
     el.setAttribute('data-lift', String(-lift));
+    if (ccSelId) el.classList.toggle('sel', el.getAttribute('data-cc') === ccSelId);
   }
 }
 
