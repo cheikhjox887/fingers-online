@@ -3449,6 +3449,30 @@ function callCornerSet(c) {
   CALL_CORNERS.forEach(function (k) { strip.classList.toggle(k, k === c); });
   try { localStorage.setItem(CALL_CORNER_KEY, c); } catch (e) {}
 }
+// the call strip is dragged and dropped anywhere on the screen, not parked in a corner
+var CALL_POS_KEY = 'fingers-call-pos';
+function callPosGet() {
+  try { var v = JSON.parse(localStorage.getItem(CALL_POS_KEY) || 'null'); return (v && typeof v.left === 'number' && typeof v.top === 'number') ? v : null; } catch (e) { return null; }
+}
+function callPosSet(l, t) {
+  try { localStorage.setItem(CALL_POS_KEY, JSON.stringify({ left: Math.round(l), top: Math.round(t) })); } catch (e) {}
+}
+function callPosApply() {
+  var st = $('callStrip');
+  if (!st || !st.classList.contains('floatcall')) return;
+  var p = callPosGet();
+  if (p) { st.style.setProperty('left', p.left + 'px', 'important'); st.style.setProperty('top', p.top + 'px', 'important'); }
+  var r = st.getBoundingClientRect();
+  var maxL = Math.max(8, window.innerWidth - r.width - 8);
+  var maxT = Math.max(8, window.innerHeight - r.height - 8);
+  var l = Math.min(Math.max(8, r.left), maxL), t = Math.min(Math.max(8, r.top), maxT);
+  CALL_CORNERS.forEach(function (k) { st.classList.remove(k); });
+  st.style.setProperty('left', l + 'px', 'important');
+  st.style.setProperty('top', t + 'px', 'important');
+  st.style.setProperty('right', 'auto', 'important');
+  st.style.setProperty('bottom', 'auto', 'important');
+  return { left: l, top: t };
+}
 // a tap on empty space puts the call back to thumbnails
 document.addEventListener('click', function (ev) {
   if (!CALL.on) return;
@@ -3460,6 +3484,10 @@ document.addEventListener('click', function (ev) {
   var strip = $('callStrip');
   if (!strip) return;
   callCornerSet(callCornerGet());
+  setTimeout(callPosApply, 0);
+  setTimeout(callPosApply, 600);
+  window.addEventListener('resize', function () { if (callPosGet()) callPosApply(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (callPosGet()) callPosApply(); }, 250); });
   var down = null, moved = false;
   strip.addEventListener('pointerdown', function (ev) {
     if (!strip.classList.contains('floatcall')) return;
@@ -3482,13 +3510,12 @@ document.addEventListener('click', function (ev) {
     try { if (ev && ev.pointerId !== undefined) strip.releasePointerCapture(ev.pointerId); } catch (e) {}
     down = null; moved = false;
     strip.classList.remove('dragging');
+    // read where the finger actually left it, before the drag offset is cleared
+    var dropped = strip.getBoundingClientRect();
     strip.style.transform = '';
     if (!wasMoved) return;
-    var r = strip.getBoundingClientRect();
-    var cx = (ev && ev.clientX) || (r.left + r.width / 2);
-    var cy = (ev && ev.clientY) || (r.top + r.height / 2);
-    var left = cx < window.innerWidth / 2, top = cy < window.innerHeight / 2;
-    callCornerSet(top ? (left ? 'call-tl' : 'call-tr') : (left ? 'call-bl' : 'call-br'));
+    callPosSet(dropped.left, dropped.top);
+    callPosApply();                   // keep the exact spot it was dropped, clamped to the screen
     CALL_DRAG_MOVED = true;
     setTimeout(function () { CALL_DRAG_MOVED = false; }, 350);
   }
