@@ -7311,7 +7311,9 @@ function renderLudo(st) {
     lq.textContent = g.quick ? ccT('Quick Mode: on', 'وضع سريع: مفعّل') : ccT('Quick Mode: off', 'وضع سريع: مسكّر');
     lq.setAttribute('aria-pressed', g.quick ? 'true' : 'false');
   }
-  $('ludoDice').innerHTML = propDiceHTML(g.dice2 || lastLudoDice2);
+  var ludoFaces = (g.dice2 && g.dice2.length) ? g.dice2 : (lastLudoDice2 || []);
+  if (ludoFaces.length !== 1) ludoFaces = [ludoFaces[0] || 1];
+  $('ludoDice').innerHTML = propDiceHTML(ludoFaces);
   $('ludoDice').style.opacity = 1;
   $('ludoDice').classList.toggle('hot', !!(g.myTurn && g.phase !== 'over'));
   if (g.phase === 'over' && !wasOver) { ludoWasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); }
@@ -7322,7 +7324,7 @@ function renderLudo(st) {
     ? (g.winnerName ? ccT(g.winnerName + ' got all four home.', g.winnerName + ' وصّل الأربعة عالبيت.') : ccT('Game over.', 'خلصنا.'))
     : g.myTurn
       ? (g.phase === 'roll'
-        ? ccT('Roll the dice. A six on either die brings a token out and gives you another roll.', 'ارمي الزهر. الستّة على أي زهر بتطلّع حجر وبتعطيك رمية تانية.')
+        ? ccT('Roll the die. A six brings a token out and gives you another roll.', 'ارمي الزهر. الستّة بتطلّع حجر وبتعطيك رمية تانية.')
         : (g.moves.length
           ? ccT('Tap a ringed token to move it ' + ludoStepText(g) + '.', 'دوس عالقطعة المحيّطة تا تحرّكها ' + ludoStepText(g, true) + '.')
           : ccT('Nothing can move this turn. The turn passes.', 'ما في شي يتحرك هالدور. الدور بيمشي ع غيرك.')))
