@@ -6352,6 +6352,7 @@ function renderProp(st) {
   propOverlays(g, mine);
 }
 function propDiceHTML(faces) {
+  if (faces && faces.length === 1) return '<div class="dice prop-dice">' + propPips(faces[0]) + '</div>';
   var f = (faces && faces.length === 2) ? faces : [1, 1];
   return '<div class="dice prop-dice">' + propPips(f[0]) + '</div><div class="dice prop-dice">' + propPips(f[1]) + '</div>';
 }
@@ -6991,6 +6992,7 @@ document.addEventListener('click', function (ev) {
       if (!r.ok) $('slMsg').textContent = body.error || 'Not now.';
       else if (body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + body.pos + '.';
       else if (body.move === 'snake') $('slMsg').textContent = 'Snake down to ' + body.pos + '.';
+      else if (body.move === 'bounce') $('slMsg').textContent = 'Too many. Bounced back to ' + body.pos + '.';
       else $('slMsg').textContent = '';
     }).catch(function () { diceFxStop(); });
     return;
