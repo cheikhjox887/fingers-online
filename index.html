@@ -1173,6 +1173,10 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
   </div>
 
   <div id="roomView" class="hidden" style="display:flex;flex-direction:column;gap:12px;flex:1">
+    <div id="roomLost" class="hidden" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.4);color:#ffd166;font-size:12.5px;font-weight:700">
+      <span id="roomLostTxt" style="flex:1"></span>
+      <button class="btn ghost" id="roomLostHome" type="button" style="padding:6px 10px;font-size:12px">Home</button>
+    </div>
     <div class="rhead">
       <div class="rhead-code">
         <span id="roomCode">ROOM</span>
@@ -1893,20 +1897,35 @@ function saveSnap() {
 
 // a room that was closed while this phone was in a pocket must not leave anyone sitting in it
 var ROOM_GONE_BUSY = false;
+var ROOM_GONE_TRIES = 0;
+// the room can go missing for a moment: a free server waking up, a phone that slept,
+// a reconnect racing the cleanup. That is not a reason to throw someone out of a film.
+function roomLostNote(on, text) {
+  var el = $('roomLost');
+  if (!el) return;
+  el.classList.toggle('hidden', !on);
+  if (text) $('roomLostTxt').textContent = text;
+}
 function roomGoneCheck() {
   if (!S.code || ROOM_GONE_BUSY) return;
   ROOM_GONE_BUSY = true;
   var code = S.code;
   fetch('/api/full?code=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) {
     ROOM_GONE_BUSY = false;
-    if (r.status !== 404 || S.code !== code) return;
+    if (r.status !== 404 || S.code !== code) { ROOM_GONE_TRIES = 0; roomLostNote(false); return; }
     var snap = null;
     try { snap = JSON.parse(localStorage.getItem('fingers-snap-' + code) || 'null'); } catch (e) {}
-    if (!snap) { dropRoom(code); leaveToHome(); return; }
+    var retry = function () {
+      ROOM_GONE_TRIES += 1;
+      if (ROOM_GONE_TRIES > 5) { roomLostNote(true, ccT('This room is gone. Tap Home to start another.', 'الغرفة راحت. اضغط الرئيسية تا تبلّش غير وحدة.')); return; }
+      roomLostNote(true, ccT('Reconnecting to the room…', 'عم نرجع نتصل بالغرفة…'));
+      setTimeout(roomGoneCheck, 2500 * ROOM_GONE_TRIES);
+    };
+    if (!snap) { retry(); return; }
     post('/api/restore', { code: code, playerId: S.playerId, snapshot: snap }).then(function (res) {
-      if (res && res.ok && S.code === code) { connect(); return; }
-      dropRoom(code); leaveToHome();
-    }).catch(function () { dropRoom(code); leaveToHome(); });
+      if (res && res.ok && S.code === code) { ROOM_GONE_TRIES = 0; roomLostNote(false); connect(); return; }
+      retry();
+    }).catch(retry);
   }).catch(function () { ROOM_GONE_BUSY = false; });
 }
 document.addEventListener('visibilitychange', function () {
@@ -1921,7 +1940,7 @@ function connect() {
     es.onmessage = function (ev) {
       try {
         var msg = JSON.parse(ev.data);
-        if (msg.closed) { dropRoom(S.code); leaveToHome(); return; }
+        if (msg.closed) { roomLostNote(true, ccT('The room was closed. Tap Home when you are ready.', 'الغرفة انسكرت. اضغط الرئيسية وقت ما بدك.')); return; }
         if (msg.kicked) { dropRoom(S.code); leaveToHome(); alert('The host removed you from this room.'); return; }
         if (msg.rtc) { handleRtc(msg.rtc); return; }
         render(msg);
@@ -1979,7 +1998,10 @@ function render(st) {
   var c4Now = st.game === 'c4';
   var propNow = st.game === 'prop';
   var bbNow = st.game === 'bb';
-  var watchNow = st.game === 'watch';
+  // once someone is in Watch together they stay in Watch together: a state that arrives
+  // with another game underneath must not swap the screen out from under the film
+  if (st.game === 'watch') S.watchSticky = true;
+  var watchNow = st.game === 'watch' || (S.watchSticky && !!S.code);
   var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow || bbNow || watchNow;
   $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : '') : ihjNow ? ccT('Insan Hayawan Jamad', 'إنسان حيوان جماد') : 'Never have I ever';
   $('count').style.visibility = todNow ? 'hidden' : 'visible';
@@ -4213,6 +4235,7 @@ $('leaveBtn').onclick = function () {
     $('homeBtn').onclick();
   }).catch(function () { $('homeBtn').onclick(); });
 };
+if ($('roomLostHome')) $('roomLostHome').onclick = function () { leaveToHome(); };
 $('homeBtn').onclick = function () {
   if (W.screen) stopScreenShare();
   if (CALL.on) endCall();
@@ -8324,6 +8347,7 @@ function rememberRoom(code, name, role, game, mature, category) {
 }
 function dropRoom(code) { saveMyRooms(myRooms().filter(function (r) { return r.code !== code; })); }
 function leaveToHome() {
+  S.watchSticky = false;
   try { var cf = $('code'); if (cf) cf.value = ''; } catch (e) {}
   document.title = 'Fingroon — party games with friends, on your own phones';
   if (S.es) { try { S.es.close(); } catch (e) {} }
