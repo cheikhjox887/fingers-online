@@ -5358,6 +5358,10 @@ var PROP_LOG_AR = [
   [/^(.+) landed on (.+)\. Nobody owns it yet\. (\d+) to buy\.$/, '$1 وقف ع$2. فاضي، بـ$3.'],
   [/^(.+) landed on (.+) but cannot afford it\.$/, '$1 وقف ع$2 بس ما يقدر يشتري.'],
   [/^(.+) is the last one standing\.$/, '$1 آخر واحد واقف.'],
+  [/^(.+) owes (\d+) and must raise it\.$/, '$1 عليه $2 ولازم يدبّرها.'],
+  [/^(.+) paid (\d+)\.$/, '$1 دفع $2.'],
+  [/^(.+) is bankrupt\. Everything goes to (.+)\.$/, '$1 أفلس. كل شي بيروح لـ $2.'],
+  [/^(.+) is bankrupt and out of the game\.$/, '$1 أفلس وطلع من اللعبة.'],
   [/^Last round\. The fullest house takes it\.$/, 'آخر جولة. أكتر بيت معبّي بياخدها.'],
   [/^(.+) is out of cash\.$/, '$1 خلص مصريو.'],
   [/^(.+) lets a favour go: (.+)$/, '$1 خلّى واسطة تمشي: $2']
@@ -5589,7 +5593,7 @@ function propTrade(g) {
   var mine = tiles.filter(function (t) { return t.owner === S.playerId && t.tradeable; });
   var theirs = tiles.filter(function (t) { return t.owner && t.owner !== S.playerId && t.tradeable; });
   var tr = g.trade;
-  var live = g.phase !== 'over';
+  var live = g.phase !== 'over' && !g.debt;
   card.classList.toggle('hidden', !live || (!mine.length && !theirs.length && !tr));
   if (card.classList.contains('hidden')) { box.innerHTML = ''; return; }
   var sig = (tr ? 'T' + tr.n + (tr.mine ? 'me' : 'them') : 'B') + '|' + mine.map(function (t) { return t.name; }).join(',') + '|' + theirs.map(function (t) { return t.name; }).join(',') + '|' + LANG + '|' + Object.keys(TRADE_SEL.give).join(',') + '|' + Object.keys(TRADE_SEL.want).join(',');
@@ -5714,12 +5718,18 @@ function renderProp(st) {
   $('propTurn').style.color = g.turnColour ? PROP_SC[g.turnColour] : '';
   var rawLine = g.phase === 'over'
     ? (g.winner ? escText(g.winnerName) + ' takes the board.' : 'Game over.')
+    : g.debt ? (g.debt.pid === S.playerId
+        ? ccT('You owe ' + g.debt.amount + '. Mortgage or sell to cover it.', 'عليك ' + g.debt.amount + '. ارهن أو بيع تا تغطيها.')
+        : escText(g.debt.name || 'The other player') + ccT(' owes ' + g.debt.amount + '.', ' عليه ' + g.debt.amount + '.'))
     : (mine && g.myJail > 0 ? 'Roll a six for the power to come back, or pay ' + g.jailFee + ' for the generator.'
       : (g.phase === 'buy' && mine ? 'Buy ' + escText(g.pendingName) + ' for ' + g.pendingPrice + '?'
         : ((g.last || []).slice(-1)[0] || (mine ? ccT('Tap the dice to roll.', '\u0643\u0628\u0648\u0633 \u0639\u0627\u0644\u0632\u0647\u0631 \u062a\u0627 \u062a\u0631\u0645\u064a.') : escText(g.turnName || 'The other player') + ' is rolling.'))));
   $('propLine').textContent = propLogAr(rawLine);
   var acts = '';
   if (g.phase === 'over') acts = '';
+  else if (g.debt) acts = (g.debt.pid === S.playerId
+    ? '<button class="btn primary" id="propBankrupt" style="flex:1;padding:11px;font-size:13px">' + ccT('Declare bankruptcy', 'أعلن إفلاسي') + '</button>'
+    : '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">' + ccT('Waiting for the debt to be settled', 'ناطرين الدين يتسدد') + '</div>');
   else if (mine && g.myJail > 0) acts = '<div style="flex:1;text-align:center;font-size:12px;color:#fda4af">In the dark \u00b7 ' + g.myJail + (g.myJail === 1 ? ' turn' : ' turns') + ' left</div>';
   else if (mine && g.phase === 'roll') acts = '<button class="btn primary" id="propRoll" style="flex:1;padding:11px;font-size:14px">Roll the dice</button>';
   else if (mine && g.phase === 'buy') acts = '<div style="flex:1;text-align:center;font-size:12px;color:#ffd166">' + escText(g.pendingName) + ' \u00b7 ' + g.pendingPrice + ' on the table</div>';
@@ -5895,6 +5905,13 @@ document.addEventListener('click', function (ev) {
   if (t.id === 'dareDone') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'done' }); return; }
   if (t.id === 'dareChick') { post('/api/dare/vote', { code: S.code, playerId: S.playerId, vote: 'chickened' }); return; }
   if (t.id === 'propRoll') { propRollNow(); return; }
+  if (t.id === 'propBankrupt') {
+    t.disabled = true;
+    post('/api/prop/bankrupt', { code: S.code, playerId: S.playerId }).then(function (r) {
+      if (!r || !r.ok) t.disabled = false;
+    });
+    return;
+  }
   if (t.id === 'reactOpen') {
     var rb = document.getElementById('reactBar');
     if (rb) {

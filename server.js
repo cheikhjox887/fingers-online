@@ -846,7 +846,7 @@ const PROP_HAZZ = [
 ];
 const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
 const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
-function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, mort: {}, trade: null, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null }; }
+function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, mort: {}, trade: null, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null, debt: null }; }
 function propCut(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 1) > -1; }
 function propCutNext(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 2) > -1; }
 function propRoom(room) { if (!room.prop) room.prop = propInit(); return room.prop; }
@@ -855,7 +855,7 @@ function propSeats(room) {
   const ids = room.players.map(function (p) { return p.id; }).slice(0, 4);
   if (g.seats.length === ids.length && g.seats.every(function (s) { return ids.indexOf(s.pid) > -1; })) return g.seats;
   g.seats = ids.map(function (id, i) { return { pid: id, colour: PROP_COLOURS[i], pos: 0, cash: PROP_START_CASH, out: false, jail: 0, held: [], lap: 0, haggleLap: -1 }; });
-  g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.pendPrice = 0; g.owner = {}; g.winner = null; g.round = 0; g.log = []; g.sob = null; g.was = null; g.card = null; g.door = null; g.gen = {};
+  g.turn = 0; g.dice = null; g.phase = 'roll'; g.pending = null; g.pendPrice = 0; g.owner = {}; g.winner = null; g.round = 0; g.log = []; g.sob = null; g.was = null; g.card = null; g.door = null; g.gen = {}; g.debt = null;
   return g.seats;
 }
 function propLog(g, text) { g.log.push({ t: Date.now(), text: text }); if (g.log.length > 40) g.log.shift(); }
@@ -1074,6 +1074,66 @@ function propSell(g, room, pid, name) {
   propLog(g, propNameOf(room, pid) + ' sold a house back on ' + name + ' for ' + back + '.');
   return '';
 }
+// a player who cannot pay is not out on the spot: the debt is held until they raise it or declare bankruptcy
+function propCharge(g, room, seat, amount, toPid, why) {
+  if (!seat || amount <= 0) return 'paid';
+  if (seat.cash >= amount) {
+    seat.cash -= amount;
+    const to = toPid ? propSeatOf(g, toPid) : null;
+    if (to) to.cash += amount;
+    return 'paid';
+  }
+  g.debt = { pid: seat.pid, amount: amount, to: toPid || null, why: why || 'pay', at: Date.now() };
+  g.phase = 'debt';
+  propLog(g, propNameOf(room, seat.pid) + ' owes ' + amount + ' and must raise it.');
+  return 'debt';
+}
+function propSettle(g, room) {
+  const d = g.debt;
+  if (!d) return 'none';
+  const seat = propSeatOf(g, d.pid);
+  if (!seat) { g.debt = null; return 'none'; }
+  if (seat.cash < d.amount) return 'short';
+  seat.cash -= d.amount;
+  const to = d.to ? propSeatOf(g, d.to) : null;
+  if (to) to.cash += d.amount;
+  propLog(g, propNameOf(room, seat.pid) + ' paid ' + d.amount + '.');
+  g.debt = null;
+  g.phase = 'roll';
+  propNext(g, room);
+  return 'settled';
+}
+function propBankrupt(g, room, pid) {
+  const seat = propSeatOf(g, pid);
+  if (!seat || seat.out) return 'not in the game';
+  const d = g.debt;
+  const to = d && d.to ? propSeatOf(g, d.to) : null;
+  Object.keys(g.owner).forEach(function (k) {
+    if (g.owner[k] !== pid) return;
+    const h = g.houses ? (g.houses[k] || 0) : 0;
+    if (h) {
+      if (to) to.cash += Math.floor(propHousePrice(propTileByName(k)) / 2) * h;
+      delete g.houses[k];
+    }
+    if (to) g.owner[k] = to.pid;
+    else { delete g.owner[k]; if (g.mort) delete g.mort[k]; }
+  });
+  if (to) to.cash += Math.max(0, seat.cash);
+  seat.cash = 0;
+  seat.out = true;
+  g.debt = null;
+  propLog(g, propNameOf(room, pid) + (to ? ' is bankrupt. Everything goes to ' + propNameOf(room, to.pid) + '.' : ' is bankrupt and out of the game.'));
+  const alive = g.seats.filter(function (x) { return !x.out; });
+  if (alive.length <= 1) {
+    g.phase = 'over';
+    g.winner = alive[0] ? alive[0].pid : null;
+    if (alive[0]) propLog(g, propNameOf(room, alive[0].pid) + ' is the last one standing.');
+  } else {
+    g.phase = 'roll';
+    propNext(g, room);
+  }
+  return '';
+}
 function propBust(g, room) {
   let changed = false;
   g.seats.forEach(function (s) {
@@ -1091,6 +1151,13 @@ function propBust(g, room) {
     g.winner = alive[0] ? alive[0].pid : null;
     if (alive[0]) propLog(g, propNameOf(room, alive[0].pid) + ' is the last one standing.');
   }
+}
+function propCardDebt(g, room, seat) {
+  if (!seat || seat.cash >= 0) return;
+  g.debt = { pid: seat.pid, amount: -seat.cash, to: null, why: 'card', at: Date.now() };
+  seat.cash = 0;
+  g.phase = 'debt';
+  propLog(g, propNameOf(room, seat.pid) + ' owes ' + g.debt.amount + ' and must raise it.');
 }
 function propDeckDraw(g, room, seat, name, which, cards) {
   const card = cards[Math.floor(Math.random() * cards.length)];
@@ -1145,7 +1212,7 @@ function propSobhiye(g, room, seat, name) {
     propLog(g, name + ' moved to ' + PROP_TILES[seat.pos].name + '.');
     propResolve(g, room, seat, name, 1, true);
   }
-  propBust(g, room);
+  propCardDebt(g, room, seat);
 }
 function propWasta(g, room, seat, name) {
   const card = propDrawCard(g, 'was');
@@ -1166,8 +1233,9 @@ function propResolve(g, room, seat, name, roll, noChain) {
     if (propUse(g, seat, 'baladiye') || propUse(g, seat, 'jomrok')) {
       propLog(g, name + ' called in a favour and the ' + tile.name + ' fee is cancelled.');
     } else {
-      seat.cash -= tile.amount;
-      propLog(g, name + ' paid ' + tile.amount + ' at ' + tile.name + '.');
+      const paidFee = propCharge(g, room, seat, tile.amount, null, tile.name);
+      propLog(g, name + (paidFee === 'paid' ? ' paid ' : ' owes ') + tile.amount + ' at ' + tile.name + '.');
+      if (paidFee === 'debt') return 'debt';
     }
   } else if (tile.kind === 'powercut') {
     seat.jail = 2;
@@ -1177,8 +1245,9 @@ function propResolve(g, room, seat, name, roll, noChain) {
     if (propUse(g, seat, 'baladiye') || propUse(g, seat, 'jomrok')) {
       propLog(g, name + ' called in a favour and the ' + tile.name + ' fee is cancelled.');
     } else {
-      seat.cash -= tile.amount;
-      propLog(g, name + ' landed on ' + tile.name + ' and paid ' + tile.amount + '.');
+      const paidTax = propCharge(g, room, seat, tile.amount, null, tile.name);
+      propLog(g, name + ' landed on ' + tile.name + (paidTax === 'paid' ? ' and paid ' : ' and owes ') + tile.amount + '.');
+      if (paidTax === 'debt') return 'debt';
     }
     if (!noChain && tile.name === 'Mazout') propSobhiye(g, room, seat, name);
     if (!noChain && (tile.name === 'Matar' || tile.name === 'Mostashfa')) propWasta(g, room, seat, name);
@@ -1231,9 +1300,9 @@ function propResolve(g, room, seat, name, roll, noChain) {
           propLog(g, name + ' owes ' + rent + ' rent at ' + tile.name + '. Haggle, or pay.');
           return 'haggle';
         }
-        seat.cash -= rent;
-        if (holder) holder.cash += rent;
-        propLog(g, name + ' paid ' + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (tile.kind === 'p' && propGroupCount(g, tile.group, owner) === propGroupSize(tile.group) ? ' (whole group, double).' : '.'));
+        const paidRent = propCharge(g, room, seat, rent, owner, 'rent');
+        propLog(g, name + (paidRent === 'paid' ? ' paid ' : ' owes ') + rent + ' rent to ' + propNameOf(room, owner) + ' at ' + tile.name + (tile.kind === 'p' && propGroupCount(g, tile.group, owner) === propGroupSize(tile.group) ? ' (whole group, double).' : '.'));
+        if (paidRent === 'debt') return 'debt';
       }
     }
   } else if (tile.kind === 'jail') {
@@ -1311,6 +1380,7 @@ function propState(room, pid) {
       return { i: i, kind: t.kind, name: t.name, sn: t.sn || '', group: t.group || '', price: t.price || 0, rent: t.rent || 0, rentNow: rentNow, rentLabel: rentLabel, fullGroup: full, amount: t.amount || 0, owner: own, ownerColour: os ? os.colour : '', ownerName: own ? propNameOf(room, own) : '', gen: !!(g.gen && g.gen[t.name]), houses: propHouses(g, t.name), housePrice: propHousePrice(t), canBuild: !propBuildErr(g, me, t.name), canSell: !propSellErr(g, me, t.name), mortgaged: propIsMort(g, t.name), mortValue: propMortValue(t), unmortCost: propUnmortCost(t), canMortgage: !propMortErr(g, me, t.name), canUnmortgage: !propUnmortErr(g, me, t.name), tradeable: (t.kind === 'p' || t.kind === 'st' || t.kind === 'ut') && propHouses(g, t.name) === 0 };
     }),
     seats: seats.map(function (s) { return { pid: s.pid, name: propNameOf(room, s.pid), colour: s.colour, pos: s.pos, cash: Math.max(0, s.cash), net: Math.max(0, propWorth(g, s.pid)), out: s.out, jail: s.jail || 0 }; }),
+    debt: g.debt ? { pid: g.debt.pid, amount: g.debt.amount, name: propNameOf(room, g.debt.pid) } : null,
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? propNameOf(room, turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -3544,6 +3614,23 @@ const server = http.createServer(function (req, res) {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/prop/bankrupt') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'prop') return json(res, 400, { error: 'not this game' });
+      const g = propRoom(room);
+      if (g.winner) return json(res, 400, { error: 'the game is over' });
+      if (!g.debt || g.debt.pid !== me.id) return json(res, 400, { error: 'you owe nothing' });
+      const err = propBankrupt(g, room, me.id);
+      if (err) return json(res, 400, { error: err });
+      broadcast(room);
+      return json(res, 200, { ok: true, phase: g.phase });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/prop/mortgage') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -3556,8 +3643,9 @@ const server = http.createServer(function (req, res) {
       const name = String(b.tile || '');
       const err = b.dir === 'unmortgage' ? propUnmortgage(g, room, me.id, name) : propMortgage(g, room, me.id, name);
       if (err) return json(res, 400, { error: err });
+      if (g.debt && g.debt.pid === me.id) propSettle(g, room);
       broadcast(room);
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, phase: g.phase });
     });
   }
 
@@ -3573,8 +3661,9 @@ const server = http.createServer(function (req, res) {
       const name = String(b.tile || '');
       const err = b.dir === 'sell' ? propSell(g, room, me.id, name) : propBuild(g, room, me.id, name);
       if (err) return json(res, 400, { error: err });
+      if (g.debt && g.debt.pid === me.id) propSettle(g, room);
       broadcast(room);
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, phase: g.phase });
     });
   }
 
@@ -3600,10 +3689,10 @@ const server = http.createServer(function (req, res) {
       } else {
         propLog(g, h.name + ' paid the ' + h.rent + ' rent at ' + h.tile + '.');
       }
-      seat.cash -= paid;
-      if (owner) owner.cash += paid;
+      const paidNow = propCharge(g, room, seat, paid, h.to, 'rent');
       seat.haggleLap = seat.lap || 0;
       g.haggle = { rent: h.rent, to: h.to, toName: h.toName, tile: h.tile, name: h.name, paid: paid, dice: dice };
+      if (paidNow === 'debt') { broadcast(room); return json(res, 200, { ok: true, dice: dice, paid: paid, phase: g.phase }); }
       propBust(g, room);
       propNext(g, room);
       broadcast(room);
