@@ -3944,7 +3944,7 @@ function watchPost(reason, t) {
   post('/api/watch/sync', {
     code: S.code, playerId: S.playerId,
     mediaTime: Math.max(0, Math.round(cur * 100) / 100),
-    playing: !!W.playing, reason: reason || 'beat'
+    playing: (reason === 'stall') ? false : !!W.playing, reason: reason || 'beat'
   });
 }
 // put this phone's player on the room's timeline, at the room's state
@@ -3979,12 +3979,25 @@ function watchApply(force) {
     if (Math.abs(cur - target) > 0.1) { try { W.p.seekTo(target, true); } catch (e) {} }
     try { W.p.pauseVideo(); } catch (e) {}
     W.startT = setTimeout(function () {
+      W.startT = 0;
       try { W.p.seekTo(watchTarget(), true); W.p.playVideo(); } catch (e) {}
+      W.afterStart = true;
     }, Math.max(0, wait - (W.lead || 300)));
+    // tell the room this phone is lined up, so the start waits for the slowest phone
+    post('/api/watch/ready', { code: S.code, playerId: S.playerId });
     return;
   }
   if (Math.abs(cur - target) > 0.15) { try { W.p.seekTo(target, true); } catch (e) {} }
   try { W.p.playVideo(); } catch (e) {}
+}
+function watchLeadGet() {
+  try {
+    var v = JSON.parse(localStorage.getItem('fingers-watch-lead') || 'null');
+    if (v && typeof v.lead === 'number') { W.lead = v.lead; W.seekLead = v.seek; }
+  } catch (e) {}
+}
+function watchLeadSet() {
+  try { localStorage.setItem('fingers-watch-lead', JSON.stringify({ lead: Math.round(W.lead), seek: Math.round(W.seekLead) })); } catch (e) {}
 }
 function watchRate(r) { try { if (W.p && W.p.getPlaybackRate && W.p.getPlaybackRate() !== r) W.p.setPlaybackRate(r); } catch (e) {} }
 // a finger on this phone's own player: the host publishes it for the room
@@ -4008,14 +4021,45 @@ function watchTick() {
   if (!w.video) return;
   var state = -1;
   try { state = W.p.getPlayerState(); } catch (e) { return; }
-  if (state === 3) return;                       // buffering: wait for it, do not fight it
   if (state === 0) return;                       // ended
   if (W.startT) return;                          // a scheduled start is pending
+  var curNow = watchCur();
+  var nowMs = Date.now();
+  // is this player still moving at all?
+  if (curNow !== W.lastCurV) { W.lastCurV = curNow; W.frozenSince = 0; }
+  else if (!W.frozenSince) W.frozenSince = nowMs;
+  var frozen = W.frozenSince && nowMs - W.frozenSince > 1200;
+  if (state === 3 || frozen) {
+    // a stall: the host tells the room, a follower only tells the server how far behind it is
+    W.bufSince = W.bufSince || nowMs;
+    if (watchIsHost()) {
+      if (nowMs - W.bufSince > 400 && nowMs - (W.lastStall || 0) > 3000) { W.lastStall = nowMs; watchPost('stall', curNow); }
+    } else if (nowMs - W.bufSince > 1500) {
+      post('/api/watch/stall', { code: S.code, playerId: S.playerId, kind: 'follower', behind: Math.abs(curNow - watchTarget()) });
+      W.bufSince = nowMs;
+    }
+    return;
+  }
+  W.bufSince = 0;
   if (!w.playing) {
     if (state === 1) { try { W.p.pauseVideo(); } catch (e) {} }
     return;
   }
-  var err = watchCur() - watchTarget();          // positive means this phone is ahead
+  if (watchIsHost() && state !== 1) {
+    // the host's own player stopped while the room says playing: nudge it, then own up
+    try { W.p.playVideo(); } catch (e) {}
+    if (nowMs - (W.hostWake || 0) > 1200) { W.hostWake = nowMs; watchPost('stall', curNow); }
+    return;
+  }
+  var err = curNow - watchTarget();               // positive means this phone is ahead
+  // learn the leads from the error that is left after the last correction
+  if (W.afterStart || W.afterSeek) {
+    if (Math.abs(err) < 0.7) {
+      if (W.afterStart) { W.lead = Math.max(0, Math.min(800, (W.lead || 300) + err * 500)); W.afterStart = false; }
+      if (W.afterSeek) { W.seekLead = Math.max(0, Math.min(3000, (W.seekLead || 700) + err * 500)); W.afterSeek = false; }
+      watchLeadSet();
+    } else if (W.afterSeek) { W.afterSeek = false; }
+  }
   W.med = W.med || [];
   W.med.push(err);
   while (W.med.length > 5) W.med.shift();
@@ -4026,7 +4070,7 @@ function watchTick() {
   if (Math.abs(e) < 0.15) { if (!W.burstT) watchRate(1); return; }
   if (Math.abs(e) > 0.7) {
     if (now - (W.lastSeek || 0) < 4000) return;
-    W.lastSeek = now; W.med = []; W.burstT = 0;
+    W.lastSeek = now; W.med = []; W.burstT = 0; W.afterSeek = true;
     try { W.p.seekTo(watchTarget() + (W.seekLead || 700) / 1000, true); } catch (er) {}
     watchRate(1);
     return;
@@ -4054,6 +4098,7 @@ setInterval(function () {
   if (W.playing && !W.startT && Date.now() - (W.lastPost || 0) > 2000) watchPost('beat');
 }, 2000);
 setTimeout(wcJoin, 500);
+setTimeout(watchLeadGet, 300);
 
 function renderWatch(st) {
   var w = watchNow(st);
