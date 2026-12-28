@@ -1488,6 +1488,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button id="watchBig" class="hidden" type="button">Big</button>
         <button id="watchFull" class="hidden" type="button">Full screen</button>
         <button id="watchCams" class="hidden" type="button">Hide cams</button>
+        <button id="watchQueueBtn" class="hidden" type="button">Queue</button>
       </div>
       <div id="watchHead">
         <div id="watchNowTitle">Nothing playing yet</div>
@@ -3548,6 +3549,8 @@ function watchToolsSync(on) {
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn);
   if (big) big.classList.add('hidden');   // the size cycler is the only size control now
+  var qb = $('watchQueueBtn');
+  if (qb) qb.classList.toggle('hidden', !WATCH_ZOOM);
   var cams = $('watchCams');
   if (cams) {
     var isFull = document.body.classList.contains('watchfull');
@@ -4790,6 +4793,13 @@ function watchTogglePlay() {
   }
   setTimeout(function () { watchToolsSync(); }, 250);
 }
+$('watchQueueBtn').onclick = function () {
+  var card = $('watchQueueCard');
+  if (!card) return;
+  var open = card.classList.toggle('as-sheet');
+  var b = $('watchQueueBtn');
+  if (b) b.textContent = open ? 'Hide queue' : 'Queue';
+};
 $('watchCams').onclick = function () {
   var on = document.body.classList.toggle('cam-hidden');
   var b = $('watchCams');
@@ -11181,6 +11191,12 @@ body.watchzoom:not(.watchfull) #callStrip.floatcall{display:grid!important;grid-
   gap:8px!important;width:calc(100% - 16px)!important;left:8px!important;right:8px!important;box-sizing:border-box!important}
 body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:auto!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important}
 body.watchzoom:not(.watchfull) #callStrip.floatcall #callBar{grid-column:1/-1!important;justify-content:center!important}
+
+/* the queue as a sheet in Big and Full: it opens from the bottom, never over the movie */
+#watchQueueCard.as-sheet{position:fixed!important;left:8px!important;right:8px!important;bottom:0!important;
+  max-height:45dvh!important;overflow:auto!important;z-index:150!important;border-radius:14px 14px 0 0!important;
+  background:#141020!important;box-shadow:0 -12px 40px rgba(0,0,0,.6)!important;margin:0!important}
+body.watchzoom #watchQueueBtn{display:inline-flex!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
