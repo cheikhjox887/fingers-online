@@ -1089,6 +1089,65 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccTurnBig{color:#FFC52E!important}
 #ccLine{color:#B9B7B0!important}
 #ccScoreLine{color:#77756F!important}
+
+/* ===== Claude's measured pass: proportions first ===== */
+#ccStage{background-color:#171719!important;background-image:radial-gradient(120% 90% at 50% 14%,#202022 0%,#191919 55%,#101012 100%)!important}
+#ccRing{width:304px!important;max-width:84vw!important;border:6px solid transparent!important;
+  background:radial-gradient(circle at 50% 42%,#6C5B3B 0%,#4D3F27 58%,#30271A 100%) padding-box,
+             conic-gradient(from 210deg,#F7B92B,#FFF0C2,#F7B92B,#E8A31C,#F7B92B) border-box!important;
+  box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 16px 2px rgba(255,186,40,.35),inset 0 0 0 1px rgba(255,255,255,.4)!important}
+#ccStage .lc.lc-pile{width:80px!important;height:112px!important;border-width:3px!important;border-radius:7px!important;box-sizing:border-box!important}
+#ccStage .lc.lc-pile .lc-corner.tl .lc-v{font-size:28px!important}
+#ccStage .lc.lc-pile .lc-corner.tl .lc-st{width:17px!important;height:17px!important}
+#ccStage .lc.lc-pile .lc-wm svg{width:53px!important;height:53px!important}
+#ccStage .lc.lc-pile .lc-sym{width:43px!important;height:40px!important}
+/* every card: 3px white border, border-box */
+.lc{box-sizing:border-box!important;border-width:3px!important;border-color:#fff!important;border-radius:8px!important}
+.lc.c-cedar{background:linear-gradient(180deg,#D42A41 0%,#9F142C 100%)!important}
+.lc.c-wave{background:linear-gradient(180deg,#2F62C9 0%,#1D3F94 100%)!important}
+.lc.c-sun{background:linear-gradient(180deg,#F7C600 0%,#E89A00 100%)!important}
+.lc.c-mountain{background:linear-gradient(180deg,#2FA046 0%,#1B7130 100%)!important}
+.lc.c-wild{background:linear-gradient(180deg,#2D2D30 0%,#141416 100%)!important}
+.lc .lc-corner.br{display:none!important}
+.lc .lc-corner.tl{top:6px!important;left:7px!important;gap:4px!important}
+.lc .lc-corner.tl .lc-v{font-size:34px!important;color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.lc .lc-corner.tl .lc-st{width:20px!important;height:20px!important;color:#fff!important}
+.lc .lc-wm{position:absolute!important;inset:auto 10px 6px auto!important;opacity:1!important}
+.lc .lc-bignum{position:absolute!important;right:10px!important;bottom:6px!important;font-size:64px!important;font-weight:800!important;line-height:.9!important;color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.45)!important;font-variant-numeric:lining-nums tabular-nums}
+#ccStage .lc.lc-pile .lc-bignum{font-size:53px!important;right:8px!important;bottom:5px!important}
+.lc .lc-wm svg{width:64px!important;height:64px!important;color:#fff!important;opacity:.95}
+.lc .lc-sym{position:absolute!important;right:8px!important;bottom:10px!important;width:52px!important;height:48px!important;color:#fff!important}
+.lc .lc-big{position:absolute!important;right:10px!important;bottom:6px!important;font-size:44px!important;color:#fff!important}
+/* hand row */
+#ccHand .lc{background-clip:padding-box!important}
+#ccHand.noturn:after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.35);border-radius:12px;pointer-events:none;z-index:60}
+#ccHand .lc.playable{transform:translateY(-16px)!important;border-color:#FFE27A!important;
+  box-shadow:0 0 0 2px #FFC21A,0 0 12px rgba(255,194,26,.7)!important}
+/* card back */
+.lc-back{background:linear-gradient(180deg,#B0222C 0%,#7E131C 100%)!important;border:3px solid #fff!important;border-radius:8px!important;box-sizing:border-box!important}
+.lc-back:after{content:'';position:absolute;inset:5px;border:1px solid rgba(255,255,255,.35);border-radius:5px}
+.lc-back .lc-mono{font-size:14px!important;color:#fff!important}
+#ccDeckRow .lc-back.lc-pile{width:76px!important;height:104px!important}
+/* avatars */
+.cc-ro .av{width:60px!important;height:60px!important;border:3px solid #F3C64C!important;background:#252525!important}
+.cc-ro.pos-left .av,.cc-ro.pos-right .av{width:60px!important;height:60px!important}
+.cc-ro .av .in{font-size:24px;font-weight:800;color:#FFC21A;letter-spacing:.02em}
+.cc-ro .nm{min-width:74px!important;height:18px!important;font-size:11px!important;font-weight:600!important;
+  background:#0D0D0F!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:9px!important;margin-top:2px}
+.cc-ro .cn{position:absolute!important;top:-6px!important;right:-4px!important;width:20px!important;height:20px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;
+  background:#0D0D0F!important;border:1px solid #FFC21A!important;color:#FFC21A!important;font-size:10px!important;padding:0!important;margin:0!important}
+.cc-ro{position:absolute}
+/* gold controls */
+#ccStage .btn.primary,#ccStage .btn.ghost{background:linear-gradient(180deg,#FFD60A 0%,#E8A800 55%,#C4741C 100%)!important;
+  color:#fff!important;border:0!important;border-radius:8px!important;font-weight:800!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 3px 0 #7A4A0E,0 6px 10px rgba(0,0,0,.4)!important}
+#ccStage .btn.primary:disabled,#ccStage .btn.primary[disabled],#ccStage .btn.ghost:disabled{
+  background:#3A3A3E!important;color:#8B8B90!important;box-shadow:none!important;text-shadow:none}
+#ccLine{display:none!important}
+#ccHandCount{display:none!important}
+#ccColour{display:none!important}
+#ccScoreLine{font-size:11px!important;color:#77756F!important}
 </style>
 </head>
 <body>
@@ -5161,10 +5220,10 @@ function lcCardHtml(card, opts) {
   if (opts.flip) cls += ' flip';
   var drawN = v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : '';
   var corner = drawN ? escText(drawN) : isNum ? escText(v) : lcSym(v);
-  var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '' : '<span class="lc-sym">' + lcSym(v) + '</span>';
+  var mid = drawN ? '<span class="lc-big">' + escText(drawN) + '</span>' : isNum ? '<span class="lc-bignum">' + escText(v) + '</span>' : '<span class="lc-sym">' + lcSym(v) + '</span>';
   var suit = lcSuitMark((card && card.c) || '');
   var cornerHtml = '<span class="lc-v">' + corner + '</span>' + (suit ? '<span class="lc-st">' + suit + '</span>' : '');
-  if (suit) mid = mid + (isNum ? '<span class="lc-wm">' + suit + '</span>' : '<span class="lc-pip">' + suit + '</span>');
+  if (suit && !isNum) mid = mid + '<span class="lc-pip">' + suit + '</span>';
   var badge = '';
   return '<div class="' + cls + '" ' + (opts.attrs || '') + '>' +
     '<span class="lc-corner tl">' + cornerHtml + '</span>' +
@@ -5195,124 +5254,37 @@ function ccLayoutHand() {
   var kids = hand.children, n = kids.length;
   hand.style.position = 'relative';
   hand.style.display = 'block';
-  hand.style.padding = '0';
-  hand.style.margin = '0';
+  hand.style.padding = '0'; hand.style.margin = '0';
   hand.style.overflow = 'visible';
   if (!n) { hand.style.height = '0px'; return; }
-  var stage = $('ccStage');
-  var stageRect = stage ? stage.getBoundingClientRect() : { left: 0, width: 390 };
-  var stageW = Math.round(stageRect.width) || window.innerWidth || 390;
-  var edge = 18, safeW = stageW - edge * 2;
-  // the fan keeps the centre number readable: cards shrink to that floor first, then the
-  // sliver tightens, and only if it still cannot fit does the hand scroll sideways
-  var rows = 1;
-  var availW = hand.clientWidth || safeW;
-  var margin = 8;
-  var W = Math.max(140, availW - margin * 2);
-  var READABLE_W = 64;
-  var cardW = n === 1 ? 84 : (n <= 4 ? 84 : n <= 7 ? 76 : READABLE_W);
-  var minSliver = 26;
-  // the reference look: full-size cards that just touch, so try a small overlap first
-  if (n > 1) {
-    var slight = Math.min(84, Math.floor((W + 6 * (n - 1)) / n));
-    if (slight >= 46 && slight > cardW) cardW = slight;
-  }
-  if (n > 1) {
-    // widen the cards again while there is room for a generous sliver
-    for (var cw = 84; cw > READABLE_W; cw -= 4) {
-      if ((W - cw) / (n - 1) >= 34) { cardW = cw; break; }
-    }
-  }
-  var stepRow = n > 1 ? (W - cardW) / (n - 1) : 0;
-  var scrolls = false;
-  if (n > 1 && stepRow < minSliver) {
-    stepRow = minSliver;
-    cardW = READABLE_W;
-    if ((n - 1) * stepRow + cardW > W) { stepRow = Math.max(14, (W - cardW) / (n - 1)); }
-    if ((n - 1) * stepRow + cardW > W) { scrolls = true; }
-  }
-  var cardH = Math.min(108, Math.round(cardW * 1.45));
-  var handH = cardH + 30;
-  var wrapEl0 = $('ccHandWrap');
-  var roomH0 = wrapEl0 ? wrapEl0.clientHeight : 0;
-  if (roomH0 && handH > roomH0) {
-    var kk = Math.min(1, Math.max(0.7, (roomH0 - 42) / cardH));
-    cardW = Math.round(cardW * kk);
-    cardH = Math.round(cardH * kk);
-    stepRow = n > 1 ? Math.min(stepRow, (W - cardW) / (n - 1)) : 0;
-    handH = cardH + 34;
-  }
-  var rowW = (n - 1) * stepRow + cardW;
-  var startX = scrolls ? margin : Math.max(margin, (availW - rowW) / 2);
-  if (!scrolls && startX + rowW > availW - margin) startX = Math.max(margin, availW - margin - rowW);
-  hand.style.width = scrolls ? (rowW + margin * 2) + 'px' : '';
-  if (wrapEl0) { wrapEl0.style.overflowX = scrolls ? 'auto' : 'hidden'; }
-  var rotStep = 0; // flat tight row: no fan rotation, so no corner swings past the panel edge
+  var availW = hand.clientWidth || (window.innerWidth || 390);
+  var cardW = 96, cardH = 134;
+  var step = n > 1 ? Math.max(30, Math.min(50, Math.floor((availW - 12 - cardW) / (n - 1)))) : 0;
+  var scrolls = n > 12;
+  var rowW = (n - 1) * step + cardW;
+  var startX = 6;
+  if (!scrolls && rowW < availW) startX = Math.max(6, Math.round((availW - rowW) / 2));
+  var handH = cardH + 34;
   hand.style.height = handH + 'px';
-  var i, el, rot, lift;
-  for (i = 0; i < n; i++) {
-    var arc = n > 1 ? (i - (n - 1) / 2) : 0;
-    el = kids[i];
-    rot = arc * rotStep;
-    lift = el.classList.contains('playable') ? 9 : 0;
+  hand.style.width = scrolls ? (rowW + 12) + 'px' : '';
+  var wrapEl = $('ccHandWrap');
+  if (wrapEl) wrapEl.style.overflowX = scrolls ? 'auto' : 'hidden';
+  for (var i = 0; i < n; i++) {
+    var el = kids[i];
+    var lift = el.classList.contains('playable') ? 16 : 0;
     el.style.position = 'absolute';
     el.style.transition = 'none';
-    el.style.left = (startX + i * stepRow).toFixed(1) + 'px';
-    el.style.bottom = '6px';
+    el.style.left = (startX + i * step) + 'px';
+    el.style.bottom = '10px';
     el.style.width = cardW + 'px';
     el.style.height = cardH + 'px';
     el.style.marginLeft = '0';
-    el.style.transformOrigin = '50% 130%';
-    el.style.transform = 'translateY(' + (-lift).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
+    el.style.transform = 'translateY(' + (-lift) + 'px)';
     el.style.zIndex = String(10 + i);
-    el.setAttribute('data-lift', (-lift).toFixed(1));
+    el.setAttribute('data-lift', String(-lift));
   }
-  if (scrolls && wrapEl0) {
-    // keep the card you are about to play in view
-    var playEl = null;
-    for (i = 0; i < n; i++) { if (kids[i].classList.contains('playable')) { playEl = kids[i]; break; } }
-    var keep = playEl || kids[Math.min(n - 1, 0)];
-    if (keep) {
-      var kleft = startX + (keep === kids[0] ? 0 : (Array.prototype.indexOf.call(kids, keep) * stepRow));
-      wrapEl0.scrollLeft = Math.max(0, kleft - margin - 20);
-    }
-  }
-  var union = function () {
-    var l = 1e9, r = -1e9, b = -1e9;
-    for (var q = 0; q < n; q++) {
-      var k = kids[q].getBoundingClientRect();
-      if (k.left < l) l = k.left;
-      if (k.right > r) r = k.right;
-      if (k.bottom > b) b = k.bottom;
-    }
-    return { l: l, r: r, b: b };
-  };
-  var u = union();
-  // never let a rotated corner dip under the button row
-  var handTop = hand.getBoundingClientRect().top;
-  var over = Math.round(u.b - handTop - handH);
-  if (over > 0) {
-    for (i = 0; i < n; i++) {
-      el = kids[i];
-      el.style.transform = 'translateY(' + (Number(el.getAttribute('data-lift')) - over).toFixed(1) + 'px) rotate(' + ((i - (n - 1) / 2) * rotStep).toFixed(1) + 'deg)';
-    }
-  }
-  hand.setAttribute('data-fit', JSON.stringify({
-    n: n, w: cardW, step: Math.round(stepRow), handH: handH, drop: over,
-    left: Math.round(u.l), right: Math.round(u.r), bottom: Math.round(u.b)
-  }));
-  // the fan was placed with transitions off so every measurement is the final pose; let them back in
-  requestAnimationFrame(function () {
-    for (var q = 0; q < kids.length; q++) kids[q].style.transition = '';
-  });
 }
-window.addEventListener('resize', function () { if (typeof ccLive !== 'undefined' && ccLive) ccLayoutHand(); });
 
-document.addEventListener('click', function (ev) {
-  if (!ev.target || ev.target.id !== 'ccStackBtn') return;
-  var on = !(S.state && S.state.cc && S.state.cc.stackOn);
-  post('/api/card/stack', { code: S.code, playerId: S.playerId, on: on }).catch(function () {});
-});
 function renderCc(st) {
   var g = st.cc; if (!g) return;
   if (ccPendingWild && (!g.myTurn || !(g.hand || []).some(function (c) { return c.id === ccPendingWild; }))) ccPendingWild = null;
@@ -5340,6 +5312,7 @@ function renderCc(st) {
   var topEl = $('ccTop');
   if (topEl) topEl.style.boxShadow = '0 10px 26px rgba(0,0,0,.55), 0 0 0 3px ' + ccHexRgba(colHex, .85);
   var cnEl = $('ccColourName'); if (cnEl) { cnEl.textContent = ''; cnEl.style.display = 'none'; }
+  var hdEl = $('ccHand'); if (hdEl) hdEl.classList.toggle('noturn', !myTurn);
   var hwEl = $('ccHandWrap');
   if (hwEl) {
     hwEl.classList.toggle('lit', myTurn);
@@ -5391,7 +5364,7 @@ function renderCc(st) {
     ccPrevTurn = g.turnId; ccPrevTop = topKey;
     ringOpp.innerHTML = foes.map(function (f, i) {
       var pl = (st.players || []).filter(function (x) { return x.id === f.id; })[0] || {};
-      var face = pl.photo ? '<img src="' + pl.photo + '" alt="">' : escText(pl.avatar || (f.name || '?').slice(0, 1).toUpperCase());
+      var face = pl.photo ? '<img src="' + pl.photo + '" alt="">' : '<span class="in">' + escText((f.name || '?').slice(0, 1).toUpperCase()) + '</span>';
       var n = Math.min(f.n || 0, 4), backs = '';
       for (var k = 0; k < n; k++) {
         var a = (k - (n - 1) / 2) * 13;
