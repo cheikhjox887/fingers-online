@@ -3931,8 +3931,9 @@ function watchTarget() {
   if (!isFinite(mt)) mt = Number(w.at) || 0;
   if (!w.playing) return mt;
   var stamp = Number(w.atMs) || 0;
+  if (!stamp) return mt;                        // no stamp means no elapsed time to add
   var now = WC.ok ? wcNow() : Date.now();
-  return mt + Math.max(0, (now - stamp) / 1000);
+  return mt + Math.max(0, Math.min(60, (now - stamp) / 1000));
 }
 // the host tells the room where its player is, and when
 function watchPost(reason, t) {
@@ -3968,8 +3969,8 @@ function watchApply(force) {
   clearTimeout(W.startT);
   if (!w.playing) {
     // pause lands on the frame, immediately: stop first, then only correct real error
-    try { W.p.pauseVideo(); } catch (e) {}
-    if (Math.abs(cur - target) > 0.1) { try { W.p.seekTo(target, true); } catch (e) {} try { W.p.pauseVideo(); } catch (e) {} }
+    wApply(function () { W.p.pauseVideo(); });
+    if (Math.abs(cur - target) > 0.1) wApply(function () { W.p.seekTo(target, true); });
     return;
   }
   var startAt = Number(w.startAt) || 0;
@@ -3987,8 +3988,8 @@ function watchApply(force) {
     post('/api/watch/ready', { code: S.code, playerId: S.playerId });
     return;
   }
-  if (Math.abs(cur - target) > 0.15) { try { W.p.seekTo(target, true); } catch (e) {} }
-  try { W.p.playVideo(); } catch (e) {}
+  if (Math.abs(cur - target) > 0.15) wApply(function () { W.p.seekTo(target, true); });
+  wApply(function () { W.p.playVideo(); });
 }
 function watchLeadGet() {
   try {
@@ -4001,14 +4002,14 @@ function watchLeadSet() {
 }
 function watchRate(r) { try { if (W.p && W.p.getPlaybackRate && W.p.getPlaybackRate() !== r) W.p.setPlaybackRate(r); } catch (e) {} }
 // a finger on this phone's own player: the host publishes it for the room
+// only a finger on our own controls publishes a play or a pause. The player's own state
+// changes are ours, not commands, so they are never sent back to the room.
 function watchOnState(e) {
   if (!W.ready || !W.p) return;
-  var d = e.data;
-  if (d === 1) { if (watchIsHost() || W.userAction) watchPost('play'); }
-  else if (d === 2) { if (watchIsHost() || W.userAction) watchPost('pause'); }
-  else if (d === 0) { watchEnded(); }
-  W.userAction = false;
+  if (W.applying && Date.now() < W.applying) return;
+  if (e.data === 0) watchEnded();
 }
+function wApply(fn) { W.applying = Date.now() + 500; try { fn(); } catch (e) {} }
 function watchEnded() {
   var w = watchNow(S.state);
   if (w.queue && w.queue.length) post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'next' });
@@ -4035,24 +4036,7 @@ function watchTick() {
     if (state === 1) { try { W.p.pauseVideo(); } catch (e) {} }
     return;
   }
-  if (state === 3 || frozen) {
-    // a stall: the host tells the room, a follower only tells the server how far behind it is
-    W.bufSince = W.bufSince || nowMs;
-    if (watchIsHost()) {
-      if (nowMs - W.bufSince > 400 && nowMs - (W.lastStall || 0) > 3000) { W.lastStall = nowMs; watchPost('stall', curNow); }
-    } else if (nowMs - W.bufSince > 1500 && !W.stallSent) {
-      W.stallSent = true;
-      post('/api/watch/stall', { code: S.code, playerId: S.playerId, kind: 'follower', behind: Math.abs(curNow - watchTarget()) });
-    }
-    return;
-  }
-  W.bufSince = 0; W.stallSent = false;
-  if (watchIsHost() && state !== 1) {
-    // the host's own player stopped while the room says playing: nudge it, then own up
-    try { W.p.playVideo(); } catch (e) {}
-    if (nowMs - (W.hostWake || 0) > 1200) { W.hostWake = nowMs; watchPost('stall', curNow); }
-    return;
-  }
+  if (state === 3 || frozen) return;             // buffering: wait for it, never fight it
   var err = curNow - watchTarget();               // positive means this phone is ahead
   // learn the leads from the error that is left after the last correction
   if (W.afterStart || W.afterSeek) {
@@ -4073,7 +4057,7 @@ function watchTick() {
   if (Math.abs(e) > 0.7) {
     if (now - (W.lastSeek || 0) < 4000) return;
     W.lastSeek = now; W.med = []; W.burstT = 0; W.afterSeek = true;
-    try { W.p.seekTo(watchTarget() + (W.seekLead || 700) / 1000, true); } catch (er) {}
+    wApply(function () { W.p.seekTo(watchTarget() + (W.seekLead || 700) / 1000, true); });
     watchRate(1);
     return;
   }
@@ -4082,18 +4066,9 @@ function watchTick() {
     watchRate(1.25);
     clearTimeout(W.burstT);
     W.burstT = setTimeout(function () { W.burstT = 0; watchRate(1); }, Math.max(150, Math.abs(e) / 0.25 * 1000));
-  } else {
-    // ahead: hold still for exactly the error's length, once, then let it run
-    if (W.holdUntil && now < W.holdUntil) return;
-    watchRate(1);
-    try { W.p.pauseVideo(); } catch (er) {}
-    W.holdUntil = now + Math.max(150, e * 1000) + 200;
-    clearTimeout(W.pauseT);
-    W.pauseT = setTimeout(function () {
-      W.holdUntil = 0;
-      if (watchNow(S.state).playing) { try { W.p.playVideo(); } catch (er) {} }
-    }, Math.max(150, e * 1000));
   }
+  // being ahead is left to the seek threshold above: stopping the picture is what the room
+  // heard as a pause, so nothing here pauses on its own
 }
 // the host keeps the room's timeline fresh while it plays, and checks itself
 setInterval(function () {
