@@ -894,17 +894,18 @@ body.call-light #callStatus{display:none!important}
 }
 /* the movie fills the screen when you tap it, and the camera keeps out of the controls */
 body.watchzoom{overflow:hidden}
-body.watchzoom #watchStage{position:fixed;inset:0;z-index:90;width:100%;height:100%;aspect-ratio:auto;border-radius:0;border:0;background:#000}
-body.watchzoom #watchView{position:fixed;inset:0;z-index:125;display:block}
+body.watchzoom #watchStage{position:fixed;z-index:90;width:auto;aspect-ratio:auto;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#000;
+  top:calc(env(safe-area-inset-top,0px) + 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);left:8px;right:8px;height:auto}
+body.watchzoom #watchView{position:fixed;inset:0;z-index:80;display:block;background:rgba(8,6,14,.96)}
 body.watchzoom #watchTools{position:absolute;top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:8px;right:8px;z-index:140;display:flex;justify-content:center;transition:opacity .35s ease}
 body.watchzoom #watchZoomClose{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:10px;z-index:150;width:38px;height:38px}
 body.watchzoom #watchZoomClose{transition:opacity .35s ease}
 body.watchzoom #callStrip.floatcall{transition:opacity .35s ease,transform .35s ease}
 body.watchzoom.chrome-hidden #watchTools,body.watchzoom.chrome-hidden #watchZoomClose{opacity:0;pointer-events:none}
-body.watchzoom.chrome-hidden #callStrip.floatcall{opacity:0;pointer-events:none;transform:scale(.92)}
+body.watchzoom.chrome-hidden #callStrip.floatcall{opacity:1;pointer-events:auto;transform:none}
 body.watchzoom #watchBig{display:none}
 body.watchzoom #watchZoomClose{display:flex}
-body.watchzoom #callStrip.floatcall{z-index:120}
+body.watchzoom #callStrip.floatcall{z-index:200!important}
 
 body.watchzoom #callStrip.floatcall{top:calc(10px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:10px!important;right:auto!important;inset-inline-start:10px!important;inset-inline-end:auto!important}
 
@@ -3273,9 +3274,10 @@ function addTile(pid, label, stream, isLocal) {
       if (CALL_DRAG_MOVED) { if (ev && ev.stopPropagation) ev.stopPropagation(); return; }
       if ($('callStrip') && $('callStrip').classList.contains('floatcall')) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
-        // your own tile only brings the controls back; another player's tile enlarges them
-        if (pid === S.playerId) { callTileShow(pid); return; }
-        toggleZoom(pid);
+        // one tap features this video, a second tap puts it back; your own tile also
+        // brings the controls out
+        if (pid === S.playerId) callTileShow(pid);
+        featureTile(pid);
         return;
       }
       toggleZoom(pid);
@@ -3310,6 +3312,22 @@ setInterval(function () {
 }, 2500);
 
 var TILE_CSS = 'position:relative;flex:0 0 auto;width:64px;height:48px;border-radius:10px;overflow:hidden;background:#0b0714;border:1px solid rgba(255,255,255,.12)';
+var CC_FEATURED = null;
+// like Discord: one thing gets the big view - a partner's video, your own video, or the movie -
+// and everything else stays small in the strip, one tap away from being featured instead
+function featureTile(pid) {
+  var z = document.querySelector('.zoomed-tile');
+  if (z) {
+    var zid = String(z.id || '').replace('tile-', '');
+    unzoom(z);
+    if (!pid || zid === String(pid)) { CC_FEATURED = null; callLabels(); return; }
+  }
+  if (!pid) { CC_FEATURED = null; callLabels(); return; }
+  if (typeof WATCH_ZOOM !== 'undefined' && WATCH_ZOOM && typeof watchZoom === 'function') watchZoom(false);
+  CC_FEATURED = String(pid);
+  toggleZoom(pid);
+  callLabels();
+}
 function toggleZoom(pid) {
   var wrap = document.getElementById('tile-' + pid);
   if (!wrap) return;
@@ -3377,6 +3395,7 @@ function watchChromeToggle() {
 function watchZoom(on) {
   var stage = $('watchStage');
   if (!stage) return;
+  if (on) { var zt = document.querySelector('.zoomed-tile'); if (zt) { unzoom(zt); CC_FEATURED = null; } }
   WATCH_ZOOM = !!on;
   document.body.classList.toggle('watchzoom', WATCH_ZOOM);
   // lift the camera panel out of the room layout while the movie is full screen,
@@ -3395,22 +3414,12 @@ function watchZoom(on) {
     }
   }
   var strip = $('callStrip');
-  if (strip) {
-    if (WATCH_ZOOM && strip.parentNode !== document.body) {
-      strip.__home = strip.parentNode;
-      strip.__next = strip.nextSibling;
-      ($('watchStage') || document.body).appendChild(strip);
-    } else if (!WATCH_ZOOM && strip.__home) {
-      strip.__home.insertBefore(strip, strip.__next || null);
-      strip.__home = null;
-    }
-  }
+  if (strip && strip.parentNode !== document.body) document.body.appendChild(strip);
   if (WATCH_ZOOM) watchChromeShow(); else { clearTimeout(WATCH_CHROME_T); document.body.classList.remove('chrome-hidden'); }
   try {
-    if (WATCH_ZOOM) {
-      if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
-      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
-    } else if (document.fullscreenElement && document.exitFullscreen) {
+    // the movie is enlarged with CSS, inside the page, not with the browser's fullscreen
+    // element: nothing outside a native fullscreen element can paint, and the call has to
+    if (!WATCH_ZOOM && document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(function () {});
     }
   } catch (e) {}
@@ -10930,6 +10939,7 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 #ccPileWrap{transform:translateY(10px)}
 
 /* the call floats in every room, and a finger drags it by the tile, not by the video inside it */
+#callStrip.floatcall{z-index:200!important}
 #callStrip.floatcall > div[id^="tile-"]{touch-action:none!important}
 #callStrip.floatcall > div[id^="tile-"] video,
 #callStrip.floatcall > div[id^="tile-"] > div{pointer-events:none!important}
