@@ -903,46 +903,46 @@ function c4State(room, pid) {
 
 // ---- beyti: lebanese property board ------------------------------------
 const PROP_TILES = [
-  { kind: 'corner', name: 'Start', note: 'Pass and collect 200' },
-  { kind: 'p', name: 'Hamra', group: 'Beirut', price: 90, rent: 18 },
-  { kind: 'p', name: 'Achrafie', sn: 'Achrafie', group: 'Beirut', price: 110, rent: 22 },
+  { kind: 'corner', name: 'Start', note: 'Collect 200' },
+  { kind: 'p', name: 'Hamra', group: 'Beirut', price: 350, rent: 35 },
+  { kind: 'p', name: 'Achrafie', sn: 'Achrafie', group: 'Beirut', price: 350, rent: 35 },
   { kind: 'card2', name: 'Hazz', note: 'Draw a Hazz card' },
-  { kind: 'p', name: 'Gemmayze', sn: 'Gemmayze', group: 'Beirut', price: 130, rent: 26 },
-  { kind: 'tax', name: 'Mazout', amount: 40, note: 'Pay 40' },
-  { kind: 'p', name: 'Brummana', sn: 'Brummana', group: 'Matn', price: 150, rent: 30 },
-  { kind: 'p', name: 'Beit Meri', group: 'Matn', price: 170, rent: 34 },
+  { kind: 'p', name: 'Gemmayze', sn: 'Gemmayze', group: 'Beirut', price: 390, rent: 39 },
+  { kind: 'tax', name: 'Mazout', amount: 200, note: 'Income tax, 200' },
+  { kind: 'p', name: 'Brummana', sn: 'Brummana', group: 'Matn', price: 300, rent: 30 },
+  { kind: 'p', name: 'Beit Meri', group: 'Matn', price: 300, rent: 30 },
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
-  { kind: 'p', name: 'Baabdat', group: 'Matn', price: 190, rent: 38 },
+  { kind: 'p', name: 'Baabdat', group: 'Matn', price: 330, rent: 33 },
   { kind: 'corner', name: 'Roumieh', note: 'Just visiting' },
-  { kind: 'p', name: 'Jounieh', group: 'Keserwan', price: 210, rent: 42 },
-  { kind: 'p', name: 'Kaslik', group: 'Keserwan', price: 230, rent: 46 },
+  { kind: 'p', name: 'Jounieh', group: 'Keserwan', price: 260, rent: 26 },
+  { kind: 'p', name: 'Kaslik', group: 'Keserwan', price: 260, rent: 26 },
   { kind: 'fee', name: 'Zahmeh', amount: 0, note: 'Traffic. Your next roll is halved.' },
-  { kind: 'p', name: 'Faraya', group: 'Keserwan', price: 250, rent: 50 },
-  { kind: 'fee', name: 'Sarraf', amount: 40, note: 'The money changer takes a cut' },
-  { kind: 'p', name: 'Saida', group: 'South', price: 270, rent: 54 },
-  { kind: 'p', name: 'Sour', group: 'South', price: 290, rent: 58 },
+  { kind: 'p', name: 'Faraya', group: 'Keserwan', price: 290, rent: 29 },
+  { kind: 'st', name: 'Sarraf', price: 200, note: 'The money changer post' },
+  { kind: 'p', name: 'Saida', group: 'South', price: 220, rent: 22 },
+  { kind: 'p', name: 'Sour', group: 'South', price: 220, rent: 22 },
   { kind: 'card', name: 'Sobhiye', note: 'Draw a Sobhiye card' },
-  { kind: 'p', name: 'Jezzine', group: 'South', price: 300, rent: 60 },
+  { kind: 'p', name: 'Jezzine', group: 'South', price: 240, rent: 24 },
   { kind: 'corner', name: 'Mostashfa', sn: 'Hospital', amount: 40, note: 'The hospital bill, 40' },
-  { kind: 'p', name: 'Aley', group: 'Chouf', price: 260, rent: 52 },
-  { kind: 'p', name: 'Barouk', group: 'Chouf', price: 240, rent: 48 },
-  { kind: 'fee', name: 'Moulida', amount: 60, note: 'The generator runs on your money' },
-  { kind: 'p', name: 'Deir Qamar', group: 'Chouf', price: 220, rent: 44 },
+  { kind: 'p', name: 'Aley', group: 'Chouf', price: 180, rent: 18 },
+  { kind: 'p', name: 'Barouk', group: 'Chouf', price: 180, rent: 18 },
+  { kind: 'ut', name: 'Moulida', price: 150, note: 'Electricity' },
+  { kind: 'p', name: 'Deir Qamar', group: 'Chouf', price: 200, rent: 20 },
   { kind: 'gen', name: 'Generator shop', sn: 'Gen Shop', note: 'Buy a generator for 60' },
-  { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 200, rent: 40 },
-  { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 180, rent: 36 },
-  { kind: 'fee', name: 'Wasta', amount: -40, note: 'You know someone: take 40' },
-  { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 160, rent: 32 },
+  { kind: 'p', name: 'Chtaura', group: 'Bekaa', price: 140, rent: 14 },
+  { kind: 'p', name: 'Zahle', group: 'Bekaa', price: 140, rent: 14 },
+  { kind: 'st', name: 'Serwa', price: 200, note: 'Service taxi stand' },
+  { kind: 'p', name: 'Baalbek', group: 'Bekaa', price: 150, rent: 15 },
   { kind: 'corner', name: 'Baladiye', amount: 40, note: 'The municipality, 40' },
-  { kind: 'p', name: 'Byblos', group: 'North', price: 140, rent: 28 },
-  { kind: 'p', name: 'Ehden', group: 'North', price: 120, rent: 24 },
-  { kind: 'fee', name: 'Fibre', amount: 50, note: 'The fibre bill' },
-  { kind: 'p', name: 'Tripoli', group: 'North', price: 100, rent: 20 },
+  { kind: 'p', name: 'Byblos', group: 'North', price: 100, rent: 10 },
+  { kind: 'p', name: 'Ehden', group: 'North', price: 100, rent: 10 },
+  { kind: 'ut', name: 'Fibre', price: 150, note: 'The fibre line' },
+  { kind: 'p', name: 'Tripoli', group: 'North', price: 110, rent: 11 },
+  { kind: 'st', name: 'Jomrok', price: 200, note: 'The customs post' },
+  { kind: 'p', name: 'Halba', group: 'Akkar', price: 60, rent: 6 },
+  { kind: 'p', name: 'Qoubaiyat', sn: 'Qubayat', group: 'Akkar', price: 60, rent: 6 },
   { kind: 'fee', name: 'Wasta', amount: -40, note: 'You know someone: take 40' },
-  { kind: 'p', name: 'Halba', group: 'Akkar', price: 95, rent: 19 },
-  { kind: 'p', name: 'Qoubaiyat', sn: 'Qubayat', group: 'Akkar', price: 90, rent: 18 },
-  { kind: 'fee', name: 'Jomrok', amount: 60, note: 'The customs office takes 60' },
-  { kind: 'p', name: 'Hermel', group: 'Akkar', price: 85, rent: 17 }
+  { kind: 'p', name: 'Hermel', group: 'Akkar', price: 70, rent: 7 }
 ];
 const PROP_ST_RENT = [0, 25, 50, 100, 200], PROP_UT_MULT = [0, 4, 10];
 const PROP_HOUSE_MULT = [0, 5, 14, 39, 49, 58], PROP_HOUSE_MAX = 5;
@@ -983,7 +983,7 @@ const PROP_HAZZ = [
   { k: 'teta2', ar: 'ستي اتصلت وبعتت مصاري. اقبض ٩٠.', text: 'Teta called and sent money. Collect 90.', cash: 90, n: 2 }
 ];
 const PROP_CUT_ROUNDS = [5, 9, 13], PROP_GEN_PRICE = 60;
-const PROP_START_CASH = 1000, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 100;
+const PROP_START_CASH = 1500, PROP_PASS_GO = 200, PROP_ROUND_LIMIT = 16, PROP_COLOURS = ['red', 'amber', 'teal', 'violet'], PROP_JAIL_TURNS = 3, PROP_JAIL_FEE = 50;
 function propInit() { return { seats: [], turn: 0, dice: null, dice2: null, phase: 'roll', pending: null, pendPrice: 0, owner: {}, houses: {}, mort: {}, trade: null, winner: null, round: 0, log: [], startedAt: 0, sob: null, was: null, card: null, door: null, debt: null }; }
 function propCut(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 1) > -1; }
 function propCutNext(g) { return PROP_CUT_ROUNDS.indexOf((g.round || 0) + 2) > -1; }
