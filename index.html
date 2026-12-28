@@ -1178,8 +1178,8 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <div id="watchSyncRow"><span id="watchDot"></span><span id="watchSyncText">Nothing playing</span></div>
       <div class="card" id="watchLocalCard" style="padding:12px;gap:8px">
         <div class="eyebrow" id="watchLocalEyebrow">From your phone</div>
-        <input type="file" id="watchLocalFile" accept="video/*" style="display:none">
-        <button class="btn" id="watchLocalPick" type="button" style="padding:10px 14px;font-size:14px">Pick a video from this phone</button>
+        <input type="file" id="watchLocalFile" accept="video/*" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+        <label class="btn" id="watchLocalPick" for="watchLocalFile" style="padding:10px 14px;font-size:14px;display:inline-block;text-align:center;cursor:pointer">Pick a video from this phone</label>
         <p class="note" id="watchLocalName" style="margin:0">No video from a phone yet.</p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <p class="note" id="watchLocalSound" style="margin:0"></p>
@@ -3547,7 +3547,7 @@ $('watchLocalSoundBtn').onclick = function () {
   lvNeedTap(false);
   renderWatchLocal(S, { local: lvLoc() });
 };
-$('watchLocalPick').onclick = function () { if ($('watchLocalFile')) $('watchLocalFile').click(); };
+// the pick button is a label for the file input, so the phone opens its picker on the first tap
 $('watchLocalFile').onchange = function () {
   var f = this.files && this.files[0];
   var v = lvEl();

@@ -2130,7 +2130,54 @@ function parseYtResults(html) {
   }
   return out;
 }
-function ytSearch(q, cb) {
+function ytSearchInner(q, cb) {
+  const body = JSON.stringify({
+    context: { client: { clientName: 'WEB', clientVersion: '2.20240101.00.00', hl: 'en', gl: 'US' } },
+    query: q
+  });
+  const req = https.request('https://www.youtube.com/youtubei/v1/search?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8&prettyPrint=false', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'content-length': Buffer.byteLength(body),
+      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'accept-language': 'en-US,en;q=0.9'
+    }
+  }, function (r) {
+    if (r.statusCode !== 200) { r.resume(); return cb(new Error('inner status ' + r.statusCode)); }
+    let buf = '';
+    r.setEncoding('utf8');
+    r.on('data', function (c) { buf += c; if (buf.length > 4000000) r.destroy(); });
+    r.on('end', function () {
+      let data = null;
+      try { data = JSON.parse(buf); } catch (e) { return cb(new Error('inner parse')); }
+      const items = [];
+      const seen = {};
+      const walk = function (node) {
+        if (!node || typeof node !== 'object' || items.length >= 8) return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        const v = node.videoRenderer;
+        if (v && v.videoId && !seen[v.videoId]) {
+          const title = (v.title && v.title.runs && v.title.runs[0] && v.title.runs[0].text) || (v.title && v.title.simpleText) || '';
+          if (title) {
+            seen[v.videoId] = 1;
+            items.push({ video: v.videoId, title: title });
+          }
+        }
+        Object.keys(node).forEach(function (k) { if (k !== 'videoRenderer') walk(node[k]); });
+      };
+      walk(data);
+      if (!items.length) return cb(new Error('inner no results'));
+      cb(null, items);
+    });
+  });
+  req.on('error', function (e) { cb(e); });
+  req.setTimeout(9000, function () { req.destroy(new Error('inner timeout')); });
+  req.write(body);
+  req.end();
+}
+
+function ytSearchScrape(q, cb) {
   const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=en&gl=US';
   const req = https.get(url, {
     headers: {
@@ -2151,6 +2198,14 @@ function ytSearch(q, cb) {
   req.on('error', function (e) { cb(e); });
   req.setTimeout(9000, function () { req.destroy(new Error('timeout')); });
 }
+
+function ytSearch(q, cb) {
+  ytSearchInner(q, function (err, items) {
+    if (!err && items && items.length) return cb(null, items);
+    ytSearchScrape(q, cb);
+  });
+}
+
 function watchState(room) {
   const w = watchRoom(room);
   // a sharer who left the room is not sharing any more
