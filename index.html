@@ -693,7 +693,8 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccStage{position:fixed;left:0;right:0;bottom:0;top:calc(58px + env(safe-area-inset-top));z-index:50;display:flex;flex-direction:column;gap:6px;
   height:calc(100dvh - 58px - env(safe-area-inset-top));max-height:calc(100dvh - 58px - env(safe-area-inset-top));box-sizing:border-box;overflow:hidden;
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
-  background:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
+  background-color:#08070f;isolation:isolate;
+  background-image:radial-gradient(130% 90% at 50% 0%,#241b46 0%,#140f2b 52%,#08070f 100%)}
 #ccHead{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 #ccHeadMid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 #ccTurn{display:none}
@@ -804,6 +805,10 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccDrawerBody .card{background:none;border:none;box-shadow:none;padding:0}
 #ccDrawerBody .card>div:first-child{display:none!important}
 body.cc-lock{overflow:hidden}
+/* the room chat card lives behind the fixed Last Card table; it is only meant to be
+   seen inside the table's own chat drawer, and on Android leaving it painted under a
+   fixed layer made the panel bleed through as corrupted bars */
+body.cc-lock #roomView > #chatCard{display:none}
 /* update strip: shown when the open page is an older build than the server */
 #upStrip{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:10px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(11,8,22,.98);border-top:1px solid rgba(167,139,250,.55);box-shadow:0 -10px 28px rgba(0,0,0,.55)}
 #upStrip.hidden{display:none}
@@ -1660,7 +1665,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
       <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">It joins this room's deck, after the deck you are playing now. Your name stays on it.</p>
     </div>
 
-    <div class="card" style="padding:0;overflow:hidden">
+    <div class="card" id="chatCard" style="padding:0;overflow:hidden">
       <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800">Room chat</div>
         <div style="flex:1"></div>
