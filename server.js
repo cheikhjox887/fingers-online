@@ -609,6 +609,13 @@ const LUDO_YARD = {
 const LUDO_SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 const LUDO_FINISH = 56;
 function ludoInit() { return { seats: [], turn: 0, dice: null, dice2: null, diceLeft: [], phase: 'roll', winner: null, order: [], log: [], sixes: 0, extraRoll: false, startedAt: 0 }; }
+// Quick Mode: everyone starts with a token already out and the first one home wins the round
+function ludoQuickSetup(room) {
+  const g = ludoRoom(room);
+  const seats = ludoSeats(room);
+  if (!room.ludoQuick) return;
+  seats.forEach(function (s) { if (s.tokens[0] < 0) s.tokens[0] = 0; });
+}
 function ludoRoom(room) { if (!room.ludo) room.ludo = ludoInit(); return room.ludo; }
 function ludoSeats(room) {
   const g = ludoRoom(room);
@@ -681,7 +688,6 @@ function ludoHasMove(g, seat, dice, six) {
   return false;
 }
 function ludoSix(g) {
-  if (g.dice2 && g.dice2.length === 2) return g.dice2[0] === 6 || g.dice2[1] === 6;
   return g.dice === 6;
 }
 function ludoNext(room) {
@@ -735,6 +741,7 @@ function ludoState(room, pid) {
     winner: g.winner,
     winnerName: g.winner ? nameOf(g.winner) : '',
     order: (g.order || []).map(function (id) { return nameOf(id); }),
+    quick: !!room.ludoQuick,
     safe: LUDO_SAFE,
     startedAt: g.startedAt
   };
@@ -2093,7 +2100,7 @@ function maybeStart(room) {
   if (room.started) { if (room.game === 'cc') ccSeatLate(room); return; }
   if (room.game === 'watch' || room.game === 'xo' || room.game === 'hang' || room.game === 'odd' || room.game === 'cc' || room.game === 'ludo' || room.game === 'sl' || room.game === 'c4' || room.game === 'prop' || room.game === 'bb' || room.game === 'ihj') {
     const on = room.players.filter(function (p) { return p.connected; }).length;
-    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') ludoSeats(room); if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); if (room.game === 'bb') { bbSeats(room); bbStart(room); } }
+    if (on >= 2) { room.started = true; room.startedAt = Date.now(); if (room.game === 'hang') hangSetup(room); if (room.game === 'odd' && !oddRoom(room).oddId) oddDeal(room); if (room.game === 'cc' && !ccRoom(room).order.length) ccStart(room); if (room.game === 'ludo') { ludoSeats(room); ludoQuickSetup(room); } if (room.game === 'sl') slSeats(room); if (room.game === 'c4') c4Seats(room); if (room.game === 'prop') propSeats(room); if (room.game === 'bb') { bbSeats(room); bbStart(room); } }
     return;
   }
   const on = room.players.filter(function (p) { return p.connected; }).length;
@@ -3709,17 +3716,17 @@ const server = http.createServer(function (req, res) {
       const seat = seats[g.turn];
       if (!seat || seat.pid !== me.id) return json(res, 403, { error: 'not your turn' });
       if (g.phase !== 'roll') return json(res, 400, { error: 'move a token first' });
+      // Jawaker plays Ludo with one die
       const l1 = 1 + Math.floor(Math.random() * 6);
-      const l2 = 1 + Math.floor(Math.random() * 6);
-      g.dice = l1 + l2;
-      g.dice2 = [l1, l2];
-      g.diceLeft = [l1, l2];
+      g.dice = l1;
+      g.dice2 = [l1];
+      g.diceLeft = [l1];
       g.startedAt = g.startedAt || Date.now();
-      const rolled = g.dice;
-      const faces = [l1, l2];
-      const sixNow = ludoSix(g);
+      const rolled = l1;
+      const faces = [l1];
+      const sixNow = l1 === 6;
       // three sixes in a row and the turn is gone
-      g.sixes = (l1 === 6 && l2 === 6) ? (g.sixes || 0) + 1 : 0;
+      g.sixes = l1 === 6 ? (g.sixes || 0) + 1 : 0;
       if (g.sixes >= 3) {
         ludoNext(room);
         broadcast(room);
@@ -3790,7 +3797,9 @@ const server = http.createServer(function (req, res) {
         }
       }
       const six = use === 6;
-      const finishedAll = seat.tokens.every(function (r) { return r >= LUDO_FINISH; });
+      const finishedAll = room.ludoQuick
+        ? seat.tokens.some(function (r) { return r >= LUDO_FINISH; })
+        : seat.tokens.every(function (r) { return r >= LUDO_FINISH; });
       if (finishedAll && !g.winner) {
         g.winner = seat.pid;
         g.order = [seat.pid].concat(seats.filter(function (s) { return s.pid !== seat.pid; }).sort(function (a, b) {
@@ -3802,15 +3811,31 @@ const server = http.createServer(function (req, res) {
         broadcast(room);
         return json(res, 200, { ok: true, won: true, captured: captured });
       }
-      // a six earns another roll, and so does eating an opponent's token, even
-      // when the second die is still being played
-      if (six || captured) g.extraRoll = true;
-      const again = six || !!captured || !!g.extraRoll;
+      // a six earns another roll; eating a token is its own reward, with no bonus roll
+      if (six) g.extraRoll = true;
+      const again = six || !!g.extraRoll;
       if (left.length && ludoAnyMove(g, seat, seats)) { g.dice = left.reduce(function (a, c) { return a + c; }, 0); g.phase = 'move'; }
       else if (again) { g.dice = null; g.dice2 = null; g.diceLeft = []; g.extraRoll = false; g.phase = 'roll'; }
       else { ludoNext(room); }
       broadcast(room);
       return json(res, 200, { ok: true, captured: captured, six: six });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/ludo/quick') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'ludo') return json(res, 400, { error: 'not a ludo room' });
+      if (room.host !== me.id) return json(res, 403, { error: 'only the host can change this' });
+      room.ludoQuick = !!b.on;
+      room.ludo = ludoInit();
+      ludoSeats(room);
+      ludoQuickSetup(room);
+      broadcast(room);
+      return json(res, 200, { ok: true, quick: room.ludoQuick });
     });
   }
 
