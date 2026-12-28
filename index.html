@@ -8085,7 +8085,13 @@ function updBusy() {
 function showUpd() {
   if (UPD_TOLD || updBusy()) return;
   var el = document.getElementById('updBar');
-  if (el) { UPD_TOLD = true; el.classList.add('show'); }
+  if (el) {
+    UPD_TOLD = true;
+    var t = el.querySelector('.ut'), b = el.querySelector('#updBtn');
+    if (t) t.innerHTML = escText(ccT('New update, refresh to get it', 'في نسخة جديدة، حدّث تا تاخدها')) + '<span class="us">' + escText(ccT('You can finish this round first.', 'بتقدر تخلّص هالجولة أول.')) + '</span>';
+    if (b) b.textContent = ccT('Refresh', 'حدّث');
+    el.classList.add('show');
+  }
 }
 function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
