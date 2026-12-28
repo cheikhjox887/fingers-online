@@ -1489,6 +1489,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button id="watchFull" class="hidden" type="button">Full screen</button>
         <button id="watchCams" class="hidden" type="button">Hide cams</button>
         <button id="watchQueueBtn" class="hidden" type="button">Queue</button>
+        <button id="watchModeBtn" class="hidden" type="button">Let everyone control</button>
       </div>
       <div id="watchHead">
         <div id="watchNowTitle">Nothing playing yet</div>
@@ -3549,6 +3550,13 @@ function watchToolsSync(on) {
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn);
   if (big) big.classList.add('hidden');   // the size cycler is the only size control now
+  var mb = $('watchModeBtn');
+  if (mb) {
+    var stw = watchNow(S.state);
+    var isHost = !!(S.state && S.state.host === S.playerId);
+    mb.classList.toggle('hidden', !isHost || !stw.video);
+    mb.textContent = (stw.mode === 'everyone') ? 'Host only' : 'Let everyone control';
+  }
   var qb = $('watchQueueBtn');
   if (qb) qb.classList.toggle('hidden', !WATCH_ZOOM);
   var cams = $('watchCams');
@@ -4793,6 +4801,11 @@ function watchTogglePlay() {
   }
   setTimeout(function () { watchToolsSync(); }, 250);
 }
+$('watchModeBtn').onclick = function () {
+  var w = watchNow(S.state);
+  var want = (w.mode === 'everyone') ? 'host' : 'everyone';
+  post('/api/watch/mode', { code: S.code, playerId: S.playerId, mode: want });
+};
 $('watchQueueBtn').onclick = function () {
   var card = $('watchQueueCard');
   if (!card) return;
