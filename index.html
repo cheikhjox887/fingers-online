@@ -866,7 +866,7 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 .cat[data-cat="teens"][aria-pressed="true"]{background:linear-gradient(135deg,#a3e635,#65a30d);color:#152300}
 .cat[aria-pressed="true"] .pico{stroke:currentColor}
 #gameNhie{--gc:#ec4899}#gameTod{--gc:#f97316}#gameXo{--gc:#38bdf8}#gameHang{--gc:#a3e635}
-#gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}#gameWatch{--gc:#38bdf8}
+#gameOdd{--gc:#8b5cf6}#gameCc{--gc:#ef4444}#gameCcp{--gc:#f97316}#gameLudo{--gc:#f59e0b}#gameSl{--gc:#10b981}#gameWatch{--gc:#38bdf8}
 /* watch together */
 #watchStage{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#07060c;border:1px solid rgba(255,255,255,.1)}
 #ytPlayer,#ytPlayer iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0}
@@ -1038,6 +1038,12 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <button class="gcard" id="gameCc" data-cat="cards" aria-pressed="false" type="button">
           <span class="gcard-ico" aria-hidden="true"></span>
           <span class="gcard-name">Last Card</span>
+          <span class="gcard-cat">Cards · 2-6 players</span>
+          <span class="gcard-check" aria-hidden="true"></span>
+        </button>
+                <button class="gcard" id="gameCcp" data-cat="cards" aria-pressed="false" type="button">
+          <span class="gcard-ico" aria-hidden="true"></span>
+          <span class="gcard-name">Last Card Plus</span>
           <span class="gcard-cat">Cards · 2-6 players</span>
           <span class="gcard-check" aria-hidden="true"></span>
         </button>
@@ -4832,6 +4838,26 @@ function renderHang(st) {
     };
     keys.appendChild(b);
   });
+  // digits are letters in Arabizi: 3 is ع, 7 is ح, 2 is ء, 5 is خ, 9 is ق
+  var drow = document.createElement('div');
+  drow.style.cssText = 'display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin-top:2px';
+  '0123456789'.split('').forEach(function (ch) {
+    var hit = h.guessed.indexOf(ch) > -1;
+    var used = hit || h.wrong.indexOf(ch) > -1;
+    var db = document.createElement('button');
+    db.type = 'button'; db.textContent = ch;
+    db.style.cssText = 'flex:1 1 0;min-width:0;padding:9px 0;border-radius:9px;font-weight:800;font-size:13px;border:1px solid ' + (hit ? '#22c55e' : used ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.2)') + ';background:' + (hit ? 'rgba(34,197,94,.22)' : used ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)') + ';color:#f6f4ff;';
+    db.disabled = used || h.done || !h.twoPlayers || !!h.waiting;
+    db.onclick = function () {
+      post('/api/hang/guess', { code: S.code, playerId: S.playerId, letter: ch }).then(function (r) {
+        if (!r || !r.ok || !r.body) return;
+        if (r.body.hit === false) { hangShake(); Sfx.wrong(); }
+        else if (r.body.hit === true) Sfx.hop(2);
+      });
+    };
+    drow.appendChild(db);
+  });
+  keys.appendChild(drow);
   var end = $('hangEnd');
   end.classList.toggle('hidden', !h.done);
   if (h.done) {
@@ -5074,7 +5100,7 @@ function renderCc(st) {
   }
   var sb = $('ccStackBtn');
   if (sb) {
-    sb.classList.toggle('hidden', !(S.state && S.state.host === S.playerId));
+    sb.classList.toggle('hidden', !(S.state && S.state.host === S.playerId) || !!g.plus);
     sb.textContent = g.stackOn ? ccT('Last Card Plus: on', 'آخر كرت بلس: مفعّل') : ccT('Last Card Plus: off', 'آخر كرت بلس: مسكّر');
     sb.setAttribute('aria-pressed', g.stackOn ? 'true' : 'false');
   }
@@ -5562,7 +5588,7 @@ var PICK_ICONS = {
   gameWatch: '<rect x="2.8" y="4.5" width="18.4" height="12.4" rx="2.4"/><path d="M10.4 8.2v5.2l4.6-2.6z" fill="currentColor" stroke="none"/><path d="M8 20.2h8"/>'
 };
 var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
-var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
+var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ccp', 'Last Card Plus', 'gameCcp'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
 function paintHeroCount() {
   var el = document.getElementById('heroSub');
   if (!el) return;
@@ -6354,11 +6380,13 @@ function propDiceHTML(faces) {
   var f = (faces && faces.length === 2) ? faces : [1, 1];
   return '<div class="dice prop-dice">' + propPips(f[0]) + '</div><div class="dice prop-dice">' + propPips(f[1]) + '</div>';
 }
-function diceFxStart() {
+function diceFxStart(count) {
   diceFxStop();
+  var n = count === 1 ? 1 : 2;
   var d = document.createElement('div');
   d.id = 'diceRollFx';
-  d.innerHTML = '<div class="dice prop-dice big" id="fxA">' + propPips(1) + '</div><div class="dice prop-dice big" id="fxB">' + propPips(1) + '</div>';
+  d.innerHTML = '<div class="dice prop-dice big" id="fxA">' + propPips(1) + '</div>' +
+    (n === 2 ? '<div class="dice prop-dice big" id="fxB">' + propPips(1) + '</div>' : '');
   document.body.appendChild(d);
   d._spin = setInterval(function () {
     var a = document.getElementById('fxA'), b = document.getElementById('fxB');
@@ -6370,9 +6398,10 @@ function diceFxLand(faces) {
   var a = document.getElementById('fxA'), b = document.getElementById('fxB');
   var fx = document.getElementById('diceRollFx');
   if (fx && fx._spin) clearInterval(fx._spin);
-  if (!a || !b) return;
-  a.innerHTML = propPips(faces[0]); b.innerHTML = propPips(faces[1]);
-  a.classList.add('land'); b.classList.add('land');
+  if (!a) return;
+  a.innerHTML = propPips(faces[0]);
+  a.classList.add('land');
+  if (b && faces.length > 1) { b.innerHTML = propPips(faces[1]); b.classList.add('land'); }
 }
 function diceFxStop() {
   var fx = document.getElementById('diceRollFx');
@@ -7002,10 +7031,10 @@ document.addEventListener('click', function (ev) {
     var over = S.state && S.state.sl && S.state.sl.phase === 'over';
     Sfx.roll();
     if (over) { post('/api/sl/next', { code: S.code, playerId: S.playerId }); return; }
-    diceFxStart();
+    diceFxStart(1);
     post('/api/sl/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
       var body = r.body || {};
-      var faces = (body.dice2 && body.dice2.length === 2) ? body.dice2 : [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+      var faces = (body.dice2 && body.dice2.length) ? body.dice2 : [body.dice || 1];
       diceFxLand(faces);
       lastSlDice2 = faces;
       if (body.dice) lastSlDice = body.dice;
@@ -7266,10 +7295,10 @@ document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.id === 'ludoRoll') {
     if (S.state && S.state.ludo && S.state.ludo.phase === 'over') { post('/api/ludo/next', { code: S.code, playerId: S.playerId }); return; }
     Sfx.roll();
-    diceFxStart();
+    diceFxStart(1);
     post('/api/ludo/roll', { code: S.code, playerId: S.playerId }).then(function (r) {
       var body = r.body || {};
-      var faces = (body.dice2 && body.dice2.length === 2) ? body.dice2 : [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+      var faces = (body.dice2 && body.dice2.length) ? body.dice2 : [body.dice || 1];
       diceFxLand(faces);
       lastLudoDice2 = faces;
       if (body.dice) lastLudoDice = body.dice;
@@ -7277,7 +7306,7 @@ document.addEventListener('click', function (ev) {
       setTimeout(diceFxStop, 520);
       if (!r.ok) $('ludoMsg').textContent = body.error || 'Not now.';
       else if (body.forfeit) $('ludoMsg').textContent = ccT('Three sixes in a row. The turn passes.', 'تلات ستّات ورا بعض. الدور راح على غيرك.');
-      else if (body.skipped) $('ludoMsg').textContent = ccT('Rolled ' + faces[0] + ' + ' + faces[1] + '. No legal move, turn passed.', 'طلعت ' + faces[0] + ' + ' + faces[1] + '. ما في حركة، الدور راح على غيرك.');
+      else if (body.skipped) $('ludoMsg').textContent = ccT('Rolled ' + faces[0] + '. No legal move, turn passed.', 'طلعت ' + faces[0] + '. ما في حركة، الدور راح على غيرك.');
       else $('ludoMsg').textContent = '';
     }).catch(function () { diceFxStop(); });
     return;
@@ -8323,7 +8352,10 @@ function setChapter(id) {
   CHAPTER = CHAPTER_META.some(function (c) { return c.id === id; }) ? id : 'lighthouse';
   renderChapters();
 }
-function gameLabel(g) { return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever'; }
+function gameLabel(g) {
+  if (g === 'cc' && S.state && S.state.cc && S.state.cc.plus) return 'Last Card Plus';
+  return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever';
+}
 // one description per game, so no game ever shows another game's cards or rules
 var GAME_NOTE = {
   nhie: 'Everyone answers each card. Points for confessions.',
@@ -8332,6 +8364,7 @@ var GAME_NOTE = {
   xo: 'Both of you pick a square at the same time. Same square burns and nobody gets it. Three in a row wins.',
   hang: 'Both of you get your own word and race to solve it. Six misses and you are out.',
   odd: 'Everyone gets the same secret word except one of you, who gets nothing and has to bluff. Clues, then a vote.',
+  ccp: 'Last Card Plus: Last Card with stacking built in. A Draw 2 takes a Draw 2 or a Wild Draw 4, a Wild Draw 4 takes only another Wild Draw 4, and whoever cannot answer draws the pile.',
   cc: 'Last Card: match the colour or the number, and the first hand to empty wins the round. Call your last card before you play it. Last Card Plus adds stacking: a Draw 2 takes a Draw 2 or a Wild Draw 4, a Wild Draw 4 takes only another Wild Draw 4, and whoever cannot answer draws the pile.',
   ludo: 'Four tokens each. Roll a six to bring one out, land on a token to send it back, and the first to walk all four home wins.',
   sl: 'Roll the die and race to square 100. Overshoot and you bounce back. Jawaker board on our own 100 squares: spikes at 19, 44 and 73 send you back one; bouncers at 25, 58 and 84 push you one forward; trap boxes at 33, 61 and 92 drop you to the snake head below. Power-up squares at 12 (Switch), 27 (Multiplier), 39 (Advancement), 52 (Red Button), 64 (Blizzard), 77 (Shield) and 88 (Reverse): landing on one claims it, you hold one at a time, and you use it before you roll. Turn order is decided by a roll before the first turn.',
@@ -8342,7 +8375,7 @@ var GAME_NOTE = {
   watch: 'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.'
 };
 function setGame(g) {
-  GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : g === 'ihj' ? 'ihj' : 'nhie';
+  GAME = g === 'watch' ? 'watch' : g === 'tod' ? 'tod' : g === 'escape' ? 'escape' : g === 'xo' ? 'xo' : g === 'hang' ? 'hang' : g === 'odd' ? 'odd' : g === 'cc' ? 'cc' : g === 'ccp' ? 'ccp' : g === 'ludo' ? 'ludo' : g === 'sl' ? 'sl' : g === 'c4' ? 'c4' : g === 'prop' ? 'prop' : g === 'bb' ? 'bb' : g === 'ihj' ? 'ihj' : 'nhie';
   $('gameNhie').setAttribute('aria-pressed', GAME === 'nhie' ? 'true' : 'false');
   $('gameTod').setAttribute('aria-pressed', GAME === 'tod' ? 'true' : 'false');
   $('gameEsc').setAttribute('aria-pressed', GAME === 'escape' ? 'true' : 'false');
@@ -8350,6 +8383,7 @@ function setGame(g) {
   $('gameHang').setAttribute('aria-pressed', GAME === 'hang' ? 'true' : 'false');
   $('gameOdd').setAttribute('aria-pressed', GAME === 'odd' ? 'true' : 'false');
   $('gameCc').setAttribute('aria-pressed', GAME === 'cc' ? 'true' : 'false');
+  if ($('gameCcp')) $('gameCcp').setAttribute('aria-pressed', GAME === 'ccp' ? 'true' : 'false');
   $('gameLudo').setAttribute('aria-pressed', GAME === 'ludo' ? 'true' : 'false');
   $('gameSl').setAttribute('aria-pressed', GAME === 'sl' ? 'true' : 'false');
   $('gameC4').setAttribute('aria-pressed', GAME === 'c4' ? 'true' : 'false');
@@ -8399,6 +8433,7 @@ $('gameXo').onclick = function () { setGame('xo'); };
 $('gameHang').onclick = function () { setGame('hang'); };
 $('gameOdd').onclick = function () { setGame('odd'); };
 $('gameCc').onclick = function () { setGame('cc'); };
+$('gameCcp').onclick = function () { setGame('ccp'); };
 $('gameLudo').onclick = function () { setGame('ludo'); };
 $('gameSl').onclick = function () { setGame('sl'); };
 $('gameC4').onclick = function () { setGame('c4'); };
