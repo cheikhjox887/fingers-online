@@ -786,6 +786,7 @@ function ludoState(room, pid) {
     order: (g.order || []).map(function (id) { return nameOf(id); }),
     quick: !!room.ludoQuick,
     safe: LUDO_SAFE,
+    lastCapture: g.lastCapture || null,
     startedAt: g.startedAt
   };
 }
@@ -3939,12 +3940,13 @@ const server = http.createServer(function (req, res) {
             s.tokens = s.tokens.map(function (r) {
               if (r < 0 || r > 50) return r;
               const other = (LUDO_START[s.colour] + r) % 52;
-              if (other === cell) { captured = { colour: s.colour, pid: s.pid }; return -1; }
+              if (other === cell) { captured = { colour: s.colour, pid: s.pid, by: seat.pid, at: Date.now() }; return -1; }
               return r;
             });
           });
         }
       }
+      if (captured) g.lastCapture = captured;
       const six = use === 6;
       const finishedAll = room.ludoQuick
         ? seat.tokens.some(function (r) { return r >= LUDO_FINISH; })
@@ -5110,7 +5112,8 @@ const server = http.createServer(function (req, res) {
       const now = Date.now();
       me.reactAt = me.reactAt || 0;
       if (now - me.reactAt < 700) return json(res, 429, { error: 'slow down' });
-      const REACTS = ['\u064A\u0644\u0627', '\u0648\u0644\u0648!', '\u064A\u0627 \u062D\u0631\u0627\u0645', '\u0647\u0647\u0647\u0647\u0647\u0647', '\u0647\u0647\u0647\u0647\u0647', '\u063A\u0634\u0651\u0627\u0634', '\u0628\u0631\u0627\u0641\u0648'];
+      // every reaction the app can draw has to be allowed here, or the tap does nothing at all
+      const REACTS = ['\u064A\u0644\u0627', '\u0648\u0644\u0648!', '\u064A\u0627 \u062D\u0631\u0627\u0645', '\u0647\u0647\u0647\u0647\u0647\u0647', '\u0647\u0647\u0647\u0647\u0647', '\u063A\u0634\u0651\u0627\u0634', '\u0628\u0631\u0627\u0641\u0648', '\u0646\u0627\u0631', '\u062e\u0644\u0635'];
       const r = String(b.react || '');
       if (REACTS.indexOf(r) === -1) return json(res, 400, { error: 'unknown reaction' });
       me.reactAt = now;
