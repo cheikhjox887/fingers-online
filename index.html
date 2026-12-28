@@ -1589,7 +1589,8 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
             <div id="ludoLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
           </div>
         </div>
-        <button class="btn primary" id="ludoRoll" style="padding:11px;font-size:14px">Roll the dice</button>
+        <button class="btn primary" id="ludoRoll" style="padding:11px;font-size:14px">Roll the die</button>
+        <button class="btn ghost hidden" id="ludoQuickBtn" type="button" style="padding:6px 10px;font-size:11px">Quick Mode: off</button>
         <div id="ludoMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       </div>
       <div id="ludoBoard" style="position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);overflow:hidden"></div>
@@ -1609,7 +1610,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
             <div id="slLine" style="font-size:12px;line-height:1.35;color:#cfc7e6;margin-top:2px"></div>
           </div>
         </div>
-        <button class="btn primary" id="slRoll" style="padding:11px;font-size:14px">Roll the dice</button>
+        <button class="btn primary" id="slRoll" style="padding:11px;font-size:14px">Roll the die</button>
         <div id="slMsg" style="font-size:12px;color:#fda4af;min-height:14px"></div>
       </div>
       <div id="slBoard" style="position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;background:#120c1e;border:1px solid rgba(255,255,255,.12);overflow:hidden"></div>
@@ -6950,7 +6951,7 @@ function renderSl(st) {
   var last = g.last;
   $('slLine').textContent = g.phase === 'over'
     ? (g.winnerName ? ccT(g.winnerName + ' reached 100.', g.winnerName + ' وصل ١٠٠.') : ccT('Game over.', 'خلصنا.'))
-    : (mine ? 'Roll the dice. Ladders take you up, snakes take you down.' : 'Waiting for ' + g.turnName + '.')
+    : (mine ? 'Roll the die. Ladders take you up, snakes take you down, and overshooting 100 bounces you back.' : 'Waiting for ' + g.turnName + '.')
       + (last && last.move === 'ladder' ? ' Someone climbed a ladder.' : last && last.move === 'snake' ? ' Someone slid down a snake.' : '');
   $('slScores').innerHTML = (g.players || []).map(function (p) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + SL_C[p.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(p.name) + (p.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + (p.pos || 0) + '</span></div>';
@@ -6997,6 +6998,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   if (ev.target && ev.target.id === 'slAgain') { post('/api/sl/next', { code: S.code, playerId: S.playerId }); }
+  if (ev.target && ev.target.id === 'ludoQuickBtn') { post('/api/ludo/quick', { code: S.code, playerId: S.playerId, on: !(S.state && S.state.ludo && S.state.ludo.quick) }); }
 });
 
 // ---- ludo --------------------------------------------------------------
@@ -7165,6 +7167,12 @@ function renderLudo(st) {
   (g.tokens || []).forEach(function (t) { LUDO_PREV[t.pid + '-' + t.i] = { r: t.r, x: t.x, y: t.y }; });
   if (g.dice) lastLudoDice = g.dice;
   if (g.dice2) lastLudoDice2 = g.dice2;
+  var lq = $('ludoQuickBtn');
+  if (lq) {
+    lq.classList.toggle('hidden', !(S.state && S.state.host === S.playerId));
+    lq.textContent = g.quick ? ccT('Quick Mode: on', 'وضع سريع: مفعّل') : ccT('Quick Mode: off', 'وضع سريع: مسكّر');
+    lq.setAttribute('aria-pressed', g.quick ? 'true' : 'false');
+  }
   $('ludoDice').innerHTML = propDiceHTML(g.dice2 || lastLudoDice2);
   $('ludoDice').style.opacity = 1;
   $('ludoDice').classList.toggle('hot', !!(g.myTurn && g.phase !== 'over'));
