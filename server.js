@@ -1161,7 +1161,10 @@ function ihjScore(g, room) {
     const vals = ids.map(function (id) { return { id: id, v: norm((g.answers[id] || {})[c.id] || '') }; });
     const counts = {};
     vals.forEach(function (x) { if (x.v) counts[x.v] = (counts[x.v] || 0) + 1; });
-    table[c.id] = vals.map(function (x) { return { id: x.id, text: x.v, pts: x.v ? (counts[x.v] > 1 ? 5 : 10) : 0 }; });
+    table[c.id] = vals.map(function (x) {
+      const shown = String((g.answers[x.id] || {})[c.id] || '').trim().replace(/\s+/g, ' ');
+      return { id: x.id, text: shown, pts: x.v ? (counts[x.v] > 1 ? 5 : 10) : 0 };
+    });
     table[c.id].forEach(function (x) { gained[x.id] += x.pts; });
   });
   ids.forEach(function (id) { g.scores[id] = (g.scores[id] || 0) + gained[id]; });
@@ -2661,6 +2664,15 @@ const server = http.createServer(function (req, res) {
       g.stopAt = Date.now() + 4000;
       g.stoppedBy = me.name || '';
       broadcast(room);
+      const stopCode = room.code;
+      setTimeout(function () {
+        const r2 = rooms.get(stopCode);
+        if (!r2 || r2.game !== 'ihj') return;
+        const g2 = ihjRoom(r2);
+        if (g2.phase !== 'stopping') return;
+        ihjScore(g2, r2);
+        broadcast(r2);
+      }, 4200);
       return json(res, 200, { ok: true });
     });
   }

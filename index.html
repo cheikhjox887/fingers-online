@@ -4013,7 +4013,7 @@ function renderIhj(st) {
   }
   if ($('ihjSub')) $('ihjSub').textContent = (g.scores || []).map(function (x) { return x.name + ' ' + x.pts; }).join(' · ');
   if (form && (g.phase === 'play' || g.phase === 'stopping')) {
-    var sig = (g.letter || '') + '|' + g.phase + '|' + g.cats.map(function (c) { return c.id; }).join(',');
+    var sig = LANG + '|' + (g.letter || '') + '|' + g.phase + '|' + g.cats.map(function (c) { return c.id; }).join(',');
     if (form.getAttribute('data-sig') !== sig) {
       form.setAttribute('data-sig', sig);
       form.innerHTML = '';
@@ -8355,6 +8355,7 @@ function langSet(next) {
   });
   propFitNames(document);
   if (LAST_RES_CARD) drawResultCard(LAST_RES_CARD);
+  try { if (S && S.state) render(S.state); } catch (e) {}
 }
 function langToggle() { langSet(LANG === 'ar' ? 'en' : 'ar'); }
 // keep up with everything the game renders after this point
@@ -8660,6 +8661,9 @@ Object.assign(AR, {
   'CLUES SO FAR': 'الكلمات لهلق',
   'The reveal.': 'النتيجة.',
   'Next round': 'جولة تانية',
+  'Categories': 'الفئات',
+  'Stop!': 'ستوب!',
+  'Draw a letter': 'اسحب حرف',
   'The crew caught the imposter': 'الشباب لقطوا الجاسوس',
   'The imposter got away': 'الجاسوس هرب',
   'WHO VOTED FOR WHOM': 'مين صوّت لمين',
