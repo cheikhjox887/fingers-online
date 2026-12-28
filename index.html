@@ -5309,6 +5309,21 @@ var CC_COLOUR_AR = { cedar: 'أرز', wave: 'موجة', mountain: 'جبل', sun:
 // the table speaks the page's language, and names stay isolated inside Arabic
 function ccT(en, ar) { return LANG === 'ar' ? ar : en; }
 var ccToastT = null;
+
+// put each avatar's centre on the ring's line, whatever the seat's own column looks like
+function ccSeatAlign() {
+  var seats = document.querySelectorAll('#ccRingOpp .cc-ro');
+  for (var i = 0; i < seats.length; i++) {
+    var ro = seats[i], av = ro.querySelector('.av');
+    if (!av) continue;
+    var rr = ro.getBoundingClientRect(), ar = av.getBoundingClientRect();
+    if (!rr.width || !ar.width) continue;
+    var ax = (ar.left + ar.width / 2) - (rr.left + rr.width / 2);
+    var ay = (ar.top + ar.height / 2) - (rr.top + rr.height / 2);
+    ro.style.setProperty('--ax', ax.toFixed(1) + 'px');
+    ro.style.setProperty('--ay', ay.toFixed(1) + 'px');
+  }
+}
 function ccToast(m) { var el = $('ccMsg'); if (!el) return; el.textContent = m || ''; el.classList.toggle('on', !!m);
   if (ccToastT) { clearTimeout(ccToastT); ccToastT = null; }
   if (m) ccToastT = setTimeout(function () { el.classList.remove('on'); }, 1500); }
@@ -5452,6 +5467,7 @@ function renderCc(st) {
   }
   $('ccTop').outerHTML = lcCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { size: 'pile', attrs: 'id="ccTop"' });
   try { var rgw = $('ccRing').getBoundingClientRect().width || 304; var tp = $('ccTop'); if (tp) tp.style.zoom = (rgw / 304).toFixed(3); } catch (e) {}
+  ccSeatAlign();
   var chip = $('ccSuitChip');
   if (chip) {
     var ch = g.colour && CC_COLOUR_HEX[g.colour] ? g.colour : '';
@@ -10714,7 +10730,7 @@ body.cc-lock .cc-ro.pos-top{top:34px!important}
   align-items:center!important;justify-content:center!important;gap:2px!important}
 #ccRing{--d:min(304px, calc(100cqw - 80px), calc(100cqh - 24px))!important;width:var(--d)!important;height:var(--d)!important;
   max-width:none!important;flex:none!important;position:relative!important}
-.cc-ro.pos-top{top:calc(-1 * min(44px, calc(var(--d,304px) * 0.16)))!important}
+
 /* 11. one radial fill and one inner highlight, nothing else */
 #ccRing{background:radial-gradient(circle,#6C5B3B 0%,#4D3F27 55%,#30271A 100%) padding-box,
   conic-gradient(from 0deg,#F7B92B,#FFF0C2,#F7B92B,#FFF0C2,#F7B92B) border-box!important;
@@ -10806,6 +10822,12 @@ body.cc-lock #callStrip.floatcall #callBar{pointer-events:auto!important}
 
 .lc-hand .lc-corner.tl .lc-v,.lc-hand .lc-corner.br .lc-v{font-size:var(--ccRank,34px)!important;line-height:1!important}
 .lc-hand .lc-corner.tl{left:5px!important;top:5px!important}
+
+/* the seats straddle the ring: each avatar's centre sits on the ring's own line */
+.cc-ro{--ax:0px;--ay:0px}
+.cc-ro.pos-top{top:0!important;transform:translate(calc(-50% - var(--ax)), calc(-50% - var(--ay)))!important}
+.cc-ro.pos-left{top:50%!important;left:0!important;transform:translate(calc(-50% - var(--ax)), calc(-50% - var(--ay)))!important}
+.cc-ro.pos-right{top:50%!important;right:0!important;transform:translate(calc(50% - var(--ax)), calc(-50% - var(--ay)))!important}
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
