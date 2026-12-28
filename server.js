@@ -4407,12 +4407,25 @@ const server = http.createServer(function (req, res) {
       if (h.mode === 'set' && h.setter === me.id) return json(res, 400, { error: 'you set this word' });
       if (h.mode === 'set' && !h.words[me.id]) return json(res, 400, { error: 'waiting for the word' });
       if (h.done) return json(res, 400, { error: 'game over' });
-      const letter = hangNormAr(String(b.letter || '').toLowerCase().slice(0, 1));
-      if (!/^[a-z0-9]$/.test(letter) && !/^[\u0600-\u06FF]$/.test(letter)) return json(res, 400, { error: 'a letter or a number, please' });
+      const raw = hangNormAr(String(b.letter || '').toLowerCase().trim());
       const g = h.guessed[me.id] = h.guessed[me.id] || [];
       const bad = h.wrong[me.id] = h.wrong[me.id] || [];
-      if (g.indexOf(letter) > -1 || bad.indexOf(letter) > -1) return json(res, 400, { error: 'already tried' });
       const word = h.words[me.id] || '';
+      // a whole word typed in is a word guess: right and you are done, wrong and it costs a miss
+      if (raw.length > 1) {
+        const flat = function (x) { return String(x || '').replace(/[^a-z\u0600-\u06FF]/g, ''); };
+        const mark = '=' + raw;
+        if (bad.indexOf(mark) > -1) return json(res, 400, { error: 'already tried' });
+        if (flat(word) === flat(raw)) { h.done = true; h.winner = me.id; broadcast(room); return json(res, 200, { ok: true, hit: true, word: true }); }
+        bad.push(mark);
+        if (bad.length >= 6) { h.done = true; h.winner = room.players.filter(function (p) { return p.id !== me.id; }).map(function (p) { return p.id; })[0] || null; }
+        broadcast(room);
+        return json(res, 200, { ok: true, hit: false, word: true });
+      }
+      // letters only: no digits, and nothing but a single letter counts as a letter guess
+      if (!/^[a-z]$/.test(raw) && !/^[\u0600-\u06FF]$/.test(raw)) return json(res, 400, { error: 'letters only, or the whole word' });
+      const letter = raw;
+      if (g.indexOf(letter) > -1 || bad.indexOf(letter) > -1) return json(res, 400, { error: 'already tried' });
       if (word.indexOf(letter) > -1) g.push(letter); else bad.push(letter);
       if (hangSolved(h, me.id)) { h.done = true; h.winner = me.id; }
       else if (bad.length >= 6) { h.done = true; h.winner = room.players.filter(function (p) { return p.id !== me.id; }).map(function (p) { return p.id; })[0] || null; }
