@@ -1780,6 +1780,9 @@ function loadRooms() {
       if (!r.name) r.name = 'Room';
       if (typeof r.public !== 'boolean') r.public = false;
       if (typeof r.locked !== 'boolean') r.locked = false;
+      // older rooms stored the two ideas separately: a locked room is a private room
+      if (r.locked) r.public = false;
+      r.locked = !r.public;
       if (!Array.isArray(r.lockedIn)) r.lockedIn = [];
       if (typeof r.started !== 'boolean') r.started = false;
       if (r.game !== 'tod' && r.game !== 'escape') r.game = 'nhie';
@@ -1954,7 +1957,7 @@ function publicState(room, forPid) {
     lang: room.lang || 'en',
     react: room.react || null,
     public: !!room.public,
-    locked: !!room.locked,
+    locked: !room.public,
     game: room.game || 'nhie',
     mature: !!room.mature,
     category: room.category || 'popular',
@@ -2766,7 +2769,6 @@ const server = http.createServer(function (req, res) {
       const code = String(b.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room with that code' });
-      if (room.locked) return json(res, 403, { error: 'This room is locked. The host has to unlock it.', locked: true });
       if (Array.isArray(room.kicked) && room.kicked.length && b.device && room.kicked.indexOf(String(b.device)) > -1) {
         return json(res, 403, { error: 'you were removed from this room', kicked: true });
       }
@@ -4691,10 +4693,9 @@ const server = http.createServer(function (req, res) {
   if (req.method === 'GET' && p === '/api/public') {
     const list = [];
     rooms.forEach(function (r) {
-      if (!r.public || r.locked) return;
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
-      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label });
+      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: !r.public });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });
@@ -4706,7 +4707,7 @@ const server = http.createServer(function (req, res) {
       const out = codes.map(function (c) {
         const r = rooms.get(String(c || '').toUpperCase());
         if (!r) return { code: c, alive: false };
-        return { code: r.code, alive: true, name: r.name || 'Room', public: !!r.public, locked: !!r.locked, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, players: r.players.filter(function (x) { return x.connected; }).length, started: !!r.started };
+        return { code: r.code, alive: true, name: r.name || 'Room', public: !!r.public, locked: !r.public, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, players: r.players.filter(function (x) { return x.connected; }).length, started: !!r.started };
       });
       return json(res, 200, { rooms: out });
     });
@@ -4741,16 +4742,17 @@ const server = http.createServer(function (req, res) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
+      // locked means private: one state, the same one the create screen sets
       const want = !!b.locked;
+      room.public = !want;
       room.locked = want;
-      if (want) {
-        room.lockedIn = room.players.filter(function (x) { return x.connected; }).map(function (x) { return x.id; });
-        if (room.lockedIn.indexOf(room.host) === -1) room.lockedIn.push(room.host);
-      } else {
-        room.lockedIn = [];
+      if (b.pin !== undefined) {
+        const pin = String(b.pin || '').trim();
+        room.pinHash = /^[0-9]{4,8}$/.test(pin) ? pinHash(pin) : null;
       }
+      if (!want) room.lockedIn = [];
       broadcast(room);
-      return json(res, 200, { ok: true, locked: !!room.locked, inside: (room.lockedIn || []).length });
+      return json(res, 200, { ok: true, locked: want, public: !!room.public, hasPin: !!room.pinHash });
     });
   }
 
