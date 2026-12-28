@@ -3527,9 +3527,9 @@ function watchFloatTick() {
   if (hb) hb.textContent = ($('callStrip') && $('callStrip').classList.contains('floatcall')) ? ccT('End', 'اطلع') : ccT('Leave call', 'اطلع من المكالمة');
   var on = !!(rv.classList.contains('watchmode') && watchIsPlaying() && (typeof CALL !== 'undefined') && CALL.on);
   rv.classList.toggle('watchplaying', on);
-  // the strip floats only while the movie is enlarged: in the room view it keeps
-  // its own row, so it can never sit on the header or the participant row
-  callFloat(on && WATCH_ZOOM);
+  // Watch Together gets the same floating call as the game rooms: the strip stays on <body>,
+  // above the stage, and can be dragged, enlarged and shrunk there too
+  callFloat(true);
   watchToolsSync(on);
   var rb = $('resetBtn');
   if (rb) rb.classList.toggle('hidden', !rv.classList.contains('watchmode'));
@@ -6030,6 +6030,9 @@ function paintHeroCount() {
 paintHeroCount();
 function gpOpen() {
   var cur = S.state && S.state.game;
+  // the room plays the Plus rule set whenever its plus flag is on, so the picker has to say
+  // "Last Card Plus" for that room even though the room's game family is plain "cc"
+  if (cur === 'cc' && S.state && (S.state.ccPlus || (S.state.cc && S.state.cc.plus))) cur = 'ccp';
   var grid = document.getElementById('gpGrid');
   if (!grid) return;
   grid.innerHTML = GP_GAMES.map(function (g) {
