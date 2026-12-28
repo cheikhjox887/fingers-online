@@ -1395,7 +1395,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
         <div class="top"><span id="xoStatus">Round 1</span><span id="xoYou"></span></div>
         <div>
           <div class="eyebrow">X O · one square each turn</div>
-          <p class="q" id="xoLine" style="font-size:16px;line-height:1.38;font-weight:700">X starts. Take a square, then it is their turn. Three in a row wins.</p>
+          <p class="q" id="xoLine" style="font-size:16px;line-height:1.38;font-weight:700">You both pick a square at the same time. The same square burns and nobody gets it. Three in a row wins.</p>
         </div>
         <div id="xoSub" style="font-size:12px;opacity:.9"></div>
       </div>
@@ -4503,7 +4503,7 @@ function renderXo(st) {
       else if (mk === 'O') b.innerHTML = '<svg viewBox="0 0 40 40" style="width:56%;height:56%;display:block" aria-hidden="true"><circle cx="20" cy="20" r="10.6" fill="none" stroke="#5ee9a4" stroke-width="4.4"/></svg>';
       else b.textContent = mk;
     }
-    b.disabled = x.done || !!cell || !x.twoPlayers || !x.myTurn;
+    b.disabled = x.done || !!cell || !x.twoPlayers || x.myPick != null;
     if (x.line && x.line.indexOf(i) > -1) b.style.boxShadow = 'inset 0 0 0 2px rgba(255,209,102,.9),0 0 22px rgba(255,209,102,.28)';
     b.onclick = function () { post('/api/xo/pick', { code: S.code, playerId: S.playerId, cell: i }); };
     grid.appendChild(b);
@@ -4512,7 +4512,7 @@ function renderXo(st) {
   $('xoYou').textContent = 'You ' + x.myWins + ' – ' + x.oppWins + ' them';
   $('xoLine').textContent = x.done
     ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
-    : (x.myTurn ? ccT('Your turn. Tap a square.', 'دورك. اضغط ع مربع.') : ccT('Their turn…', 'دور رفيقك…'));
+    : (x.myPick != null ? (x.oppPicked ? ccT('Revealing…', 'عم نكشف…') : ccT('Picked. Waiting for them…', 'اخترت. ناطرينو…')) : ccT('Tap a square. You both pick at once.', 'اضغط ع مربع. انتو التنين بتختاروا بنفس الوقت.'));
   $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.');
   var end = $('xoEnd');
   end.classList.toggle('hidden', !x.done);
@@ -9707,7 +9707,7 @@ Object.assign(AR, {
   'Watching your partner guess. No board on this side.': 'عم تنتظر شريكك يخمّن. ما في لوحة ع هالجهة.',
   'Waiting for a second player.': 'ناطرين لاعب تاني.',
   'X O · one square each turn': 'إكس أو · مربع كل دور',
-  'X starts. Take a square, then it is their turn. Three in a row wins.': 'إكس بيبلّش. خود مربع، وبعدها دورو. تلاتة عالخط بيفوزوا.',
+  'You both pick a square at the same time. The same square burns and nobody gets it. Three in a row wins.': 'إكس بيبلّش. خود مربع، وبعدها دورو. تلاتة عالخط بيفوزوا.',
   'New game': 'لعبة جديدة',
   'Nobody won. The board ran out.': 'ما حد فاز. اللوح خلص.',
   'You won.': 'ربحت.',
