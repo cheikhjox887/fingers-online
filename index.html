@@ -1577,7 +1577,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <div class="bb-lbl" id="bbYou">YOU</div>
           <div class="bb-num" id="bbScore">0</div>
         </div>
-        <div class="bb-vs">VS</div>
+        <div class="bb-vs" id="bbVs">VS</div>
         <div class="bb-card bb-card-r" id="bbOppCard">
           <div class="bb-lbl" id="bbOppName">THEM</div>
           <div class="bb-num bb-num-r" id="bbOppScore">0</div>
@@ -6814,6 +6814,7 @@ function renderBb(st) {
     tray.innerHTML = html;
   }
   if ($('bbTurn')) $('bbTurn').textContent = ccT('BLAST', 'بلاست');
+  if ($('bbVs')) $('bbVs').textContent = ccT('VS', 'ضد');
   if ($('bbYou')) $('bbYou').textContent = ccT('YOU', 'انت');
   $('bbScore').textContent = g.score;
   if (BB_LASTSCORE >= 0 && g.score > BB_LASTSCORE) {
@@ -8979,6 +8980,7 @@ Object.assign(AR, {
   'Snakes & Ladders': 'الحيّة والسلّم',
   '4 in a Row': 'أربعة ع خط',
   'Escape Room': 'غرفة الهروب',
+  'Blast': 'بلاست',
   'Beyti': 'بيتي',
   'XO': 'إكس أو',
   'X O': 'إكس أو',
