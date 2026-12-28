@@ -526,14 +526,16 @@ function ccStart(room) {
   }
   g.discard = [first];
   g.colour = first.c;
-  g.turn = 0;
+  // Jawaker: the dealer is chosen at random and the player to their left starts, so the
+  // seat that opens the round is random rather than always the host
+  g.turn = Math.floor(Math.random() * Math.max(1, g.order.length));
   g.pending = 0; g.pendingKind = null;
   if (first.v === 'skip' || first.v === 'rev' || first.v === 'draw2') {
     // the opener hits the first player: they lose the turn, or pick up two and lose it
-    const firstPid = g.order[0];
+    const firstPid = g.order[g.turn];
     if (first.v === 'draw2') g.hands[firstPid] = (g.hands[firstPid] || []).concat(ccDraw(g, 2));
     if (first.v === 'rev') g.dir = -1;
-    g.turn = 1 % Math.max(1, g.order.length);
+    g.turn = (g.turn + 1) % Math.max(1, g.order.length);
     g.opener = first.v;
   } else g.opener = null;
   g.startedAt = Date.now();
