@@ -3846,13 +3846,8 @@ setInterval(function () {
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
-      if (room.host !== me.id) return json(res, 403, { error: 'only the host can change this' });
-      if (room.ccPlus) return json(res, 400, { error: 'Last Card Plus always stacks' });
-      room.ccStack = !!b.on;
-      const g = ccRoom(room);
-      g.stackOn = room.ccStack;
-      broadcast(room);
-      return json(res, 200, { ok: true, stackOn: room.ccStack });
+      // the mode is picked when the room is created and does not change inside it
+      return json(res, 400, { error: 'the mode is chosen when the room is created' });
     });
   }
 
