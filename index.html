@@ -726,14 +726,14 @@ html[dir="rtl"] .ps-row span{font-size:11.5px}
 #ccOpp .oppfan .lc-back{position:absolute;left:50%;top:0;width:22px;height:32px;border-width:2px;border-radius:6px;transform-origin:50% 120%}
 #ccOpp .oppname{font-size:10.5px;font-weight:800;color:#cfc7e6;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ccOpp .oppn{font-size:10px;font-weight:800;color:#ffd166}
-#ccMid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 8px 8px;margin:4px 0 auto;
+#ccMid{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:10px 8px 8px;margin:4px 0 auto;
   border-radius:22px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 16px 34px rgba(0,0,0,.30)}
-#ccRow{display:flex;align-items:center;justify-content:center;gap:24px}
+#ccRow{display:flex;align-items:center;justify-content:center;gap:24px;margin:auto 0}
 #ccPileWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
 #ccStatus{flex:0 0 auto;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 6px}
 #ccLine{font-size:13px;line-height:1.25;font-weight:700;color:#efeaff}
 #ccMsg{font-size:11px;color:#fda4af;min-height:13px}
-#ccHandWrap{flex:1 1 auto;min-height:150px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#ccHandWrap{flex:0 0 auto;min-height:150px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
 #ccStatus{padding:6px 0 4px}
 #ccHandCount{flex:0 0 auto;text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6f6890;font-weight:800;padding-bottom:2px}
 #ccStage .lc.lc-pile{width:122px;height:178px}
@@ -1577,13 +1577,13 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
           <div id="ccStatus">
             <div id="ccLine">Match the colour or the number.</div>
             <div id="ccMsg"></div>
-            <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center;margin:2px 0 0"></div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:2px">
+              <div id="ccScoreLine" style="font-size:11.5px;color:#cfc7e6;text-align:center"></div>
+              <button class="hidden" id="ccStackBtn" type="button" style="min-height:0;height:auto;padding:1px 6px;font-size:9.5px;line-height:1.5;background:transparent;border:0;color:#9a93b8;text-decoration:underline;opacity:.85">Last Card Plus: off</button>
+            </div>
           </div>
         </div>
         <div id="ccHandWrap">
-          <div id="ccStackRow" style="display:flex;justify-content:center;margin:2px 0 0;opacity:.6">
-            <button class="btn ghost hidden" id="ccStackBtn" type="button" style="padding:3px 9px;font-size:10px;background:transparent;border:1px dashed rgba(255,255,255,.25)">Last Card Plus: off</button>
-          </div>
           <div id="ccHandCount"></div>
           <div id="ccHand"></div>
         </div>
@@ -4984,33 +4984,45 @@ function ccLayoutHand() {
   var stageRect = stage ? stage.getBoundingClientRect() : { left: 0, width: 390 };
   var stageW = Math.round(stageRect.width) || window.innerWidth || 390;
   var edge = 18, safeW = stageW - edge * 2;
-  // one row, always: the fan shrinks its cards and its step until every card sits inside the
-  // screen with a margin, and every rank stays visible
+  // the fan keeps the centre number readable: cards shrink to that floor first, then the
+  // sliver tightens, and only if it still cannot fit does the hand scroll sideways
   var rows = 1;
   var availW = hand.clientWidth || safeW;
   var margin = 10;
-  var W = Math.max(120, availW - margin * 2);
-  var cardW = n >= 9 ? 74 : n >= 7 ? 78 : 84;
-  var stepRow = n > 1 ? (W - cardW) / (n - 1) : 0;
+  var W = Math.max(140, availW - margin * 2);
+  var READABLE_W = 64;
+  var cardW = n === 1 ? 84 : (n <= 4 ? 84 : n <= 6 ? 78 : READABLE_W);
   var minSliver = 26;
+  if (n > 1) {
+    // widen the cards again while there is room for a generous sliver
+    for (var cw = 84; cw > READABLE_W; cw -= 4) {
+      if ((W - cw) / (n - 1) >= 34) { cardW = cw; break; }
+    }
+  }
+  var stepRow = n > 1 ? (W - cardW) / (n - 1) : 0;
+  var scrolls = false;
   if (n > 1 && stepRow < minSliver) {
     stepRow = minSliver;
-    cardW = Math.max(48, W - (n - 1) * stepRow);
+    cardW = READABLE_W;
+    if ((n - 1) * stepRow + cardW > W) { stepRow = Math.max(14, (W - cardW) / (n - 1)); }
+    if ((n - 1) * stepRow + cardW > W) { scrolls = true; }
   }
   var cardH = Math.round(cardW * 1.47);
   var handH = cardH + 30;
   var wrapEl0 = $('ccHandWrap');
   var roomH0 = wrapEl0 ? wrapEl0.clientHeight : 0;
   if (roomH0 && handH > roomH0) {
-    var kk = Math.max(0.6, (roomH0 - 20) / cardH);
+    var kk = Math.max(0.7, (roomH0 - 20) / cardH);
     cardW = Math.round(cardW * kk);
     cardH = Math.round(cardH * kk);
     stepRow = n > 1 ? Math.min(stepRow, (W - cardW) / (n - 1)) : 0;
     handH = cardH + 20;
   }
   var rowW = (n - 1) * stepRow + cardW;
-  var startX = Math.max(margin, (availW - rowW) / 2);
-  if (startX + rowW > availW - margin) startX = Math.max(margin, availW - margin - rowW);
+  var startX = scrolls ? margin : Math.max(margin, (availW - rowW) / 2);
+  if (!scrolls && startX + rowW > availW - margin) startX = Math.max(margin, availW - margin - rowW);
+  hand.style.width = scrolls ? (rowW + margin * 2) + 'px' : '';
+  if (wrapEl0) { wrapEl0.style.overflowX = scrolls ? 'auto' : 'hidden'; }
   var rotStep = n > 1 ? Math.min(2.2, 12 / (n - 1)) : 0;
   hand.style.height = handH + 'px';
   var i, el, rot, lift;
@@ -5030,6 +5042,16 @@ function ccLayoutHand() {
     el.style.transform = 'translateY(' + (-lift).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
     el.style.zIndex = String(10 + i);
     el.setAttribute('data-lift', (-lift).toFixed(1));
+  }
+  if (scrolls && wrapEl0) {
+    // keep the card you are about to play in view
+    var playEl = null;
+    for (i = 0; i < n; i++) { if (kids[i].classList.contains('playable')) { playEl = kids[i]; break; } }
+    var keep = playEl || kids[Math.min(n - 1, 0)];
+    if (keep) {
+      var kleft = startX + (keep === kids[0] ? 0 : (Array.prototype.indexOf.call(kids, keep) * stepRow));
+      wrapEl0.scrollLeft = Math.max(0, kleft - margin - 20);
+    }
   }
   var union = function () {
     var l = 1e9, r = -1e9, b = -1e9;
