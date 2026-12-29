@@ -9658,7 +9658,9 @@ function updBusy() {
   return true;
 }
 function showUpd() {
-  if (UPD_TOLD || updBusy()) return;
+  // a strip over the room is not an interruption: it shows wherever he is, and nothing moves
+  // until he taps it
+  if (UPD_TOLD) return;
   var el = document.getElementById('updBar');
   if (el) {
     UPD_TOLD = true;
@@ -9671,19 +9673,26 @@ function showUpd() {
 function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d || !d.build) return;
+    if (d.test) return;              // the test deployment changes all day: never nag there
     if (!BUILD) { BUILD = d.build; return; }
     if (d.build !== BUILD) {
-      // a phone that opens on an older build catches up by itself: one quiet reload, once per
-      // build, and only when nothing is in progress
-      var key = 'fg-reloaded-' + d.build;
-      try { if (!updBusy() && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.reload(); return; } } catch (e) {}
+      // nothing moves on its own, not even on the home page: he taps when he is ready, and the
+      // tap puts him back in the room he was in
       showUpd();
     }
   }).catch(function () {});
 }
 window.__checkVersion = checkVersion;
 window.__showUpd = showUpd;
-document.addEventListener('click', function (e) { if (e.target && e.target.id === 'updBtn') location.reload(); });
+document.addEventListener('click', function (e) {
+  if (!e.target || e.target.id !== 'updBtn') return;
+  // he tapped: say it is updating, arm the stuck-screen watchdog, and reload onto the new build.
+  // the session is already stored, so the reload puts him back in the same room as the same player
+  try { sessionStorage.setItem('fingers-updating', String(Date.now())); } catch (err) {}
+  e.target.disabled = true;
+  e.target.textContent = ccT('Updating...', 'عمّال يحدّث...');
+  setTimeout(function () { location.reload(); }, 120);
+});
 checkVersion();
 setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
@@ -11002,3 +11011,6 @@ function appInit() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', appInit); else appInit();
 langSet(LANG);
+
+
+window.__fingersBooted = true;
