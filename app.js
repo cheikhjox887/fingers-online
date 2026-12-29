@@ -2305,8 +2305,11 @@ function callFloat(on) {
     var ws = $('watchSheet');
     if (ws && bar.parentNode !== ws) ws.appendChild(bar);
     // small: the people sit in the column under the video. big and full: the video covers
-    // the column, so the people float over it and the call stays visible in every size.
-    strip.classList.toggle('floatcall', document.body.classList.contains('watchzoom'));
+    // the column, so the call becomes the same draggable 132 square a game room uses.
+    strip.classList.remove('floatcall');
+    var wz0 = document.body.classList.contains('watchzoom');
+    document.body.classList.toggle('callview', !!(wz0 && typeof CALL !== 'undefined' && CALL.on));
+    if (wz0 && typeof CALL !== 'undefined' && CALL.on) setTimeout(function () { if (window.callSquareClean) window.callSquareClean(); if (!document.body.classList.contains('callfull') && window.callSquarePlace) window.callSquarePlace(); }, 60);
     var rv0 = $('roomView');
     if (rv0) rv0.classList.remove('callbig');
     return;
@@ -2536,7 +2539,7 @@ function watchToolsSync(on) {
   var inWatchZoom = !!(document.body.classList.contains('watchroom') && document.body.classList.contains('watchzoom'));
   var callOnNow = !!(typeof CALL !== 'undefined' && CALL.on);
   document.body.classList.toggle('callview', !!(inWatchZoom && callOnNow));
-  if (inWatchZoom && callOnNow && window.callSquarePlace) window.callSquarePlace();
+  if (inWatchZoom && callOnNow) { if (window.callSquareClean) window.callSquareClean(); if (!document.body.classList.contains('callfull') && window.callSquarePlace) window.callSquarePlace(); }
   var qb = $('watchQueueBtn');
   if (qb) qb.classList.toggle('hidden', !WATCH_ZOOM);
   var cams = $('watchCams');
@@ -4144,8 +4147,11 @@ function wrViewPaint() {
     keys.forEach(function (k) { ctl.style.removeProperty(k); });
     ctl.style.removeProperty('flex');
   }
+  // the watch room's call square keeps its own seat and its own saved spot: the docked-row
+  // rules below must never take its inline position away
+  if (document.body.classList.contains('watchroom') && document.body.classList.contains('callview')) return;
   if (!strip) return;
-  var on = zoom && strip.classList.contains('floatcall');
+  var on = zoom && strip.classList.contains('floatcall') && !document.body.classList.contains('callview');
   var tiles = [].slice.call(strip.querySelectorAll(':scope > div[id^="tile-"]'));
   if (on) {
     strip.style.setProperty('position','fixed','important');
@@ -5942,6 +5948,18 @@ function callViewVisible() {
   }
   return false;
 }
+// the watch room's square must not inherit the old docked-row inline styling
+function callSquareClean() {
+  var st = $('callStrip');
+  if (!st) return;
+  ['position', 'left', 'right', 'top', 'bottom', 'display', 'flex-direction', 'align-items', 'gap', 'padding',
+    'height', 'width', 'max-width', 'max-height', 'background', 'border', 'border-radius', 'z-index', 'opacity',
+    'pointer-events', 'overflow-x', 'overflow-y', 'transform'].forEach(function (k) { st.style.removeProperty(k); });
+  [].slice.call(st.querySelectorAll(':scope > div[id^="tile-"]')).forEach(function (t) {
+    ['width', 'height', 'flex', 'border-radius', 'aspect-ratio'].forEach(function (k) { t.style.removeProperty(k); });
+  });
+}
+window.callSquareClean = callSquareClean;
 function callShow() {
   var st = $('callStrip'), bar = $('callBar');
   if (st) st.classList.remove('hidden');
@@ -5963,7 +5981,23 @@ function callToggle() {
   if (document.body.classList.contains('watchroom')) {
     if (!CALL.on) { startCall(); return; }
     if (!callViewVisible()) { callShow(); return; }
-    endCall();
+    // a tap on the square opens the call to the whole screen, and a second tap puts it back;
+    // hanging up stays where it was, in the call controls in the sheet
+    var sq = $('callStrip');
+    if (document.body.classList.contains('callfull')) {
+      document.body.classList.remove('callfull');
+      document.body.classList.add('callview');
+      if (window.callSquareClean) window.callSquareClean();
+      if (window.callSquarePlace) window.callSquarePlace();
+      callCtlShow();
+      callPaint();
+      return;
+    }
+    document.body.classList.add('callfull');
+    document.body.classList.add('callview');
+    if (window.callSquareClean) window.callSquareClean();
+    callCtlShow();
+    callPaint();
     return;
   }
   // game rooms: hidden -> call with controls -> full screen -> back a step
