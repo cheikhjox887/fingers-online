@@ -12826,7 +12826,11 @@ body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-
 #watchDoorCard:focus-visible{outline:2px solid #5865f2;outline-offset:2px}
 #watchDoorLabel{flex:1 1 auto;min-width:0;text-align:center;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
   color:#8fd6ff;font-weight:800}
-#watchDoorChev{display:none!important}
+/* the label sits dead centre and the chevron rides the right edge without pushing it off centre */
+#watchDoorCard{position:relative}
+#watchDoorChev{display:block!important;position:absolute!important;right:14px!important;top:50%!important;
+  transform:translateY(-50%)!important;width:18px!important;height:18px!important;flex:0 0 auto;fill:none;
+  stroke:#8fd6ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <style id="wrDesk">
 /* ===== wide screens: the watch room is a desktop room, video left and chat right =====
