@@ -2855,7 +2855,10 @@ function ytSearchInner(q, cb) {
           const title = (v.title && v.title.runs && v.title.runs[0] && v.title.runs[0].text) || (v.title && v.title.simpleText) || '';
           if (title) {
             seen[v.videoId] = 1;
-            items.push({ video: v.videoId, title: title });
+            const len = (v.lengthText && v.lengthText.simpleText) || '';
+            const chan = (v.ownerText && v.ownerText.runs && v.ownerText.runs[0] && v.ownerText.runs[0].text) ||
+              (v.longBylineText && v.longBylineText.runs && v.longBylineText.runs[0] && v.longBylineText.runs[0].text) || '';
+            items.push({ video: v.videoId, title: title, length: String(len || ''), channel: String(chan || '') });
           }
         }
         Object.keys(node).forEach(function (k) { if (k !== 'videoRenderer') walk(node[k]); });
