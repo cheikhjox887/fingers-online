@@ -4027,23 +4027,34 @@ function watchApply(force) {
   var st = String(w.state || '');
   var target = watchPosServer(w);
   if (st === 'PAUSED' || st === 'ENDED' || st === 'EMPTY') {
+    // a pause stops the picture where it is. It never seeks, never reloads, never restarts.
     wApply(function () { W.p.pauseVideo(); });
-    if (Math.abs(watchCur() - target) > 1) wApply(function () { W.p.seekTo(target, true); });
+    if (!watchIsHost() && Math.abs(watchCur() - target) > 1.5) wApply(function () { W.p.seekTo(target, true); });
     return;
   }
-  // SCHEDULED or PLAYING: line up on the room's second, then play at the room's start instant
-  wApply(function () { W.p.pauseVideo(); });
-  wApply(function () { W.p.seekTo(target, true); });
+  // the host's own picture is what the room is following: it is never seeked and never restarted
+  if (watchIsHost()) {
+    wApply(function () { W.p.playVideo(); });
+    return;
+  }
+  // a follower lines up once, then plays at the room's start instant, without a pause-and-reload
   var now = WC.ok ? wcNow() : Date.now();
   var wait = Math.max(0, (Number(w.startAt) || 0) - now);
-  W.startT = setTimeout(function () {
+  if (wait > 250) {
+    wApply(function () { W.p.pauseVideo(); });
+    wApply(function () { W.p.seekTo(target, true); });
+    W.startT = setTimeout(function () {
+      W.startT = 0;
+      wApply(function () {
+        var cur2 = watchPosServer(watchNow(S.state));
+        W.p.seekTo(cur2, true);
+        W.p.playVideo();
+      });
+    }, wait);
+  } else {
+    wApply(function () { W.p.seekTo(target + wait / 1000, true); W.p.playVideo(); });
     W.startT = 0;
-    wApply(function () {
-      var cur2 = watchPosServer(watchNow(S.state));
-      W.p.seekTo(cur2, true);
-      W.p.playVideo();
-    });
-  }, wait);
+  }
 }
 function watchLeadGet() {
   try {
@@ -4773,6 +4784,17 @@ function watchSource() {
   if (w.video && W.p) return 'yt';
   return '';
 }
+// a tap shows its result on this phone immediately and the room catches up behind it:
+// the override holds the button's own state until the room confirms it or 3s pass
+function watchOptSet(playing) { W.opt = { playing: !!playing, at: Date.now() }; }
+function watchOptNow() {
+  if (!W.opt) return null;
+  var w = watchNow(S.state);
+  var rs = String(w.state || '');
+  var roomPlaying = (rs === 'PLAYING' || rs === 'SCHEDULED');
+  if (Date.now() - W.opt.at > 3000 || roomPlaying === W.opt.playing) { W.opt = null; return null; }
+  return W.opt.playing;
+}
 function watchPlayingNow() {
   var src = watchSource();
   if (src === 'local') { var v = $('watchLocalVideo'); return !!(v && !v.paused); }
@@ -4780,6 +4802,8 @@ function watchPlayingNow() {
   // phone's player, or a phone that is buffering reads "Play" while the room is playing and the
   // tap sends the opposite command
   if (src === 'yt') {
+    var opt = watchOptNow();
+    if (opt !== null) return opt;
     var w = watchNow(S.state);
     var s = String(w.state || '');
     if (s === 'PLAYING' || s === 'SCHEDULED') return true;
@@ -4828,7 +4852,10 @@ function watchTogglePlay() {
     else v.pause();
   } else if (src === 'yt') {
     var wasPlaying = watchPlayingNow();
+    // the picture moves first, the label moves with it, the command goes after
     try { if (wasPlaying) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {}
+    watchOptSet(!wasPlaying);
+    watchToolsSync();
     watchCmd(wasPlaying ? 'pause' : 'play');
   }
   setTimeout(function () { watchToolsSync(); }, 250);
@@ -11242,6 +11269,27 @@ body.watchzoom:not(.watchfull) #callStrip.floatcall #callBar{grid-column:1/-1!im
   max-height:45dvh!important;overflow:auto!important;z-index:150!important;border-radius:14px 14px 0 0!important;
   background:#141020!important;box-shadow:0 -12px 40px rgba(0,0,0,.6)!important;margin:0!important}
 body.watchzoom #watchQueueBtn{display:inline-flex!important}
+
+/* ---- Watch Together polish: separate space for the movie and the tiles, and motion ----
+   the stage and the camera row never overlap, and every change of size is a transition */
+#watchStage{transition:width .28s ease,height .28s ease,bottom .28s ease,border-radius .28s ease}
+#callStrip.floatcall > div[id^="tile-"]{transition:width .28s ease,height .28s ease,border-radius .2s ease}
+#watchTools .btn,#watchModeBtn,#watchFull,#watchCams,#watchRejoin,#watchQueueBtn{transition:transform .12s ease,background .18s ease,color .18s ease,opacity .18s ease,border-color .18s ease}
+#watchTools .btn:active,#watchModeBtn:active,#watchFull:active,#watchCams:active,#watchRejoin:active,#watchQueueBtn:active{transform:scale(.95)}
+#watchTools .btn:focus-visible,#watchModeBtn:focus-visible,#watchFull:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+
+body.watchzoom:not(.watchfull) #watchStage{top:0!important;left:0!important;right:0!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;border-radius:0!important;border:0!important}
+body.watchzoom:not(.watchfull) #callStrip.floatcall{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:100%!important;height:calc(88px + env(safe-area-inset-bottom,0px))!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important;border-radius:0!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important;background:rgba(10,8,16,.98)!important;box-shadow:none!important;justify-content:center!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:200!important;transition:height .28s ease}
+body.watchzoom:not(.watchfull) #callStrip.floatcall > div[id^="tile-"]{width:auto!important;height:100%!important;aspect-ratio:16/9!important;border-radius:10px!important}
+
+body.watchfull #watchStage{top:0!important;left:0!important;right:0!important;bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;border-radius:0!important;border:0!important}
+body.watchfull #callStrip.floatcall{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:100%!important;height:calc(104px + env(safe-area-inset-bottom,0px))!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;border-radius:0!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important;background:rgba(10,8,16,.98)!important;box-shadow:none!important;justify-content:center!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:200!important;transition:height .28s ease}
+body.watchfull #callStrip.floatcall > div[id^="tile-"]{width:auto!important;height:100%!important;aspect-ratio:16/9!important;border-radius:10px!important}
+body.watchfull.cam-hidden #watchStage{bottom:0!important}
+body.watchfull.cam-hidden #callStrip.floatcall{display:none!important}
+body.watchfull #callStrip.floatcall #callBar{flex:0 0 auto!important;flex-wrap:nowrap!important}
+body.watchfull #callStrip.floatcall #callBar .btn{font-size:10px!important;padding:6px 6px!important}
+
 </style>
 <div id="ageGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ageTitle" style="position:fixed;inset:0;z-index:90;background:rgba(9,7,16,.82);display:flex;align-items:center;justify-content:center;padding:18px">
   <div class="card" style="max-width:340px;width:100%;padding:18px;gap:10px;text-align:left">
