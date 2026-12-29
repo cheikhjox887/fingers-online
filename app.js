@@ -6632,7 +6632,7 @@ function callCtlShow() {
     // the small square owns the layout; Last Card's old floating strip must not fight it
     strip.classList.remove('floatcall', 'call-tl', 'call-tr', 'call-bl', 'call-br');
     // in Full the square takes a step down, so it covers less of the picture
-    var sq = document.body.classList.contains('watchfull') ? 112 : 132;
+    var sq = document.body.classList.contains('watchfull') ? 88 : 132;
     strip.style.setProperty('width', sq + 'px', 'important');
     strip.style.setProperty('height', sq + 'px', 'important');
     strip.style.setProperty('right', '8px', 'important');
@@ -6696,7 +6696,7 @@ function callCtlShow() {
   window.callSquarePlace = function () {
     // the size follows the size row even when a dragged spot is restored, so leaving Full and
     // coming back does not leave the square at the old size
-    var n = document.body.classList.contains('watchfull') ? 112 : 132;
+    var n = document.body.classList.contains('watchfull') ? 88 : 132;
     strip.style.setProperty('width', n + 'px', 'important');
     strip.style.setProperty('height', n + 'px', 'important');
     try { if (localStorage.getItem('fingers-callsq')) restore(); else autoCorner(); } catch (e) { autoCorner(); }
