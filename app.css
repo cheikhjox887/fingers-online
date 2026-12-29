@@ -2228,3 +2228,74 @@ body.watchzoom.watchfull #watchStage{background:#0b0912!important}
   display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border-radius:12px;
   background:#1e1f22;border:1px solid rgba(255,255,255,.16);color:#fbfbfb;font:600 13px/1.2 system-ui,sans-serif}
 #bootStuck button{border:0;border-radius:9px;padding:8px 14px;background:#5865f2;color:#fff;font:inherit}
+
+/* Big: the stage box is not 16:9 in either orientation, and the player kept its 16:9 shape
+   inside it, so a phone held sideways showed only the middle band of the picture. The player
+   fills the stage now and the picture letterboxes inside it, so nothing is ever cut. */
+body.watchroom.watchzoom:not(.watchfull) #watchStage #ytPlayer{width:100%!important;height:100%!important;
+  top:0!important;left:0!important;right:0!important;bottom:0!important;aspect-ratio:auto!important;transform:none!important}
+
+/* Full: the call square takes a step down (the size lives in autoCorner, which sets it inline),
+   so it covers less of the picture. Same draggable box, same saved spot. */
+body.watchroom.watchfull.callview #watchView > #callStrip > div[id^="tile-"]{border-radius:10px!important}
+
+/* subtitles he adds himself: white on a dark outline and a soft plate, over the picture and
+   under the transport row, never over the controls or the call square */
+#subsLayer{position:fixed;z-index:205;pointer-events:none;text-align:center;font-weight:800;
+  font-size:clamp(15px,4.2vw,26px);line-height:1.28;color:#fff;letter-spacing:.005em;
+  text-shadow:0 2px 4px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.98),0 0 10px rgba(0,0,0,.8);
+  -webkit-text-stroke:.5px rgba(0,0,0,.9);white-space:pre-wrap;word-break:break-word}
+#subsLayer.hidden{display:none!important}
+#subsLayer > span{background:rgba(0,0,0,.34);padding:2px 9px;border-radius:8px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+body.chrome-hidden #subsLayer{z-index:206}
+#watchSubsMenu{position:fixed;z-index:9000;min-width:172px;max-width:min(280px,calc(100vw - 24px));max-height:46vh;overflow-y:auto;
+  padding:6px;border-radius:14px;background:#1b1b20;border:1px solid rgba(255,255,255,.16);box-shadow:0 16px 40px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:4px;transition:opacity .22s ease}
+#watchSubsMenu.hidden{display:none!important}
+#watchSubsMenu button{display:flex;align-items:center;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:10px;
+  background:transparent;color:#fbfbfb;font-size:14px;font-weight:600;text-align:start;cursor:pointer}
+#watchSubsMenu button[aria-pressed="true"]{background:rgba(88,101,242,.92)}
+#watchSubsMenu button.sa-add{color:#b9a6ff}
+body.chrome-hidden #watchSubsMenu{opacity:0;pointer-events:none}
+#watchSubsAdd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9100;
+  width:min(360px,calc(100vw - 20px));padding:12px;border-radius:14px;background:#17171c;border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 18px 44px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:8px}
+#watchSubsAdd.hidden{display:none!important}
+#watchSubsAdd .sa-h{font-size:14px;font-weight:800;color:#fbfbfb}
+#watchSubsAdd #subsUrl{width:100%;box-sizing:border-box;padding:10px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
+  background:#101015;color:#fbfbfb;font-size:14px}
+#watchSubsAdd .sa-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#watchSubsAdd .sa-file{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+  min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#22222a;color:#fbfbfb;
+  font-size:13px;font-weight:700;cursor:pointer}
+#watchSubsAdd .sa-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#watchSubsAdd #subsAddBtn{min-height:40px;font-size:13px}
+#watchSubsAdd #subsNote{margin:0;font-size:12px;line-height:1.35;color:#ffd166}
+#watchSubsAdd #subsNote.hidden{display:none!important}
+
+/* the audio menu and panel are the subtitle ones, with their own ids */
+#watchAudioMenu{position:fixed;z-index:9000;min-width:172px;max-width:min(280px,calc(100vw - 24px));max-height:46vh;overflow-y:auto;
+  padding:6px;border-radius:14px;background:#1b1b20;border:1px solid rgba(255,255,255,.16);box-shadow:0 16px 40px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:4px;transition:opacity .22s ease}
+#watchAudioMenu.hidden{display:none!important}
+#watchAudioMenu button{display:flex;align-items:center;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:10px;
+  background:transparent;color:#fbfbfb;font-size:14px;font-weight:600;text-align:start;cursor:pointer}
+#watchAudioMenu button[aria-pressed="true"]{background:rgba(88,101,242,.92)}
+#watchAudioMenu button.sa-add{color:#b9a6ff}
+body.chrome-hidden #watchAudioMenu{opacity:0;pointer-events:none}
+#watchAudioAdd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9100;
+  width:min(360px,calc(100vw - 20px));padding:12px;border-radius:14px;background:#17171c;border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 18px 44px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:8px}
+#watchAudioAdd.hidden{display:none!important}
+#watchAudioAdd .sa-h{font-size:14px;font-weight:800;color:#fbfbfb}
+#watchAudioAdd #audioUrl{width:100%;box-sizing:border-box;padding:10px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
+  background:#101015;color:#fbfbfb;font-size:14px}
+#watchAudioAdd .sa-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#watchAudioAdd .sa-file{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+  min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#22222a;color:#fbfbfb;
+  font-size:13px;font-weight:700;cursor:pointer}
+#watchAudioAdd .sa-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#watchAudioAdd #audioAddBtn{min-height:40px;font-size:13px}
+#watchAudioAdd #audioNote{margin:0;font-size:12px;line-height:1.35;color:#ffd166}
+#watchAudioAdd #audioNote.hidden{display:none!important}

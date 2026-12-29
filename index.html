@@ -411,6 +411,8 @@
         <button id="watchSound" class="hidden" type="button">Sound</button>
         <button id="watchMute" class="hidden" type="button" aria-label="Mute the movie">Mute</button>
         <button id="watchCC" class="hidden" type="button" aria-label="Subtitles">CC</button>
+        <button id="watchSubs" class="hidden" type="button" aria-label="Subtitles he adds himself">Subs</button>
+        <button id="watchAudio" class="hidden" type="button" aria-label="Audio track he adds himself">Audio</button>
         <button id="watchPlay" class="hidden" type="button">Pause</button>
         <button id="watchRejoin" class="hidden" type="button">Rejoin</button>
         <button id="watchBack" class="hidden" type="button">-10</button>
@@ -979,6 +981,26 @@
 </div>
 
 <div id="watchCCMenu" class="hidden" role="menu" aria-label="Subtitle language"></div>
+<div id="watchSubsMenu" class="hidden" role="menu" aria-label="Subtitle track"></div>
+<div id="watchSubsAdd" class="hidden" role="dialog" aria-label="Add subtitles">
+  <div class="sa-h">Add subtitles</div>
+  <input id="subsUrl" type="url" autocomplete="off" spellcheck="false" placeholder="Paste an .srt or .vtt link">
+  <div class="sa-row">
+    <label class="sa-file" for="subsFile">Pick a file<input id="subsFile" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain"></label>
+    <button id="subsAddBtn" class="btn primary" type="button">Add link</button>
+  </div>
+  <p id="subsNote" class="hidden"></p>
+</div>
+<div id="watchAudioMenu" class="hidden" role="menu" aria-label="Audio track"></div>
+<div id="watchAudioAdd" class="hidden" role="dialog" aria-label="Add audio">
+  <div class="sa-h">Add audio</div>
+  <input id="audioUrl" type="url" autocomplete="off" spellcheck="false" placeholder="Paste a link to an mp3, m4a, wav or ogg">
+  <div class="sa-row">
+    <label class="sa-file" for="audioFile">Pick a file<input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg"></label>
+    <button id="audioAddBtn" class="btn primary" type="button">Add link</button>
+  </div>
+  <p id="audioNote" class="hidden"></p>
+</div>
 <script src="/app.js?v=__BUILD__"></script>
 
 

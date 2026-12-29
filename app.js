@@ -494,8 +494,18 @@ function rulesSync(st) {
   var gate = $('rulesGate');
   if (!gate) return;
   var need = !!(st && st.rules && st.rules.length && st.rulesAgreed === false);
+  var wasGated = document.body.classList.contains('rulespending');
   document.body.classList.toggle('rulespending', need);
-  if (!need) { gate.classList.add('hidden'); return; }
+  if (!need) {
+    gate.classList.add('hidden');
+    // the gate disabled the composer: once the rules are agreed the composer comes back, even
+    // when the agreement was made on another screen or another tab and only the state told us
+    if (wasGated) {
+      if ($('chatInput')) { $('chatInput').disabled = false; $('chatInput').placeholder = 'Message this room'; }
+      if ($('chatSend')) { $('chatSend').textContent = 'Send'; $('chatSend').classList.remove('complete'); }
+    }
+    return;
+  }
   if (!RULES_DISMISSED) gate.classList.remove('hidden');
   var list = $('rulesList');
   var sig = st.rules.join('|');
@@ -4114,6 +4124,9 @@ function watchSizeSet(size) {
   }
   watchToolsSync();
   if (typeof wrSizePaint === 'function') wrSizePaint();
+  // the call square changes size with the size row: place it again on the new size, and a spot
+  // he dragged it to is restored, not thrown away
+  if (document.body.classList.contains('callview') && window.callSquarePlace) setTimeout(window.callSquarePlace, 80);
   setTimeout(watchFitPlayer, 60);
   setTimeout(watchFitPlayer, 360);
   setTimeout(watchFitPlayer, 900);
@@ -4136,6 +4149,15 @@ function roomChatPaint() {
   var ccOn = !!(ccView && !ccView.classList.contains('hidden'));
   var ownChat = String((S.state || {}).game || '') === 'cc' && ccOn;
   document.body.classList.toggle('hasownchat', ownChat);
+  // the watch room places the chat itself: watchRoomOrder puts the card in the room column.
+  // Pulling it into the sheet and back on every body class change made the message bar bounce
+  // between two parents, and moving a focused element drops it, so typing died on the first
+  // letter and the bar went up and down under the thumb.
+  if (watch) {
+    if (rv && card.parentNode !== rv) rv.appendChild(card);
+    roomChatOpen(false);
+    return;
+  }
   // the bubble is the way in whenever the game's own control is not on screen, so the chat
   // card belongs in the sheet in exactly those states
   if (!ownChat && card && card.parentNode !== body) body.appendChild(card);
@@ -4151,6 +4173,10 @@ function roomChatOpen(on) {
   var sheet = $('roomChatSheet'), scrim = $('roomChatScrim'), btn = $('roomChatBtn');
   if (!sheet || !scrim || !btn) return;
   var want = (typeof on === 'boolean') ? on : sheet.classList.contains('hidden');
+  // asking for the state the sheet is already in must not run the close path: that blurs the
+  // composer, and the first keystroke sets a body class that repaints the room, so the sheet
+  // closed itself mid word and the input lost every letter after the first
+  if (want === !sheet.classList.contains('hidden')) return;
   sheet.classList.toggle('hidden', !want);
   scrim.classList.toggle('hidden', !want);
   btn.setAttribute('aria-expanded', want ? 'true' : 'false');
@@ -4573,6 +4599,10 @@ function watchCCPaint() {
   menu.innerHTML = out;
 }
 function watchCCSync() {
+  var sb = $('watchSubs');
+  if (sb) sb.classList.toggle('hidden', !document.body.classList.contains('watchroom'));
+  var ab = $('watchAudio');
+  if (ab) ab.classList.toggle('hidden', !document.body.classList.contains('watchroom'));
   var b = $('watchCC');
   if (!b) return;
   if (W.video !== CC_VIDEO) { CC_VIDEO = W.video || ''; CC_LANG = ''; }
@@ -4626,6 +4656,463 @@ document.addEventListener('click', function (ev) {
   if (t && t.closest && t.closest('#watchCC')) return;
   m.classList.add('hidden');
 });
+// ---- subtitles he adds himself: a link or a file, drawn over the movie on his own phone ----
+// Per person and per video: nothing here is sent to the room, so one phone can read Arabic
+// lines while the other reads none.
+var SUBS = { tracks: [], on: -1 };
+var SUBS_TICK = null, SUBS_AT = 0;
+function subsKey() {
+  var v = (typeof W !== 'undefined' && W.video) || (S.state && S.state.watch && S.state.watch.video) || '';
+  return v ? ('fingers-subs:' + v) : '';
+}
+function subsLoad() {
+  SUBS = { tracks: [], on: -1 };
+  var k = subsKey();
+  if (!k) return;
+  try {
+    var v = JSON.parse(localStorage.getItem(k) || 'null');
+    if (v && Array.isArray(v.tracks)) {
+      SUBS.tracks = v.tracks.filter(function (t) { return t && Array.isArray(t.cues) && t.cues.length; });
+      SUBS.on = (typeof v.on === 'number' && v.on >= 0 && v.on < SUBS.tracks.length) ? v.on : -1;
+    }
+  } catch (e) {}
+}
+function subsSave() {
+  var k = subsKey();
+  if (!k) return;
+  try { localStorage.setItem(k, JSON.stringify({ tracks: SUBS.tracks.slice(-6), on: SUBS.on })); } catch (e) {}
+}
+function subsStamp(v) {
+  var m = /^\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?\s*$/.exec(String(v || ''));
+  if (!m) return null;
+  var h = m[1] ? Number(m[1]) : 0, mi = Number(m[2]), se = Number(m[3]);
+  var frac = m[4] ? Number((m[4] + '00').slice(0, 3)) / 1000 : 0;
+  return h * 3600 + mi * 60 + se + frac;
+}
+function subsParse(txt) {
+  var body = String(txt || '').replace(/\r/g, '').replace(/^\uFEFF/, '');
+  var cues = [];
+  body.split(/\n{2,}/).forEach(function (blk) {
+    var lines = blk.split('\n').filter(function (l) { return l.trim() !== ''; });
+    if (!lines.length) return;
+    var at = -1;
+    for (var i = 0; i < lines.length; i++) { if (lines[i].indexOf('-->') > -1) { at = i; break; } }
+    if (at < 0) return;
+    var m = /([\d:.,]+)\s*-->\s*([\d:.,]+)/.exec(lines[at]);
+    if (!m) return;
+    var s = subsStamp(m[1]), e = subsStamp(m[2]);
+    if (s === null || e === null || e <= s) return;
+    var text = lines.slice(at + 1).join('\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\{[^}]*\}/g, '')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+      .trim();
+    if (!text) return;
+    cues.push({ s: Math.round(s * 1000) / 1000, e: Math.round(e * 1000) / 1000, t: text });
+  });
+  cues.sort(function (a, b) { return a.s - b.s; });
+  return cues;
+}
+function subsAt(cues, t) {
+  var lo = 0, hi = cues.length - 1, best = -1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    if (cues[mid].s <= t) { best = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  if (best < 0) return null;
+  // a line that has just ended is still the one on screen until the next starts
+  var c = cues[best];
+  if (t <= c.e + 0.25) return c;
+  return null;
+}
+function subsRoomPos() {
+  // the line follows the picture on this phone: the room's timeline drives the player, and the
+  // player's own second is what he is looking at. The room's anchor is the fallback for the
+  // moment before the player is up.
+  try {
+    if (W.p && W.ready && W.p.getCurrentTime) {
+      var t = Number(W.p.getCurrentTime());
+      if (isFinite(t) && t >= 0) return t;
+    }
+  } catch (e) {}
+  try { return Math.max(0, Number(watchPosServer(watchNow(S.state))) || 0); } catch (e) { return 0; }
+}
+function subsLayer() {
+  var el = document.getElementById('subsLayer');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'subsLayer';
+    el.className = 'hidden';
+    el.innerHTML = '<span></span>';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function subsPlace(el) {
+  var yt = $('ytPlayer');
+  var r = yt ? yt.getBoundingClientRect() : null;
+  var box = (r && r.width > 40) ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight, bottom: innerHeight, right: innerWidth };
+  // above the transport row, and above the call square when it sits in that band
+  // only what actually sits over the picture lifts the line: in Small the transport row is
+  // under the movie, in Big and Full it lies on top of it
+  var lift = 0;
+  var tools = $('watchTools');
+  var tb = tools ? tools.getBoundingClientRect() : null;
+  if (tb && tb.height > 0 && tb.top < box.bottom && tb.bottom > box.top) lift = Math.max(lift, box.bottom - tb.top + 10);
+  var cs = $('callStrip');
+  if (cs && document.body.classList.contains('callview') && !cs.classList.contains('hidden')) {
+    var cb = cs.getBoundingClientRect();
+    if (cb.width > 0 && cb.top < box.bottom && cb.bottom > box.top) lift = Math.max(lift, box.bottom - cb.top + 10);
+  }
+  var band = lift;
+  var left = Math.max(8, box.left + box.width * 0.05);
+  var width = Math.max(140, box.width * 0.9);
+  if (left + width > innerWidth - 8) width = innerWidth - 8 - left;
+  el.style.setProperty('left', Math.round(left) + 'px', 'important');
+  el.style.setProperty('width', Math.round(width) + 'px', 'important');
+  var visBottom = Math.min(Math.max(box.bottom, 0), innerHeight);
+  el.style.setProperty('bottom', Math.round(Math.max(0, innerHeight - visBottom) + band) + 'px', 'important');
+  el.style.setProperty('top', 'auto', 'important');
+}
+function subsPaint() {
+  var el = subsLayer();
+  var tr = (SUBS.on >= 0) ? SUBS.tracks[SUBS.on] : null;
+  if (!tr || !tr.cues.length || !document.body.classList.contains('watchroom')) {
+    el.classList.add('hidden');
+    return;
+  }
+  var cue = subsAt(tr.cues, subsRoomPos());
+  var span = el.firstChild;
+  if (!cue) { el.classList.add('hidden'); return; }
+  if (span.textContent !== cue.t) span.textContent = cue.t;
+  el.classList.remove('hidden');
+  subsPlace(el);
+}
+function subsTick() {
+  SUBS_TICK = requestAnimationFrame(function () { subsPaint(); subsTick(); });
+}
+function subsRun() {
+  var on = SUBS.on >= 0 && SUBS.tracks.length > 0;
+  if (on && !SUBS_TICK) subsTick();
+  if (!on && SUBS_TICK) { cancelAnimationFrame(SUBS_TICK); SUBS_TICK = null; }
+  var el = document.getElementById('subsLayer');
+  if (!on && el) el.classList.add('hidden');
+}
+function subsNote(msg) {
+  var p = $('subsNote');
+  if (!p) return;
+  p.textContent = msg || '';
+  p.classList.toggle('hidden', !msg);
+}
+function subsMenuPaint() {
+  var m = $('watchSubsMenu');
+  if (!m) return;
+  var out = '<button type="button" data-track="-1"' + (SUBS.on < 0 ? ' aria-pressed="true"' : '') + '>' + escText(ccT('Off', '\u0628\u062f\u0648\u0646')) + '</button>';
+  SUBS.tracks.forEach(function (t, i) {
+    out += '<button type="button" data-track="' + i + '"' + (SUBS.on === i ? ' aria-pressed="true"' : '') + '>' + escText(t.name || ('Track ' + (i + 1))) + '</button>';
+  });
+  out += '<button type="button" data-add="1" class="sa-add">+ ' + escText(ccT('Add subtitles', '\u0636\u064a\u0641 \u062a\u0631\u062c\u0645\u0629')) + '</button>';
+  m.innerHTML = out;
+}
+function subsButtonPaint() {
+  var b = $('watchSubs');
+  if (!b) return;
+  var on = SUBS.on >= 0 && SUBS.tracks[SUBS.on];
+  b.textContent = on ? (SUBS.tracks[SUBS.on].name || 'Subs') : 'Subs';
+  b.classList.toggle('on', !!on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function subsMenuOpen(open) {
+  var m = $('watchSubsMenu'), b = $('watchSubs');
+  if (!m || !b) return;
+  if (!open) { m.classList.add('hidden'); return; }
+  subsMenuPaint();
+  m.classList.remove('hidden');
+  var r = b.getBoundingClientRect();
+  var w = m.getBoundingClientRect().width || 190;
+  var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, innerWidth - w - 8));
+  m.style.setProperty('left', Math.round(left) + 'px', 'important');
+  m.style.setProperty('bottom', Math.round(innerHeight - r.top + 8) + 'px', 'important');
+  m.style.setProperty('top', 'auto', 'important');
+  watchChromeShow();
+}
+function subsAddOpen(open) {
+  var p = $('watchSubsAdd');
+  if (!p) return;
+  p.classList.toggle('hidden', !open);
+  if (open) {
+    subsNote('');
+    var u = $('subsUrl');
+    if (u) setTimeout(function () { try { u.focus(); } catch (e) {} }, 60);
+  }
+  watchChromeShow();
+}
+function subsAddText(txt, name) {
+  var cues = subsParse(txt);
+  if (!cues.length) { subsNote(ccT('That file could not be read as subtitles.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0645\u0644\u0641 \u0643\u062a\u0631\u062c\u0645\u0629.')); return false; }
+  SUBS.tracks.push({ name: String(name || ('Track ' + (SUBS.tracks.length + 1))).slice(0, 40), cues: cues.slice(0, 6000) });
+  SUBS.on = SUBS.tracks.length - 1;
+  subsSave(); subsMenuPaint(); subsButtonPaint(); subsRun(); subsPaint(); subsNote('');
+  return true;
+}
+function subsAddLink() {
+  var u = $('subsUrl');
+  var url = u ? String(u.value || '').trim() : '';
+  if (!/^https?:\/\//i.test(url)) { subsNote(ccT('Paste a link that starts with http.', '\u062d\u0637 \u0644\u064a\u0646\u0643 \u064a\u0628\u0644\u0634 \u0628\u0640 http.')); return; }
+  subsNote(ccT('Reading the link…', '\u0639\u0645 \u0646\u0642\u0631\u0627 \u0627\u0644\u0644\u064a\u0646\u0643…'));
+  post('/api/subs', { url: url }).then(function (r) {
+    if (!r || !r.ok || !r.body || !r.body.text) {
+      subsNote((r && r.body && r.body.error) ? r.body.error : ccT('Could not read that link.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0644\u064a\u0646\u0643.'));
+      return;
+    }
+    var name = (function () { try { return decodeURIComponent((url.split('/').pop() || '').split('?')[0]).replace(/\.(srt|vtt)$/i, '') || 'Track'; } catch (e) { return 'Track'; } })();
+    if (subsAddText(r.body.text, name)) { subsAddOpen(false); if (u) u.value = ''; }
+  }).catch(function () { subsNote(ccT('Could not read that link.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0644\u064a\u0646\u0643.')); });
+}
+if ($('watchSubs')) $('watchSubs').onclick = function (ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var m = $('watchSubsMenu');
+  subsMenuOpen(!!(m && m.classList.contains('hidden')));
+};
+if ($('subsAddBtn')) $('subsAddBtn').onclick = function () { subsAddLink(); };
+if ($('subsUrl')) $('subsUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); subsAddLink(); } });
+if ($('subsFile')) $('subsFile').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var name = String(f.name || '').replace(/\.(srt|vtt)$/i, '');
+    if (subsAddText(String(rd.result || ''), name)) subsAddOpen(false);
+  };
+  rd.onerror = function () { subsNote(ccT('That file could not be opened.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0647\u0627\u0644\u0645\u0644\u0641.')); };
+  rd.readAsText(f);
+});
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  var m = $('watchSubsMenu');
+  if (t && t.closest && t.closest('#watchSubsMenu')) {
+    var pick = t.closest('button');
+    if (pick && pick.getAttribute('data-add')) { subsMenuOpen(false); subsAddOpen(true); return; }
+    if (pick && pick.getAttribute('data-track') !== null) {
+      SUBS.on = Number(pick.getAttribute('data-track'));
+      subsSave(); subsMenuPaint(); subsButtonPaint(); subsRun(); subsPaint(); subsMenuOpen(false);
+    }
+    return;
+  }
+  if (!m || m.classList.contains('hidden')) return;
+  if (t && t.closest && (t.closest('#watchSubs') || t.closest('#watchSubsAdd'))) return;
+  m.classList.add('hidden');
+});
+window.addEventListener('resize', function () { if (SUBS.on >= 0) subsPaint(); });
+document.addEventListener('fullscreenchange', function () { if (SUBS.on >= 0) setTimeout(subsPaint, 120); });
+// a new video starts with no track of his own
+(function () {
+  var was = '';
+  setInterval(function () {
+    var now = subsKey();
+    if (now === was) return;
+    was = now;
+    subsLoad(); subsMenuPaint(); subsButtonPaint(); subsRun(); subsPaint();
+  }, 1500);
+})();
+
+// ---- audio he adds himself: his own track in place of the movie's sound, on his own phone ----
+var AUD = { tracks: [], on: -1, el: null, wasMuted: null, tick: null, note: '', pendingSeek: null };
+function audKey() { return subsKey() ? ('fingers-audio:' + subsKey().slice('fingers-subs:'.length)) : ''; }
+function audLoad() {
+  AUD.tracks = [];
+  AUD.on = -1;
+  var k = audKey();
+  if (!k) return;
+  try {
+    var v = JSON.parse(localStorage.getItem(k) || 'null');
+    if (v && Array.isArray(v.tracks)) {
+      AUD.tracks = v.tracks.filter(function (t) { return t && t.url; });
+      AUD.on = (typeof v.on === 'number' && v.on >= 0 && v.on < AUD.tracks.length) ? v.on : -1;
+    }
+  } catch (e) {}
+}
+function audSave() {
+  var k = audKey();
+  if (!k) return;
+  try {
+    var keep = AUD.tracks.filter(function (t) { return t && t.url; }).slice(-6);
+    localStorage.setItem(k, JSON.stringify({ tracks: keep, on: AUD.on }));
+  } catch (e) {}
+}
+function audEl() {
+  if (AUD.el) return AUD.el;
+  var el = document.createElement('audio');
+  el.id = 'userAudio';
+  el.preload = 'auto';
+  el.setAttribute('playsinline', '');
+  el.addEventListener('error', function () {
+    if (!el.getAttribute('src')) return;
+    audNote(ccT('That audio file could not be played.', '\u0647\u0627\u0644\u0645\u0644\u0641 \u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0634\u063a\u0644\u0648.'));
+  });
+  document.body.appendChild(el);
+  AUD.el = el;
+  return el;
+}
+function audNote(msg) {
+  AUD.note = msg || '';
+  var p = $('audioNote');
+  if (!p) return;
+  p.textContent = msg || '';
+  p.classList.toggle('hidden', !msg);
+}
+function audMenuPaint() {
+  var m = $('watchAudioMenu');
+  if (!m) return;
+  var out = '<button type="button" data-atrack="-1"' + (AUD.on < 0 ? ' aria-pressed="true"' : '') + '>' + escText(ccT('Off', '\u0628\u062f\u0648\u0646')) + '</button>';
+  AUD.tracks.forEach(function (t, i) {
+    out += '<button type="button" data-atrack="' + i + '"' + (AUD.on === i ? ' aria-pressed="true"' : '') + '>' + escText(t.name || ('Audio ' + (i + 1))) + '</button>';
+  });
+  out += '<button type="button" data-aadd="1" class="sa-add">+ ' + escText(ccT('Add audio', '\u0636\u064a\u0641 \u0635\u0648\u062a')) + '</button>';
+  m.innerHTML = out;
+}
+function audButtonPaint() {
+  var b = $('watchAudio');
+  if (!b) return;
+  var on = AUD.on >= 0 && AUD.tracks[AUD.on];
+  b.textContent = on ? (AUD.tracks[AUD.on].name || 'Audio') : 'Audio';
+  b.classList.toggle('on', !!on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function audMenuOpen(open) {
+  var m = $('watchAudioMenu'), b = $('watchAudio');
+  if (!m || !b) return;
+  if (!open) { m.classList.add('hidden'); return; }
+  audMenuPaint();
+  m.classList.remove('hidden');
+  var r = b.getBoundingClientRect();
+  var w = m.getBoundingClientRect().width || 190;
+  var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, innerWidth - w - 8));
+  m.style.setProperty('left', Math.round(left) + 'px', 'important');
+  m.style.setProperty('bottom', Math.round(innerHeight - r.top + 8) + 'px', 'important');
+  m.style.setProperty('top', 'auto', 'important');
+  watchChromeShow();
+}
+function audAddOpen(open) {
+  var p = $('watchAudioAdd');
+  if (!p) return;
+  p.classList.toggle('hidden', !open);
+  if (open) { audNote(''); var u = $('audioUrl'); if (u) setTimeout(function () { try { u.focus(); } catch (e) {} }, 60); }
+  watchChromeShow();
+}
+// the movie goes quiet while his own track is on, and comes back the way he left it
+function audSilenceMovie(on) {
+  if (on) {
+    if (AUD.wasMuted === null) AUD.wasMuted = watchMutedNow();
+    if (!watchMutedNow()) watchMuteSet(true);
+  } else if (AUD.wasMuted !== null) {
+    watchMuteSet(!!AUD.wasMuted);
+    AUD.wasMuted = null;
+  }
+}
+function audStop() {
+  var el = AUD.el;
+  if (el) { try { el.pause(); } catch (e) {} }
+  audSilenceMovie(false);
+  if (AUD.tick) { cancelAnimationFrame(AUD.tick); AUD.tick = null; }
+}
+function audStep() {
+  var tr = (AUD.on >= 0) ? AUD.tracks[AUD.on] : null;
+  var el = audEl();
+  if (!tr) { audStop(); return; }
+  var pos = subsRoomPos();
+  var playing = (function () { try { return String((watchNow(S.state) || {}).state || '') === 'PLAYING' || watchPlayingNow(); } catch (e) { return false; } })();
+  if (el.getAttribute('src') !== tr.url) {
+    el.setAttribute('src', tr.url);
+    // a fresh source has no length yet: line it up the moment the file reports one
+    AUD.pendingSeek = pos;
+    el.addEventListener('loadedmetadata', function once() {
+      el.removeEventListener('loadedmetadata', once);
+      if (AUD.pendingSeek !== null) { try { el.currentTime = AUD.pendingSeek; } catch (e) {} AUD.pendingSeek = null; }
+      if (AUD.on >= 0 && watchPlayingNow()) { var q = el.play(); if (q && q.catch) q.catch(function () {}); }
+    });
+    try { el.load(); } catch (e) {}
+    audNote('');
+  }
+  audSilenceMovie(true);
+  if (el.readyState >= 1) {
+    // a host that will not serve ranges gives an element that cannot be seeked at all: it plays
+    // from its own start rather than fighting a clock it cannot move
+    var canSeek = (function () { try { return el.seekable && el.seekable.length > 0; } catch (e) { return false; } })();
+    if (canSeek && AUD.pendingSeek === null && Math.abs((el.currentTime || 0) - pos) > 0.45) { try { el.currentTime = pos; } catch (e) {} }
+    if (playing) { if (el.paused) { var p = el.play(); if (p && p.catch) p.catch(function () {}); } }
+    else if (!el.paused) { try { el.pause(); } catch (e) {} }
+  } else if (playing && el.paused) {
+    var p2 = el.play(); if (p2 && p2.catch) p2.catch(function () {});
+  }
+}
+function audRun() {
+  if (AUD.tick) return;
+  var loop = function () {
+    AUD.tick = requestAnimationFrame(function () { audStep(); loop(); });
+  };
+  loop();
+}
+function audPick(i) {
+  AUD.on = i;
+  audSave(); audMenuPaint(); audButtonPaint();
+  var tr = (i >= 0) ? AUD.tracks[i] : null;
+  if (tr) { audRun(); audStep(); } else { audStop(); }
+}
+function audAddUrl(url, name) {
+  if (!/^(https?:|blob:)/i.test(String(url || ''))) { audNote(ccT('That is not a link to an audio file.', '\u0647\u0627\u0644\u0644\u064a\u0646\u0643 \u0645\u0627 \u0644\u0648\u0635\u0648\u062a.')); return false; }
+  AUD.tracks.push({ name: String(name || ('Audio ' + (AUD.tracks.length + 1))).slice(0, 40), url: String(url) });
+  audSave(); audMenuPaint();
+  audPick(AUD.tracks.length - 1);
+  return true;
+}
+function audAddLink() {
+  var u = $('audioUrl');
+  var url = u ? String(u.value || '').trim() : '';
+  if (!/^https?:\/\//i.test(url)) { audNote(ccT('Paste a link that starts with http.', '\u062d\u0637 \u0644\u064a\u0646\u0643 \u064a\u0628\u0644\u0634 \u0628\u0640 http.')); return; }
+  var name = (function () { try { return decodeURIComponent((url.split('/').pop() || '').split('?')[0]).replace(/\.(mp3|m4a|wav|ogg|oga)$/i, '') || 'Audio'; } catch (e) { return 'Audio'; } })();
+  if (audAddUrl(url, name)) { audAddOpen(false); if (u) u.value = ''; }
+}
+if ($('watchAudio')) $('watchAudio').onclick = function (ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var m = $('watchAudioMenu');
+  audMenuOpen(!!(m && m.classList.contains('hidden')));
+};
+if ($('audioAddBtn')) $('audioAddBtn').onclick = function () { audAddLink(); };
+if ($('audioUrl')) $('audioUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); audAddLink(); } });
+if ($('audioFile')) $('audioFile').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  try {
+    var url = URL.createObjectURL(f);
+    audAddUrl(url, String(f.name || '').replace(/\.(mp3|m4a|wav|ogg|oga)$/i, ''));
+    audAddOpen(false);
+  } catch (e) { audNote(ccT('That file could not be opened.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0647\u0627\u0644\u0645\u0644\u0641.')); }
+});
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  var m = $('watchAudioMenu');
+  if (t && t.closest && t.closest('#watchAudioMenu')) {
+    var pick = t.closest('button');
+    if (pick && pick.getAttribute('data-aadd')) { audMenuOpen(false); audAddOpen(true); return; }
+    if (pick && pick.getAttribute('data-atrack') !== null) { audPick(Number(pick.getAttribute('data-atrack'))); audMenuOpen(false); }
+    return;
+  }
+  if (!m || m.classList.contains('hidden')) return;
+  if (t && t.closest && (t.closest('#watchAudio') || t.closest('#watchAudioAdd'))) return;
+  m.classList.add('hidden');
+});
+(function () {
+  var was = '';
+  setInterval(function () {
+    var now = subsKey();
+    if (now === was) return;
+    was = now;
+    audLoad(); audMenuPaint(); audButtonPaint();
+    if (AUD.on >= 0) { audRun(); audStep(); } else audStop();
+  }, 1500);
+})();
+
 if ($('watchShareSound')) $('watchShareSound').onclick = function () {
   var v = $('watchShareVideo');
   if (v) { v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
@@ -6144,8 +6631,10 @@ function callCtlShow() {
   var autoCorner = function () {
     // the small square owns the layout; Last Card's old floating strip must not fight it
     strip.classList.remove('floatcall', 'call-tl', 'call-tr', 'call-bl', 'call-br');
-    strip.style.setProperty('width', '132px', 'important');
-    strip.style.setProperty('height', '132px', 'important');
+    // in Full the square takes a step down, so it covers less of the picture
+    var sq = document.body.classList.contains('watchfull') ? 112 : 132;
+    strip.style.setProperty('width', sq + 'px', 'important');
+    strip.style.setProperty('height', sq + 'px', 'important');
     strip.style.setProperty('right', '8px', 'important');
     strip.style.setProperty('left', 'auto', 'important');
     strip.style.setProperty('bottom', 'calc(8px + env(safe-area-inset-bottom,0px))', 'important');
@@ -6205,6 +6694,11 @@ function callCtlShow() {
   });
   window.callSquareRestore = restore;
   window.callSquarePlace = function () {
+    // the size follows the size row even when a dragged spot is restored, so leaving Full and
+    // coming back does not leave the square at the old size
+    var n = document.body.classList.contains('watchfull') ? 112 : 132;
+    strip.style.setProperty('width', n + 'px', 'important');
+    strip.style.setProperty('height', n + 'px', 'important');
     try { if (localStorage.getItem('fingers-callsq')) restore(); else autoCorner(); } catch (e) { autoCorner(); }
   };
 })();

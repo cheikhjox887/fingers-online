@@ -5551,6 +5551,33 @@ setInterval(function () {
     });
   }
 
+  // a subtitle file he pasted a link to: the server reads it, so a host that does not allow
+  // cross-origin reads still works. http and https only, one file, bounded in size and time.
+  if (req.method === 'POST' && p === '/api/subs') {
+    return readBody(req, function (b) {
+      const url = String((b && b.url) || '').trim();
+      if (!/^https?:\/\//i.test(url)) return json(res, 400, { error: 'That is not a link.' });
+      const ctl = new AbortController();
+      const timer = setTimeout(function () { ctl.abort(); }, 12000);
+      fetch(url, { signal: ctl.signal, redirect: 'follow', headers: { 'user-agent': 'fingroon-subtitles' } })
+        .then(function (r) {
+          if (!r.ok) throw new Error('the link answered ' + r.status);
+          return r.text();
+        })
+        .then(function (txt) {
+          clearTimeout(timer);
+          if (!txt || !txt.trim()) throw new Error('empty');
+          if (txt.length > 4 * 1024 * 1024) throw new Error('too big');
+          return json(res, 200, { ok: true, text: txt });
+        })
+        .catch(function (e) {
+          clearTimeout(timer);
+          const why = String((e && e.name) === 'AbortError' ? 'the link took too long' : 'could not read that link');
+          return json(res, 400, { error: why.charAt(0).toUpperCase() + why.slice(1) + '.' });
+        });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/rules/agree') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
