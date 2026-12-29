@@ -2378,6 +2378,11 @@ function showReact(r, local) {
 var ACT_TAB = 'playlist';
 var WATCH_T0 = 0;
 var ACT_BUILD = '';
+function fmtDur(sec) {
+  var t = Math.max(0, Math.round(Number(sec) || 0));
+  var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60;
+  return (h ? h + ':' + (m < 10 ? '0' : '') + m : m) + ':' + (x < 10 ? '0' : '') + x;
+}
 function actTab(name) {
   ACT_TAB = name;
   ['playlist', 'search', 'settings'].forEach(function (t) {
@@ -2492,8 +2497,8 @@ function actSync(st) {
   var box = $('plRows');
   if (box) {
     var items = [];
-    if (w.video) items.push({ video: w.video, title: w.title || 'Now playing', by: w.by || '', current: true });
-    (w.queue || []).forEach(function (q) { items.push({ video: q.video, id: q.id, title: q.title || q.video, by: q.by || '', current: false }); });
+    if (w.video) items.push({ video: w.video, title: w.title || 'Now playing', by: w.by || '', channel: w.channel || '', dur: w.dur || 0, current: true });
+    (w.queue || []).forEach(function (q) { items.push({ video: q.video, id: q.id, title: q.title || q.video, by: q.by || '', channel: q.channel || '', dur: q.dur || 0, current: false }); });
     var sig = items.map(function (i) { return (i.id || 'cur') + (i.title || ''); }).join('|') + ':' + (w.playing ? 'p' : 'x') + ':' + items.length;
     if (box.getAttribute('data-sig') !== sig) {
       box.setAttribute('data-sig', sig);
@@ -2520,7 +2525,11 @@ function actSync(st) {
         sub.className = 'pl-sub2';
         var adder = players.filter(function (p) { return p.name === it.by || p.id === it.by; })[0];
         var byName = adder ? (adder.name || '') : (it.by || '');
-        sub.innerHTML = '<span class="pl-av"></span><span>' + (byName ? 'Added by ' + byName : 'YouTube') + '</span>';
+        var meta = [];
+        if (it.channel) meta.push(it.channel);
+        if (it.dur) meta.push(fmtDur(it.dur));
+        sub.innerHTML = (meta.length ? '<span class="pl-meta">' + meta.join(' · ') + '</span>' : '') +
+          '<span class="pl-av"></span><span>' + (byName ? 'Added by ' + byName : 'YouTube') + '</span>';
         var av2 = sub.querySelector('.pl-av');
         if (av2) av2.innerHTML = avatarImg(adder || { name: it.by || '?' });
         body.appendChild(t); body.appendChild(sub);
@@ -2560,7 +2569,7 @@ function actSync(st) {
   }
   if (!WATCH_T0) WATCH_T0 = Date.now();
   if ($('setTime')) {
-    var left = Math.max(0, 180 - Math.floor((Date.now() - WATCH_T0) / 60000));
+    var left = w.capAt ? Math.max(0, Math.round((w.capAt - Date.now()) / 60000)) : Math.max(0, 180 - Math.floor((Date.now() - WATCH_T0) / 60000));
     var val = $('setTime').querySelector('.val');
     if (val) val.textContent = left >= 60 ? (Math.floor(left / 60) + ' hour' + (Math.floor(left / 60) === 1 ? '' : 's') + (left % 60 ? ' ' + (left % 60) + ' min' : '')) : (left + ' min');
   }
@@ -2614,6 +2623,7 @@ function watchRoomOrder(st) {
     if ($('watchQueueBtn')) $('watchQueueBtn').classList.add('hidden');
     actEnsure();
     actSync(st);
+    document.body.classList.toggle('incall', !!(typeof CALL !== 'undefined' && CALL.on));
     var liveRow = (st.players || []).filter(function (p) { return p.live; })[0] || null;
     if ($('crVol')) $('crVol').classList.toggle('hidden', !liveRow || liveRow.id === S.playerId);
     if ($('wrTitle')) $('wrTitle').textContent = '# ' + (st.name || 'Watch Together');
@@ -5122,7 +5132,7 @@ function watchAdd() {
     var title = (m && m.title) || '';
     var w = watchNow(S.state);
     var action = (w.video ? 'add' : 'set');
-    var body = { code: S.code, playerId: S.playerId, video: id, title: title };
+    var body = { code: S.code, playerId: S.playerId, video: id, title: title, channel: (m && m.channel) || '', dur: (m && m.dur) || 0 };
     if (action === 'add') body.action = 'add';
     return post(action === 'set' ? '/api/watch/set' : '/api/watch/queue', body).then(function (r) {
       $('watchAddBtn').disabled = false;
@@ -12467,6 +12477,8 @@ body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom .wr-live-exit{display:
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
+body.watchroom #watchSheet #watchSheetTools{display:none!important}
+body.watchroom.incall #watchSheet #watchSheetTools{display:flex!important}
 body.watchroom #watchSheet #callBar #camBtn{order:1}
 body.watchroom #watchSheet #callBar #liveBtn{order:2}
 body.watchroom #watchSheet #callBar #micBtn{order:3}
@@ -12526,6 +12538,8 @@ body.watchroom #watchSheet #callBar #hangBtn{width:42px!important;height:42px!im
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
+body.watchroom #watchSheet #watchSheetTools{display:none!important}
+body.watchroom.incall #watchSheet #watchSheetTools{display:flex!important}
 
 body.watchroom #actWrap{order:2;display:flex;flex-direction:column;gap:10px;margin-top:8px}
 body.watchroom #actTabs{display:flex;gap:8px;padding:2px}
