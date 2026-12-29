@@ -1592,7 +1592,27 @@ var EMOJI_CATS = [
   {id:'travel', name:'Travel & objects', icon:'🚗', list:'🚗 🚕 🚙 🚌 🚎 🏎 🚓 🚑 🚒 🚐 🚚 🚛 🚜 🚲 🛴 🛵 🏍 🏁 🚨 🚥 🚦 🚧 🛑 🚩 ⛵ 🛶 🚤 🛳 ⛴ 🛥 🛷 🛸 ✈ 🛫 🛬 🚁 🚂 🚃 🚄 🚅 🚆 🚇 🚈 🚉 🚊 🚝 🚞 🚟 🚠 🚡 🚢 🛩 🛰 🚀 🗺 🗿 🗽 🏔 🏕 🏖 🏗 🏘 🏙 🏚 🏛 🏜 🏝 🏞 🏟 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗻 🗼 🗾 ⛪ ⛩ 🛤 🛣 💻 📱 📲 💽 💾 💿 📀 📷 📸 📹 🎥 📽 📺 📻 🔈 🔉 🔊 📯 💡 🔦 🔌 🔋 🔍 🔒 🔓 🔑 🗝 🔨 🛠 🗜 📜 📄 📃 📅 📆 🗓 📇 📈 📉 📊 📋 📌 📍 📏 📐 ✂ ✉ 🗂 🗃 🗄 📚 📖 🔖 🔗 📑 📁 📂 🗁 🗒 🗑 📦 📧 📨 📩 📪 📫 📬 📭 📮 🗳 🕰 ⌛ ⏳ ⏰ ⌚ 📞 ☎ 📟 📠 📡'},
 ];
 
+var EMOJI_RECENT_KEY = 'fg-emoji-recent';
+function emojiRecentGet() {
+  try {
+    var a = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || '[]');
+    return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 24) : [];
+  } catch (e) { return []; }
+}
+function emojiRecentAdd(e) {
+  if (!e) return;
+  var a = emojiRecentGet().filter(function (x) { return x !== e; });
+  a.unshift(e);
+  try { localStorage.setItem(EMOJI_RECENT_KEY, JSON.stringify(a.slice(0, 24))); } catch (err) {}
+}
+function emojiCatsNow() {
+  var rec = emojiRecentGet();
+  return [{ id: 'recent', name: ccT('Recent', '\u0627\u0644\u0623\u062e\u064a\u0631\u0629'), icon: '\u{1F553}',
+    list: rec.join(' '), empty: !rec.length }].concat(EMOJI_CATS);
+}
+var EMOJI_NOW = [];
 function emojiInsert(e) {
+  emojiRecentAdd(e);
   var i = $('chatInput');
   if (!i) return;
   var st = i.selectionStart == null ? i.value.length : i.selectionStart;
@@ -1607,38 +1627,50 @@ function emojiCatSync() {
   var strip = $('emojiCats'), grid = $('emojiGrid');
   if (!strip || !grid) return;
   if (!grid.clientHeight) return;          // not laid out yet: no active category to claim
-  var y = grid.scrollTop + 12, act = 0;
-  for (var ci = 0; ci < EMOJI_CATS.length; ci++) {
-    var c = grid.children[EMOJI_CATS[ci].__start];
-    if (c && c.offsetTop <= y) act = ci;
+  var y = grid.scrollTop + 12, act = 0, lastTop = -1;
+  for (var ci = 0; ci < EMOJI_NOW.length; ci++) {
+    var c = grid.children[EMOJI_NOW[ci].__start];
+    // a short category shares its first row with the next one: the strip keeps the first
+    if (c && c.offsetTop <= y && c.offsetTop > lastTop) { act = ci; lastTop = c.offsetTop; }
   }
   for (var k = 0; k < strip.children.length; k++) {
     strip.children[k].setAttribute('aria-pressed', k === act ? 'true' : 'false');
   }
 }
 function emojiJump(ci) {
-  var grid = $('emojiGrid'), cat = EMOJI_CATS[ci];
+  var grid = $('emojiGrid'), cat = EMOJI_NOW[ci];
   if (!grid || !cat) return;
   var c = grid.children[cat.__start];
   if (!c) return;
   grid.scrollTop = Math.max(0, c.offsetTop - 8);
   emojiCatSync();
 }
-function chatEmojiBuild() {
+function chatEmojiBuild(force) {
   var pop = $('chatEmojiPop');
-  if (!pop || pop.__built) return;
+  if (!pop) return;
+  var recNow = emojiRecentGet().join(' ');
+  if (pop.__built && !force && pop.__rec === recNow) return;
   pop.__built = true;
+  pop.__rec = recNow;
   pop.textContent = '';
   var strip = document.createElement('div'); strip.id = 'emojiCats';
   var grid = document.createElement('div'); grid.id = 'emojiGrid';
   pop.appendChild(strip); pop.appendChild(grid);
-  EMOJI_CATS.forEach(function (cat, ci) {
+  EMOJI_NOW = emojiCatsNow();
+  EMOJI_NOW.forEach(function (cat, ci) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = cat.icon;
     b.title = cat.name; b.setAttribute('aria-label', cat.name);
     b.addEventListener('click', function (ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } emojiJump(ci); });
     strip.appendChild(b);
     cat.__start = grid.children.length;
+    if (cat.empty) {
+      var hint = document.createElement('div');
+      hint.className = 'emoji-hint';
+      hint.textContent = ccT('Emojis you send show up here', '\u0627\u0644\u0625\u064a\u0645\u0648\u062c\u064a \u064a\u0644\u064a \u0628\u062a\u0628\u0639\u062a\u0647\u0627 \u0628\u062a\u0637\u0644\u0639 \u0647\u0648\u0646');
+      grid.appendChild(hint);
+      return;
+    }
     cat.list.split(' ').forEach(function (e) {
       if (!e) return;
       var c = document.createElement('button');
@@ -9504,7 +9536,13 @@ function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d || !d.build) return;
     if (!BUILD) { BUILD = d.build; return; }
-    if (d.build !== BUILD) showUpd();
+    if (d.build !== BUILD) {
+      // a phone that opens on an older build catches up by itself: one quiet reload, once per
+      // build, and only when nothing is in progress
+      var key = 'fg-reloaded-' + d.build;
+      try { if (!updBusy() && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.reload(); return; } } catch (e) {}
+      showUpd();
+    }
   }).catch(function () {});
 }
 window.__checkVersion = checkVersion;
