@@ -12477,8 +12477,7 @@ body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom .wr-live-exit{display:
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
-body.watchroom #watchSheet #watchSheetTools{display:none!important}
-body.watchroom.incall #watchSheet #watchSheetTools{display:flex!important}
+body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams{display:none!important}
 body.watchroom #watchSheet #callBar #camBtn{order:1}
 body.watchroom #watchSheet #callBar #liveBtn{order:2}
 body.watchroom #watchSheet #callBar #micBtn{order:3}
@@ -12538,8 +12537,7 @@ body.watchroom #watchSheet #callBar #hangBtn{width:42px!important;height:42px!im
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
-body.watchroom #watchSheet #watchSheetTools{display:none!important}
-body.watchroom.incall #watchSheet #watchSheetTools{display:flex!important}
+body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams{display:none!important}
 
 body.watchroom #actWrap{order:2;display:flex;flex-direction:column;gap:10px;margin-top:8px}
 body.watchroom #actTabs{display:flex;gap:8px;padding:2px}
