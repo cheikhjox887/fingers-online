@@ -43,6 +43,7 @@ const BUILD = crypto.createHash('sha256')
   .update(fs.readFileSync(path.join(__dirname, 'index.html')))
   .update(fs.readFileSync(path.join(__dirname, 'app.js')))
   .update(fs.readFileSync(path.join(__dirname, 'app.css')))
+  .update(fs.readFileSync(path.join(__dirname, 'server.js')))
   .digest('hex').slice(0, 12);
 // the test deployment: the same app, plus a badge that can release the build on screen
 // to the live site. Only the test service has TEST_MODE=1, so live never shows it.
