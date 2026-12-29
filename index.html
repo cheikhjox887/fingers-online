@@ -5132,7 +5132,9 @@ function watchAdd() {
     var title = (m && m.title) || '';
     var w = watchNow(S.state);
     var action = (w.video ? 'add' : 'set');
-    var body = { code: S.code, playerId: S.playerId, video: id, title: title, channel: (m && m.channel) || '', dur: (m && m.dur) || 0 };
+    var pend = WATCH_PENDING || {};
+    WATCH_PENDING = null;
+    var body = { code: S.code, playerId: S.playerId, video: id, title: title, channel: (m && m.channel) || pend.channel || '', dur: (m && m.dur) || pend.dur || 0 };
     if (action === 'add') body.action = 'add';
     return post(action === 'set' ? '/api/watch/set' : '/api/watch/queue', body).then(function (r) {
       $('watchAddBtn').disabled = false;
@@ -5586,6 +5588,13 @@ $('watchSearchBtn').onclick = function () {
   });
 };
 $('watchSearch').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); $('watchSearchBtn').click(); } });
+var WATCH_PENDING = null;
+function lenToSec(t) {
+  var parts = String(t || '').split(':').map(function (x) { return parseInt(x, 10) || 0; });
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return 0;
+}
 function renderWatchSearch(w) {
   var box = $('watchResults');
   if (!box) return;
@@ -5600,9 +5609,11 @@ function renderWatchSearch(w) {
     b.type = 'button';
     b.className = 'btn ghost';
     b.style.cssText = 'display:block;width:100%;text-align:start;padding:9px 10px;font-size:13px;line-height:1.3';
-    b.textContent = it.title;
+    b.textContent = it.title + (it.length ? '  ·  ' + it.length : '') + (it.channel ? '\n' + it.channel : '');
+    b.style.whiteSpace = 'pre-line';
     b.onclick = function () {
       if ($('watchUrl')) $('watchUrl').value = it.video;
+      WATCH_PENDING = { channel: it.channel || '', dur: lenToSec(it.length) };
       watchAdd();
       if ($('watchSearch')) $('watchSearch').value = '';
     };
