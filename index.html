@@ -1599,6 +1599,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <button class="btn ghost" id="micBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="camBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="fsBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
+      <button class="btn ghost" id="liveBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="hangBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">Leave call</button>
       <div id="callStatus" style="font-size:12px;color:#9a93b8"></div>
     </div>
@@ -2426,6 +2427,38 @@ function watchRoomOrder(st) {
       var nm = t.querySelector('.wr-tile-name');
       if (!nm) { nm = document.createElement('span'); nm.className = 'wr-tile-name'; t.appendChild(nm); }
       nm.textContent = p.name || 'Player';
+      // the person who is live takes the big surface; watchers keep their small tiles
+      t.classList.toggle('wr-live', !!p.live);
+      var pill = t.querySelector('.wr-live-pill');
+      if (p.live) {
+        if (!pill) {
+          pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'wr-live-pill';
+          pill.textContent = 'Watch Stream';
+          pill.onclick = function (ev) { ev.stopPropagation(); liveFull(t); };
+          t.appendChild(pill);
+        }
+        if (!t.querySelector('.wr-live-badge')) {
+          var bd = document.createElement('div');
+          bd.className = 'wr-live-badge';
+          bd.textContent = 'Live';
+          t.appendChild(bd);
+        }
+        if (!t.querySelector('.wr-live-exit')) {
+          var lx = document.createElement('button');
+          lx.type = 'button';
+          lx.className = 'wr-live-exit';
+          lx.setAttribute('aria-label', 'Close the stream');
+          lx.textContent = '\u2715';
+          lx.onclick = function (ev) { ev.stopPropagation(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} t.classList.remove('wr-live-zoom'); };
+          t.appendChild(lx);
+        }
+      } else if (pill) {
+        pill.remove();
+        var bd2 = t.querySelector('.wr-live-badge'); if (bd2) bd2.remove();
+        var lx2 = t.querySelector('.wr-live-exit'); if (lx2) lx2.remove();
+      }
     });
   } else {
     if (cc.__chatHome && cc.parentNode !== cc.__chatHome.p) cc.__chatHome.p.insertBefore(cc, cc.__chatHome.n || null);
@@ -3552,6 +3585,7 @@ function callLabels() {
   var m = $('micBtn'), c = $('camBtn');
   if (m) m.innerHTML = callIcon(CALL.muted ? 'mic-off' : 'mic') + '<span>' + (CALL.muted ? 'Mic off' : 'Mic on') + '</span>';
   if (c) c.innerHTML = callIcon(CALL.camOff ? 'cam-off' : 'cam') + '<span>' + (CALL.camOff ? 'Camera off' : 'Camera on') + '</span>';
+  liveLabel();
   var f = $('fsBtn');
   if (f) {
     var zoomed = !!document.querySelector('.zoomed-tile');
@@ -4101,6 +4135,62 @@ function markTileCam(pid, on, label) {
   ph.style.display = on ? 'none' : 'flex';
   if (v) v.style.visibility = on ? 'visible' : 'hidden';
 }
+// Go Live: the same peer connections the call already uses, so nothing is renegotiated.
+// The screen (or the camera where the browser has no screen share) takes over the outgoing
+// video track and the room marks that person as live.
+function liveLabel() {
+  var b = $('liveBtn');
+  if (!b) return;
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.9 4.9a10 10 0 0 0 0 14.2"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>' + (CALL.live ? 'Stop live' : 'Go Live') + '</span>';
+}
+function livePublish(track) {
+  if (track) Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(track); } catch (e) {} });
+}
+function startLive() {
+  if (!CALL.on) return;
+  var go = function (stream, mode) {
+    CALL.live = true; CALL.liveMode = mode; CALL.liveStream = stream || null;
+    livePublish(stream ? stream.getVideoTracks()[0] : CALL.cam);
+    if (CALL.local && CALL.cam) markTileCam(S.playerId, true);
+    post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'live', on: true, mode: mode });
+    liveLabel();
+    callNote(mode === 'screen' ? 'Live: your screen' : 'Live: your camera');
+  };
+  var camera = function () {
+    if (!CALL.cam) {
+      setCam(true);
+      setTimeout(function () { go(null, 'camera'); }, 700);
+    } else go(null, 'camera');
+  };
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+      navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (st) {
+        var t = st.getVideoTracks()[0];
+        if (t && t.addEventListener) t.addEventListener('ended', function () { stopLive(); });
+        go(st, 'screen');
+      }).catch(function () { camera(); });
+      return;
+    }
+  } catch (e) {}
+  camera();
+}
+function stopLive() {
+  if (CALL.liveStream) { CALL.liveStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); CALL.liveStream = null; }
+  CALL.live = false; CALL.liveMode = '';
+  livePublish(CALL.cam || null);
+  post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'live', on: false });
+  post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: !!CALL.cam });
+  liveLabel();
+  callNote('You stopped going live.');
+}
+function liveFull(el) {
+  if (!el) return;
+  try {
+    if (el.requestFullscreen) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); return; }
+  } catch (e) {}
+  el.classList.add('wr-live-zoom');
+  el.addEventListener('click', function () { el.classList.remove('wr-live-zoom'); }, { once: true });
+}
 function setCam(on) {
   if (!CALL.local) return;
   CALL.camOff = !on;
@@ -4233,6 +4323,7 @@ function callTileHide() {
   if (strip) Array.prototype.forEach.call(strip.children, function (t) { if (t.classList) t.classList.remove('tile-sel'); });
 }
 function endCall() {
+  try { if (CALL.live) stopLive(); } catch (e) {}
   setTimeout(watchFloatTick, 300);
   Object.keys(CALL.peers).forEach(function (k) { try { CALL.peers[k].close(); } catch (e) {} });
   CALL.peers = {};
@@ -4252,6 +4343,7 @@ function endCall() {
 
 $('callBtn').onclick = function () { if (CALL.on) endCall(); else startCall(); };
 $('hangBtn').onclick = endCall;
+$('liveBtn').onclick = function () { if (CALL.live) stopLive(); else startLive(); };
 $('micBtn').onclick = function () {
   if (!CALL.local) return;
   CALL.muted = !CALL.muted;
@@ -12074,6 +12166,17 @@ body.watchroom #callStrip > div[id^="tile-"] > div:not(.wr-tile-av):not(.cam-off
 body.watchroom .wr-tile-av{width:72px!important;height:72px!important;border-radius:999px;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 body.watchroom .wr-tile-av img,body.watchroom .wr-tile-av svg{width:100%!important;height:100%!important;border-radius:999px;display:block}
 body.watchroom .wr-tile-name{position:absolute;left:8px!important;bottom:8px!important;transform:none!important;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:500;line-height:1;padding:4px 8px;border-radius:8px}
+/* Go Live: the streamer takes the content area, everyone else keeps a small tile */
+body.watchroom #callStrip > div[id^="tile-"].wr-live{grid-column:1/-1!important;aspect-ratio:16/9!important}
+body.watchroom #callStrip > div[id^="tile-"].wr-live video{object-fit:contain!important;background:#000!important}
+body.watchroom .wr-live-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;height:40px;padding:0 22px;border:0;border-radius:20px;background:#fff;color:#1a1a1e;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.watchroom .wr-live-badge{position:absolute;top:8px;left:8px;z-index:4;background:#d22d39;color:#fff;font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:6px}
+body.watchroom .wr-live-exit{display:none;position:absolute;top:10px;right:10px;z-index:9;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;align-items:center;justify-content:center}
+body.watchroom #callStrip > div[id^="tile-"]:fullscreen{background:#000!important;border-radius:0!important;aspect-ratio:auto!important;width:100vw!important;height:100vh!important}
+body.watchroom #callStrip > div[id^="tile-"]:fullscreen .wr-live-exit{display:flex}
+body.watchroom #callStrip > div[id^="tile-"]:fullscreen .wr-live-pill{display:none}
+body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom{position:fixed!important;inset:0!important;z-index:900!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;border-radius:0!important;grid-column:auto!important}
+body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom .wr-live-exit{display:flex}
 /* the sheet behind one control */
 #wrScrim{display:none;position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.55)}
 body.watchsheet #wrScrim{display:block}
@@ -12087,11 +12190,12 @@ body.watchroom #watchSheet input{background:#202024!important;border:0!important
 body.watchroom #watchSheet .btn.primary{background:#5865f2!important;border:0!important;color:#fff!important;border-radius:12px!important}
 body.watchroom #watchSheet .btn.ghost{background:#202024!important;border:0!important;color:#fbfbfb!important;border-radius:12px!important}
 body.watchroom #watchSheet #callBar{order:0!important;display:none!important}
-body.watchroom #watchSheet #callBar:not(.hidden){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:24px!important;padding:0 2px!important}
+body.watchroom #watchSheet #callBar:not(.hidden){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:16px!important;padding:0 2px!important}
 body.watchroom #watchSheet #callBar .btn{width:54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;min-width:54px!important;max-width:54px!important;padding:0!important;border-radius:999px!important;background:#242429!important;border:0!important;color:#fbfbfb!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:0!important;font-size:0!important;line-height:1!important;flex:0 0 auto!important;overflow:hidden!important}
 body.watchroom #watchSheet #callBar .btn span{display:none!important}
 body.watchroom #watchSheet #callBar .btn svg{width:22px!important;height:22px!important;flex:0 0 auto}
 body.watchroom #watchSheet #callBar #callStatus{display:none!important}
+body.watchroom #watchSheet #callBar #liveBtn{background:#242429!important}
 body.watchroom #watchSheet #callBar #hangBtn{background:#d22d39!important;color:#fff!important;border-radius:12px!important;align-self:center!important;margin:0!important;transform:none!important;box-shadow:none!important;vertical-align:middle!important}
 body.watchroom #watchSheet #callBar #hangBtn::before{content:'';width:22px;height:22px;background:#fff;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3.6 14.4c4.6-4.6 12.2-4.6 16.8 0l-2.6 2.6c-.5.5-1.2.6-1.8.3l-2.2-1.1a1.6 1.6 0 0 1-.9-1.5v-1.3a9.6 9.6 0 0 0-4.2 0v1.3c0 .6-.3 1.2-.9 1.5l-2.2 1.1c-.6.3-1.3.2-1.8-.3z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3.6 14.4c4.6-4.6 12.2-4.6 16.8 0l-2.6 2.6c-.5.5-1.2.6-1.8.3l-2.2-1.1a1.6 1.6 0 0 1-.9-1.5v-1.3a9.6 9.6 0 0 0-4.2 0v1.3c0 .6-.3 1.2-.9 1.5l-2.2 1.1c-.6.3-1.3.2-1.8-.3z'/></svg>") center/contain no-repeat}
 body.watchroom #watchSheetTools{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px}
