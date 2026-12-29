@@ -1454,7 +1454,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <div class="wr-t"><span id="wrTitle"># Watch Together</span><svg class="wr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>
         <div class="wr-s"><span class="wr-dot"></span><span id="wrOnline">1 Online</span></div>
       </div>
-      <button class="wr-ico" id="wrSheetOpen" type="button" aria-label="Queue, add a video and room controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h11"/></svg></button>
+      <button class="wr-ico" id="wrSheetOpen" type="button" aria-label="Queue, add a video and room controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/></svg></button>
     </div>
     <div id="wrScrim"></div>
     <div id="roomLost" class="hidden" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.4);color:#ffd166;font-size:12.5px;font-weight:700">
@@ -2060,6 +2060,9 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <div id="chatComposer" style="display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.07)">
         <button id="chatPlus" type="button" aria-label="Add a video">+</button>
         <input id="chatInput" class="grow" placeholder="Message this room" maxlength="240" autocomplete="off" style="margin:0">
+        <button id="chatGift" type="button" aria-label="Add a video">&#127873;</button>
+        <button id="chatEmoji" type="button" aria-label="Emoji">&#128522;</button>
+        <button id="chatMic" type="button" aria-label="Start the call">&#127908;</button>
         <button class="btn primary" id="chatSend" style="padding:10px 16px;font-size:14px">Send</button>
       </div>
     </div>
@@ -2389,6 +2392,25 @@ function watchRoomOrder(st) {
     if ($('wrTitle')) $('wrTitle').textContent = '# ' + (st.name || 'Watch Together');
     var on = (st.players || []).length;
     if ($('wrOnline')) $('wrOnline').textContent = on + (on === 1 ? ' Online' : ' Online');
+    // Discord's person tile: flat generated colour, the person's avatar centred, a name pill under it
+    (st.players || []).forEach(function (p) {
+      var t = document.getElementById('tile-' + p.id);
+      if (!t) return;
+      t.style.setProperty('--wr-bg', wrPick(WR_TILE, p.id));
+      var av = t.querySelector('.wr-tile-av');
+      if (!av) {
+        av = document.createElement('div');
+        av.className = 'wr-tile-av';
+        av.innerHTML = avatarImg(p);
+        t.appendChild(av);
+      }
+      var v = t.querySelector('video');
+      var camOn = !!(v && getComputedStyle(v).visibility !== 'hidden' && v.style.display !== 'none');
+      av.style.display = camOn ? 'none' : 'flex';
+      var nm = t.querySelector('.wr-tile-name');
+      if (!nm) { nm = document.createElement('span'); nm.className = 'wr-tile-name'; t.appendChild(nm); }
+      nm.textContent = p.name || 'Player';
+    });
   } else {
     if (cc.__chatHome && cc.parentNode !== cc.__chatHome.p) cc.__chatHome.p.insertBefore(cc, cc.__chatHome.n || null);
     document.body.classList.remove('watchsheet');
@@ -3167,6 +3189,8 @@ function wrDay(ts) {
   try { return new Date(ts || Date.now()).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; }
 }
 var WR_COL = ['#f472b6', '#f59e0b', '#34d399', '#a78bfa', '#38bdf8', '#fb7185'];
+var WR_TILE = ['#b1bafc', '#c6a7f5', '#f7b8d4', '#a9e2c4', '#f9d3a3', '#a8d8f0'];
+function wrPick(arr, key) { var h = 0, k = String(key || ''); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 9973; return arr[h % arr.length]; }
 function wrColour(pid) {
   var h = 0, k = String(pid || '');
   for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 9973;
@@ -3265,6 +3289,9 @@ if ($('wrSheetOpen')) $('wrSheetOpen').onclick = function () {
 };
 if ($('wrScrim')) $('wrScrim').onclick = function () { document.body.classList.remove('watchsheet'); };
 if ($('chatPlus')) $('chatPlus').onclick = function () { document.body.classList.add('watchsheet'); };
+if ($('chatGift')) $('chatGift').onclick = function () { document.body.classList.add('watchsheet'); };
+if ($('chatEmoji')) $('chatEmoji').onclick = function () { var i = $('chatInput'); if (i) i.focus(); };
+if ($('chatMic')) $('chatMic').onclick = function () { try { if (typeof startCall === 'function' && !CALL.on) startCall(); } catch (e) {} };
 if ($('watchBigPill')) $('watchBigPill').onclick = function () { var b = $('watchFull'); if (b) b.click(); };
 if ($('wrBack')) $('wrBack').onclick = function () {
   if (document.body.classList.contains('watchsheet')) { document.body.classList.remove('watchsheet'); return; }
@@ -12002,9 +12029,22 @@ body.watchroom #chatComposer{position:relative;display:flex!important;align-item
 body.watchroom #chatPlus{display:flex;align-items:center;justify-content:center;position:absolute;left:40px;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translate(-50%,-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:22px;font-weight:400;line-height:1;z-index:2}
 body.watchroom #chatInput{height:54px!important;border-radius:27px!important;background:#242429!important;border:0!important;padding:0 52px 0 46px!important;font-size:16px!important;color:#fbfbfb!important;margin:0!important;flex:1 1 auto;min-width:0;box-shadow:none!important;outline:none!important}
 body.watchroom #chatInput::placeholder{color:#abacb2;font-size:16px}
-body.watchroom #chatSend{display:none!important;position:absolute;right:26px;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:34px;height:34px;border-radius:999px!important;background:#8b5cf6!important;border:0!important;color:#fff!important;font-size:0!important;padding:0!important;align-items:center;justify-content:center;z-index:2;box-shadow:none!important}
+body.watchroom #chatSend{display:none!important;position:absolute;right:26px;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:34px;height:34px;border-radius:999px!important;background:#5865f2!important;border:0!important;color:#fff!important;font-size:0!important;padding:0!important;align-items:center;justify-content:center;z-index:2;box-shadow:none!important}
 body.watchroom.chattyping #chatSend{display:flex!important}
 body.watchroom #chatSend::after{content:'\2191';font-size:18px;font-weight:800;color:#fff}
+body.watchroom #chatGift,body.watchroom #chatEmoji,body.watchroom #chatMic{position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
+body.watchroom #chatGift{left:271px;margin-left:-13px}
+body.watchroom #chatEmoji{left:314px;margin-left:-13px;font-size:20px}
+body.watchroom #chatMic{left:349px;margin-left:-13px}
+body.watchroom.chattyping #chatGift,body.watchroom.chattyping #chatEmoji,body.watchroom.chattyping #chatMic{display:none}
+body.watchroom #chatInput{padding-right:104px!important}
+/* camera tiles: flat generated colour, centred avatar, name pill under it */
+body.watchroom #callStrip > div[id^="tile-"]{background:var(--wr-bg,#b1bafc)!important;position:relative!important;overflow:hidden!important;border:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+body.watchroom #callStrip > div[id^="tile-"] .cam-off{position:static!important;inset:auto!important;background:transparent!important;color:#1a1a1e!important;font-size:0!important;display:none!important}
+body.watchroom #callStrip > div[id^="tile-"] video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:16px!important}
+body.watchroom .wr-tile-av{width:34px;height:34px;border-radius:999px;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+body.watchroom .wr-tile-av img,body.watchroom .wr-tile-av svg{width:100%!important;height:100%!important;border-radius:999px;display:block}
+body.watchroom .wr-tile-name{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:500;line-height:1;padding:4px 8px;border-radius:8px}
 /* the sheet behind one control */
 #wrScrim{display:none;position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.55)}
 body.watchsheet #wrScrim{display:block}
@@ -12015,7 +12055,7 @@ body.watchroom #watchSheet .card{order:2}
 body.watchroom #watchSheet .card{background:#242429!important;border:0!important;border-radius:16px!important;box-shadow:none!important}
 body.watchroom #watchSheet .eyebrow{color:#abacb2!important;letter-spacing:.1em}
 body.watchroom #watchSheet input{background:#202024!important;border:0!important;border-radius:12px!important;color:#fbfbfb!important;height:44px!important}
-body.watchroom #watchSheet .btn.primary{background:#8b5cf6!important;border:0!important;color:#fff!important;border-radius:12px!important}
+body.watchroom #watchSheet .btn.primary{background:#5865f2!important;border:0!important;color:#fff!important;border-radius:12px!important}
 body.watchroom #watchSheet .btn.ghost{background:#202024!important;border:0!important;color:#fbfbfb!important;border-radius:12px!important}
 body.watchroom #watchSheet #callBar{order:0!important;display:none!important}
 body.watchroom #watchSheet #callBar:not(.hidden){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:24px!important;padding:0 2px!important}
