@@ -2375,6 +2375,7 @@ function render(st) {
   if (S.code) {
     var lbx = $('watchLobby');
     if (lbx) lbx.classList.add('hidden');
+    document.body.classList.remove('watchlobby');
   }
   if (st.game === 'watch') {
     var rv0 = $('resultView');
@@ -3185,6 +3186,8 @@ function watchRoute() {
   var deep = (h.indexOf('#watch/') === 0) ? h.slice(7).toUpperCase() : '';
   var lb = $('watchLobby');
   if (lb) lb.classList.toggle('hidden', !(on && !S.code));
+  // the lobby's own buttons are the only ones: the home screen's fixed bar would repeat them
+  document.body.classList.toggle('watchlobby', !!(on && !S.code));
   var jv = $('joinView');
   if (jv && !S.code) jv.classList.toggle('hidden', on);
   if (on && !S.code) {
@@ -11657,6 +11660,11 @@ body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]
 #watchSyncRow{flex-wrap:wrap;gap:6px 8px}
 /* the room's own debug legend is not room furniture in a media room */
 body #roomView.watchmode #playersLegend{display:none!important}
+/* the watch lobby owns its actions: no duplicate fixed bar under it */
+body.watchlobby .homebar{display:none!important}
+/* the picture is always the whole 16:9 frame, letterboxed, never a cover-crop */
+#watchStage{background:#000}
+#watchStage #ytPlayer{object-fit:contain}
 /* ---- a watch room carries no game chrome at all ---- */
 body.watchroom #players,
 body.watchroom #playersLegend,
