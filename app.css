@@ -1611,12 +1611,11 @@ body.watchroom #chatInput::placeholder{color:#abacb2;font-size:16px}
 body.watchroom #chatSend{display:none!important;position:absolute;right:26px;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:34px;height:34px;border-radius:999px!important;background:#5865f2!important;border:0!important;color:#fff!important;font-size:0!important;padding:0!important;align-items:center;justify-content:center;z-index:2;box-shadow:none!important}
 body.watchroom.chattyping #chatSend{display:flex!important}
 body.watchroom #chatSend::after{content:'\2191';font-size:18px;font-weight:800;color:#fff}
-body.watchroom #chatGift,body.watchroom #chatEmoji,body.watchroom #chatMic{display:flex!important;position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:0;line-height:1;align-items:center;justify-content:center;z-index:2}
-body.watchroom #chatGift svg,body.watchroom #chatEmoji svg,body.watchroom #chatMic svg{width:22px;height:22px;fill:none;stroke:#abacb2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-body.watchroom #chatGift{left:271px!important;margin-left:-13px}
+body.watchroom #chatEmoji,body.watchroom #chatMic{display:flex!important;position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:0;line-height:1;align-items:center;justify-content:center;z-index:2}
+body.watchroom #chatEmoji svg,body.watchroom #chatMic svg{width:22px;height:22px;fill:none;stroke:#abacb2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.watchroom #chatEmoji{left:314px!important;margin-left:-13px}
 body.watchroom #chatMic{left:349px!important;margin-left:-13px}
-body.watchroom.chattyping #chatGift,body.watchroom.chattyping #chatEmoji,body.watchroom.chattyping #chatMic{display:none}
+body.watchroom.chattyping #chatEmoji,body.watchroom.chattyping #chatMic{display:none}
 body.watchroom #chatInput{padding-right:104px!important}
 /* camera tiles: flat generated colour, centred avatar, name pill under it */
 body.watchroom #callStrip > div[id^="tile-"]{background:var(--wr-bg,#b1bafc)!important;position:relative!important;overflow:hidden!important;border:0!important;display:flex!important;align-items:center!important;justify-content:center!important;aspect-ratio:175/190!important;width:auto!important;height:auto!important;min-height:0!important;border-radius:16px!important}
@@ -1793,7 +1792,7 @@ body.watchroom .set-legal a{color:#6b6d72;text-decoration:none}
 body.rulespending #chatInput{color:#abacb2}
 body.watchroom.rulespending #chatSend{display:flex!important;width:auto!important;height:38px!important;padding:0 14px!important;border-radius:19px!important;font-size:0!important}
 body.watchroom.rulespending #chatSend::after{content:'Complete';font-size:14px;font-weight:600;color:#fff}
-body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,body.watchroom.rulespending #chatMic{display:none!important}
+body.watchroom.rulespending #chatEmoji,body.watchroom.rulespending #chatMic{display:none!important}
 /* wrMenuStyle */
 body.watchroom #wrHead{position:relative;z-index:400;isolation:isolate}
 body.watchroom #wrHead .wr-titles{flex:1 1 auto;min-width:0;overflow:hidden}
@@ -2051,8 +2050,8 @@ body.callview #callStrip #callBar .btn svg{width:15px!important;height:15px!impo
 /* a game that already has its own room-chat control does not get the floating bubble as well */
 body.hasownchat #roomChatBtn{display:none!important}
 
-/* in a game room the composer keeps only what a game needs: no video-add, no gift */
-body.gameroom:not(.watchroom) #chatPlus,body.gameroom:not(.watchroom) #chatGift{display:none!important}
+/* in a game room the composer keeps only what a game needs: no video-add */
+body.gameroom:not(.watchroom) #chatPlus{display:none!important}
 
 
 /* the call square: two tiles side by side, nothing else in the box */
@@ -2070,7 +2069,7 @@ body.callview #callStrip > div[id^="tile-"] video{width:100%!important;height:10
   padding:0;flex:0 0 auto;font-size:18px;line-height:1}
 #chatComposer > button svg{width:19px;height:19px;fill:none;stroke:#fbfbfb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #chatComposer > #chatSend{width:auto;min-width:64px;padding:0 14px;background:#5865f2;color:#fff;font-size:14px;font-weight:700}
-body.gameroom:not(.watchroom) #chatComposer > #chatPlus,body.gameroom:not(.watchroom) #chatComposer > #chatGift{display:none!important}
+body.gameroom:not(.watchroom) #chatComposer > #chatPlus{display:none!important}
 
 /* the header smiley has no job in a game room: the composer carries its own emoji button */
 body.gameroom #reactOpen{display:none!important}
