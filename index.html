@@ -12737,6 +12737,13 @@ body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,bod
   body.watchroom #chatCard{grid-column:2!important;grid-row:2!important;order:0!important;
     height:auto!important;min-height:0!important;border-left:1px solid #2d2d32!important}
   body.watchroom #chatList{padding:12px 16px 6px!important}
+  /* the activity panel docks to the chat column instead of lying across the window */
+  body.watchsheet #watchSheet{left:auto!important;right:0!important;width:400px!important;
+    top:calc(57px + env(safe-area-inset-top,0px))!important;bottom:0!important;
+    max-height:none!important;border-radius:0!important;border-left:1px solid #2d2d32!important;
+    box-shadow:none!important;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px))!important}
+  body.watchsheet #watchSheet::before{display:none!important}
+  body.watchsheet #wrScrim{background:transparent!important}
 }
 /* the rules screen reads as a block in the middle instead of a banner across the window */
 @media (min-width:900px){
