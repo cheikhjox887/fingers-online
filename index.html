@@ -3548,7 +3548,7 @@ function watchToolsSync(on) {
   var tap = $('watchTap');
   if (tap) tap.classList.toggle('on', localOn);
   var back = $('watchBack'), fwd = $('watchFwd');
-  var mediaOn = !!(playing || localOn);
+  var mediaOn = !!(playing || localOn || watchNow(S.state).video);
   if (big) big.classList.add('hidden');   // the size cycler is the only size control now
   var mb = $('watchModeBtn');
   if (mb) {
@@ -3965,11 +3965,27 @@ function watchCmd(type, pos) {
   if (!S.code || !S.playerId) return;
   var w = watchNow(S.state);
   if (!w.video && type !== 'add') return;
-  post('/api/watch/cmd', { code: S.code, playerId: S.playerId, type: type, pos: pos, baseRev: Number(w.rev) || 0 });
+  var body = { code: S.code, playerId: S.playerId, type: type, pos: pos, baseRev: Number(w.rev) || 0 };
+  post('/api/watch/cmd', body).then(function (r) {
+    // the revision moved under the tap (a mode change, another phone, a beat): send it once more
+    // on the new revision instead of dropping the tap on the floor
+    if (r && r.body && r.body.ok === false && r.body.stale && !body.retried) {
+      post('/api/watch/cmd', { code: body.code, playerId: body.playerId, type: body.type, pos: body.pos, baseRev: Number(r.body.rev) || 0, retried: true });
+    }
+  }).catch(function () {});
 }
 function watchPost(reason, t) {
   if (reason === 'play' || reason === 'pause') { watchCmd(reason); return; }
   if (reason === 'seek') { watchCmd('seek', t); return; }
+  if (reason === 'beat') {
+    // the host's own second, not a clock running away from it: a host that buffers for two
+    // seconds used to leave the room two seconds ahead with no way back
+    if (!S.code || !S.playerId || !W.p) return;
+    var cur = 0;
+    try { cur = W.p.getCurrentTime() || 0; } catch (e) { cur = 0; }
+    W.lastPost = Date.now();
+    post('/api/watch/state', { code: S.code, playerId: S.playerId, mediaTime: cur, playing: true, reason: 'beat' });
+  }
 }
 // put this phone's player on the room's timeline, at the room's state
 // the server owns the timeline: one snapshot, applied on its revision
@@ -4753,7 +4769,16 @@ function watchSource() {
 function watchPlayingNow() {
   var src = watchSource();
   if (src === 'local') { var v = $('watchLocalVideo'); return !!(v && !v.paused); }
-  if (src === 'yt') { try { return W.p.getPlayerState() === 1; } catch (e) { return !!W.playing; } }
+  // the room owns play and pause: the label and the tap must both follow the room, not this
+  // phone's player, or a phone that is buffering reads "Play" while the room is playing and the
+  // tap sends the opposite command
+  if (src === 'yt') {
+    var w = watchNow(S.state);
+    var s = String(w.state || '');
+    if (s === 'PLAYING' || s === 'SCHEDULED') return true;
+    if (s === 'PAUSED' || s === 'ENDED' || s === 'EMPTY') return false;
+    return !!w.playing;
+  }
   return false;
 }
 function watchSeekTo(t) {
