@@ -1580,9 +1580,13 @@ function chatExtrasPaint() {
 }
 chatExtrasPaint();
 // the smiley opens a real picker and drops the emoji where the cursor is
-var EMOJI_SET = ('\u{1F602} \u{1F973} \u{1F60D} \u{1F60E} \u{1F914} \u{1F62D} '
-  + '\u2764\uFE0F \u{1F525} \u{1F389} \u{1F37F} \u{1F3A5} \u{1F3B2} '
-  + '\u{1F3C6} \u{1F44F} \u{1F44D} \u{1F480} \u{1F921} \u{1F37B}').split(' ');
+var EMOJI_SET = ('\u{1F600} \u{1F604} \u{1F602} \u{1F923} \u{1F60A} \u{1F60D} \u{1F970} \u{1F618} '
+  + '\u{1F60E} \u{1F929} \u{1F973} \u{1F60F} \u{1F605} \u{1F62D} \u{1F631} \u{1F914} '
+  + '\u{1F928} \u{1F634} \u{1F97A} \u{1F608} \u{1F921} \u{1F480} \u{1F47B} \u{1F648} '
+  + '\u{1F649} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} '
+  + '\u{1F525} \u2728 \u{1F389} \u{1F38A} \u{1F37F} \u{1F3A5} \u{1F3B5} \u{1F3B2} '
+  + '\u{1F3AF} \u{1F3C6} \u{1F44F} \u{1F64C} \u{1F44D} \u{1F44E} \u{1F4AF} \u{1F91D} '
+  + '\u{1F37B} \u{1F355} \u2615 \u26A1 \u{1F440} \u{1F4A5}').split(' ');
 function chatEmojiBuild() {
   var pop = $('chatEmojiPop');
   if (!pop || pop.childNodes.length) return;
@@ -1614,18 +1618,26 @@ function chatEmojiToggle(force) {
   pop.classList.toggle('hidden', !open);
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   if (open) {
-    // sit above the field when there is room, otherwise below it, and never off screen
-    pop.style.position = 'fixed';
-    pop.style.left = '8px';
-    pop.style.right = '8px';
-    pop.style.bottom = 'auto';
-    var anchor = btn ? btn.getBoundingClientRect() : { top: innerHeight - 60, bottom: innerHeight - 30 };
-    var h = pop.offsetHeight || 168;
-    var top = anchor.top - h - 10;
-    if (top < 8) top = Math.min(innerHeight - h - 8, anchor.bottom + 10);
-    pop.style.top = Math.max(8, Math.round(top)) + 'px';
+    // the composer can live inside a transformed sheet, so anchor the panel to the composer
+    // itself: above the field when there is room, below it when there is not
+    var comp = pop.parentNode && pop.parentNode.getBoundingClientRect ? pop.parentNode.getBoundingClientRect() : { top: innerHeight - 80 };
+    var roomAbove = comp.top - 16;
+    var roomBelow = innerHeight - comp.bottom - 16;
+    var want = 300;
+    pop.style.removeProperty('position');
+    pop.style.removeProperty('left');
+    pop.style.removeProperty('right');
+    if (roomAbove >= 180 || roomAbove >= roomBelow) {
+      pop.style.setProperty('top', 'auto', 'important');
+      pop.style.setProperty('bottom', 'calc(100% + 8px)', 'important');
+      pop.style.setProperty('max-height', Math.min(want, Math.max(140, roomAbove)) + 'px', 'important');
+    } else {
+      pop.style.setProperty('bottom', 'auto', 'important');
+      pop.style.setProperty('top', 'calc(100% + 8px)', 'important');
+      pop.style.setProperty('max-height', Math.min(want, Math.max(140, roomBelow)) + 'px', 'important');
+    }
   } else {
-    ['position', 'left', 'right', 'top', 'bottom'].forEach(function (k) { pop.style.removeProperty(k); });
+    ['position', 'left', 'right', 'top', 'bottom', 'max-height'].forEach(function (k) { pop.style.removeProperty(k); });
   }
 }
 if ($('chatEmoji')) $('chatEmoji').onclick = function (ev) {
