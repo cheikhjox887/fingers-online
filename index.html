@@ -1205,11 +1205,10 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
     <p class="sub" style="margin-top:6px" id="heroL2">Turn on the video call without leaving the game.</p>
     <p class="sub" style="margin-top:6px" id="heroL3">Watch together: play the same video on both phones.</p>
     <div style="height:12px"></div>
-    <div class="card" id="watchDoorCard" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(56,189,248,.35);background:linear-gradient(180deg,rgba(56,189,248,.14),rgba(56,189,248,.05))">
-      <div style="flex:1;min-width:0">
-        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8fd6ff;font-weight:800">Watch together</div>
-      </div>
-      <button class="btn primary" id="watchDoor" type="button" style="padding:10px 16px;font-size:14px;white-space:nowrap">Open</button>
+    <div class="card" id="watchDoorCard" role="button" tabindex="0" aria-label="Watch Together, open the watch lobby" style="border-color:rgba(56,189,248,.35);background:linear-gradient(180deg,rgba(56,189,248,.14),rgba(56,189,248,.05))">
+      <span id="watchDoorLabel">Watch Together</span>
+      <svg id="watchDoorChev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      <button class="btn primary hidden" id="watchDoor" type="button" style="display:none">Open</button>
     </div>
     <div style="height:12px"></div>
     <div class="card" style="padding:14px">
@@ -3686,6 +3685,13 @@ if ($('chatEmoji')) $('chatEmoji').onclick = function () { var i = $('chatInput'
 if ($('chatMic')) $('chatMic').onclick = function () { try { if (typeof startCall === 'function' && !CALL.on) startCall(); } catch (e) {} };
 if ($('watchBigPill')) $('watchBigPill').onclick = function () { var b = $('watchFull'); if (b) b.click(); };
 if ($('rulesAgree')) $('rulesAgree').onclick = function () { if (!$('rulesAgree').disabled) rulesAgree(); };
+if ($('watchDoorCard')) {
+  var wdGo = function (ev) { if (ev) ev.preventDefault(); var b = $('watchDoor'); if (b) b.click(); };
+  $('watchDoorCard').addEventListener('click', wdGo);
+  $('watchDoorCard').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') { ev.preventDefault(); wdGo(); }
+  });
+}
 if ($('wrMore')) $('wrMore').onclick = function (ev) {
   ev.stopPropagation();
   var m = $('wrMenu'); if (m) m.classList.toggle('hidden');
@@ -12812,10 +12818,15 @@ body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-
 #wrToast.hidden{display:none!important}
 </style>
 <style id="homeCardRow">
-/* the Watch Together card reads as one compact strip: heading left, Open right */
-#watchDoorCard{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;padding:10px 12px!important;gap:10px!important}
-#watchDoorCard>div{flex:1 1 auto;min-width:0;text-align:left!important}
-#watchDoorCard #watchDoor{flex:0 0 auto!important}
+/* the Watch Together card is the button: one compact strip, the whole thing tappable */
+#watchDoorCard{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;
+  padding:13px 14px!important;gap:10px!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent;
+  transition:transform .12s ease,filter .12s ease;border-width:1px!important}
+#watchDoorCard:active{transform:scale(.985);filter:brightness(1.12)}
+#watchDoorCard:focus-visible{outline:2px solid #5865f2;outline-offset:2px}
+#watchDoorLabel{flex:1 1 auto;min-width:0;text-align:left;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+  color:#8fd6ff;font-weight:800}
+#watchDoorChev{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:#8fd6ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <style id="wrDesk">
 /* ===== wide screens: the watch room is a desktop room, video left and chat right =====
