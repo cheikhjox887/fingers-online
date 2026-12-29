@@ -5533,7 +5533,9 @@ setInterval(function () {
       if (room.rules && room.rules.length && me.id !== room.host && me.agreedRules !== (room.rulesVersion || 1)) {
         return json(res, 403, { error: 'You must agree to the room rules first.', needsRules: true });
       }
-      const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+      // count characters, not UTF-16 units: cutting a 240-slice through an emoji used to
+      // leave half a surrogate pair, and the message then arrived broken
+      const text = Array.from(String(b.text || '').replace(/\s+/g, ' ').trim()).slice(0, 240).join('');
       if (!text) return json(res, 400, { error: 'empty' });
       if (!room.chat) room.chat = [];
       room.chat.push({ id: crypto.randomUUID(), pid: me.id, name: me.name, avatar: me.avatar, text: text, ts: Date.now() });
