@@ -5768,7 +5768,14 @@ setInterval(function () {
     if (err) { res.writeHead(404); return res.end('not found'); }
     const ext = path.extname(full);
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff' };
-    const headers = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': 'no-cache' };
+    // fonts and pictures never change under the same name: let the phone keep them
+    const immutable = ['.woff2', '.woff', '.png', '.svg'].indexOf(ext) >= 0;
+    const headers = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': immutable ? 'public, max-age=604800' : 'no-cache' };
+    // a build-stamped tag for the page, a content tag for everything else, so a repeat open
+    // revalidates instead of pulling the whole file again
+    const etag = file === '/index.html' ? ('"b' + BUILD + '"') : ('"s' + data.length.toString(36) + '-' + (data[0] || 0).toString(36) + '"');
+    headers['etag'] = etag;
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
     if (file === '/sw.js') {
       // a new build is a new service worker, so an open tab takes over and reloads itself
       const sw = data.toString('utf8').replace(/const CACHE = '[^']*';/, "const CACHE = 'fingers-" + BUILD + "';");
@@ -5778,7 +5785,6 @@ setInterval(function () {
       return res.end(sw);
     }
     if (file === '/index.html') {
-      headers['cache-control'] = 'no-store';
       res.writeHead(200, headers);
       return res.end(data.toString('utf8').replace(/__BUILD__/g, BUILD).replace(/__GAMECOUNT__/g, String(GAME_COUNT)));
     }
