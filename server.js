@@ -5773,7 +5773,8 @@ setInterval(function () {
     const headers = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': immutable ? 'public, max-age=604800' : 'no-cache' };
     // a build-stamped tag for the page, a content tag for everything else, so a repeat open
     // revalidates instead of pulling the whole file again
-    const etag = file === '/index.html' ? ('"b' + BUILD + '"') : ('"s' + data.length.toString(36) + '-' + (data[0] || 0).toString(36) + '"');
+    const stamped = (file === '/index.html' || file === '/app.js' || file === '/app.css');
+    const etag = stamped ? ('"b' + BUILD + file.replace(/[^a-z.]/g, '') + '"') : ('"s' + data.length.toString(36) + '-' + (data[0] || 0).toString(36) + '"');
     headers['etag'] = etag;
     // the edge in front of us re-stamps the tag as a weak one, so compare the tag itself
     const inm = String(req.headers['if-none-match'] || '').replace(/^W\//, '').replace(/"/g, '').trim();
@@ -5787,7 +5788,7 @@ setInterval(function () {
       res.writeHead(200, headers);
       return res.end(sw);
     }
-    if (file === '/index.html') {
+    if (stamped) {
       res.writeHead(200, headers);
       return res.end(data.toString('utf8').replace(/__BUILD__/g, BUILD).replace(/__GAMECOUNT__/g, String(GAME_COUNT)));
     }
