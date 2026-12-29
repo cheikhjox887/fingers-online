@@ -1451,6 +1451,8 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <div class="wr-t"><span id="wrTitle"># Watch Together</span><svg class="wr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>
         <div class="wr-s"><span class="wr-dot"></span><span id="wrOnline">1 Online</span><span class="wr-sep">·</span><span class="wr-code" id="wrCode">CODE</span></div>
       </div>
+      <button class="wr-ico snd-toggle" id="wrSndBtn" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
+      <button class="wr-ico call-toggle" id="wrCallBtn" type="button" aria-label="Start the call" title="Start the call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h3.2l1.8 4-2 1.6a9.4 9.4 0 0 0 4.9 4.9l1.6-2 4 1.8V18a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4 6.7 2 2 0 0 1 6 4.5z"/></svg></button>
       <button class="wr-ico" id="wrSheetOpen" type="button" aria-label="Queue, add a video and room controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/></svg></button>
       <button class="wr-ico" id="wrMore" type="button" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
       <div id="wrToast" class="hidden" role="status" aria-live="polite"></div>
@@ -1491,8 +1493,8 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <div class="rhead-btns">
         <button class="btn ghost iconbtn" id="homeBtn" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20h-5.4v-5.4h-5.2V20H4z"/></svg></button>
         <button class="btn ghost iconbtn langbtn-sm" data-lang-btn type="button" aria-label="Switch to Arabic">عربي</button>
-        <button class="btn ghost iconbtn" id="sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
-        <button class="btn ghost iconbtn" id="callBtn" aria-label="Video call" title="Video call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h3.2l1.8 4-2 1.6a9.4 9.4 0 0 0 4.9 4.9l1.6-2 4 1.8V18a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4 6.7 2 2 0 0 1 6 4.5z"/></svg></button>
+        <button class="btn ghost iconbtn snd-toggle" id="sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
+        <button class="btn ghost iconbtn call-toggle" id="callBtn" aria-label="Start the call" title="Start the call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h3.2l1.8 4-2 1.6a9.4 9.4 0 0 0 4.9 4.9l1.6-2 4 1.8V18a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4 6.7 2 2 0 0 1 6 4.5z"/></svg></button>
         <button class="btn ghost iconbtn" id="copyBtn" aria-label="Invite" title="Invite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 7.3"/><path d="M14 10a4 4 0 0 0-5.7 0L6 12.3a4 4 0 0 0 5.7 5.7L13 16.7"/></svg></button>
         <button class="btn ghost iconbtn" id="reactOpen" aria-label="Reactions" title="Reactions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><circle cx="9.4" cy="10" r=".9"/><circle cx="14.6" cy="10" r=".9"/></svg></button>
         <button class="btn ghost iconbtn" id="resetBtn" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5V9h-4.5"/></svg></button>
@@ -1563,6 +1565,15 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button id="watchCams" class="hidden" type="button">Hide cams</button>
         <button id="watchQueueBtn" class="hidden" type="button">Queue</button>
         <button id="watchModeBtn" class="hidden" type="button">Let everyone control</button>
+      </div>
+      <div id="wrViewCtl">
+        <div id="wrSizeSeg" role="group" aria-label="Video size">
+          <button type="button" data-size="small" aria-pressed="false">Small</button>
+          <button type="button" data-size="big" aria-pressed="true">Big</button>
+          <button type="button" data-size="full" aria-pressed="false">Full</button>
+        </div>
+        <button id="wrRotate" type="button" aria-label="Rotate to landscape" title="Rotate to landscape"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9a4 4 0 0 1 4 4"/><path d="M7 5 4 8l3 3"/><rect x="9.5" y="13.5" width="7" height="6.5" rx="1.6"/></svg></button>
+        <button id="wrPip" type="button" aria-label="Picture in picture" title="Picture in picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2.2"/><rect x="12" y="11.5" width="7" height="5" rx="1.2"/></svg></button>
       </div>
       <div id="watchHead">
         <div id="watchNowTitle">Nothing playing yet</div>
@@ -2856,6 +2867,9 @@ function render(st) {
   // with another game underneath must not swap the screen out from under the film
   if (st.game === 'watch') S.watchSticky = true;
   document.body.classList.toggle('watchroom', st.game === 'watch');
+  if (typeof roomChatPaint === 'function') roomChatPaint();
+  if (typeof callPaint === 'function') callPaint();
+  if (typeof sndApply === 'function') sndApply();
   // inside a room the watch lobby is gone: it is the room, not the door
   if (S.code) {
     var lbx = $('watchLobby');
@@ -3692,13 +3706,35 @@ if ($('watchDoorCard')) {
     if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') { ev.preventDefault(); wdGo(); }
   });
 }
-if ($('wrMore')) $('wrMore').onclick = function (ev) {
-  ev.stopPropagation();
+var WR_MENU_T = 0;
+function wrMenuTap(ev) {
+  if (ev) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); }
+  var now = Date.now();
+  if (now - WR_MENU_T < 320) return;   // the pointerup and the click are one tap
+  WR_MENU_T = now;
   var m = $('wrMenu'); if (m) m.classList.toggle('hidden');
-};
+}
+function wrMenuClose() { var m = $('wrMenu'); if (m) m.classList.add('hidden'); }
+if ($('wrMore')) {
+  $('wrMore').onclick = wrMenuTap;
+  // a phone tap can land as a pointerup with no click behind it; open on either
+  $('wrMore').addEventListener('pointerup', function (ev) {
+    setTimeout(function () { wrMenuTap(ev); }, 40);
+  });
+  $('wrMore').addEventListener('touchend', function (ev) {
+    setTimeout(function () { wrMenuTap(ev); }, 40);
+  }, { passive: true });
+}
+// the menu's own items answer a tap even when the click never arrives
+document.addEventListener('pointerup', function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest('#wrMenu .btn') : null;
+  if (!b) return;
+  setTimeout(function () { if (b && b.onclick) b.click(); }, 0);
+});
 document.addEventListener('click', function (ev) {
   var m = $('wrMenu');
   if (!m || m.classList.contains('hidden')) return;
+  if (Date.now() - WR_MENU_T < 450) return;   // just opened on this same tap
   if (m.contains(ev.target) || (ev.target.closest && ev.target.closest('#wrMore'))) return;
   m.classList.add('hidden');
 });
@@ -4184,7 +4220,9 @@ function callFloat(on) {
   if (document.body.classList.contains('watchroom')) {
     var ws = $('watchSheet');
     if (ws && bar.parentNode !== ws) ws.appendChild(bar);
-    strip.classList.remove('floatcall');
+    // small: the people sit in the column under the video. big and full: the video covers
+    // the column, so the people float over it and the call stays visible in every size.
+    strip.classList.toggle('floatcall', document.body.classList.contains('watchzoom'));
     var rv0 = $('roomView');
     if (rv0) rv0.classList.remove('callbig');
     return;
@@ -4369,6 +4407,8 @@ document.addEventListener('click', function (ev) {
 })();
 function watchToolsSync(on) {
   var tools = $('watchTools'), big = $('watchBig'), snd = $('watchSound');
+  if (typeof wrSizePaint === 'function') wrSizePaint();
+  if (typeof wrViewPaint === 'function') wrViewPaint();
   if (!tools) return;
   var rv = $('roomView');
   var playing = (typeof on === 'boolean') ? on : !!(rv && rv.classList.contains('watchplaying'));
@@ -4739,7 +4779,7 @@ function startCall() {
     CALL.on = true;
     CALL.muted = false;
     CALL.camOff = true;            // the camera never opens on its own
-    $('callBtn').classList.add('on');
+    callPaint();
     callLabels();
     addTile(S.playerId, 'You', stream, true);
     markTileCam(S.playerId, false, 'Camera off');
@@ -4797,14 +4837,14 @@ function endCall() {
   $('callStrip').innerHTML = '';
   $('callStrip').classList.add('hidden');
   $('callBar').classList.add('hidden');
-  $('callBtn').classList.remove('on');
+  callPaint();
   clearTimeout(CALL_TILE_T);
   document.body.classList.remove('call-light');
   callStatus('');
   post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'leave' });
 }
 
-$('callBtn').onclick = function () { if (CALL.on) endCall(); else startCall(); };
+$('callBtn').onclick = callToggle;
 $('hangBtn').onclick = endCall;
 $('liveBtn').onclick = function () { if (CALL.live) stopLive(); else startLive(); };
 $('micBtn').onclick = function () {
@@ -5848,10 +5888,202 @@ function watchSizeSet(size) {
   if (size === 'small') { document.body.classList.remove('watchfull'); watchFs(false); if (WATCH_ZOOM) watchZoom(false); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
   else if (size === 'big') { document.body.classList.remove('watchfull'); watchFs(false); if (!WATCH_ZOOM) watchZoom(true); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
   else { if (!WATCH_ZOOM) watchZoom(true); document.body.classList.add('watchfull'); clearPos(); watchFs(true); }
+  if (document.body.classList.contains('watchroom')) {
+    var st0 = $('callStrip');
+    if (st0) st0.classList.toggle('floatcall', size !== 'small');
+  }
   watchToolsSync();
+  if (typeof wrSizePaint === 'function') wrSizePaint();
   setTimeout(watchFitPlayer, 60);
   setTimeout(watchFitPlayer, 360);
 }
+// the size row: three explicit choices, kept in step with whatever size the room is in
+var CHAT_HOME = null;
+function roomChatPaint() {
+  var btn = $('roomChatBtn'), sheet = $('roomChatSheet'), card = $('chatCard'), body = $('roomChatBody');
+  if (!btn || !sheet || !card || !body) return;
+  if (!CHAT_HOME) CHAT_HOME = { parent: card.parentNode, next: card.nextSibling };
+  var rv = $('roomView');
+  var inRoom = !!(rv && !rv.classList.contains('hidden'));
+  var watch = document.body.classList.contains('watchroom');
+  var lobby = document.body.classList.contains('watchlobby');
+  var game = inRoom && !watch && !lobby;
+  document.body.classList.toggle('gameroom', game);
+  if (!game) {
+    // every other screen keeps the chat card exactly where it was built
+    if (CHAT_HOME.parent && card.parentNode !== CHAT_HOME.parent) CHAT_HOME.parent.insertBefore(card, CHAT_HOME.next || null);
+    roomChatOpen(false);
+    return;
+  }
+  if (card.parentNode !== body) body.appendChild(card);
+}
+function roomChatOpen(on) {
+  var sheet = $('roomChatSheet'), scrim = $('roomChatScrim'), btn = $('roomChatBtn');
+  if (!sheet || !scrim || !btn) return;
+  var want = (typeof on === 'boolean') ? on : sheet.classList.contains('hidden');
+  sheet.classList.toggle('hidden', !want);
+  scrim.classList.toggle('hidden', !want);
+  btn.setAttribute('aria-expanded', want ? 'true' : 'false');
+  if (want) {
+    var bd = $('roomChatBadge'); if (bd) bd.classList.add('hidden');
+    setTimeout(function () { var i = $('chatInput'); if (i && !i.disabled) i.focus(); }, 220);
+    var list = $('chatList'); if (list) list.scrollTop = list.scrollHeight;
+  } else {
+    var i2 = $('chatInput'); if (i2 && document.activeElement === i2) i2.blur();
+  }
+}
+(function sndCallWire() {
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#wrSndBtn, #wrCallBtn') : null;
+    if (!t) return;
+    if (t.id === 'wrSndBtn') sndToggle(); else callToggle();
+  });
+  var strip = $('callStrip');
+  if (strip) new MutationObserver(function () { sndApply(); }).observe(strip, { childList: true });
+  new MutationObserver(function () { sndApply(); }).observe(document.body, { childList: true, subtree: true });
+  var firstPaint = function () {
+    try { if (typeof SND !== 'undefined' && SND && localStorage.getItem('fingers-mute') === '1') SND.on = false; } catch (e) {}
+    sndPaint(); sndApply(); callPaint();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', firstPaint);
+  else firstPaint();
+})();
+(function roomChatWire() {
+  // the button and the sheet are parsed after this script, so the wiring is delegated
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#roomChatBtn, #roomChatClose, #roomChatScrim') : null;
+    if (!t) return;
+    if (t.id === 'roomChatBtn') { roomChatOpen(); }
+    else { roomChatOpen(false); }
+  });
+  document.addEventListener('keydown', function (e) {
+    var sheet = $('roomChatSheet');
+    if (e.key === 'Escape' && sheet && !sheet.classList.contains('hidden')) roomChatOpen(false);
+  });
+  var unread = $('chatUnread'), badge = $('roomChatBadge');
+  if (unread && badge) {
+    var sync = function () {
+      var sheet = $('roomChatSheet');
+      var n = unread.classList.contains('hidden') ? 0 : (parseInt(unread.textContent, 10) || 0);
+      badge.textContent = String(n);
+      badge.classList.toggle('hidden', !n || (sheet && !sheet.classList.contains('hidden')));
+    };
+    new MutationObserver(sync).observe(unread, { attributes: true, childList: true, characterData: true, subtree: true });
+    sync();
+  }
+  var rv = $('roomView');
+  if (rv) new MutationObserver(function () { roomChatPaint(); }).observe(rv, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(function () { roomChatPaint(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+function wrViewPaint() {
+  var zoom = document.body.classList.contains('watchzoom');
+  var room = document.body.classList.contains('watchroom');
+  var ctl = $('wrViewCtl'), tools = $('watchTools'), view = $('watchView'), strip = $('callStrip');
+  if (!room || !ctl) return;
+  // Big and Full: the video covers the room, so the size row rides with the transport
+  // (same tap-to-show chrome) and the people float over the picture instead of vanishing.
+  if (zoom && tools && ctl.parentNode !== tools) tools.appendChild(ctl);
+  if (!zoom && view && tools && tools.parentNode === view && ctl.parentNode !== view) view.insertBefore(ctl, tools.nextSibling);
+  var keys = ['position','left','right','top','bottom','margin','z-index','background','border-radius','padding','pointer-events','opacity','width'];
+  if (zoom) {
+    // the video covers the room and the chrome auto-hides, so the size row keeps its own
+    // seat over the picture: always visible, always tappable, out of the X's way
+    ctl.style.setProperty('position','fixed','important');
+    ctl.style.setProperty('left','10px','important');
+    ctl.style.setProperty('right','62px','important');
+    ctl.style.setProperty('top','calc(10px + env(safe-area-inset-top,0px))','important');
+    ctl.style.setProperty('bottom','auto','important');
+    ctl.style.setProperty('margin','0','important');
+    ctl.style.setProperty('width','auto','important');
+    ctl.style.setProperty('z-index','245','important');
+    ctl.style.setProperty('opacity','1','important');
+    ctl.style.setProperty('pointer-events','auto','important');
+    ctl.style.setProperty('flex','0 0 auto','important');
+  } else {
+    keys.forEach(function (k) { ctl.style.removeProperty(k); });
+    ctl.style.removeProperty('flex');
+  }
+  if (!strip) return;
+  var on = zoom && strip.classList.contains('floatcall');
+  var tiles = [].slice.call(strip.querySelectorAll(':scope > div[id^="tile-"]'));
+  if (on) {
+    strip.style.setProperty('position','fixed','important');
+    strip.style.setProperty('left','10px','important');
+    strip.style.setProperty('right','auto','important');
+    strip.style.setProperty('top','auto','important');
+    strip.style.setProperty('bottom','calc(70px + env(safe-area-inset-bottom,0px))','important');
+    strip.style.setProperty('display','flex','important');
+    strip.style.setProperty('flex-direction','row','important');
+    strip.style.setProperty('align-items','center','important');
+    strip.style.setProperty('gap','6px','important');
+    strip.style.setProperty('padding','4px','important');
+    strip.style.setProperty('height','auto','important');
+    strip.style.setProperty('width','auto','important');
+    strip.style.setProperty('max-width','calc(100% - 20px)','important');
+    strip.style.setProperty('background','rgba(12,9,20,.72)','important');
+    strip.style.setProperty('border','1px solid rgba(255,255,255,.14)','important');
+    strip.style.setProperty('border-radius','14px','important');
+    strip.style.setProperty('z-index','240','important');
+    // the call stays visible while the rest of the chrome auto-hides
+    strip.style.setProperty('opacity','1','important');
+    strip.style.setProperty('pointer-events','auto','important');
+    tiles.forEach(function (t) {
+      t.style.setProperty('width','58px','important');
+      t.style.setProperty('height','66px','important');
+      t.style.setProperty('flex','0 0 auto','important');
+      t.style.setProperty('border-radius','12px','important');
+    });
+  } else {
+    ['position','left','right','top','bottom','display','flex-direction','align-items','gap','padding','height','width','max-width','background','border','border-radius','z-index','opacity','pointer-events'].forEach(function (k) { strip.style.removeProperty(k); });
+    tiles.forEach(function (t) { ['width','height','flex','border-radius'].forEach(function (k) { t.style.removeProperty(k); }); });
+  }
+}
+function wrSizePaint() {
+  var seg = $('wrSizeSeg');
+  if (!seg) return;
+  var now = watchSizeGet();
+  [].forEach.call(seg.querySelectorAll('button'), function (b) {
+    b.setAttribute('aria-pressed', b.getAttribute('data-size') === now ? 'true' : 'false');
+  });
+}
+if ($('wrSizeSeg')) {
+  $('wrSizeSeg').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button[data-size]') : null;
+    if (!b) return;
+    watchSizeSet(b.getAttribute('data-size'));
+    wrSizePaint();
+  });
+}
+// rotate: the orientation API where the browser has it, an honest answer where it does not
+if ($('wrRotate')) $('wrRotate').onclick = function () {
+  var so = screen.orientation;
+  if (!so || !so.lock) { wrToast('This browser cannot rotate the screen. Turn the phone instead.'); return; }
+  var go = function () {
+    try {
+      var p = so.lock('landscape');
+      if (p && p.catch) p.catch(function () { wrToast('This browser would not rotate. Turn the phone instead.'); });
+    } catch (e) { wrToast('This browser would not rotate. Turn the phone instead.'); }
+  };
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+    var q = document.documentElement.requestFullscreen();
+    if (q && q.then) q.then(go, function () { wrToast('This browser would not rotate. Turn the phone instead.'); });
+    else go();
+  } else go();
+};
+// picture in picture: only where the player really allows it, never faked
+if ($('wrPip')) $('wrPip').onclick = function () {
+  var src = watchSource();
+  // a YouTube embed is a cross-origin iframe: its picture in picture is the player's own
+  // control, and nothing on this page can ask for it. Say so instead of pretending.
+  if (src === 'yt') { wrToast('Picture in picture is not available here. Use the player\u2019s own full screen.'); return; }
+  var v = document.querySelector('#watchStage video');
+  if (v && v.requestPictureInPicture && document.pictureInPictureEnabled) {
+    var p = v.requestPictureInPicture();
+    if (p && p.catch) p.catch(function () { wrToast('Picture in picture was refused for this video.'); });
+    return;
+  }
+  wrToast('Picture in picture is not available on this phone.');
+};
 $('watchFull').onclick = function () {
   var now = watchSizeGet();
   watchSizeSet(now === 'small' ? 'big' : now === 'big' ? 'full' : 'small');
@@ -7377,15 +7609,47 @@ document.addEventListener('click', function (ev) {
   var el = ev.target && ev.target.closest ? ev.target.closest('button, .chip, .gcard') : null;
   if (el && !el.disabled) Sfx.tap();
 }, true);
+// one mute for the whole site: the sound effects, the media on the page and the call audio
+function sndApply() {
+  if (typeof SND === 'undefined' || !SND) return;
+  var m = !SND.on;
+  var selfId = (typeof S !== 'undefined' && S.playerId) ? ('tile-' + S.playerId) : '';
+  Array.prototype.forEach.call(document.querySelectorAll('audio, video'), function (el) {
+    var own = false;
+    try { own = !!(selfId && el.closest && el.closest('#' + (window.CSS && CSS.escape ? CSS.escape(selfId) : selfId))); } catch (e) {}
+    try { el.muted = own ? true : m; } catch (e) {}
+  });
+}
+function sndPaint() {
+  if (typeof SND === 'undefined' || !SND) return;
+  var on = SND.on;
+  Array.prototype.forEach.call(document.querySelectorAll('.snd-toggle'), function (b) {
+    b.classList.toggle('off', !on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? 'Sound on' : 'Sound off');
+    b.title = on ? 'Sound on' : 'Sound off';
+  });
+}
 function sndToggle() {
+  if (typeof SND === 'undefined' || !SND) return;
   SND.on = !SND.on;
-  var b = $('sndBtn');
-  if (b) {
-    b.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off');
-    b.title = SND.on ? 'Sound on' : 'Sound off';
-    b.classList.toggle('off', !SND.on);
-  }
+  try { localStorage.setItem('fingers-mute', SND.on ? '0' : '1'); } catch (e) {}
+  sndPaint();
+  sndApply();
   if (SND.on) Sfx.click();
+}
+function callPaint() {
+  var on = !!(typeof CALL !== 'undefined' && CALL.on);
+  Array.prototype.forEach.call(document.querySelectorAll('.call-toggle'), function (b) {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? 'End the call' : 'Start the call');
+    b.title = on ? 'End the call' : 'Start the call';
+  });
+}
+function callToggle() {
+  if (typeof CALL !== 'undefined' && CALL.on) endCall();
+  else startCall();
 }
 function celebrate() {
   Sfx.cheer();
@@ -12806,9 +13070,14 @@ body.watchroom.rulespending #chatSend::after{content:'Complete';font-size:14px;f
 body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,body.watchroom.rulespending #chatMic{display:none!important}
 </style>
 <style id="wrMenuStyle">
-body.watchroom #wrHead{position:relative}
+body.watchroom #wrHead{position:relative;z-index:400;isolation:isolate}
+body.watchroom #wrHead .wr-titles{flex:1 1 auto;min-width:0;overflow:hidden}
+@media (max-width:400px){
+  #wrHead .wr-ico{width:32px;height:32px}
+  #wrHead .wr-ico svg{width:18px;height:18px}
+}
 #wrMore svg{fill:#fbfbfb;stroke:none}
-#wrMenu{position:absolute;right:10px;top:calc(50px + env(safe-area-inset-top,0px));z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#wrMenu{position:fixed;right:10px;top:calc(58px + env(safe-area-inset-top,0px));z-index:9600;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5);max-height:calc(100dvh - 80px - env(safe-area-inset-top,0px));overflow-y:auto}
 #wrMenu.hidden{display:none!important}
 #wrMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start;white-space:nowrap}
 body.watchroom .wr-sep{color:#5a5a62;margin:0 1px}
@@ -12831,6 +13100,31 @@ body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-
 #watchDoorChev{display:block!important;position:absolute!important;right:14px!important;top:50%!important;
   transform:translateY(-50%)!important;width:18px!important;height:18px!important;flex:0 0 auto;fill:none;
   stroke:#8fd6ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<style id="wrViewCtlStyle">
+#wrViewCtl{display:none}
+body.watchroom #wrViewCtl{order:0;display:flex!important;align-items:center;gap:8px;margin:8px 12px 0!important;flex:0 0 auto!important}
+#wrSizeSeg{display:flex!important;align-items:center;gap:2px;padding:3px;border-radius:999px;background:#131416;flex:1 1 auto;min-width:0}
+#wrSizeSeg button{flex:1 1 0;min-width:0;height:28px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:#abacb2;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+#wrSizeSeg button[aria-pressed="true"]{background:#5865f2;color:#fff}
+#wrViewCtl #wrRotate,#wrViewCtl #wrPip{flex:0 0 auto;width:34px;height:34px;padding:0;border:0;border-radius:999px;background:#131416;color:#fbfbfb;display:flex;align-items:center;justify-content:center}
+#wrViewCtl #wrRotate svg,#wrViewCtl #wrPip svg{width:18px;height:18px;fill:none;stroke:#fbfbfb;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#wrViewCtl #wrRotate:active,#wrViewCtl #wrPip:active{background:#242429}
+</style>
+<style id="wrCallFloat">
+body.watchroom.watchzoom #callStrip.floatcall{position:fixed!important;left:10px!important;right:auto!important;
+  top:auto!important;bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;width:auto!important;
+  max-width:calc(100% - 20px)!important;height:auto!important;padding:4px!important;gap:6px!important;
+  background:rgba(12,9,20,.72)!important;border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:14px!important;box-shadow:0 10px 24px rgba(0,0,0,.45)!important;z-index:205!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  overflow-x:auto!important;overflow-y:hidden!important}
+body.watchroom.watchzoom #callStrip.floatcall > div[id^="tile-"]{width:60px!important;height:68px!important;
+  flex:0 0 auto!important;border-radius:12px!important}
+body.watchroom.watchzoom #callStrip.floatcall > div[id^="tile-"] .wr-tile-av{width:34px!important;height:34px!important}
+body.watchroom.watchzoom #callStrip.floatcall > div[id^="tile-"] .wr-tile-name{font-size:10px!important;left:4px!important;bottom:4px!important;padding:3px 6px!important}
+body.watchroom.watchzoom #callStrip.floatcall > div[id^="tile-"] .wr-tile-cam,
+body.watchroom.watchzoom #callStrip.floatcall > div[id^="tile-"] .wr-tile-exp{display:none!important}
 </style>
 <style id="wrDesk">
 /* ===== wide screens: the watch room is a desktop room, video left and chat right =====
@@ -12873,5 +13167,51 @@ body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-
   #rulesGate .rg-card{max-height:min(56dvh,520px)!important}
 }
 </style>
+<style id="sndCallStyle">
+#wrHead .wr-ico .slash{display:none}
+#wrHead .wr-ico.off .slash{display:block}
+#wrHead .wr-ico.off{opacity:.6}
+#wrHead .wr-ico.call-toggle.on{background:#ed4245}
+#wrHead .wr-ico.call-toggle.on svg{stroke:#fff}
+.snd-toggle.off,.call-toggle.on{position:relative}
+</style>
+<style id="roomChatStyle">
+#roomChatBtn{display:none;position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:54px;height:54px;border-radius:999px;border:0;padding:0;z-index:150;
+  background:#5865f2;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.45);
+  align-items:center;justify-content:center;touch-action:manipulation}
+#roomChatBtn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.gameroom #roomChatBtn{display:flex}
+#roomChatBadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;
+  background:#ed4245;color:#fff;font-size:11px;font-weight:800;line-height:20px;text-align:center;padding:0 5px}
+#roomChatBadge.hidden{display:none}
+#roomChatScrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:190}
+#roomChatScrim.hidden{display:none}
+#roomChatSheet{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;flex-direction:column;
+  max-height:76dvh;background:#1a1a1e;border-radius:18px 18px 0 0;border-top:1px solid rgba(255,255,255,.12);
+  box-shadow:0 -12px 40px rgba(0,0,0,.55);transform:translateY(0);transition:transform .22s ease}
+#roomChatSheet.hidden{display:none}
+#roomChatHead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);flex:0 0 auto}
+#roomChatHead .ttl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#abacb2;font-weight:800}
+#roomChatClose{margin-inline-start:auto;width:34px;height:34px;border-radius:999px;border:0;background:#242429;color:#fbfbfb;font-size:20px;line-height:1;padding:0}
+#roomChatBody{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+#roomChatBody #chatCard{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;min-height:0;flex:1 1 auto}
+#roomChatBody #chatCard > div:first-child{display:none!important}
+#roomChatBody #chatList{max-height:none!important;flex:1 1 auto;overflow-y:auto;padding:12px 14px!important;min-height:120px}
+#roomChatBody #chatComposer{position:relative;display:flex!important;align-items:center;gap:6px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px)) 12px!important;border-top:1px solid rgba(255,255,255,.08)!important;background:#1a1a1e!important;flex:0 0 auto!important}
+@media (min-width:900px){
+  #roomChatSheet{left:auto;right:16px;bottom:16px;width:400px;max-height:min(560px,72dvh);border-radius:16px;border:1px solid rgba(255,255,255,.12)}
+  #roomChatBtn{right:20px;bottom:20px}
+}
+</style>
+<button id="roomChatBtn" type="button" aria-label="Room chat" aria-expanded="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.6a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.9-.9L4 20.1l1.1-4.2a8.2 8.2 0 0 1-1-4A8.4 8.4 0 0 1 12.6 3.2 8.4 8.4 0 0 1 21 11.6z"/></svg>
+  <span id="roomChatBadge" class="hidden">0</span>
+</button>
+<div id="roomChatScrim" class="hidden"></div>
+<section id="roomChatSheet" class="hidden" aria-label="Room chat">
+  <div id="roomChatHead"><span class="ttl">Room chat</span><button id="roomChatClose" type="button" aria-label="Close chat">&#215;</button></div>
+  <div id="roomChatBody"></div>
+</section>
 </body>
 </html>
