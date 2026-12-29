@@ -2302,7 +2302,7 @@ var WATCH_CHROME_T = 0;
 function watchChromeShow() {
   document.body.classList.remove('chrome-hidden');
   clearTimeout(WATCH_CHROME_T);
-  if (WATCH_ZOOM) WATCH_CHROME_T = setTimeout(function () { if (WATCH_ZOOM) document.body.classList.add('chrome-hidden'); }, 2500);
+  if (WATCH_ZOOM) WATCH_CHROME_T = setTimeout(function () { if (WATCH_ZOOM) document.body.classList.add('chrome-hidden'); }, 3000);
 }
 function watchChromeHide() {
   clearTimeout(WATCH_CHROME_T);
@@ -2357,6 +2357,7 @@ document.addEventListener('click', function (ev) {
   if (t.closest('#watchZoomClose')) { watchZoom(false); return; }
   if (t.closest('#watchSound')) { watchChromeShow(); return; }
   if (t.closest('#watchTools')) { watchChromeShow(); return; }
+  if (t.closest('#watchCCMenu')) { watchChromeShow(); return; }
   var stage = t.closest('#watchStage');
   if (!stage) return;
   // one tap on the movie shows the transport and the call controls, another hides them.
@@ -2467,9 +2468,23 @@ function watchToolsSync(on) {
   var lvEl2 = $('watchLocalVideo');
   var localOn = !!(lvEl2 && lvEl2.style.display !== 'none');
   var tap = $('watchTap');
-  if (tap) tap.classList.toggle('on', localOn);
+  // the tap layer also sits over the YouTube embed: its own play/pause overlay would
+  // otherwise pause one phone and leave the room behind
+  var w0 = watchNow(S.state);
+  var ytOn = !!(w0 && w0.video && !w0.local && W.p);
+  if (tap) tap.classList.toggle('on', !!(localOn || ytOn));
   var back = $('watchBack'), fwd = $('watchFwd');
   var mediaOn = !!(playing || localOn || watchNow(S.state).video);
+  var muteB = $('watchMute');
+  if (muteB) {
+    muteB.classList.toggle('hidden', !mediaOn);
+    var isM = watchMutedNow();
+    muteB.textContent = isM ? ccT('Unmute', '\u0634\u063a\u0651\u0644 \u0627\u0644\u0635\u0648\u062a') : ccT('Mute', '\u0633\u0643\u0648\u062a');
+    muteB.setAttribute('aria-pressed', isM ? 'true' : 'false');
+  }
+  if (typeof watchPlayBigSync === 'function') watchPlayBigSync();
+  var nowCC = Date.now();
+  if (!watchToolsSync.__cc || nowCC - watchToolsSync.__cc > 1500) { watchToolsSync.__cc = nowCC; watchCCSync(); }
   if (big) big.classList.add('hidden');   // the size cycler is the only size control now
   var mb = $('watchModeBtn');
   if (mb) {
@@ -3904,7 +3919,7 @@ $('watchUrl').addEventListener('keydown', function (ev) { if (ev.key === 'Enter'
 // a tap on the phone video plays or pauses it, the way the YouTube one does
 $('watchTap').onclick = function () {
   var lvv = $('watchLocalVideo');
-  if (!lvv) return;
+  if (!lvv || lvv.style.display === 'none') return;   // a YouTube movie: the transport drives it
   if (lvv.paused) { var p = lvv.play(); if (p && p.catch) p.catch(function () {}); }
   else lvv.pause();
 };
@@ -4262,6 +4277,27 @@ $('watchCams').onclick = function () {
   var b = $('watchCams');
   if (b) b.textContent = on ? 'Show cams' : 'Hide cams';
 };
+// the play that sits in the middle of the movie: it commands the room, exactly like the
+// transport button, so both phones pause and play together
+if ($('watchPlayBig')) $('watchPlayBig').onclick = function (ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var w = watchNow(S.state);
+  var can = !!(S.state && S.state.host === S.playerId) || (w.mode === 'everyone');
+  if (!can) return;
+  watchTogglePlay();
+  watchChromeShow();
+};
+function watchPlayBigSync() {
+  var b = $('watchPlayBig');
+  if (!b) return;
+  var w = watchNow(S.state);
+  var mediaOn = !!(w.video || (W.p && W.ready));
+  var can = !!(S.state && S.state.host === S.playerId) || (w.mode === 'everyone');
+  var playing = watchPlayingNow();
+  var show = !!(mediaOn && can && !playing && !W.localPaused);
+  b.classList.toggle('hidden', !show);
+  b.textContent = '\u25B6';
+}
 $('watchPlay').onclick = watchTogglePlay;
 $('watchPosterPlay').onclick = function (ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -4316,6 +4352,96 @@ $('watchSound').onclick = function () {
   try { W.p.unMute(); W.p.setVolume(100); } catch (e) {}
   $('watchSound').classList.add('hidden');
 };
+// ---- the movie's own controls: mute, and subtitles when the video carries them ----
+function watchMutedNow() {
+  try {
+    var lvv = $('watchLocalVideo');
+    if (lvv && lvv.style.display !== 'none') return !!lvv.muted;
+    if (W.p && W.p.isMuted) return !!W.p.isMuted();
+  } catch (e) {}
+  return false;
+}
+function watchMuteSet(on) {
+  var lvv = $('watchLocalVideo');
+  if (lvv && lvv.style.display !== 'none') lvv.muted = !!on;
+  try { if (W.p) { if (on) W.p.mute(); else { W.p.unMute(); W.p.setVolume(100); } } } catch (e) {}
+  watchToolsSync();
+}
+if ($('watchMute')) $('watchMute').onclick = function () { watchMuteSet(!watchMutedNow()); watchChromeShow(); };
+
+var CC_TRACKS = [], CC_LANG = '', CC_VIDEO = '';
+function watchCCTracks() {
+  try {
+    if (!W.p || !W.ready || !W.p.getOption) return [];
+    var t = W.p.getOption('captions', 'tracklist');
+    if (!t || !t.length) return [];
+    return t.filter(function (x) { return x && x.languageCode; });
+  } catch (e) { return []; }
+}
+function watchCCPaint() {
+  var menu = $('watchCCMenu');
+  if (!menu) return;
+  var out = '<button type="button" data-lang=""' + (CC_LANG ? '' : ' aria-pressed="true"') + '>' + escText(ccT('Off', '\u0628\u062f\u0648\u0646')) + '</button>';
+  CC_TRACKS.forEach(function (t) {
+    var nm = t.displayName || t.languageCode || '';
+    out += '<button type="button" data-lang="' + escText(t.languageCode) + '"' + (CC_LANG === t.languageCode ? ' aria-pressed="true"' : '') + '>' + escText(nm) + '</button>';
+  });
+  menu.innerHTML = out;
+}
+function watchCCSync() {
+  var b = $('watchCC');
+  if (!b) return;
+  if (W.video !== CC_VIDEO) { CC_VIDEO = W.video || ''; CC_LANG = ''; }
+  CC_TRACKS = watchCCTracks();
+  var on = CC_TRACKS.length > 0;
+  b.classList.toggle('hidden', !on);
+  b.classList.toggle('on', !!CC_LANG);
+  b.setAttribute('aria-pressed', CC_LANG ? 'true' : 'false');
+  b.title = on ? ccT('Subtitles', '\u062a\u0631\u062c\u0645\u0629') : '';
+  if (!on) { var m = $('watchCCMenu'); if (m) m.classList.add('hidden'); }
+}
+function watchCCOpen(on) {
+  var menu = $('watchCCMenu'), b = $('watchCC');
+  if (!menu || !b) return;
+  if (!on) { menu.classList.add('hidden'); return; }
+  watchCCPaint();
+  menu.classList.remove('hidden');
+  var r = b.getBoundingClientRect();
+  menu.style.setProperty('left', '0px', 'important');
+  var w = menu.getBoundingClientRect().width || 180;
+  var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
+  menu.style.setProperty('left', Math.round(left) + 'px', 'important');
+  menu.style.setProperty('bottom', Math.round(window.innerHeight - r.top + 8) + 'px', 'important');
+  menu.style.setProperty('top', 'auto', 'important');
+  watchChromeShow();
+}
+function watchCCSet(lang) {
+  CC_LANG = lang || '';
+  try {
+    if (W.p && W.p.setOption) {
+      if (CC_LANG) W.p.setOption('captions', 'track', { languageCode: CC_LANG });
+      else W.p.setOption('captions', 'track', {});
+    }
+  } catch (e) {}
+  watchCCPaint(); watchCCSync(); watchCCOpen(false); watchChromeShow();
+}
+if ($('watchCC')) $('watchCC').onclick = function (ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var m = $('watchCCMenu');
+  watchCCOpen(!!(m && m.classList.contains('hidden')));
+};
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  var m = $('watchCCMenu');
+  if (t && t.closest && t.closest('#watchCCMenu')) {
+    var pick = t.closest('button[data-lang]');
+    if (pick) { ev.preventDefault(); watchCCSet(pick.getAttribute('data-lang')); }
+    return;
+  }
+  if (!m || m.classList.contains('hidden')) return;
+  if (t && t.closest && t.closest('#watchCC')) return;
+  m.classList.add('hidden');
+});
 if ($('watchShareSound')) $('watchShareSound').onclick = function () {
   var v = $('watchShareVideo');
   if (v) { v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
