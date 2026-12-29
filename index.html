@@ -2348,6 +2348,20 @@ function showReact(r, local) {
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
 }
 function render(st) {
+  // the hash decides which page this is. A watch route can only ever mount the watch view,
+  // whatever is in storage, in memory, or arriving on the socket.
+  if ((location.hash || '').indexOf('#watch') === 0 && st && st.game && st.game !== 'watch') {
+    try { if (S.es) S.es.close(); } catch (e) {}
+    S.code = ''; S.playerId = ''; S.roomGame = '';
+    try { localStorage.removeItem('fingers'); } catch (e) {}
+    var rvw = $('roomView'); if (rvw) rvw.classList.add('hidden');
+    var jvw = $('joinView'); if (jvw) jvw.classList.add('hidden');
+    var lbw = $('watchLobby'); if (lbw) lbw.classList.remove('hidden');
+    document.body.classList.remove('watchroom');
+    document.body.classList.add('watchlobby');
+    try { history.replaceState(null, '', '/#watch'); } catch (e) {}
+    return;
+  }
   if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
   try { if (typeof CALL !== 'undefined' && CALL.on) syncCallState(st); } catch (e) {}
@@ -3149,7 +3163,7 @@ $('createBtn').onclick = function () {
     }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = '';
     S.roomGame = r.body.game || GAME;
-    history.replaceState(null, '', '?room=' + S.code);
+    history.replaceState(null, '', (S.roomGame === 'watch') ? ('/#watch/' + S.code) : ('?room=' + S.code));
     remember();
     rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'watch' ? 'Watch together' : GAME === 'tod' ? 'Truth or Dare' : GAME === 'escape' ? ('Escape \u00b7 ' + ((CHAPTER_META.filter(function (c) { return c.id === CHAPTER; })[0] || {}).title || 'Escape')) : CATS[CATEGORY].label);
     connect();
