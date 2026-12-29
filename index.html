@@ -9962,7 +9962,10 @@ try { S.photo = localStorage.getItem('fingers-photo') || null; } catch (e) {}
 showSelfie();
 try {
   var saved = savedSess;
-  if (saved && saved.code && (!pre || pre === saved.code)) {
+  // a watch link never restores a game session this phone was still in: the lobby or the
+  // deep link owns that route
+  var watchBoot = (location.hash || '').indexOf('#watch') === 0;
+  if (saved && saved.code && !watchBoot && (!pre || pre === saved.code)) {
     S.code = saved.code; S.playerId = saved.playerId; S.name = saved.name || 'Player'; S.avatar = saved.avatar || AVS[0];
     history.replaceState(null, '', '?room=' + S.code);
     connect();
