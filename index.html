@@ -3662,7 +3662,9 @@ function watchFloatTick() {
   // the strip lives on <body> while it floats; in Small it is a docked row inside the room,
   // under the transport, so it can never sit on the player list
   var stripEl = $('callStrip');
-  if (stripEl && rv.classList.contains('watchmode') && !WATCH_ZOOM) {
+  // keep the call inside the room in every size: in fullscreen anything outside the element is
+  // not painted at all, so a strip parked on <body> would vanish with the cameras in it
+  if (stripEl && rv.classList.contains('watchmode')) {
     var host = $('watchView');
     if (host && stripEl.parentNode !== host) host.appendChild(stripEl);
   }
