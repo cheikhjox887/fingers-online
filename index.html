@@ -5061,7 +5061,9 @@ function renderWatch(st) {
     var hp = (S.state.players || []).filter(function (x) { return x.id === w.host; })[0];
     whoName = (hp && hp.name) || '';
   }
-  $('watchSyncText').textContent = !w.video
+  $('watchSyncText').textContent = w.reason === 'cap'
+    ? ccT('The 3-hour limit is up', 'خلصت الـ3 ساعات')
+    : !w.video
     ? ccT('Nothing playing', 'ما في شي شغّال')
     : (w.playing
       ? (good ? ccT('Playing', 'عم يشتغل') : ccT('Catching up…', 'عم يلحق…'))
