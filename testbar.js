@@ -27,8 +27,10 @@
     '#tbBotRow[hidden]{display:none}',
     '#tbBot{width:100%;border:0;border-radius:10px;padding:9px 10px;font:inherit;background:#2b2d31;color:#fbfbfb}',
     '#tbBot:disabled{opacity:.6}',
-    '#tbBotLog{margin-top:6px;font:500 11px/1.35 ui-monospace,monospace;color:#9aa0a6;word-break:break-word}',
-    '#tbBotLog.bad{color:#f38688}',
+    '#tbBotLog,#tbMikeLog{margin-top:6px;font:500 11px/1.35 ui-monospace,monospace;color:#9aa0a6;word-break:break-word}',
+    '#tbBotLog.bad,#tbMikeLog.bad{color:#f38688}',
+    '#tbMike{width:100%;border:0;border-radius:10px;padding:9px 10px;font:inherit;background:#2b2d31;color:#fbfbfb;margin-top:6px}',
+    '#tbMike:disabled{opacity:.6}',
     '#tbLive{margin-top:4px;font:500 11px/1.3 ui-monospace,monospace;color:#9aa0a6}'
   ].join('');
   document.head.appendChild(css);
@@ -46,7 +48,9 @@
     '  </div>' +
     '  <div id="tbBotRow" hidden>' +
     '    <button id="tbBot" type="button">Add Claude to this room</button>' +
+    '    <button id="tbMike" type="button">Add Mike to this room</button>' +
     '    <div id="tbBotLog"></div>' +
+    '    <div id="tbMikeLog"></div>' +
     '  </div>' +
     '  <div id="tbMsg"></div>' +
     '  <div id="tbLive"></div>' +
@@ -91,49 +95,54 @@
   var botRow = document.getElementById('tbBotRow');
   var botBtn = document.getElementById('tbBot');
   var botLog = document.getElementById('tbBotLog');
+  var mikeBtn = document.getElementById('tbMike');
+  var mikeLog = document.getElementById('tbMikeLog');
   var botTimer = null;
   function roomCode() {
     try { return (window.S && S.code) ? String(S.code).toUpperCase() : ''; } catch (e) { return ''; }
   }
-  function botPoll() {
+  function botPoll(who, btn, out) {
     var code = roomCode();
     if (!code) return;
-    fetch('/api/test/bot/log?code=' + encodeURIComponent(code), { cache: 'no-store' })
+    fetch('/api/test/bot/log?code=' + encodeURIComponent(code) + '&who=' + who, { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         var last = j && j.last;
-        if (!last) { botLog.textContent = 'Claude has not joined yet'; botLog.className = ''; return; }
-        botLog.textContent = last.line;
-        botLog.className = last.kind === 'error' ? 'bad' : '';
+        if (!last) { out.textContent = (who === 'mike' ? 'Mike' : 'Claude') + ' has not joined yet'; out.className = ''; return; }
+        out.textContent = last.line;
+        out.className = last.kind === 'error' ? 'bad' : '';
       })
       .catch(function () {});
+  }
+  function addBot(who, btn, out) {
+    var code = roomCode();
+    if (!code) return;
+    btn.disabled = true;
+    out.className = '';
+    out.textContent = 'adding ' + (who === 'mike' ? 'Mike' : 'Claude') + '...';
+    fetch('/api/test/bot/add', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, who: who })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        btn.disabled = false;
+        if (!o.ok || !o.j.ok) { out.className = 'bad'; out.textContent = (o.j && o.j.error) || 'could not add'; return; }
+        btn.textContent = (who === 'mike' ? 'Mike is in the room' : 'Claude is in the room');
+        botPoll(who, btn, out);
+      })
+      .catch(function () { btn.disabled = false; out.className = 'bad'; out.textContent = 'could not add'; });
   }
   function syncBotRow() {
     if (!botRow) return;
     var inRoom = !!roomCode();
     botRow.hidden = !inRoom;
-    if (inRoom && !botTimer) { botPoll(); botTimer = setInterval(botPoll, 4000); }
+    if (inRoom && !botTimer) {
+      botTimer = setInterval(function () { botPoll('claude', botBtn, botLog); botPoll('mike', mikeBtn, mikeLog); }, 4000);
+      botPoll('claude', botBtn, botLog); botPoll('mike', mikeBtn, mikeLog);
+    }
     if (!inRoom && botTimer) { clearInterval(botTimer); botTimer = null; }
   }
-  if (botBtn) {
-    botBtn.addEventListener('click', function () {
-      var code = roomCode();
-      if (!code) return;
-      botBtn.disabled = true;
-      botLog.className = '';
-      botLog.textContent = 'adding Claude...';
-      fetch('/api/test/bot/add', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code })
-      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (o) {
-          botBtn.disabled = false;
-          if (!o.ok || !o.j.ok) { botLog.className = 'bad'; botLog.textContent = (o.j && o.j.error) || 'could not add Claude'; return; }
-          botBtn.textContent = 'Claude is in the room';
-          botPoll();
-        })
-        .catch(function (e) { botBtn.disabled = false; botLog.className = 'bad'; botLog.textContent = 'could not add Claude'; });
-    });
-  }
+  if (mikeBtn) mikeBtn.addEventListener('click', function () { addBot('mike', mikeBtn, mikeLog); });
+  if (botBtn) botBtn.addEventListener('click', function () { addBot('claude', botBtn, botLog); });
   setInterval(syncBotRow, 2000);
   setTimeout(syncBotRow, 1500);
 
