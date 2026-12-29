@@ -1457,6 +1457,13 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <button class="wr-ico" id="wrSheetOpen" type="button" aria-label="Queue, add a video and room controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/></svg></button>
     </div>
     <div id="wrScrim"></div>
+    <div id="rulesGate" class="hidden">
+      <div class="rg-top"><button id="rulesBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button></div>
+      <div class="rg-head">Read &amp; Agree to Server Rules</div>
+      <div class="rg-card"><div id="rulesList"></div></div>
+      <div class="rg-help">You must finish reading the rules to join.</div>
+      <button id="rulesAgree" type="button" disabled>Agree and Finish &#127881;</button>
+    </div>
     <div id="liveCount" class="hidden"></div>
     <div id="liveShare" class="hidden">
       <div class="ls-top"><span class="ls-dot"></span><span id="lsTop">Live</span></div>
@@ -2376,6 +2383,7 @@ function showReact(r, local) {
 
 // ---- the activity panel: Playlist / Search / Settings, Discord's three tabs ----
 var ACT_TAB = 'playlist';
+var RULES_DISMISSED = false;
 var WATCH_T0 = 0;
 var ACT_BUILD = '';
 function fmtDur(sec) {
@@ -2580,6 +2588,66 @@ function actSync(st) {
   }
 }
 
+
+// ---- the rules gate ----
+function rulesSync(st) {
+  var gate = $('rulesGate');
+  if (!gate) return;
+  var need = !!(st && st.rules && st.rules.length && st.rulesAgreed === false);
+  document.body.classList.toggle('rulespending', need);
+  if (!need) { gate.classList.add('hidden'); return; }
+  if (!RULES_DISMISSED) gate.classList.remove('hidden');
+  var list = $('rulesList');
+  var sig = st.rules.join('|');
+  if (list && list.getAttribute('data-sig') !== sig) {
+    list.setAttribute('data-sig', sig);
+    list.innerHTML = '';
+    st.rules.forEach(function (t, i) {
+      var row = document.createElement('div');
+      row.className = 'rg-row';
+      var n = document.createElement('div');
+      n.className = 'rg-n';
+      n.textContent = (i + 1) + '.';
+      var b = document.createElement('div');
+      b.textContent = t;
+      row.appendChild(n); row.appendChild(b);
+      list.appendChild(row);
+    });
+    setTimeout(rulesScrollCheck, 60);
+  }
+  if ($('chatInput')) {
+    $('chatInput').placeholder = "You must complete a few more steps before you can talk.";
+    $('chatInput').disabled = true;
+  }
+  if ($('chatSend')) {
+    $('chatSend').textContent = 'Complete';
+    $('chatSend').classList.add('complete');
+  }
+}
+function rulesScrollCheck() {
+  var list = $('rulesList');
+  var btn = $('rulesAgree');
+  if (!list || !btn) return;
+  var atEnd = list.scrollHeight - list.scrollTop - list.clientHeight <= 6;
+  btn.disabled = !atEnd;
+}
+function rulesOpen() {
+  var gate = $('rulesGate');
+  if (!gate) return;
+  gate.classList.remove('hidden');
+  setTimeout(rulesScrollCheck, 60);
+}
+function rulesAgree() {
+  post('/api/rules/agree', { code: S.code, playerId: S.playerId }).then(function (r) {
+    if (!r.ok) return;
+    var gate = $('rulesGate');
+    if (gate) gate.classList.add('hidden');
+    document.body.classList.remove('rulespending');
+    if ($('chatInput')) { $('chatInput').disabled = false; $('chatInput').placeholder = 'Message this room'; }
+    if ($('chatSend')) { $('chatSend').textContent = 'Send'; $('chatSend').classList.remove('complete'); }
+  });
+}
+
 function watchRoomOrder(st) {
   var rv = $('roomView');
   var wv = $('watchView');
@@ -2623,6 +2691,7 @@ function watchRoomOrder(st) {
     if ($('watchQueueBtn')) $('watchQueueBtn').classList.add('hidden');
     actEnsure();
     actSync(st);
+    rulesSync(st);
     document.body.classList.toggle('incall', !!(typeof CALL !== 'undefined' && CALL.on));
     var liveRow = (st.players || []).filter(function (p) { return p.live; })[0] || null;
     if ($('crVol')) $('crVol').classList.toggle('hidden', !liveRow || liveRow.id === S.playerId);
@@ -3566,7 +3635,10 @@ function sendChat() {
   document.body.classList.remove('chattyping');
   post('/api/chat', { code: S.code, playerId: S.playerId, text: v });
 }
-$('chatSend').onclick = sendChat;
+$('chatSend').onclick = function () {
+  if (document.body.classList.contains('rulespending')) { rulesOpen(); return; }
+  sendChat();
+};
 // one control in the header opens the queue, the add-video and the call controls as a sheet
 if ($('wrSheetOpen')) $('wrSheetOpen').onclick = function () {
   document.body.classList.toggle('watchsheet');
@@ -3578,6 +3650,9 @@ if ($('chatGift')) $('chatGift').onclick = function () { document.body.classList
 if ($('chatEmoji')) $('chatEmoji').onclick = function () { var i = $('chatInput'); if (i) i.focus(); };
 if ($('chatMic')) $('chatMic').onclick = function () { try { if (typeof startCall === 'function' && !CALL.on) startCall(); } catch (e) {} };
 if ($('watchBigPill')) $('watchBigPill').onclick = function () { var b = $('watchFull'); if (b) b.click(); };
+if ($('rulesAgree')) $('rulesAgree').onclick = function () { if (!$('rulesAgree').disabled) rulesAgree(); };
+if ($('rulesList')) $('rulesList').addEventListener('scroll', rulesScrollCheck);
+if ($('rulesBack')) $('rulesBack').onclick = function () { RULES_DISMISSED = true; var g = $('rulesGate'); if (g) g.classList.add('hidden'); };
 if ($('lsStop')) $('lsStop').onclick = function () { stopLive(); };
 if ($('lsBack')) $('lsBack').onclick = function () { hideShare(); };
 if ($('wrBack')) $('wrBack').onclick = function () {
@@ -12601,6 +12676,27 @@ body.watchroom .host-pill{background:#205ea9;color:#fff;font-size:11px;font-weig
 body.watchroom .host-pick{margin-inline-start:auto;background:#242429;border:0;color:#fbfbfb;font-size:12px;font-weight:600;padding:8px 12px;border-radius:10px}
 body.watchroom .set-legal{display:flex;flex-direction:column;gap:6px;padding:14px 2px 4px;font-size:12px;color:#6b6d72}
 body.watchroom .set-legal a{color:#6b6d72;text-decoration:none}
+
+/* the rules gate: a full screen on a phone, not a sheet. No dark-theme values exist in
+   Discord's captures, so the surfaces here are our own dark palette, not claimed as theirs. */
+#rulesGate{position:fixed;inset:0;z-index:420;display:flex;flex-direction:column;background:#1a1a1e;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#rulesGate.hidden{display:none!important}
+#rulesGate .rg-top{height:calc(44px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);display:flex;align-items:center}
+#rulesGate #rulesBack{width:44px;height:44px;margin-left:-8px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#fbfbfb}
+#rulesGate #rulesBack svg{width:24px;height:24px;fill:none;stroke:#fbfbfb;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#rulesGate .rg-head{font-size:17px;font-weight:600;color:#fbfbfb;padding:4px 0 12px}
+#rulesGate .rg-card{flex:1 1 auto;min-height:0;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:#242429;overflow:hidden;display:flex}
+#rulesGate #rulesList{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0}
+#rulesGate .rg-row{display:flex;gap:6px;padding:14px 14px 14px 12px;border-top:1px solid rgba(255,255,255,.08);font-size:15px;line-height:1.4;color:#fbfbfb}
+#rulesGate .rg-row:first-child{border-top:0}
+#rulesGate .rg-n{flex:0 0 20px;color:#abacb2}
+#rulesGate .rg-help{font-size:13px;color:#abacb2;text-align:center;padding:12px 0 10px}
+#rulesGate #rulesAgree{width:100%;height:44px;border:0;border-radius:8px;background:#5865f2;color:#fff;font-size:15px;font-weight:600}
+#rulesGate #rulesAgree[disabled]{background:rgba(88,101,242,.45);color:rgba(255,255,255,.75)}
+body.rulespending #chatInput{color:#abacb2}
+body.watchroom.rulespending #chatSend{display:flex!important;width:auto!important;height:38px!important;padding:0 14px!important;border-radius:19px!important;font-size:0!important}
+body.watchroom.rulespending #chatSend::after{content:'Complete';font-size:14px;font-weight:600;color:#fff}
+body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,body.watchroom.rulespending #chatMic{display:none!important}
 </style>
 </body>
 </html>
