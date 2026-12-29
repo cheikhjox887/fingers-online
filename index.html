@@ -902,9 +902,8 @@ body.watchzoom #watchTools{position:absolute;top:auto;bottom:calc(10px + env(saf
 body.watchzoom #watchZoomClose{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:10px;z-index:150;width:38px;height:38px}
 body.watchzoom #watchZoomClose{transition:opacity .35s ease}
 body.watchzoom #callStrip.floatcall{transition:opacity .35s ease,transform .35s ease}
-body.watchzoom.chrome-hidden #watchTools,body.watchzoom.chrome-hidden #watchZoomClose{opacity:0;pointer-events:none}
-body.watchzoom.chrome-hidden #callStrip.floatcall{opacity:1;pointer-events:auto;transform:none}
-body.watchfull.chrome-hidden #watchTools,body.watchfull.chrome-hidden #watchZoomClose{opacity:1!important;pointer-events:auto!important}
+body.chrome-hidden #watchTools,body.chrome-hidden #watchZoomClose,body.chrome-hidden #callStrip{opacity:0!important;pointer-events:none!important;transition:opacity .22s ease}
+#watchTools,#callStrip,#watchZoomClose{transition:opacity .22s ease}
 body.watchzoom #watchZoomClose{display:flex}
 body.watchzoom #callStrip.floatcall{z-index:200!important}
 
@@ -3550,14 +3549,13 @@ function toggleCallBig() {
 var WATCH_ZOOM = false;
 var WATCH_CHROME_T = 0;
 function watchChromeShow() {
-  if (!WATCH_ZOOM) return;
   document.body.classList.remove('chrome-hidden');
   clearTimeout(WATCH_CHROME_T);
-  WATCH_CHROME_T = setTimeout(function () { if (WATCH_ZOOM) document.body.classList.add('chrome-hidden'); }, 2500);
+  if (WATCH_ZOOM) WATCH_CHROME_T = setTimeout(function () { if (WATCH_ZOOM) document.body.classList.add('chrome-hidden'); }, 2500);
 }
 function watchChromeHide() {
   clearTimeout(WATCH_CHROME_T);
-  if (WATCH_ZOOM) document.body.classList.add('chrome-hidden');
+  document.body.classList.add('chrome-hidden');
 }
 function watchChromeToggle() {
   if (document.body.classList.contains('chrome-hidden')) watchChromeShow();
@@ -3610,10 +3608,9 @@ document.addEventListener('click', function (ev) {
   if (t.closest('#watchTools')) { watchChromeShow(); return; }
   var stage = t.closest('#watchStage');
   if (!stage) return;
-  if (t.closest('iframe')) { if (WATCH_ZOOM) watchChromeShow(); return; }
-  if (WATCH_ZOOM) { watchChromeToggle(); return; }
-  if (!watchIsPlaying()) return;
-  watchZoom(true);
+  // one tap on the movie shows the transport and the call controls, another hides them.
+  // the size never changes from a tap: full screen has its own button
+  if (t.closest('iframe') || t.closest('#watchTap') || stage) { watchChromeToggle(); return; }
 });
 
 // ---- the call panel can be dragged to any corner, and stays there ----
