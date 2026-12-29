@@ -2041,3 +2041,18 @@ body.callview #callStrip #callBar .btn svg{width:15px!important;height:15px!impo
 
 /* a game that already has its own room-chat control does not get the floating bubble as well */
 body.hasownchat #roomChatBtn{display:none!important}
+
+/* in a game room the composer keeps only what a game needs: no video-add, no gift */
+body.gameroom:not(.watchroom) #chatPlus,body.gameroom:not(.watchroom) #chatGift{display:none!important}
+
+/* the band the call square occupies is reserved, so no board or control sits under it */
+body.callview:not(.watchroom) #roomView{padding-bottom:150px!important}
+
+/* the call square: two tiles side by side, nothing else in the box */
+body.callview #callStrip{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;justify-content:stretch!important;gap:3px!important;padding:3px!important;
+  width:132px!important;height:132px!important;box-sizing:border-box!important;overflow:hidden!important}
+body.callview #callStrip > div[id^="tile-"]{flex:1 1 0!important;width:auto!important;min-width:0!important;
+  height:auto!important;max-height:none!important;min-height:0!important;align-self:stretch!important;
+  aspect-ratio:auto!important;border-radius:10px!important;position:relative!important}
+body.callview #callStrip > div[id^="tile-"] video{width:100%!important;height:100%!important;object-fit:cover!important}
