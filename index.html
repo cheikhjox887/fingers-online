@@ -2585,6 +2585,34 @@ function render(st) {
   var MAXP = { nhie: 12, tod: 12, xo: 2, hang: 2, odd: 10, cc: 6, ludo: 4, sl: 4, c4: 2, prop: 4, esc: 2 };
   var seen = S.seenPlayers || (S.seenPlayers = {});
   st.players.forEach(function (p) {
+    // a media room shows people, not turn rings: a plain avatar, a name and a mic state
+    if (st.game === 'watch') {
+      var wd = document.createElement('div');
+      wd.className = 'wperson' + (p.connected ? '' : ' off') + (p.id === S.playerId ? ' me' : '');
+      var wav = document.createElement('div');
+      wav.className = 'wperson-av';
+      try { wav.innerHTML = avatarImg(p); } catch (e) {}
+      var wnm = document.createElement('div');
+      wnm.className = 'wperson-nm';
+      wnm.textContent = (p.name || 'Player') + (p.id === S.playerId ? ccT(' (you)', ' (انت)') : '');
+      var wmic = document.createElement('div');
+      wmic.className = 'wperson-mic';
+      var muted = false;
+      if (p.id === S.playerId) {
+        try { muted = !!(typeof CALL !== 'undefined' && CALL.on && CALL.micOn === false); } catch (e) { muted = false; }
+      }
+      wmic.textContent = muted ? '\u{1F507}' : '\u{1F3A4}';
+      wmic.setAttribute('aria-label', muted ? 'Microphone off' : 'Microphone on');
+      if (st.host === p.id) {
+        var wc = document.createElement('div');
+        wc.className = 'wperson-host';
+        wc.innerHTML = CROWN;
+        wd.appendChild(wc);
+      }
+      wd.appendChild(wav); wd.appendChild(wnm); wd.appendChild(wmic);
+      box.appendChild(wd);
+      return;
+    }
     var d = document.createElement('div');
     var isNew = !seen[p.id];
     seen[p.id] = true;
@@ -4259,6 +4287,13 @@ function renderWatch(st) {
   var sig = [w.video, w.playing ? 1 : 0, w.startAt || 0, (w.reason === 'beat' ? '' : w.seq)].join('|');
   if (W.sig !== sig) { W.sig = sig; watchApply(false); }
   $('watchEmpty').classList.toggle('hidden', !!(w.video || w.local));
+  var en = document.querySelector('#watchEmpty .watch-empty-note');
+  if (en && !w.video) {
+    var here = (st.players || []).filter(function (x) { return x.connected; }).length;
+    en.textContent = here > 1
+      ? ccT("Everyone's here. Pick a video and both phones start on the same second.", 'الكل موجود. اختار فيديو والتلفونين بيبلشوا بنفس الثانية.')
+      : ccT('Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.', 'حط لينك يوتيوب. التشغيل والوقف والتنقيل بيضلوا مع بعض، والتلفون يلي بيعمل بفر يلحق ما بيضل ورا.');
+  }
   var lvv = $('watchLocalVideo');
   if (lvv) lvv.style.display = w.local ? 'block' : 'none';
   var ytp = $('ytPlayer');
@@ -11450,6 +11485,15 @@ body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]
 /* the queue reads as a playlist: thumbnail, then the title */
 .wq-item{display:flex;align-items:center;gap:8px}
 .wq-thumb{width:64px;height:36px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#0b0714}
+/* people, not turn rings */
+.wperson{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);position:relative}
+.wperson.off{opacity:.45}
+.wperson-av{width:28px;height:28px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#0b0714}
+.wperson-av img,.wperson-av svg{width:100%;height:100%;object-fit:cover;display:block}
+.wperson-nm{font-size:12px;font-weight:800;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wperson-mic{font-size:12px;line-height:1;opacity:.9}
+.wperson-host{position:absolute;top:-6px;inset-inline-start:-2px;width:14px;height:14px}
+
 #watchWho{font-size:11px;color:#94a3b8;font-weight:700}
 #watchSyncRow{flex-wrap:wrap;gap:6px 8px}
 /* the room's own debug legend is not room furniture in a media room */
