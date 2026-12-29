@@ -1,4 +1,5 @@
-/* Claude, the test-room player. Test deployment only (server starts it when TEST_MODE=1).
+/* Claude, the test-room player. Seats wait for a real move; see the seat endpoints. */
+/* Test deployment only (server starts it when TEST_MODE=1).
    It joins a room over the same HTTP API a phone uses, so it exercises the real protocol,
    and it plays a valid move whenever it is its turn. Everything it does lands in its log,
    which the test page shows in one line. */
