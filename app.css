@@ -2193,3 +2193,18 @@ body.watchroom.callfull #watchView > #callStrip #callBar{position:fixed!importan
 body.watchroom.callfull #watchStage,body.watchroom.callfull #watchZoomClose{opacity:0!important;pointer-events:none!important}
 /* Full: the empty stage around a 16:9 picture is the room's dark surface, not dead black */
 body.watchzoom.watchfull #watchStage{background:#0b0912!important}
+/* Full on a portrait phone: the stage turns ninety degrees, the way he turns the phone
+   himself, so a 16:9 picture fills the screen. The size row, the transport row and the
+   call square stay upright and in reach because they live outside the stage. */
+@media (orientation: portrait){
+  body.watchroom.watchzoom.watchfull #watchStage{position:fixed!important;left:50%!important;top:50%!important;
+    right:auto!important;bottom:auto!important;width:100vh!important;width:100dvh!important;
+    height:100vw!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+    margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+    transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important;
+    overflow:hidden!important;background:#0b0912!important;z-index:90!important}
+  body.watchroom.watchzoom.watchfull #watchStage #ytPlayer{position:absolute!important;left:50%!important;top:50%!important;
+    width:calc(100vw * 16 / 9)!important;height:100vw!important;max-width:none!important;max-height:none!important;
+    min-width:0!important;aspect-ratio:auto!important;transform:translate(-50%,-50%)!important;border:0!important}
+  body.watchroom.watchzoom.watchfull #watchTap{position:absolute!important;inset:0!important}
+}
