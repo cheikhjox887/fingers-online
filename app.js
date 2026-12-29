@@ -1580,12 +1580,9 @@ function chatExtrasPaint() {
 }
 chatExtrasPaint();
 // the smiley opens a real picker and drops the emoji where the cursor is
-var EMOJI_SET = ('\u{1F600} \u{1F604} \u{1F602} \u{1F973} \u{1F60D} \u{1F60E} \u{1F914} \u{1F634} '
-  + '\u{1F97A} \u{1F62D} \u{1F605} \u{1F643} \u{1F609} \u{1F607} \u{1F929} \u{1F61C} '
-  + '\u2764\uFE0F \u{1F525} \u2728 \u{1F389} \u{1F37F} \u{1F3A5} \u{1F3B5} \u{1F3AE} '
-  + '\u{1F3B2} \u{1F3C6} \u{1F44F} \u{1F64C} \u{1F44D} \u{1F44E} \u{1F4AF} \u{1F91D} '
-  + '\u{1F631} \u{1F92F} \u{1F976} \u{1F608} \u{1F480} \u{1F921} \u{1F37B} \u{1F355} '
-  + '\u2615 \u26A1 \u{1F4A5} \u{1F440} \u{1F440}').split(' ');
+var EMOJI_SET = ('\u{1F602} \u{1F973} \u{1F60D} \u{1F60E} \u{1F914} \u{1F62D} '
+  + '\u2764\uFE0F \u{1F525} \u{1F389} \u{1F37F} \u{1F3A5} \u{1F3B2} '
+  + '\u{1F3C6} \u{1F44F} \u{1F44D} \u{1F480} \u{1F921} \u{1F37B}').split(' ');
 function chatEmojiBuild() {
   var pop = $('chatEmojiPop');
   if (!pop || pop.childNodes.length) return;
@@ -1616,6 +1613,20 @@ function chatEmojiToggle(force) {
   var open = (typeof force === 'boolean') ? force : pop.classList.contains('hidden');
   pop.classList.toggle('hidden', !open);
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) {
+    // sit above the field when there is room, otherwise below it, and never off screen
+    pop.style.position = 'fixed';
+    pop.style.left = '8px';
+    pop.style.right = '8px';
+    pop.style.bottom = 'auto';
+    var anchor = btn ? btn.getBoundingClientRect() : { top: innerHeight - 60, bottom: innerHeight - 30 };
+    var h = pop.offsetHeight || 168;
+    var top = anchor.top - h - 10;
+    if (top < 8) top = Math.min(innerHeight - h - 8, anchor.bottom + 10);
+    pop.style.top = Math.max(8, Math.round(top)) + 'px';
+  } else {
+    ['position', 'left', 'right', 'top', 'bottom'].forEach(function (k) { pop.style.removeProperty(k); });
+  }
 }
 if ($('chatEmoji')) $('chatEmoji').onclick = function (ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -3856,6 +3867,15 @@ function roomChatPaint() {
   var lobby = document.body.classList.contains('watchlobby');
   var game = inRoom && !watch && !lobby;
   document.body.classList.toggle('gameroom', game);
+  // Last Card carries its own room-chat control in its header, so the floating bubble would be
+  // a second way in on that screen: everywhere else it is the only one and stays
+  var ccView = $('ccView');
+  var ccOn = !!(ccView && !ccView.classList.contains('hidden'));
+  var ownChat = String((S.state || {}).game || '') === 'cc' && ccOn;
+  document.body.classList.toggle('hasownchat', ownChat);
+  // the bubble is the way in whenever the game's own control is not on screen, so the chat
+  // card belongs in the sheet in exactly those states
+  if (!ownChat && card && card.parentNode !== body) body.appendChild(card);
   if (!game) {
     // every other screen keeps the chat card exactly where it was built
     if (CHAT_HOME.parent && card.parentNode !== CHAT_HOME.parent) CHAT_HOME.parent.insertBefore(card, CHAT_HOME.next || null);
@@ -3922,6 +3942,8 @@ function roomChatOpen(on) {
   }
   var rv = $('roomView');
   if (rv) new MutationObserver(function () { roomChatPaint(); }).observe(rv, { attributes: true, attributeFilter: ['class'] });
+  var cv = $('ccView');
+  if (cv) new MutationObserver(function () { roomChatPaint(); }).observe(cv, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(function () { roomChatPaint(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 function wrViewPaint() {
