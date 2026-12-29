@@ -36,7 +36,14 @@ function nhieRebuild(room) {
 function everyone18(room) {
   return room.players.length > 0 && room.players.every(function (p) { return p.age18 === true; });
 }
-const BUILD = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'index.html'))).digest('hex').slice(0, 12);
+// the deploy stamp covers the page, the script and the stylesheet: a deploy that changes
+// either asset gives every phone a new URL for it, so the service worker cannot serve a
+// stale script under an unchanged key
+const BUILD = crypto.createHash('sha256')
+  .update(fs.readFileSync(path.join(__dirname, 'index.html')))
+  .update(fs.readFileSync(path.join(__dirname, 'app.js')))
+  .update(fs.readFileSync(path.join(__dirname, 'app.css')))
+  .digest('hex').slice(0, 12);
 const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'ihj', 'watch'];
 // watch is a room of its own, not a game, so it never counts in the games number
 const GAME_COUNT = GAME_KEYS.filter(function (k) { return k !== 'watch'; }).length;
