@@ -3151,7 +3151,7 @@ const server = http.createServer(function (req, res) {
       started: !!room.started,
       turnId: room.turnId || null,
       index: room.index || 0,
-      state: room[room.game || 'nhie'] || null,
+      state: room[room.game || 'nhie'] || (room.game === 'escape' ? room.esc : null) || (room.game === 'bb' ? room.bb : null) || null,
       locked: !!room.locked
     });
   }
@@ -5782,24 +5782,28 @@ setInterval(function () {
   // the test page drops Claude into the room it is in
   if (TEST_MODE && req.method === 'POST' && p === '/api/test/bot/add') {
     return readBody(req, function (b) {
-      if (!CLAUDE) return json(res, 503, { ok: false, error: 'the bot is not running' });
+      const who = String((b && b.who) || 'claude').toLowerCase();
+      const bot = who === 'mike' ? MIKE : CLAUDE;
+      if (!bot) return json(res, 503, { ok: false, error: 'the bot is not running' });
       const code = String((b && b.code) || '').toUpperCase().trim();
       if (!code) return json(res, 400, { ok: false, error: 'no room code' });
       const room = rooms.get(code);
       if (!room) return json(res, 404, { ok: false, error: 'no room with that code' });
-      CLAUDE.join(code).then(function (id) {
-        if (!id) return json(res, 502, { ok: false, error: 'claude could not join', log: CLAUDE.log(code).slice(-3) });
-        return json(res, 200, { ok: true, playerId: id, code: code, log: CLAUDE.log(code).slice(-5) });
+      bot.join(code).then(function (id) {
+        if (!id) return json(res, 502, { ok: false, error: who + ' could not join', log: bot.log(code).slice(-3) });
+        return json(res, 200, { ok: true, who: who, playerId: id, code: code, log: bot.log(code).slice(-5) });
       }).catch(function (e) { json(res, 502, { ok: false, error: String(e && e.message || e) }); });
     });
   }
 
   // what the bot has done and what it says is broken
   if (TEST_MODE && p === '/api/test/bot/log') {
-    if (!CLAUDE) return json(res, 200, { ok: false, error: 'the bot is not running', log: [] });
+    const who = String(u.searchParams.get('who') || 'claude').toLowerCase();
+    const bot = who === 'mike' ? MIKE : CLAUDE;
+    if (!bot) return json(res, 200, { ok: false, error: 'the bot is not running', log: [] });
     const code = String(u.searchParams.get('code') || '').toUpperCase().trim();
-    const rows = CLAUDE.log(code || null);
-    return json(res, 200, { ok: true, log: rows, rooms: CLAUDE.rooms(), last: rows.length ? rows[rows.length - 1] : null });
+    const rows = bot.log(code || null);
+    return json(res, 200, { ok: true, who: who, log: rows, rooms: bot.rooms(), last: rows.length ? rows[rows.length - 1] : null });
   }
 
   // the test page asks what the live site is serving right now
@@ -5922,10 +5926,12 @@ setInterval(function () {
 server.listen(PORT, function () { console.log('fingers-online on ' + PORT); });
 // Claude, the test-room player: only the test deployment has it, and it talks to this same
 // server over HTTP so it walks the real protocol a phone walks
-let CLAUDE = null;
+let CLAUDE = null, MIKE = null;
 if (TEST_MODE) {
   try {
-    CLAUDE = require('./claudebot').makeBot({ base: 'http://127.0.0.1:' + PORT });
-    console.log('claude bot ready on ' + PORT);
-  } catch (e) { console.log('claude bot failed to start: ' + e.message); }
+    const mk = require('./claudebot').makeBot;
+    CLAUDE = mk({ base: 'http://127.0.0.1:' + PORT, who: 'claude' });
+    MIKE = mk({ base: 'http://127.0.0.1:' + PORT, who: 'mike' });
+    console.log('bots ready on ' + PORT + ': Claude, Mike');
+  } catch (e) { console.log('bots failed to start: ' + e.message); }
 }
