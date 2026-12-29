@@ -1451,11 +1451,13 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <button class="wr-back" id="wrBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
       <div class="wr-titles">
         <div class="wr-t"><span id="wrTitle"># Watch Together</span><svg class="wr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>
-        <div class="wr-s"><span class="wr-dot"></span><span id="wrOnline">1 Online</span></div>
+        <div class="wr-s"><span class="wr-dot"></span><span id="wrOnline">1 Online</span><span class="wr-sep">·</span><span class="wr-code" id="wrCode">CODE</span></div>
       </div>
       <button class="wr-ico" id="wrSheetOpen" type="button" aria-label="Queue, add a video and room controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/></svg></button>
       <button class="wr-ico" id="wrMore" type="button" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
+      <div id="wrToast" class="hidden" role="status" aria-live="polite"></div>
       <div id="wrMenu" class="hidden">
+        <button class="btn ghost" id="wrShareBtn" type="button">Share room</button>
         <button class="btn ghost" id="wrLockBtn" type="button">Lock room</button>
         <button class="btn ghost" id="wrCloseBtn" type="button">Close the room</button>
         <button class="btn ghost" id="wrLeaveBtn" type="button">Leave room</button>
@@ -2724,6 +2726,7 @@ function watchRoomOrder(st) {
     if ($('wrTitle')) $('wrTitle').textContent = '# ' + (st.name || 'Watch Together');
     var on = (st.players || []).length;
     if ($('wrOnline')) $('wrOnline').textContent = on + (on === 1 ? ' Online' : ' Online');
+    if ($('wrCode')) $('wrCode').textContent = st.code || S.code || '';
     if ($('wrLockBtn')) {
       // the host is the one who switches it, the same rule the games room follows
       var wrHost = !!(st.host && st.host === S.playerId);
@@ -3694,6 +3697,27 @@ document.addEventListener('click', function (ev) {
   if (m.contains(ev.target) || (ev.target.closest && ev.target.closest('#wrMore'))) return;
   m.classList.add('hidden');
 });
+function wrToast(msg) {
+  var t = $('wrToast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  requestAnimationFrame(function () { t.classList.add('on'); });
+  clearTimeout(wrToast.t);
+  wrToast.t = setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.classList.add('hidden'); }, 250); }, 2200);
+}
+function wrShareLink() { return location.origin + '/#watch/' + S.code; }
+function wrShareText() { return 'Fingroon Watch Together: ' + wrShareLink() + '  (room ' + S.code + ')'; }
+if ($('wrShareBtn')) $('wrShareBtn').onclick = function () {
+  var m = $('wrMenu'); if (m) m.classList.add('hidden');
+  var link = wrShareLink(), text = wrShareText();
+  if (navigator.share) { navigator.share({ title: 'Fingroon', text: text, url: link }).catch(function () {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { wrToast('Link and room code copied'); }, function () { wrToast(link); });
+    return;
+  }
+  wrToast(link);
+};
 if ($('wrLockBtn')) $('wrLockBtn').onclick = function () {
   var m = $('wrMenu'); if (m) m.classList.add('hidden');
   lockSheetOpen();
@@ -3853,7 +3877,11 @@ $('watchStart').onclick = function () {
 };
 $('watchJoin').onclick = function () {
   var nm = ($('watchName').value || '').trim();
-  var cd = ($('watchCode').value || '').trim();
+  var raw = ($('watchCode').value || '').trim();
+  var cd = raw.toUpperCase();
+  // a pasted invite link joins exactly like the bare code
+  var mm = raw.match(/[?&]room=([A-Za-z0-9]+)/) || raw.match(/#watch\/([A-Za-z0-9]+)/);
+  if (mm) cd = mm[1].toUpperCase();
   if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
   if (cd.length < 4) { $('watchLobbyErr').textContent = ccT('Type the room code.', 'اكتب كود الغرفة.'); return; }
   $('watchLobbyErr').textContent = '';
@@ -12778,6 +12806,11 @@ body.watchroom #wrHead{position:relative}
 #wrMenu{position:absolute;right:10px;top:calc(50px + env(safe-area-inset-top,0px));z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 #wrMenu.hidden{display:none!important}
 #wrMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start;white-space:nowrap}
+body.watchroom .wr-sep{color:#5a5a62;margin:0 1px}
+body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-variant-numeric:tabular-nums}
+#wrToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9600;background:#242429;color:#fbfbfb;font-size:13px;font-weight:500;padding:9px 14px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08);opacity:0;pointer-events:none;transition:opacity .18s ease}
+#wrToast.on{opacity:1}
+#wrToast.hidden{display:none!important}
 </style>
 <style id="wrDesk">
 /* ===== wide screens: the watch room is a desktop room, video left and chat right =====
