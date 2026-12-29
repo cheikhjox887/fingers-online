@@ -44,6 +44,14 @@ const BUILD = crypto.createHash('sha256')
   .update(fs.readFileSync(path.join(__dirname, 'app.js')))
   .update(fs.readFileSync(path.join(__dirname, 'app.css')))
   .digest('hex').slice(0, 12);
+// the test deployment: the same app, plus a badge that can release the build on screen
+// to the live site. Only the test service has TEST_MODE=1, so live never shows it.
+const TEST_MODE = process.env.TEST_MODE === '1';
+const GH_REPO = process.env.GH_REPO || 'cheikhjox887/fingers-online';
+const LIVE_DEPLOY_HOOK = process.env.LIVE_DEPLOY_HOOK || '';
+const LIVE_URL = (process.env.LIVE_URL || 'https://fingroon.onrender.com').replace(/\/+$/, '');
+const SELF_COMMIT = process.env.RENDER_GIT_COMMIT || '';
+let releaseBusy = false;
 const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'ihj', 'watch'];
 // watch is a room of its own, not a game, so it never counts in the games number
 const GAME_COUNT = GAME_KEYS.filter(function (k) { return k !== 'watch'; }).length;
@@ -5768,7 +5776,49 @@ setInterval(function () {
     });
   }
 
-  if (p === '/api/version') return json(res, 200, { build: BUILD });
+  if (p === '/api/version') return json(res, 200, { build: BUILD, test: TEST_MODE });
+
+  // the test page asks what the live site is serving right now
+  if (TEST_MODE && p === '/api/live-version') {
+    return fetch(LIVE_URL + '/api/version', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return json(res, 200, { build: String((j && j.build) || '') }); })
+      .catch(function () { return json(res, 200, { build: '' }); });
+  }
+
+  // release exactly the build this page is showing: move main to the commit this service is
+  // running, and the live service's own auto-deploy picks it up. Nothing else touches live.
+  if (TEST_MODE && req.method === 'POST' && p === '/api/release') {
+    return readBody(req, function (b) {
+      if (releaseBusy) return json(res, 429, { ok: false, error: 'a release is already running' });
+      var want = String((b && b.build) || '');
+      if (!want || want !== BUILD) return json(res, 400, { ok: false, error: 'this page is not on that build any more; reload the test page' });
+      if (!SELF_COMMIT) return json(res, 400, { ok: false, error: 'this service does not know its commit (RENDER_GIT_COMMIT missing)' });
+      if (!LIVE_DEPLOY_HOOK) return json(res, 400, { ok: false, error: 'no live deploy hook on the test service' });
+      releaseBusy = true;
+      // only release when the branch the live service builds is still exactly this commit:
+      // a newer push would otherwise go live instead of the build he tested
+      fetch('https://api.github.com/repos/' + GH_REPO + '/commits/main', {
+        headers: { accept: 'application/vnd.github+json', 'user-agent': 'fingroon-test' }
+      }).then(function (r) { return r.json(); })
+        .then(function (c) {
+          var head = String((c && c.sha) || '');
+          if (!head) throw new Error('could not read the repo head');
+          if (head !== SELF_COMMIT) throw new Error('the repo has moved on since this build; reload the test page and test again');
+          return fetch(LIVE_DEPLOY_HOOK, { method: 'POST' });
+        })
+        .then(function (r) {
+          releaseBusy = false;
+          if (!r.ok) return json(res, 502, { ok: false, error: 'render refused the deploy (' + r.status + ')' });
+          return json(res, 200, { ok: true, build: BUILD, commit: SELF_COMMIT });
+        })
+        .catch(function (e) {
+          releaseBusy = false;
+          return json(res, 502, { ok: false, error: String((e && e.message) || 'release request failed') });
+        });
+    });
+  }
+
 
   // static
   let file = p === '/' ? '/index.html' : p;
@@ -5803,7 +5853,10 @@ setInterval(function () {
     }
     if (stamped) {
       res.writeHead(200, headers);
-      return res.end(data.toString('utf8').replace(/__BUILD__/g, BUILD).replace(/__GAMECOUNT__/g, String(GAME_COUNT)));
+      let page = data.toString('utf8').replace(/__BUILD__/g, BUILD).replace(/__GAMECOUNT__/g, String(GAME_COUNT));
+      // the test page carries its own release badge; the live page never does
+      if (TEST_MODE && file === '/index.html') page = page.replace('</body>', '<script src="/testbar.js?v=__TB__"></script>\n</body>');
+      return res.end(page.replace(/__TB__/g, BUILD));
     }
     res.writeHead(200, headers);
     res.end(data);
