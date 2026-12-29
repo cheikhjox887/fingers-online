@@ -2222,3 +2222,9 @@ body.watchzoom.watchfull #watchStage{background:#0b0912!important}
     aspect-ratio:auto!important;transform:none!important;border:0!important}
   body.watchroom.watchzoom.watchfull #watchStage #watchTap{position:absolute!important;inset:0!important}
 }
+
+/* a tap on the update strip left the page stuck: a way out instead of a blank screen */
+#bootStuck{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9700;
+  display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border-radius:12px;
+  background:#1e1f22;border:1px solid rgba(255,255,255,.16);color:#fbfbfb;font:600 13px/1.2 system-ui,sans-serif}
+#bootStuck button{border:0;border-radius:9px;padding:8px 14px;background:#5865f2;color:#fff;font:inherit}
