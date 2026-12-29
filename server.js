@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
+const zlib = require('zlib');
 
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
 let TOD = { truths: [], dares: [] };
@@ -2990,6 +2991,52 @@ function watchSetVideo(room, me, video, title, t) {
   return w;
 }
 
+
+// a zip he picked on his phone: no dependency here, so the central directory is read by hand and
+// the entries are inflated with the zlib that Node already has
+function zipRead(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 22) return null;
+  let eocd = -1;
+  const stop = Math.max(0, buf.length - 66000);
+  for (let i = buf.length - 22; i >= stop; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return null;
+  const count = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  const out = [];
+  let total = 0;
+  for (let n = 0; n < count && n < 200; n++) {
+    if (off + 46 > buf.length || buf.readUInt32LE(off) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(off + 10);
+    const csize = buf.readUInt32LE(off + 20);
+    const usize = buf.readUInt32LE(off + 24);
+    const nlen = buf.readUInt16LE(off + 28);
+    const elen = buf.readUInt16LE(off + 30);
+    const clen = buf.readUInt16LE(off + 32);
+    const lho = buf.readUInt32LE(off + 42);
+    const name = buf.toString('utf8', off + 46, off + 46 + nlen);
+    off += 46 + nlen + elen + clen;
+    if (!name || name.slice(-1) === '/') continue;
+    if (lho + 30 > buf.length) continue;
+    const lnlen = buf.readUInt16LE(lho + 26);
+    const lelen = buf.readUInt16LE(lho + 28);
+    const start = lho + 30 + lnlen + lelen;
+    if (start + csize > buf.length) continue;
+    const data = buf.subarray(start, start + csize);
+    let raw = null;
+    try {
+      if (method === 0) raw = Buffer.from(data);
+      else if (method === 8) raw = zlib.inflateRawSync(data);
+    } catch (e) { raw = null; }
+    if (!raw) continue;
+    total += raw.length;
+    if (total > 12 * 1024 * 1024) break;
+    out.push({ name: name, buf: raw, size: usize });
+  }
+  return out;
+}
+
 const server = http.createServer(function (req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -5551,6 +5598,28 @@ setInterval(function () {
     });
   }
 
+  // a zip from his phone: the server unpacks it and hands back the subtitle files it holds
+  if (req.method === 'POST' && p === '/api/unzip') {
+    return readBody(req, function (b) {
+      const b64 = String((b && b.data) || '');
+      if (!b64) return json(res, 400, { error: 'That zip came through empty.' });
+      let buf;
+      try { buf = Buffer.from(b64, 'base64'); } catch (e) { return json(res, 400, { error: 'That zip came through empty.' }); }
+      if (buf.length > 24 * 1024 * 1024) return json(res, 400, { error: 'That zip is too big.' });
+      const entries = zipRead(buf);
+      if (!entries) return json(res, 400, { error: 'That file is not a zip we can read.' });
+      const TEXT = /\.(srt|vtt)$/i, SOUND = /\.(mp3|m4a|wav|ogg|oga|aac)$/i;
+      const files = [];
+      entries.forEach(function (e) {
+        const base = e.name.split('/').pop();
+        if (TEXT.test(base)) files.push({ name: base, kind: 'text', text: e.buf.toString('utf8') });
+        else if (SOUND.test(base)) files.push({ name: base, kind: 'audio', b64: e.buf.toString('base64') });
+      });
+      if (!files.length) return json(res, 400, { error: 'That zip has no subtitle or audio file inside.' });
+      return json(res, 200, { ok: true, files: files.slice(0, 30) });
+    });
+  }
+
   // a subtitle file he pasted a link to: the server reads it, so a host that does not allow
   // cross-origin reads still works. http and https only, one file, bounded in size and time.
   if (req.method === 'POST' && p === '/api/subs') {
@@ -5562,12 +5631,28 @@ setInterval(function () {
       fetch(url, { signal: ctl.signal, redirect: 'follow', headers: { 'user-agent': 'fingroon-subtitles' } })
         .then(function (r) {
           if (!r.ok) throw new Error('the link answered ' + r.status);
-          return r.text();
+          return r.arrayBuffer();
         })
-        .then(function (txt) {
+        .then(function (ab) {
           clearTimeout(timer);
+          const buf = Buffer.from(ab);
+          if (buf.length > 24 * 1024 * 1024) throw new Error('too big');
+          // a link to a zip gets unpacked the same way a picked zip does
+          if (buf.length > 4 && buf[0] === 0x50 && buf[1] === 0x4b) {
+            const entries = zipRead(buf);
+            if (!entries) throw new Error('not a zip');
+            const TEXT = /\.(srt|vtt)$/i, SOUND = /\.(mp3|m4a|wav|ogg|oga|aac)$/i;
+            const files = [];
+            entries.forEach(function (e) {
+              const base = e.name.split('/').pop();
+              if (TEXT.test(base)) files.push({ name: base, kind: 'text', text: e.buf.toString('utf8') });
+              else if (SOUND.test(base)) files.push({ name: base, kind: 'audio', b64: e.buf.toString('base64') });
+            });
+            if (!files.length) throw new Error('no subtitle or audio file inside');
+            return json(res, 200, { ok: true, files: files.slice(0, 30) });
+          }
+          const txt = buf.toString('utf8');
           if (!txt || !txt.trim()) throw new Error('empty');
-          if (txt.length > 4 * 1024 * 1024) throw new Error('too big');
           return json(res, 200, { ok: true, text: txt });
         })
         .catch(function (e) {

@@ -4861,8 +4861,17 @@ function subsAddLink() {
   if (!/^https?:\/\//i.test(url)) { subsNote(ccT('Paste a link that starts with http.', '\u062d\u0637 \u0644\u064a\u0646\u0643 \u064a\u0628\u0644\u0634 \u0628\u0640 http.')); return; }
   subsNote(ccT('Reading the link…', '\u0639\u0645 \u0646\u0642\u0631\u0627 \u0627\u0644\u0644\u064a\u0646\u0643…'));
   post('/api/subs', { url: url }).then(function (r) {
-    if (!r || !r.ok || !r.body || !r.body.text) {
+    if (!r || !r.ok || !r.body || (!r.body.text && !r.body.files)) {
       subsNote((r && r.body && r.body.error) ? r.body.error : ccT('Could not read that link.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0644\u064a\u0646\u0643.'));
+      return;
+    }
+    var clean = function (n) { return String(n || '').replace(/\.(srt|vtt)$/i, ''); };
+    if (r.body.files) {
+      var texts = r.body.files.filter(function (x) { return x.kind === 'text'; });
+      if (!texts.length) { subsNote(ccT('That zip has no .srt or .vtt inside.', '\u0645\u0627 \u0641\u064a .srt \u0623\u0648 .vtt \u062c\u0648\u0651\u0627\u062a \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      if (texts.length === 1) { if (subsAddText(texts[0].text, clean(texts[0].name))) { subsAddOpen(false); if (u) u.value = ''; } return; }
+      subsNote('');
+      pickList('subsPick', texts, null, function (x) { if (subsAddText(x.text, clean(x.name))) { subsAddOpen(false); if (u) u.value = ''; } });
       return;
     }
     var name = (function () { try { return decodeURIComponent((url.split('/').pop() || '').split('?')[0]).replace(/\.(srt|vtt)$/i, '') || 'Track'; } catch (e) { return 'Track'; } })();
@@ -4876,13 +4885,52 @@ if ($('watchSubs')) $('watchSubs').onclick = function (ev) {
 };
 if ($('subsAddBtn')) $('subsAddBtn').onclick = function () { subsAddLink(); };
 if ($('subsUrl')) $('subsUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); subsAddLink(); } });
+// a file he picked: plain text, or a zip that holds one or several files
+function fileAsB64(f) {
+  return new Promise(function (res, rej) {
+    var rd = new FileReader();
+    rd.onload = function () { var t = String(rd.result || ''); res(t.slice(t.indexOf(',') + 1)); };
+    rd.onerror = function () { rej(new Error('read')); };
+    rd.readAsDataURL(f);
+  });
+}
+function isZipName(f) { return /\.zip$/i.test(String((f && f.name) || '')) || /zip/i.test(String((f && f.type) || '')); }
+function zipUnpack(f) {
+  return fileAsB64(f).then(function (b64) { return post('/api/unzip', { data: b64 }); });
+}
+function pickList(boxId, list, label, cb) {
+  var box = $(boxId);
+  if (!box) return;
+  box.innerHTML = '';
+  list.forEach(function (f) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sa-pick';
+    b.textContent = label ? label(f) : f.name;
+    b.onclick = function () { box.innerHTML = ''; box.classList.add('hidden'); cb(f); };
+    box.appendChild(b);
+  });
+  box.classList.remove('hidden');
+}
 if ($('subsFile')) $('subsFile').addEventListener('change', function () {
   var f = this.files && this.files[0];
   if (!f) return;
+  var clean = function (n) { return String(n || '').replace(/\.(srt|vtt)$/i, ''); };
+  if (isZipName(f)) {
+    subsNote(ccT('Reading the zip\u2026', '\u0639\u0645 \u0646\u0642\u0631\u0627 \u0627\u0644\u0632\u064a\u0628\u2026'));
+    zipUnpack(f).then(function (r) {
+      if (!r || !r.ok || !r.body || !r.body.files) { subsNote((r && r.body && r.body.error) || ccT('That zip could not be read.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      var texts = r.body.files.filter(function (x) { return x.kind === 'text'; });
+      if (!texts.length) { subsNote(ccT('That zip has no .srt or .vtt inside.', '\u0645\u0627 \u0641\u064a .srt \u0623\u0648 .vtt \u062c\u0648\u0651\u0627\u062a \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      if (texts.length === 1) { if (subsAddText(texts[0].text, clean(texts[0].name))) subsAddOpen(false); return; }
+      subsNote('');
+      pickList('subsPick', texts, null, function (x) { if (subsAddText(x.text, clean(x.name))) subsAddOpen(false); });
+    }).catch(function () { subsNote(ccT('That zip could not be read.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0632\u064a\u0628.')); });
+    return;
+  }
   var rd = new FileReader();
   rd.onload = function () {
-    var name = String(f.name || '').replace(/\.(srt|vtt)$/i, '');
-    if (subsAddText(String(rd.result || ''), name)) subsAddOpen(false);
+    if (subsAddText(String(rd.result || ''), clean(f.name))) subsAddOpen(false);
   };
   rd.onerror = function () { subsNote(ccT('That file could not be opened.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0647\u0627\u0644\u0645\u0644\u0641.')); };
   rd.readAsText(f);
@@ -5070,6 +5118,27 @@ function audAddLink() {
   var u = $('audioUrl');
   var url = u ? String(u.value || '').trim() : '';
   if (!/^https?:\/\//i.test(url)) { audNote(ccT('Paste a link that starts with http.', '\u062d\u0637 \u0644\u064a\u0646\u0643 \u064a\u0628\u0644\u0634 \u0628\u0640 http.')); return; }
+  var clean = function (n) { return String(n || '').replace(/\.(mp3|m4a|wav|ogg|oga|aac)$/i, ''); };
+  if (/\.zip(\?|$)/i.test(url)) {
+    audNote(ccT('Reading the zip\u2026', '\u0639\u0645 \u0646\u0642\u0631\u0627 \u0627\u0644\u0632\u064a\u0628\u2026'));
+    post('/api/subs', { url: url }).then(function (r) {
+      if (!r || !r.ok || !r.body || !r.body.files) { audNote((r && r.body && r.body.error) || ccT('That zip could not be read.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      var sounds = r.body.files.filter(function (x) { return x.kind === 'audio'; });
+      if (!sounds.length) { audNote(ccT('That zip has no audio file inside.', '\u0645\u0627 \u0641\u064a \u0635\u0648\u062a \u062c\u0648\u0651\u0627\u062a \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      if (sounds.length === 1) {
+        var b64 = sounds[0].b64;
+        try { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          if (audAddUrl(URL.createObjectURL(new Blob([arr], { type: 'audio/mpeg' })), clean(sounds[0].name))) { audAddOpen(false); if (u) u.value = ''; } } catch (e) {}
+        return;
+      }
+      audNote('');
+      pickList('audioPick', sounds, null, function (x) {
+        try { var b2 = atob(x.b64), a2 = new Uint8Array(b2.length); for (var i = 0; i < b2.length; i++) a2[i] = b2.charCodeAt(i);
+          if (audAddUrl(URL.createObjectURL(new Blob([a2], { type: 'audio/mpeg' })), clean(x.name))) { audAddOpen(false); if (u) u.value = ''; } } catch (e) {}
+      });
+    }).catch(function () { audNote(ccT('That zip could not be read.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0632\u064a\u0628.')); });
+    return;
+  }
   var name = (function () { try { return decodeURIComponent((url.split('/').pop() || '').split('?')[0]).replace(/\.(mp3|m4a|wav|ogg|oga)$/i, '') || 'Audio'; } catch (e) { return 'Audio'; } })();
   if (audAddUrl(url, name)) { audAddOpen(false); if (u) u.value = ''; }
 }
@@ -5083,10 +5152,30 @@ if ($('audioUrl')) $('audioUrl').addEventListener('keydown', function (e) { if (
 if ($('audioFile')) $('audioFile').addEventListener('change', function () {
   var f = this.files && this.files[0];
   if (!f) return;
+  var clean = function (n) { return String(n || '').replace(/\.(mp3|m4a|wav|ogg|oga|aac)$/i, ''); };
+  var fromB64 = function (b64, name) {
+    try {
+      var bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([arr], { type: 'audio/mpeg' }));
+      if (audAddUrl(url, clean(name))) audAddOpen(false);
+    } catch (e) { audNote(ccT('That file could not be opened.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0647\u0627\u0644\u0645\u0644\u0641.')); }
+  };
+  if (isZipName(f)) {
+    audNote(ccT('Reading the zip\u2026', '\u0639\u0645 \u0646\u0642\u0631\u0627 \u0627\u0644\u0632\u064a\u0628\u2026'));
+    zipUnpack(f).then(function (r) {
+      if (!r || !r.ok || !r.body || !r.body.files) { audNote((r && r.body && r.body.error) || ccT('That zip could not be read.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      var sounds = r.body.files.filter(function (x) { return x.kind === 'audio'; });
+      if (!sounds.length) { audNote(ccT('That zip has no audio file inside.', '\u0645\u0627 \u0641\u064a \u0635\u0648\u062a \u062c\u0648\u0651\u0627\u062a \u0647\u0627\u0644\u0632\u064a\u0628.')); return; }
+      if (sounds.length === 1) { fromB64(sounds[0].b64, sounds[0].name); return; }
+      audNote('');
+      pickList('audioPick', sounds, null, function (x) { fromB64(x.b64, x.name); });
+    }).catch(function () { audNote(ccT('That zip could not be read.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0627 \u0647\u0627\u0644\u0632\u064a\u0628.')); });
+    return;
+  }
   try {
     var url = URL.createObjectURL(f);
-    audAddUrl(url, String(f.name || '').replace(/\.(mp3|m4a|wav|ogg|oga)$/i, ''));
-    audAddOpen(false);
+    if (audAddUrl(url, clean(f.name))) audAddOpen(false);
   } catch (e) { audNote(ccT('That file could not be opened.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0647\u0627\u0644\u0645\u0644\u0641.')); }
 });
 document.addEventListener('click', function (ev) {

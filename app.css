@@ -2323,3 +2323,9 @@ body.chrome-hidden #watchAudioMenu{opacity:0;pointer-events:none}
   body.watchroom.watchzoom:not(.watchfull) #watchView > #callStrip.floatcall #callBar{
     flex-direction:column!important;width:100%!important;gap:4px!important}
 }
+
+/* the pick list inside the add panels: one button per file inside a zip */
+#subsPick,#audioPick{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow-y:auto}
+#subsPick.hidden,#audioPick.hidden{display:none!important}
+#subsPick .sa-pick,#audioPick .sa-pick{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
+  background:#22222a;color:#fbfbfb;font-size:13px;font-weight:700;text-align:start;cursor:pointer}
