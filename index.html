@@ -3624,6 +3624,13 @@ document.addEventListener('fullscreenchange', function () {
 function watchFloatTick() {
   var rv = $('roomView');
   if (!rv) return;
+  // the strip lives on <body> while it floats; in Small it is a docked row inside the room,
+  // under the transport, so it can never sit on the player list
+  var stripEl = $('callStrip');
+  if (stripEl && rv.classList.contains('watchmode') && !WATCH_ZOOM) {
+    var host = $('watchView');
+    if (host && stripEl.parentNode !== host) host.appendChild(stripEl);
+  }
   var hb = $('hangBtn');
   if (hb) hb.textContent = ($('callStrip') && $('callStrip').classList.contains('floatcall')) ? ccT('End', 'اطلع') : ccT('Leave call', 'اطلع من المكالمة');
   var on = !!(rv.classList.contains('watchmode') && watchIsPlaying() && (typeof CALL !== 'undefined') && CALL.on);
@@ -11383,7 +11390,7 @@ body.watchfull.cam-hidden #callStrip.floatcall{display:none!important}
 body.watchfull #callStrip.floatcall #callBar{flex:0 0 auto!important;flex-wrap:nowrap!important}
 body.watchfull #callStrip.floatcall #callBar .btn{font-size:10px!important;padding:6px 6px!important}
 /* one transport bar: time and scrubber, then the buttons, all at 44px */
-#watchScrubRow{display:flex;align-items:center;gap:8px;width:100%;order:-1}
+#watchScrubRow{display:flex;align-items:center;gap:8px;flex:0 0 100%!important;width:100%!important;order:-1}
 #watchTime{font-size:11px;font-weight:800;color:#cbd5e1;white-space:nowrap;min-width:86px;font-variant-numeric:tabular-nums}
 #watchScrub{flex:1 1 auto;height:28px;-webkit-appearance:none;appearance:none;background:transparent}
 #watchScrub::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:rgba(255,255,255,.24)}
@@ -11396,9 +11403,10 @@ body.watchfull #callStrip.floatcall #callBar .btn{font-size:10px!important;paddi
 #watchView > #watchTools{order:1}
 #watchView > #watchHead{order:2}
 #watchView > #watchSyncRow{order:3}
-#watchView > #watchQueueCard{order:4}
-#watchView > #watchAddCard{order:5}
-#watchView > #watchLocalCard{order:6}
+#watchView > #callStrip{order:4}
+#watchView > #watchQueueCard{order:5}
+#watchView > #watchAddCard{order:6}
+#watchView > #watchLocalCard{order:7}
 /* the movie runs edge to edge at the top of the room in Small */
 body:not(.watchzoom) #roomView.watchmode #watchView{margin-inline:-18px}
 body:not(.watchzoom) #roomView.watchmode #watchStage{border-radius:0;border-left:0;border-right:0}
@@ -11415,7 +11423,7 @@ body.watchzoom #watchTools .btn,body.watchzoom #watchModeBtn,body.watchzoom #wat
 body.watchzoom #watchTools .btn span,body.watchzoom #watchModeBtn span{display:inline!important}
 /* Small: the cameras sit under the movie as a row of their own instead of floating over the
    player list, so nothing in the room covers anything else */
-body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall{position:static!important;order:0!important;width:100%!important;max-width:100%!important;height:auto!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:auto!important}
+body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall{position:static!important;order:4!important;width:100%!important;max-width:100%!important;height:auto!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:auto!important}
 body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]{width:96px!important;height:54px!important;aspect-ratio:16/9!important;border-radius:10px!important}
 
 
