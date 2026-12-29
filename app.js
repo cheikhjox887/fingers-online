@@ -5642,7 +5642,8 @@ function paintHeroCount() {
   if (!el) return;
   var n = (window.GP_GAMES && GP_GAMES.length) ? GP_GAMES.length : 0;
   if (!n) return;
-  el.textContent = ccT(n + ' party games for friends, each on their own phone', n + ' لعبة للشلّة، وكلّ واحد على تلقونه');
+  el.textContent = ccT(n + ' party games for friends & couples online / multiplayer.',
+    n + ' لعبة للرفقات والأزواج، أونلاين وملتي بلاير.');
 }
 paintHeroCount();
 function gpOpen() {
@@ -9304,9 +9305,9 @@ var AR = {
   'Play again': 'العب من جديد',
   'Insan Hayawan Jamad': 'إنسان حيوان جماد',
   '12 party games for friends, each on their own phone': '12 لعبة للشلّة، وكلّ واحد على تلفونه',
-  'Make a room and send the invite.': 'افتحوا غرفة وابعتوا الدعوة.',
-  'Turn on the video call without leaving the game.': 'وفيكن تحكوا فيديو بلا ما تطلعوا من اللعبة.',
-  'Watch together: play the same video on both phones.': 'اتفرجوا سوا: نفس الفيديو شغّال على التلوفينين سوا.',
+  'Make a room and send the invite or room code.': 'افتحوا غرفة وابعتوا الدعوة أو كود الغرفة.',
+  'Turn on the video call and enjoy the experience while you play.': 'شغّلوا الفيديو كول وعيشوا الجو وانتو تلعبوا.',
+  'Watch together: movie party 🍿 🎥': 'اتفرجوا سوا: سهرة فيلم 🍿 🎥',
   'Leave room': 'اطلع من الغرفة',
   'Start over': 'من جديد',
   'You': 'إنت',
