@@ -2459,7 +2459,8 @@ document.addEventListener('click', function (ev) {
   setTimeout(callPosApply, 0);
   setTimeout(callPosApply, 600);
   window.addEventListener('resize', function () { if (callPosGet()) callPosApply(); });
-  window.addEventListener('orientationchange', function () { setTimeout(function () { if (callPosGet()) callPosApply(); if (window.watchRotSync) window.watchRotSync(); if (window.callSquarePlace) window.callSquarePlace(); }, 250); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (callPosGet()) callPosApply(); if (window.watchFullBox) window.watchFullBox(); if (window.watchRotSync) window.watchRotSync(); if (window.callSquarePlace) window.callSquarePlace(); }, 250); });
+  window.addEventListener('resize', function () { if (window.watchFullBox && document.body.classList.contains('watchfull')) window.watchFullBox(); });
   var down = null, moved = false;
   strip.addEventListener('pointerdown', function (ev) {
     if (!strip.classList.contains('floatcall')) return;
@@ -2497,6 +2498,66 @@ document.addEventListener('click', function (ev) {
 // Full on a portrait phone turns the stage ninety degrees so a 16:9 picture fills the
 // screen. The size row and the transport row must not turn with it: they go back out of
 // the stage while it is turned, and back in when the phone is held sideways again.
+// Full is the window: the stage takes the whole screen and the player is sized to it, in
+// inline styles so no other rule can shrink it back. A portrait phone turns the stage
+// ninety degrees so a 16:9 picture fills the screen; landscape uses the stage as it is.
+function watchFullBox() {
+  var st = $('watchStage'), yt = $('ytPlayer');
+  if (!st) return;
+  var on = document.body.classList.contains('watchroom') && document.body.classList.contains('watchzoom') &&
+    document.body.classList.contains('watchfull');
+  var keys = ['width', 'height', 'left', 'top', 'right', 'bottom', 'transform', 'position', 'margin', 'inset'];
+  var ykeys = ['width', 'height', 'left', 'top', 'right', 'bottom', 'transform', 'position', 'margin', 'inset', 'aspect-ratio'];
+  if (!on) {
+    keys.forEach(function (k) { st.style.removeProperty(k); });
+    if (yt) ykeys.forEach(function (k) { yt.style.removeProperty(k); });
+    return;
+  }
+  var W = window.innerWidth, H = window.innerHeight, portrait = H > W;
+  st.style.setProperty('position', 'fixed', 'important');
+  st.style.setProperty('margin', '0', 'important');
+  if (portrait) {
+    st.style.setProperty('left', '50%', 'important');
+    st.style.setProperty('top', '50%', 'important');
+    st.style.setProperty('right', 'auto', 'important');
+    st.style.setProperty('bottom', 'auto', 'important');
+    st.style.setProperty('width', H + 'px', 'important');
+    st.style.setProperty('height', W + 'px', 'important');
+    st.style.setProperty('transform', 'translate(-50%,-50%) rotate(90deg)', 'important');
+  } else {
+    st.style.setProperty('left', '0', 'important');
+    st.style.setProperty('top', '0', 'important');
+    st.style.setProperty('right', '0', 'important');
+    st.style.setProperty('bottom', '0', 'important');
+    st.style.setProperty('width', W + 'px', 'important');
+    st.style.setProperty('height', H + 'px', 'important');
+    st.style.setProperty('transform', 'none', 'important');
+  }
+  if (yt) {
+    yt.style.setProperty('position', 'absolute', 'important');
+    yt.style.setProperty('left', '0', 'important');
+    yt.style.setProperty('top', '0', 'important');
+    yt.style.setProperty('right', 'auto', 'important');
+    yt.style.setProperty('bottom', 'auto', 'important');
+    yt.style.setProperty('margin', '0', 'important');
+    yt.style.setProperty('aspect-ratio', 'auto', 'important');
+    if (portrait) {
+      // in stage coordinates the stage is H wide and W tall: a 16:9 picture fills the height
+      var ph = W, pw = Math.round(W * 16 / 9);
+      yt.style.setProperty('width', pw + 'px', 'important');
+      yt.style.setProperty('height', ph + 'px', 'important');
+      yt.style.setProperty('left', Math.round((H - pw) / 2) + 'px', 'important');
+      yt.style.setProperty('top', '0', 'important');
+      yt.style.setProperty('transform', 'none', 'important');
+    } else {
+      yt.style.setProperty('width', '100%', 'important');
+      yt.style.setProperty('height', '100%', 'important');
+      yt.style.setProperty('transform', 'none', 'important');
+    }
+  }
+  if (typeof watchFitPlayer === 'function') { setTimeout(watchFitPlayer, 60); setTimeout(watchFitPlayer, 420); }
+}
+window.watchFullBox = watchFullBox;
 function watchRotSync() {
   var tools = $('watchTools'), stage = $('watchStage');
   if (!tools || !stage) return;
@@ -2555,6 +2616,7 @@ function watchToolsSync(on) {
       + ' ' + (lockOn ? ccT('Everyone', 'الكل') : ccT('Host only', 'المضيف'));
     mb.setAttribute('aria-label', lockOn ? 'Anyone can control playback' : 'Only the host controls playback');
   }
+  if (window.watchFullBox) window.watchFullBox();
   watchRotSync();
   // in Big and Full the call becomes the same draggable square the game rooms use
   var inWatchZoom = !!(document.body.classList.contains('watchroom') && document.body.classList.contains('watchzoom'));
