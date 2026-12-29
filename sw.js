@@ -1,5 +1,5 @@
 // Fingers service worker: shell cached, API always live, updates take over on open.
-const CACHE = 'fingers-v2';
+const CACHE = 'fingers-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png', '/rubik-latin.woff2',
   '/ibm-plex-sans-arabic-400-ar.woff2', '/ibm-plex-sans-arabic-600-ar.woff2', '/ibm-plex-sans-arabic-700-ar.woff2',
   '/almarai-400-ar.woff2', '/almarai-700-ar.woff2', '/almarai-800-ar.woff2'];
@@ -21,13 +21,20 @@ self.addEventListener('fetch', function (e) {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.indexOf('/api/') === 0) return;
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    // network first for the shell, so a new build lands as soon as the server has it
+    // the shell opens from the cache immediately and refreshes behind the scenes: an asleep
+    // server no longer makes the page wait, and a new build still lands on the next open
     e.respondWith(
-      fetch(e.request).then(function (r) {
-        const copy = r.clone();
-        caches.open(CACHE).then(function (c) { c.put('/', copy); });
-        return r;
-      }).catch(function () { return caches.match('/'); })
+      caches.match('/').then(function (hit) {
+        const net = fetch(e.request).then(function (r) {
+          if (r && r.status === 200) {
+            const copy = r.clone();
+            caches.open(CACHE).then(function (c) { c.put('/', copy); });
+          }
+          return r;
+        }).catch(function () { return hit; });
+        if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
+        return net;
+      })
     );
     return;
   }
