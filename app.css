@@ -2163,10 +2163,4 @@ body.watchzoom.chrome-hidden #watchPlayBig{opacity:1!important;pointer-events:au
 /* the Recent row's empty state: a line of text, not a broken row of cells */
 #emojiGrid .emoji-hint{grid-column:1/-1;padding:10px 6px;font-size:12.5px;font-weight:600;color:#9a93b8;text-align:center}
 
-/* Full: the picture fills the stage instead of sitting letterboxed in the middle */
-body.watchzoom #watchStage{overflow:hidden!important}
-body.watchzoom.watchfull #ytPlayer{width:auto!important;height:100%!important;aspect-ratio:16/9!important;
-  left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
-@media (orientation:landscape){
-  body.watchzoom.watchfull #ytPlayer{width:100%!important;height:auto!important;left:0!important;transform:translateY(-50%)!important}
-}
+/* the movie keeps the player's own 16:9 shape and fills the width in every size */
