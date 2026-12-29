@@ -11302,6 +11302,11 @@ body.watchfull #watchTools{bottom:calc(104px + env(safe-area-inset-bottom,0px))!
 body.watchfull.cam-hidden #watchTools{bottom:calc(env(safe-area-inset-bottom,0px))!important}
 body.watchzoom #watchTools .btn,body.watchzoom #watchModeBtn,body.watchzoom #watchFull,body.watchzoom #watchCams,body.watchzoom #watchQueueBtn,body.watchzoom #watchRejoin{flex:0 0 auto!important;font-size:12px!important;padding:7px 11px!important;white-space:nowrap!important;min-width:0!important;max-width:none!important;overflow:visible!important}
 body.watchzoom #watchTools .btn span,body.watchzoom #watchModeBtn span{display:inline!important}
+/* Small: the cameras sit under the movie as a row of their own instead of floating over the
+   player list, so nothing in the room covers anything else */
+body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall{position:static!important;order:0!important;width:100%!important;max-width:100%!important;height:auto!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:auto!important}
+body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]{width:96px!important;height:54px!important;aspect-ratio:16/9!important;border-radius:10px!important}
+
 
 
 </style>
