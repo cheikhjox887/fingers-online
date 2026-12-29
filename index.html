@@ -2371,6 +2371,11 @@ function render(st) {
   // with another game underneath must not swap the screen out from under the film
   if (st.game === 'watch') S.watchSticky = true;
   document.body.classList.toggle('watchroom', st.game === 'watch');
+  // inside a room the watch lobby is gone: it is the room, not the door
+  if (S.code) {
+    var lbx = $('watchLobby');
+    if (lbx) lbx.classList.add('hidden');
+  }
   if (st.game === 'watch') {
     var rv0 = $('resultView');
     if (rv0) rv0.classList.add('hidden');
