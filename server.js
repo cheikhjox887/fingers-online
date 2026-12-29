@@ -5802,7 +5802,15 @@ setInterval(function () {
     const bot = who === 'claude' ? CLAUDE : MIKE;
     if (!bot) return json(res, 200, { ok: false, error: 'no such seat', pending: [] });
     const code = String(u.searchParams.get('code') || '').toUpperCase().trim();
-    return json(res, 200, { ok: true, who: who, timeoutMs: bot.TIMEOUT, pending: bot.pending(code || null) });
+    // carry the same view a phone in that seat would see, so the move can be chosen blind-free
+    const list = bot.pending(code || null).map(function (row) {
+      const room = rooms.get(String(row.code || '').toUpperCase());
+      const pid = bot.playerId(row.code);
+      let view = null;
+      try { view = (room && pid) ? publicState(room, pid) : null; } catch (e) { view = null; }
+      return Object.assign({}, row, { view: view });
+    });
+    return json(res, 200, { ok: true, who: who, timeoutMs: bot.TIMEOUT, pending: list });
   }
 
   if (TEST_MODE && req.method === 'POST' && p === '/api/test/seat/move') {
