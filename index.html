@@ -2381,7 +2381,7 @@ function watchRoomOrder(st) {
     });
     var cb = $('callBar');
     if (cb && cb.parentNode !== sheet) sheet.appendChild(cb);
-    ['watchBig', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
+    ['watchBig', 'watchFull', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
       var el = $(id);
       if (el && el.parentNode !== sTools) sTools.appendChild(el);
     });
@@ -2398,7 +2398,7 @@ function watchRoomOrder(st) {
     });
     var cb2 = $('callBar');
     if (cb2 && cb2.parentNode && cb2.parentNode.id === 'watchSheet') rv.appendChild(cb2);
-    ['watchBig', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
+    ['watchBig', 'watchFull', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
       var el = $(id);
       if (el && el.parentNode && el.parentNode.id === 'watchSheetTools') $('watchTools').appendChild(el);
     });
