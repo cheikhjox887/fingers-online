@@ -2907,9 +2907,17 @@ function watchSetVideo(room, me, video, title, t) {
   w.local = null;
   w.video = video;
   w.title = watchTitleClean(title);
-  w.playing = true;
+  // a video that is put on the stage is not playing yet: both phones sit paused on its first
+  // second until the host presses play, instead of each one autoplaying from its own load
+  w.playing = false;
+  w.state = 'PAUSED';
+  w.startAt = 0;
   w.at = Math.max(0, Math.min(86400, Number(t) || 0));
   w.atMs = Date.now();
+  w.anchorPos = w.at;
+  w.anchorAt = w.atMs;
+  w.mediaTime = w.at;
+  w.rev = (w.rev || 0) + 1;
   w.seq = (w.seq || 0) + 1;
   w.by = me.id;
   w.byName = me.name || '';
@@ -5058,6 +5066,27 @@ setInterval(function () {
       // a room driven by the browser extension has no YouTube video of its own;
       // its page-driven sync must still be accepted
       if (!w.video && !b.page) return json(res, 400, { error: 'no video' });
+      // a beat is the host's own second, not a command: it moves the timeline's anchor and nothing
+      // re-applies, so a host that buffered pulls the room back to where it actually is
+      if (String(b.reason || '') === 'beat') {
+        if (room.host !== me.id && String(w.mode || 'host') !== 'everyone') {
+          return json(res, 200, { ok: false, error: 'not host' });
+        }
+        const bt = Math.max(0, Math.min(86400, Number(b.mediaTime != null ? b.mediaTime : b.t) || 0));
+        w.anchorPos = bt;
+        w.anchorAt = Date.now();
+        w.mediaTime = bt;
+        w.at = bt;
+        w.atMs = w.anchorAt;
+        w.state = 'PLAYING';
+        w.playing = true;
+        w.startAt = 0;
+        w.reason = 'beat';
+        w.by = me.id;
+        w.byName = me.name || '';
+        broadcast(room);
+        return json(res, 200, { ok: true, atMs: w.atMs, startAt: 0 });
+      }
       // the host publishes its own player's second, stamped with the server's clock at receipt.
       // every phone then works out the same target from this one timeline.
       var mt = Number(b.mediaTime != null ? b.mediaTime : b.t);
@@ -5110,7 +5139,6 @@ setInterval(function () {
       if (room.host !== me.id) return json(res, 403, { error: 'only the host can change this' });
       const w = watchRoom(room);
       w.mode = (String(b.mode || '') === 'everyone') ? 'everyone' : 'host';
-      w.rev = (w.rev || 0) + 1;
       broadcast(room);
       return json(res, 200, { ok: true, mode: w.mode });
     });
