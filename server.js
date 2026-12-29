@@ -5775,7 +5775,10 @@ setInterval(function () {
     // revalidates instead of pulling the whole file again
     const etag = file === '/index.html' ? ('"b' + BUILD + '"') : ('"s' + data.length.toString(36) + '-' + (data[0] || 0).toString(36) + '"');
     headers['etag'] = etag;
-    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+    // the edge in front of us re-stamps the tag as a weak one, so compare the tag itself
+    const inm = String(req.headers['if-none-match'] || '').replace(/^W\//, '').replace(/"/g, '').trim();
+    const mine = String(etag).replace(/"/g, '');
+    if (inm && inm === mine) { res.writeHead(304, headers); return res.end(); }
     if (file === '/sw.js') {
       // a new build is a new service worker, so an open tab takes over and reloads itself
       const sw = data.toString('utf8').replace(/const CACHE = '[^']*';/, "const CACHE = 'fingers-" + BUILD + "';");
