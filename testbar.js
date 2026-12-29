@@ -23,6 +23,12 @@
     '#tbRow button{flex:1 1 0;border:0;border-radius:10px;padding:9px 8px;font:inherit}',
     '#tbYes{background:#ed4245;color:#fff}#tbNo{background:#2b2d31;color:#fbfbfb}',
     '#tbMsg{margin-top:8px;font:500 11px/1.35 system-ui,sans-serif;color:#b5bac1}',
+    '#tbBotRow{margin-top:8px;border-top:1px solid rgba(255,255,255,.1);padding-top:8px}',
+    '#tbBotRow[hidden]{display:none}',
+    '#tbBot{width:100%;border:0;border-radius:10px;padding:9px 10px;font:inherit;background:#2b2d31;color:#fbfbfb}',
+    '#tbBot:disabled{opacity:.6}',
+    '#tbBotLog{margin-top:6px;font:500 11px/1.35 ui-monospace,monospace;color:#9aa0a6;word-break:break-word}',
+    '#tbBotLog.bad{color:#f38688}',
     '#tbLive{margin-top:4px;font:500 11px/1.3 ui-monospace,monospace;color:#9aa0a6}'
   ].join('');
   document.head.appendChild(css);
@@ -37,6 +43,10 @@
     '  <div id="tbRow" hidden>' +
     '    <button id="tbYes" type="button">Release</button>' +
     '    <button id="tbNo" type="button">Cancel</button>' +
+    '  </div>' +
+    '  <div id="tbBotRow" hidden>' +
+    '    <button id="tbBot" type="button">Add Claude to this room</button>' +
+    '    <div id="tbBotLog"></div>' +
     '  </div>' +
     '  <div id="tbMsg"></div>' +
     '  <div id="tbLive"></div>' +
@@ -76,6 +86,56 @@
       })
       .catch(function () { liveEl.textContent = ''; });
   }
+
+  // the bot lives on the test deployment only; the button shows when this page is in a room
+  var botRow = document.getElementById('tbBotRow');
+  var botBtn = document.getElementById('tbBot');
+  var botLog = document.getElementById('tbBotLog');
+  var botTimer = null;
+  function roomCode() {
+    try { return (window.S && S.code) ? String(S.code).toUpperCase() : ''; } catch (e) { return ''; }
+  }
+  function botPoll() {
+    var code = roomCode();
+    if (!code) return;
+    fetch('/api/test/bot/log?code=' + encodeURIComponent(code), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var last = j && j.last;
+        if (!last) { botLog.textContent = 'Claude has not joined yet'; botLog.className = ''; return; }
+        botLog.textContent = last.line;
+        botLog.className = last.kind === 'error' ? 'bad' : '';
+      })
+      .catch(function () {});
+  }
+  function syncBotRow() {
+    if (!botRow) return;
+    var inRoom = !!roomCode();
+    botRow.hidden = !inRoom;
+    if (inRoom && !botTimer) { botPoll(); botTimer = setInterval(botPoll, 4000); }
+    if (!inRoom && botTimer) { clearInterval(botTimer); botTimer = null; }
+  }
+  if (botBtn) {
+    botBtn.addEventListener('click', function () {
+      var code = roomCode();
+      if (!code) return;
+      botBtn.disabled = true;
+      botLog.className = '';
+      botLog.textContent = 'adding Claude...';
+      fetch('/api/test/bot/add', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (o) {
+          botBtn.disabled = false;
+          if (!o.ok || !o.j.ok) { botLog.className = 'bad'; botLog.textContent = (o.j && o.j.error) || 'could not add Claude'; return; }
+          botBtn.textContent = 'Claude is in the room';
+          botPoll();
+        })
+        .catch(function (e) { botBtn.disabled = false; botLog.className = 'bad'; botLog.textContent = 'could not add Claude'; });
+    });
+  }
+  setInterval(syncBotRow, 2000);
+  setTimeout(syncBotRow, 1500);
 
   open.addEventListener('click', function () {
     panel.hidden = !panel.hidden;
