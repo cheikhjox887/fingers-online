@@ -9659,16 +9659,19 @@ function updBusy() {
 }
 function showUpd() {
   // a strip over the room is not an interruption: it shows wherever he is, and nothing moves
-  // until he taps it
-  if (UPD_TOLD) return;
+  // until he taps it. The class alone was being lost in a room, so the strip is forced visible
+  // and the call is safe to repeat
+  UPD_TOLD = true;
   var el = document.getElementById('updBar');
-  if (el) {
-    UPD_TOLD = true;
-    var t = el.querySelector('.ut'), b = el.querySelector('#updBtn');
-    if (t) t.textContent = 'New version update now';
-    if (b) b.textContent = ccT('Refresh', 'حدّث');
-    el.classList.add('show');
-  }
+  if (!el) return;
+  var t = el.querySelector('.ut'), b = el.querySelector('#updBtn');
+  if (t) t.textContent = 'New version update now';
+  if (b) b.textContent = ccT('Refresh', 'حدّث');
+  el.classList.add('show');
+  el.style.setProperty('display', 'flex', 'important');
+  el.style.setProperty('pointer-events', 'auto', 'important');
+  el.style.setProperty('visibility', 'visible', 'important');
+  el.style.setProperty('opacity', '1', 'important');
 }
 function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
