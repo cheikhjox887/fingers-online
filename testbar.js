@@ -18,6 +18,8 @@
     '#tbGo{border:0;background:#5865f2;color:#fff;border-radius:10px;padding:9px 12px;font:inherit;width:100%}',
     '#tbGo:disabled{opacity:.6}',
     '#tbRow{display:flex;gap:6px;margin-top:8px}',
+    '#tbRow[hidden]{display:none}',
+    '#tbGo[hidden]{display:none}',
     '#tbRow button{flex:1 1 0;border:0;border-radius:10px;padding:9px 8px;font:inherit}',
     '#tbYes{background:#ed4245;color:#fff}#tbNo{background:#2b2d31;color:#fbfbfb}',
     '#tbMsg{margin-top:8px;font:500 11px/1.35 system-ui,sans-serif;color:#b5bac1}',
