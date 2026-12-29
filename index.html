@@ -2423,7 +2423,8 @@ function render(st) {
     $('resultView').classList.add('hidden');
     S.resClosed = false;
   }
-  var started = st.started !== false;
+  // a watch room has no "waiting to start": the stage is there from the first second
+  var started = (st.game === 'watch') ? true : (st.started !== false);
   var nh0 = st.nhie || {};
   $('waitCard').classList.toggle('hidden', started);
   $('qcard').classList.toggle('hidden', !started || escNow || boardGame || ihjNow);
@@ -3291,7 +3292,7 @@ $('joinBtn').onclick = function () {
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     $('joinPinWrap').classList.add('hidden');
     $('joinPin').value = '';
-    history.replaceState(null, '', '?room=' + S.code);
+    history.replaceState(null, '', (S.roomGame === 'watch') ? ('/#watch/' + S.code) : ('?room=' + S.code));
     remember();
     rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature, r.body.categoryLabel || '');
     connect();
@@ -9996,7 +9997,7 @@ function autoJoin(code) {
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = name;
     $('joinPinWrap').classList.add('hidden');
     $('joinPin').value = '';
-    history.replaceState(null, '', '?room=' + S.code);
+    history.replaceState(null, '', (S.roomGame === 'watch') ? ('/#watch/' + S.code) : ('?room=' + S.code));
     remember();
     rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature, r.body.categoryLabel || '');
     connect();
