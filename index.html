@@ -2381,7 +2381,7 @@ function watchRoomOrder(st) {
     });
     var cb = $('callBar');
     if (cb && cb.parentNode !== sheet) sheet.appendChild(cb);
-    ['watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
+    ['watchBig', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
       var el = $(id);
       if (el && el.parentNode !== sTools) sTools.appendChild(el);
     });
@@ -2398,7 +2398,7 @@ function watchRoomOrder(st) {
     });
     var cb2 = $('callBar');
     if (cb2 && cb2.parentNode && cb2.parentNode.id === 'watchSheet') rv.appendChild(cb2);
-    ['watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
+    ['watchBig', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
       var el = $(id);
       if (el && el.parentNode && el.parentNode.id === 'watchSheetTools') $('watchTools').appendChild(el);
     });
@@ -11966,13 +11966,13 @@ body.watchroom:not(.watchzoom) #watchView{order:1;flex:0 0 auto;display:flex!imp
 body.watchroom:not(.watchzoom) #watchStage{width:auto!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;margin:12px 12px 0!important;border-radius:16px!important;border:0!important;background:#000!important;position:relative!important;flex:0 0 auto!important;overflow:hidden!important}
 body.watchroom:not(.watchzoom) #ytPlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;border:0!important}
 #watchBigPill{display:none}
-body.watchroom #watchBigPill{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;height:40px;padding:0 22px;border:0;border-radius:20px;background:#fff;color:#1a1a1e;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.watchroom #watchBigPill{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;height:36px;padding:0 18px;border:0;border-radius:18px;background:#fff;color:#1a1a1e;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 body.watchroom.chrome-hidden #watchBigPill{opacity:0;pointer-events:none;transition:opacity .22s ease}
-body.watchroom #watchTools{order:0;position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;margin:8px 12px 0!important;padding:7px 9px!important;background:#131416!important;border:0!important;border-radius:28px!important;box-shadow:none!important;opacity:1!important;flex:0 0 auto!important;overflow:visible!important}
+body.watchroom #watchTools{order:0;position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;margin:8px 12px 0!important;padding:6px 8px!important;background:#131416!important;border:0!important;border-radius:28px!important;box-shadow:none!important;opacity:1!important;flex:0 0 auto!important;overflow:visible!important}
 body.watchroom #watchScrubRow{display:flex!important;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
-body.watchroom #watchTime{font-size:11px;font-weight:600;color:#abacb2;font-variant-numeric:tabular-nums;flex:none}
+body.watchroom #watchTime{font-size:10.5px;font-weight:600;color:#abacb2;font-variant-numeric:tabular-nums;flex:none}
 body.watchroom #watchScrub{flex:1 1 auto;min-width:0;margin:0!important}
-body.watchroom #watchTools button{flex:0 0 auto;height:34px;min-width:34px;padding:0 10px!important;border-radius:999px!important;background:#242429!important;border:0!important;color:#fbfbfb!important;font-size:12px!important;font-weight:600!important;line-height:1;display:inline-flex;align-items:center;justify-content:center;box-shadow:none!important;white-space:nowrap}
+body.watchroom #watchTools button{flex:0 0 auto;height:32px;min-width:0;padding:0 8px!important;border-radius:999px!important;background:#242429!important;border:0!important;color:#fbfbfb!important;font-size:12px!important;font-weight:600!important;line-height:1;display:inline-flex;align-items:center;justify-content:center;box-shadow:none!important;white-space:nowrap}
 body.watchroom #watchTools button.hidden{display:none!important}
 body.watchroom #watchHead{order:1;display:flex!important;align-items:baseline!important;gap:8px;margin:10px 16px 0!important}
 body.watchroom #watchNowTitle{font-size:15px;font-weight:600;color:#fbfbfb;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
