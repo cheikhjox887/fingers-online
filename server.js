@@ -5774,7 +5774,11 @@ setInterval(function () {
     // a build-stamped tag for the page, a content tag for everything else, so a repeat open
     // revalidates instead of pulling the whole file again
     const stamped = (file === '/index.html' || file === '/app.js' || file === '/app.css');
-    const etag = stamped ? ('"b' + BUILD + file.replace(/[^a-z.]/g, '') + '"') : ('"s' + data.length.toString(36) + '-' + (data[0] || 0).toString(36) + '"');
+    // the page carries the build stamp; the stylesheet and the script are tagged by their own
+    // content, so a build that does not touch them keeps every phone's copy valid
+    const etag = file === '/index.html'
+      ? ('"b' + BUILD + '"')
+      : ('"c' + require('crypto').createHash('sha256').update(data).digest('hex').slice(0, 16) + '"');
     headers['etag'] = etag;
     // the edge in front of us re-stamps the tag as a weak one, so compare the tag itself
     const inm = String(req.headers['if-none-match'] || '').replace(/^W\//, '').replace(/"/g, '').trim();
