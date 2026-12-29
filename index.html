@@ -1457,6 +1457,8 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <button class="wr-ico" id="wrMore" type="button" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
       <div id="wrMenu" class="hidden">
         <button class="btn ghost" id="wrLockBtn" type="button">Lock room</button>
+        <button class="btn ghost" id="wrCloseBtn" type="button">Close the room</button>
+        <button class="btn ghost" id="wrLeaveBtn" type="button">Leave room</button>
       </div>
     </div>
     <div id="wrScrim"></div>
@@ -2290,7 +2292,10 @@ function connect() {
     es.onmessage = function (ev) {
       try {
         var msg = JSON.parse(ev.data);
-        if (msg.closed) { roomLostNote(true, ccT('The room was closed. Tap Home when you are ready.', 'الغرفة انسكرت. اضغط الرئيسية وقت ما بدك.')); return; }
+        if (msg.closed) {
+          if (S.roomGame === 'watch') { wrToLobby(); return; }
+          roomLostNote(true, ccT('The room was closed. Tap Home when you are ready.', 'الغرفة انسكرت. اضغط الرئيسية وقت ما بدك.')); return;
+        }
         if (msg.kicked) { dropRoom(S.code); leaveToHome(); alert('The host removed you from this room.'); return; }
         if (msg.rtc) { handleRtc(msg.rtc); return; }
         render(msg);
@@ -2721,8 +2726,10 @@ function watchRoomOrder(st) {
     if ($('wrOnline')) $('wrOnline').textContent = on + (on === 1 ? ' Online' : ' Online');
     if ($('wrLockBtn')) {
       // the host is the one who switches it, the same rule the games room follows
-      $('wrLockBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId));
+      var wrHost = !!(st.host && st.host === S.playerId);
+      $('wrLockBtn').classList.toggle('hidden', !wrHost);
       $('wrLockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
+      if ($('wrCloseBtn')) $('wrCloseBtn').classList.toggle('hidden', !wrHost);
     }
     // Discord's person tile: flat generated colour, the person's avatar centred, a name pill under it
     (st.players || []).forEach(function (p) {
@@ -3690,6 +3697,29 @@ document.addEventListener('click', function (ev) {
 if ($('wrLockBtn')) $('wrLockBtn').onclick = function () {
   var m = $('wrMenu'); if (m) m.classList.add('hidden');
   lockSheetOpen();
+};
+// the room menu's close and leave use the same endpoints the games rooms use, and the
+// watch lobby route does the tearing down the moment the hash goes back to #watch
+function wrToLobby() {
+  // same teardown the #watch route does, run directly so it never depends on routing timing
+  try { watchTeardown(); } catch (e) {}
+  try { if (S.es) S.es.close(); } catch (e) {}
+  S.code = ''; S.playerId = ''; S.roomGame = '';
+  try { localStorage.removeItem('fingers'); } catch (e) {}
+  var rv = $('roomView'); if (rv) rv.classList.add('hidden');
+  var lb = $('watchLobby'); if (lb) lb.classList.remove('hidden');
+  document.body.classList.remove('watchroom'); document.body.classList.add('watchlobby');
+  try { if (location.hash !== '#watch') location.hash = '#watch'; } catch (e) {}
+}
+if ($('wrCloseBtn')) $('wrCloseBtn').onclick = function () {
+  var m = $('wrMenu'); if (m) m.classList.add('hidden');
+  if (!confirm(ccT('Close this room for everyone?', '\u062a\u0633\u0643\u0651\u0631 \u0627\u0644\u063a\u0631\u0641\u0629 \u0639\u0644\u0649 \u0627\u0644\u0643\u0644\u061f'))) return;
+  post('/api/close', { code: S.code, playerId: S.playerId }).then(function () { dropRoom(S.code); wrToLobby(); }).catch(function () {});
+};
+if ($('wrLeaveBtn')) $('wrLeaveBtn').onclick = function () {
+  var m = $('wrMenu'); if (m) m.classList.add('hidden');
+  if (!confirm(ccT('Leave this room? It stays open for everyone else.', '\u062a\u0637\u0644\u0639 \u0645\u0646 \u0627\u0644\u063a\u0631\u0641\u0629\u061f \u0628\u062a\u0636\u0644 \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u0628\u0627\u0642\u064a\u0646.'))) return;
+  post('/api/room/leave', { code: S.code, playerId: S.playerId }).then(function () { dropRoom(S.code); wrToLobby(); }).catch(function () { wrToLobby(); });
 };
 if ($('rulesList')) $('rulesList').addEventListener('scroll', function () { rulesScrollCheck(); rulesArm(); });
 if ($('rulesGate')) {
