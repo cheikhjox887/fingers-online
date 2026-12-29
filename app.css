@@ -1951,15 +1951,24 @@ body.gameroom #roomChatBtn{display:flex}
   #roomChatSheet{left:auto;right:16px;bottom:16px;width:400px;max-height:min(560px,72dvh);border-radius:16px;border:1px solid rgba(255,255,255,.12)}
   #roomChatBtn{right:20px;bottom:20px}
 }
-/* emoji picker: opens from the composer's own smiley, in every room */
+/* emoji picker: opens from the composer's own smiley, in every room.
+   one static library, a category strip, and a grid that scrolls inside the panel */
 #chatEmojiPop{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:400;
-  display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px;border-radius:14px;
-  background:#1b1b20;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px rgba(0,0,0,.55);
-  max-height:min(300px,60dvh);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  display:flex;flex-direction:column;padding:0;border-radius:14px;background:#1b1b20;
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px rgba(0,0,0,.55);
+  overflow:hidden;max-height:min(300px,60dvh)}
 #chatEmojiPop.hidden{display:none!important}
-#chatEmojiPop button{font-size:26px;line-height:1;height:46px;border:0;border-radius:10px;background:transparent;
+#emojiCats{display:flex;flex:0 0 auto;gap:2px;padding:6px 6px 5px;overflow-x:auto;overflow-y:hidden;
+  border-bottom:1px solid rgba(255,255,255,.08);background:#1b1b20;scrollbar-width:none}
+#emojiCats::-webkit-scrollbar{display:none}
+#emojiCats button{flex:0 0 auto;width:34px;height:28px;border:0;border-radius:8px;background:transparent;
+  font-size:15px;line-height:1;padding:0;cursor:pointer;color:#cfc9e6;opacity:.72;-webkit-tap-highlight-color:transparent}
+#emojiCats button[aria-pressed="true"]{background:rgba(255,255,255,.13);opacity:1}
+#emojiGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0;position:relative}
+#emojiGrid button{font-size:24px;line-height:1;height:46px;border:0;border-radius:10px;background:transparent;
   padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#chatEmojiPop button:active{background:rgba(255,255,255,.12)}
+#emojiGrid button:active{background:rgba(255,255,255,.12)}
 
 /* the call button's third step in a game room: the call fills the screen, controls still there */
 body.callfull #callStrip{position:fixed!important;inset:0!important;z-index:9000!important;display:grid!important;
