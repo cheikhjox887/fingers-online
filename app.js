@@ -5629,7 +5629,15 @@ function callToggle() {
   }
   // game rooms: hidden -> call with controls -> full screen -> back a step
   var stage = callStage();
-  if (stage === 0) { document.body.classList.remove('callfull'); document.body.classList.add('callview'); startCall(); callCtlShow(); return; }
+  if (stage === 0) {
+    document.body.classList.remove('callfull');
+    document.body.classList.add('callview');
+    // a call that is already running but out of sight is brought back, not started twice
+    if (CALL.on) { callShow(); callCtlShow(); return; }
+    startCall();
+    callCtlShow();
+    return;
+  }
   if (stage === 1) {
     var bar = $('callBar'), strip = $('callStrip');
     if (bar && strip && bar.parentNode !== strip) strip.appendChild(bar);
