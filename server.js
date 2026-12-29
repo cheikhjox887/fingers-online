@@ -5671,6 +5671,13 @@ setInterval(function () {
       if (room.turnId === me.id) room.turnId = room.players[0] ? room.players[0].id : null;
       if (room.host === me.id && room.players[0]) room.host = room.players[0].id;
       if (room.watch && room.watch.share && room.watch.share.pid === me.id) room.watch.share = null;
+      // a watch room lives until the last person leaves; then it is gone like a closed one
+      if ((room.kind === 'watch' || room.game === 'watch') && !room.players.length) {
+        rooms.delete(room.code);
+        markClosed(room.code);
+        saveRooms();
+        return json(res, 200, { ok: true, players: 0, ended: true });
+      }
       broadcast(room);
       saveRooms();
       return json(res, 200, { ok: true, players: room.players.length });
