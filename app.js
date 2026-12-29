@@ -9665,7 +9665,7 @@ function showUpd() {
   if (el) {
     UPD_TOLD = true;
     var t = el.querySelector('.ut'), b = el.querySelector('#updBtn');
-    if (t) t.innerHTML = escText(ccT('New update, refresh to get it', 'في نسخة جديدة، حدّث تا تاخدها')) + '<span class="us">' + escText(ccT('You can finish this round first.', 'بتقدر تخلّص هالجولة أول.')) + '</span>';
+    if (t) t.textContent = 'New version update now';
     if (b) b.textContent = ccT('Refresh', 'حدّث');
     el.classList.add('show');
   }
