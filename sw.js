@@ -20,6 +20,24 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.indexOf('/api/') === 0) return;
+  if (url.pathname === '/app.css' || url.pathname === '/app.js') {
+    // the stylesheet and the app script are stamped by the build, so a cached copy is never
+    // stale for long: serve it at once and refresh behind the scenes
+    e.respondWith(
+      caches.match(url.pathname).then(function (hit) {
+        const net = fetch(e.request).then(function (r) {
+          if (r && r.status === 200) {
+            const copy = r.clone();
+            caches.open(CACHE).then(function (c) { c.put(url.pathname, copy); });
+          }
+          return r;
+        }).catch(function () { return hit; });
+        if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
+        return net;
+      })
+    );
+    return;
+  }
   if (url.pathname === '/' || url.pathname === '/index.html') {
     // the shell opens from the cache immediately and refreshes behind the scenes: an asleep
     // server no longer makes the page wait, and a new build still lands on the next open
