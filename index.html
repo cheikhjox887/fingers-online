@@ -3576,10 +3576,17 @@ function watchToolsSync(on) {
   if (back) back.classList.toggle('hidden', !mediaOn);
   if (fwd) fwd.classList.toggle('hidden', !mediaOn);
   var pl2 = $('watchPlay');
+  // who may drive the movie: the host, or anyone once the host lets everyone control.
+  // the controls follow the room's mode every tick, so flipping the toggle back and forth
+  // shows and hides them without a reload
+  var stwM = watchNow(S.state);
+  var canControl = !!(S.state && S.state.host === S.playerId) || stwM.mode === 'everyone';
   if (pl2) {
-    pl2.classList.toggle('hidden', !mediaOn);
+    pl2.classList.toggle('hidden', !mediaOn || !canControl);
     pl2.textContent = watchPlayingNow() ? ccT('Pause', 'وقّف') : ccT('Play', 'شغّل');
   }
+  if (back) back.classList.toggle('hidden', !mediaOn || !canControl);
+  if (fwd) fwd.classList.toggle('hidden', !mediaOn || !canControl);
   var any = [big, back, fwd, snd].some(function (b) { return b && !b.classList.contains('hidden'); });
   tools.classList.toggle('on', !!any);
   ytFsHook();
