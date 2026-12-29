@@ -2683,7 +2683,31 @@ function watchInit() {
 }
 function watchRoom(room) {
   if (!room.watch) room.watch = watchInit();
-  return room.watch;
+  const w = room.watch;
+  // a group watch is capped at 180 minutes, Discord's own rule. The clock starts with the room's
+  // first watch state; at zero playback stops and hosting moves on, and it is never reclaimed.
+  if (!w.capAt) {
+    w.capAt = Date.now() + 180 * 60 * 1000;
+    try {
+      setTimeout(function () { watchCap(room); }, 180 * 60 * 1000 + 400);
+    } catch (e) {}
+  }
+  return w;
+}
+function watchCap(room) {
+  const w = watchRoom(room);
+  if (w.capDone) return;
+  w.capDone = true;
+  w.playing = false;
+  w.state = 'PAUSED';
+  w.reason = 'cap';
+  w.at = Number(w.at) || 0;
+  w.atMs = Date.now();
+  w.startAt = 0;
+  w.rev = (w.rev || 0) + 1;
+  const others = (room.players || []).filter(function (p) { return p.id !== room.host && p.connected !== false; });
+  if (others.length) room.host = others[0].id;
+  try { broadcast(room); } catch (e) {}
 }
 function watchVideoId(str) {
   const s = String(str || '').trim();
@@ -5246,8 +5270,8 @@ setInterval(function () {
       if (action === 'add') {
         const video = watchVideoId(b.video || b.url || '');
         if (!video) return json(res, 400, { error: 'That is not a YouTube link.' });
-        const item = { id: crypto.randomUUID(), video: video, title: watchTitleClean(b.title), by: me.name || '' };
-        if (!w.video) { watchSetVideo(room, me, video, item.title, 0); }
+        const item = { id: crypto.randomUUID(), video: video, title: watchTitleClean(b.title), by: me.name || '', channel: watchTitleClean(b.channel), dur: Math.max(0, Math.min(36000, Number(b.dur) || 0)) };
+        if (!w.video) { watchSetVideo(room, me, video, item.title, 0); w.channel = item.channel; w.dur = item.dur; }
         else if (w.queue.length < WATCH_QUEUE_MAX) { w.queue.push(item); }
         broadcast(room);
         return json(res, 200, { ok: true, item: item });
@@ -5355,10 +5379,10 @@ setInterval(function () {
     if (!id) return json(res, 400, { error: 'That is not a YouTube link.' });
     const target = 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id);
     let done = false;
-    const finish = function (title) {
+    const finish = function (title, channel, dur) {
       if (done) return;
       done = true;
-      json(res, 200, { video: id, title: watchTitleClean(title) });
+      json(res, 200, { video: id, title: watchTitleClean(title), channel: watchTitleClean(channel), dur: Math.max(0, Math.min(36000, Number(dur) || 0)) });
     };
     try {
       const r2 = https.get(target, { timeout: 5000 }, function (resp2) {
@@ -5366,9 +5390,9 @@ setInterval(function () {
         resp2.setEncoding('utf8');
         resp2.on('data', function (c) { body2 += c; if (body2.length > 30000) { try { resp2.destroy(); } catch (e) {} } });
         resp2.on('end', function () {
-          let title = '';
-          try { title = JSON.parse(body2).title || ''; } catch (e) {}
-          finish(title);
+          let title = '', channel = '';
+          try { const j = JSON.parse(body2); title = j.title || ''; channel = j.author_name || ''; } catch (e) {}
+          finish(title, channel, 0);
         });
       });
       r2.on('error', function () { finish(''); });
