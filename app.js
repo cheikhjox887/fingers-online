@@ -2459,7 +2459,7 @@ document.addEventListener('click', function (ev) {
   setTimeout(callPosApply, 0);
   setTimeout(callPosApply, 600);
   window.addEventListener('resize', function () { if (callPosGet()) callPosApply(); });
-  window.addEventListener('orientationchange', function () { setTimeout(function () { if (callPosGet()) callPosApply(); }, 250); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (callPosGet()) callPosApply(); if (window.watchRotSync) window.watchRotSync(); if (window.callSquarePlace) window.callSquarePlace(); }, 250); });
   var down = null, moved = false;
   strip.addEventListener('pointerdown', function (ev) {
     if (!strip.classList.contains('floatcall')) return;
@@ -2494,6 +2494,26 @@ document.addEventListener('click', function (ev) {
   strip.addEventListener('pointerup', finish);
   strip.addEventListener('pointercancel', finish);
 })();
+// Full on a portrait phone turns the stage ninety degrees so a 16:9 picture fills the
+// screen. The size row and the transport row must not turn with it: they go back out of
+// the stage while it is turned, and back in when the phone is held sideways again.
+function watchRotSync() {
+  var tools = $('watchTools'), stage = $('watchStage');
+  if (!tools || !stage) return;
+  var rot = document.body.classList.contains('watchroom') && document.body.classList.contains('watchzoom') &&
+    document.body.classList.contains('watchfull') && window.innerHeight > window.innerWidth;
+  if (rot) {
+    if (!tools.__rotHome) { tools.__rotHome = tools.parentNode; tools.__rotNext = tools.nextSibling; }
+    if (tools.parentNode === stage) {
+      var home = (tools.__rotHome && tools.__rotHome.id !== 'watchStage') ? tools.__rotHome : document.body;
+      home.insertBefore(tools, (tools.__rotNext && tools.__rotNext.parentNode === home) ? tools.__rotNext : null);
+    }
+  } else if (tools.__rotHome) {
+    if (document.body.classList.contains('watchzoom') && tools.parentNode !== stage) stage.appendChild(tools);
+    tools.__rotHome = null; tools.__rotNext = null;
+  }
+}
+window.watchRotSync = watchRotSync;
 function watchToolsSync(on) {
   var tools = $('watchTools'), big = $('watchBig'), snd = $('watchSound');
   if (typeof wrSizePaint === 'function') wrSizePaint();
@@ -2535,6 +2555,7 @@ function watchToolsSync(on) {
       + ' ' + (lockOn ? ccT('Everyone', 'الكل') : ccT('Host only', 'المضيف'));
     mb.setAttribute('aria-label', lockOn ? 'Anyone can control playback' : 'Only the host controls playback');
   }
+  watchRotSync();
   // in Big and Full the call becomes the same draggable square the game rooms use
   var inWatchZoom = !!(document.body.classList.contains('watchroom') && document.body.classList.contains('watchzoom'));
   var callOnNow = !!(typeof CALL !== 'undefined' && CALL.on);
