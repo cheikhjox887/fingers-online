@@ -3105,6 +3105,24 @@ const server = http.createServer(function (req, res) {
       if (room.players.length >= 12) return json(res, 409, { error: 'room is full' });
       // the same phone coming back: hand it its own seat instead of adding a second one
       const dev = String(b.device || '').slice(0, 40);
+      // a test seat added twice must be one seat: drop any stale copy of this bot first, so the
+      // player list never shows a disconnected Claude next to a connected one
+      if (TEST_MODE && b.botSeat && dev) {
+        const botName = cleanName(b.name) || '';
+        const keep = room.players.filter(function (p) { return p.device === dev && p.connected; })[0] || null;
+        room.players = room.players.filter(function (p) {
+          if (p === keep) return true;
+          if (p.device === dev) return false;
+          if (!p.connected && botName && cleanName(p.name) === botName) return false;
+          return true;
+        });
+        if (keep) {
+          keep.connected = true;
+          if (keep.away !== undefined) keep.away = false;
+          broadcast(room);
+          return json(res, 200, { code: code, playerId: keep.id, token: keep.id, resumed: true, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
+        }
+      }
       if (dev) {
         const again = room.players.filter(function (p) { return p.device && p.device === dev; })[0];
         if (again) {
