@@ -12811,6 +12811,12 @@ body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-
 #wrToast.on{opacity:1}
 #wrToast.hidden{display:none!important}
 </style>
+<style id="homeCardRow">
+/* the Watch Together card reads as one compact strip: heading left, Open right */
+#watchDoorCard{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;padding:10px 12px!important;gap:10px!important}
+#watchDoorCard>div{flex:1 1 auto;min-width:0;text-align:left!important}
+#watchDoorCard #watchDoor{flex:0 0 auto!important}
+</style>
 <style id="wrDesk">
 /* ===== wide screens: the watch room is a desktop room, video left and chat right =====
    Below 900px nothing here applies and the phone layout is exactly as it was. */
