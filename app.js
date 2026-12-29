@@ -2719,7 +2719,11 @@ function startCall() {
     CALL.camOff = true;            // the camera never opens on its own
     callPaint();
     callLabels();
-    if (!document.body.classList.contains('watchroom')) { document.body.classList.add('callview'); callCtlShow(); }
+    if (!document.body.classList.contains('watchroom')) {
+      document.body.classList.add('callview');
+      callCtlShow();
+      if (window.callSquarePlace) setTimeout(window.callSquarePlace, 120);
+    }
     addTile(S.playerId, 'You', stream, true);
     markTileCam(S.playerId, false, 'Camera off');
     callNote('');
@@ -3525,7 +3529,7 @@ function lvReceive(m) {
       try { LV.remoteStream.addTrack(e.track); } catch (err) {}
       var stream = LV.remoteStream;
       var v = lvEl();
-      if (!v) return;
+      if (!v) { autoCorner(); return; }
       LV.mine = false;
       v.src = '';
       if (v.srcObject !== stream) v.srcObject = stream;
@@ -5633,9 +5637,10 @@ function callToggle() {
     document.body.classList.remove('callfull');
     document.body.classList.add('callview');
     // a call that is already running but out of sight is brought back, not started twice
-    if (CALL.on) { callShow(); callCtlShow(); return; }
+    if (CALL.on) { callShow(); callCtlShow(); if (window.callSquarePlace) window.callSquarePlace(); return; }
     startCall();
     callCtlShow();
+    if (window.callSquarePlace) setTimeout(window.callSquarePlace, 60);
     return;
   }
   if (stage === 1) {
@@ -5663,6 +5668,91 @@ function callCtlShow() {
     if (typeof CALL !== 'undefined' && CALL.on) document.body.classList.add('callctl-hidden');
   }, 3000);
 }
+// the small square: drag it to another corner, tap it for full screen
+(function callSquareWire() {
+  var strip = $('callStrip');
+  if (!strip) return;
+  var drag = null;
+  var save = function (l, t) { try { localStorage.setItem('fingers-callsq', JSON.stringify({ l: Math.round(l), t: Math.round(t) })); } catch (e) {} };
+  // pick the corner with the most free space next to the game, so the square does not land on the board
+  var autoCorner = function () {
+    var vh = innerHeight;
+    var play = document.getElementById('ludoBoard') || document.getElementById('slBoard') ||
+      document.getElementById('c4Board') || document.getElementById('qcardWrap') || document.querySelector('[id$="Board"]');
+    var top = 64, bottom = vh - 16;
+    if (play) {
+      var b = play.getBoundingClientRect();
+      if (b.height > 40 && b.bottom > 0 && b.top < vh) { top = b.top; bottom = b.bottom; }
+    }
+    var gapTop = top - 64, gapBottom = vh - bottom;
+    strip.style.removeProperty('left');
+    strip.style.setProperty('right', '10px', 'important');
+    strip.style.setProperty('left', 'auto', 'important');
+    if (gapTop > gapBottom + 20) {
+      strip.style.setProperty('top', 'calc(64px + env(safe-area-inset-top,0px))', 'important');
+      strip.style.setProperty('bottom', 'auto', 'important');
+    } else {
+      strip.style.setProperty('bottom', 'calc(10px + env(safe-area-inset-bottom,0px))', 'important');
+      strip.style.setProperty('top', 'auto', 'important');
+    }
+  };
+  var restore = function () {
+    try {
+      var v = JSON.parse(localStorage.getItem('fingers-callsq') || 'null');
+      if (!v) return;
+      var b = strip.getBoundingClientRect();
+      if (!b.width) return;
+      var l = Math.min(Math.max(6, v.l), innerWidth - b.width - 6);
+      var t = Math.min(Math.max(60, v.t), innerHeight - b.height - 6);
+      strip.style.setProperty('left', l + 'px', 'important');
+      strip.style.setProperty('top', t + 'px', 'important');
+      strip.style.setProperty('right', 'auto', 'important');
+      strip.style.setProperty('bottom', 'auto', 'important');
+    } catch (e) {}
+  };
+  var reset = function () {
+    ['left', 'top'].forEach(function (k) { strip.style.removeProperty(k); });
+    strip.style.removeProperty('right');
+    strip.style.removeProperty('bottom');
+  };
+  strip.addEventListener('pointerdown', function (ev) {
+    if (!document.body.classList.contains('callview')) return;
+    if (ev.target && ev.target.closest && ev.target.closest('#callBar')) return;
+    var b = strip.getBoundingClientRect();
+    drag = { x: ev.clientX, y: ev.clientY, left: b.left, top: b.top, w: b.width, h: b.height, moved: false };
+    try { strip.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  strip.addEventListener('pointermove', function (ev) {
+    if (!drag) return;
+    var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) drag.moved = true;
+    if (!drag.moved) return;
+    var l = Math.min(Math.max(6, drag.left + dx), innerWidth - drag.w - 6);
+    var t = Math.min(Math.max(60, drag.top + dy), innerHeight - drag.h - 6);
+    strip.style.setProperty('left', l + 'px', 'important');
+    strip.style.setProperty('top', t + 'px', 'important');
+    strip.style.setProperty('right', 'auto', 'important');
+    strip.style.setProperty('bottom', 'auto', 'important');
+  });
+  strip.addEventListener('pointerup', function () {
+    if (!drag) return;
+    var moved = drag.moved; drag = null;
+    if (moved) { var b = strip.getBoundingClientRect(); save(b.left, b.top); }
+    else { callToggle(); }
+  });
+  strip.addEventListener('pointercancel', function () { drag = null; });
+  // a fresh call starts in the default corner unless he moved it before
+  var origStart = null;
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest || !t.closest('#callBtn')) return;
+    if (typeof CALL === 'undefined' || !CALL.on) { reset(); restore(); }
+  });
+  window.callSquareRestore = restore;
+  window.callSquarePlace = function () {
+    try { if (localStorage.getItem('fingers-callsq')) restore(); else autoCorner(); } catch (e) { autoCorner(); }
+  };
+})();
 (function callCtlWire() {
   document.addEventListener('pointerup', function (ev) {
     var t = ev.target;
