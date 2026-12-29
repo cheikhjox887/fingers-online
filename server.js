@@ -5215,6 +5215,25 @@ setInterval(function () {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/watch/host') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
+      if (room.host !== me.id) return json(res, 403, { error: 'Only the host can hand over hosting.' });
+      const to = String(b.to || '');
+      const target = room.players.find(function (x) { return x.id === to; });
+      if (!target) return json(res, 404, { error: 'no such player' });
+      room.host = target.id;
+      const w = watchRoom(room);
+      w.rev = (w.rev || 0) + 1;
+      broadcast(room);
+      return json(res, 200, { ok: true, host: room.host });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/watch/queue') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
