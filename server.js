@@ -2694,7 +2694,9 @@ const ROOM_RULES = [
   'Nothing illegal: no threats, no doxxing, nothing sexual involving minors.',
   '18+ rooms are for adults. The age check is not a joke.',
   'One phone, one player. No second account sitting in a game.',
-  'The host runs playback in Watch Together until they share control.'
+  'The host runs playback in Watch Together until they share control.',
+  'No spam: no repeated invites and no links to other rooms.',
+  'If the host asks you to stop, stop. They can close the room.'
 ];
 function watchRoom(room) {
   if (!room.watch) room.watch = watchInit();
