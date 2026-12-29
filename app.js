@@ -2734,6 +2734,7 @@ function startCall() {
       document.body.classList.add('callview');
       callCtlShow();
       if (window.callSquarePlace) setTimeout(window.callSquarePlace, 120);
+      setTimeout(function () { try { window.scrollTo(0, document.documentElement.scrollHeight); } catch (e) {} }, 180);
     }
     addTile(S.playerId, 'You', stream, true);
     markTileCam(S.playerId, false, 'Camera off');
@@ -4949,9 +4950,11 @@ function ccCallAbove(on) {
       ccCallHome = strip.parentNode; ccCallNext = strip.nextSibling;
       document.body.appendChild(strip);
     }
-    strip.classList.add('floatcall');
-    strip.classList.remove('call-tr', 'call-bl', 'call-br');
-    strip.classList.add('call-tl');
+    if (!document.body.classList.contains('callview')) {
+      strip.classList.add('floatcall');
+      strip.classList.remove('call-tr', 'call-bl', 'call-br');
+      strip.classList.add('call-tl');
+    }
     [].forEach.call(strip.querySelectorAll('video'), function (v) { try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} });
   } else if (ccCallHome) {
     strip.classList.remove('floatcall', 'call-tl');
@@ -5696,27 +5699,17 @@ function callCtlShow() {
   if (!strip) return;
   var drag = null;
   var save = function (l, t) { try { localStorage.setItem('fingers-callsq', JSON.stringify({ l: Math.round(l), t: Math.round(t) })); } catch (e) {} };
-  // pick the corner with the most free space next to the game, so the square does not land on the board
+  // the square sits in the bottom corner and the room reserves that band for it, so the board
+  // and the controls are never underneath it
   var autoCorner = function () {
-    var vh = innerHeight;
-    var play = document.getElementById('ludoBoard') || document.getElementById('slBoard') ||
-      document.getElementById('c4Board') || document.getElementById('qcardWrap') || document.querySelector('[id$="Board"]');
-    var top = 64, bottom = vh - 16;
-    if (play) {
-      var b = play.getBoundingClientRect();
-      if (b.height > 40 && b.bottom > 0 && b.top < vh) { top = b.top; bottom = b.bottom; }
-    }
-    var gapTop = top - 64, gapBottom = vh - bottom;
-    strip.style.removeProperty('left');
-    strip.style.setProperty('right', '10px', 'important');
+    // the small square owns the layout; Last Card's old floating strip must not fight it
+    strip.classList.remove('floatcall', 'call-tl', 'call-tr', 'call-bl', 'call-br');
+    strip.style.setProperty('width', '132px', 'important');
+    strip.style.setProperty('height', '132px', 'important');
+    strip.style.setProperty('right', '8px', 'important');
     strip.style.setProperty('left', 'auto', 'important');
-    if (gapTop > gapBottom + 20) {
-      strip.style.setProperty('top', 'calc(64px + env(safe-area-inset-top,0px))', 'important');
-      strip.style.setProperty('bottom', 'auto', 'important');
-    } else {
-      strip.style.setProperty('bottom', 'calc(10px + env(safe-area-inset-bottom,0px))', 'important');
-      strip.style.setProperty('top', 'auto', 'important');
-    }
+    strip.style.setProperty('bottom', 'calc(8px + env(safe-area-inset-bottom,0px))', 'important');
+    strip.style.setProperty('top', 'auto', 'important');
   };
   var restore = function () {
     try {
