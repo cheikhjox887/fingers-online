@@ -2,12 +2,17 @@
    It joins a room over the same HTTP API a phone uses, so it exercises the real protocol,
    and it plays a valid move whenever it is its turn. Everything it does lands in its log,
    which the test page shows in one line. */
-const NAME = 'Claude';
-const DEVICE = 'claude-bot';
+const BOTS = {
+  claude: { name: 'Claude', device: 'claude-bot', avatar: '👾' },
+  mike: { name: 'Mike', device: 'mike-bot', avatar: '🕹️' }
+};
+const NAME = BOTS.claude.name;
+const DEVICE = BOTS.claude.device;
 const DOB = '1998-10-28';
 
 function makeBot(opts) {
   const base = opts.base;
+  const who = BOTS[opts.who] || BOTS.claude;
   const bots = new Map();          // code -> { playerId, lastIndex, lastMoveAt, err }
   const log = [];                  // { t, code, line, kind }
   const seen = new Set();          // de-duplicate identical log lines
@@ -53,7 +58,7 @@ function makeBot(opts) {
   }
 
   async function join(code) {
-    const r = await jpost('/api/join', { code: code, name: NAME, dob: DOB, device: DEVICE, avatar: '👾' });
+    const r = await jpost('/api/join', { code: code, name: who.name, dob: DOB, device: who.device, avatar: who.avatar });
     if (!r.ok) { say(code, 'cannot join: ' + ((r.body && r.body.error) || r.status), 'error'); return null; }
     const id = r.body.playerId;
     bots.set(code, { playerId: id, lastIndex: -1, lastTurn: '', lastMoveAt: 0, err: 0 });
@@ -139,12 +144,191 @@ function makeBot(opts) {
       return;
     }
 
-    // the rest of the games: join, keep the seat warm, and say what it sees once
-    if (st.lastTurn !== 'idle') {
-      st.lastTurn = 'idle';
-      say(code, 'in a ' + game + ' room (no moves from me in this game yet)', 'info');
+    const handler = MOVES[game];
+    if (!handler) {
+      if (st.lastTurn !== 'idle') { st.lastTurn = 'idle'; say(code, 'in a ' + game + ' room (no moves from me in this game yet)', 'info'); }
+      return;
     }
+    const res = await handler(code, st, room, st.playerId);
+    if (res && res.line) say(code, game.toUpperCase() + ': ' + res.line, res.ok === false ? 'error' : 'move');
   }
+
+
+  // ---- one legal move per game -------------------------------------------------------
+  function firstEmpty(arr) { for (let i = 0; i < arr.length; i++) if (arr[i] === null || arr[i] === undefined) return i; return -1; }
+  function mine(room, id) { return (room.players || []).filter(function (p) { return p.id === id; })[0]; }
+  function seatTurn(list, turn, id) { return !!(list && list[turn] && (list[turn].pid === id || list[turn] === id)); }
+
+  const MOVES = {
+    nhie: async function (code, st, room, id) {
+      if (st.lastIndex === room.index) return null;
+      const card = (room.deck || [])[room.index];
+      if (!card) return null;
+      const answer = Math.random() < 0.5 ? 'have' : 'not';
+      const r = await jpost('/api/answer', { code: code, playerId: id, answer: answer });
+      if (!r.ok) return { ok: false, line: 'answer refused: ' + ((r.body && r.body.error) || r.status) };
+      st.lastIndex = room.index;
+      return { line: 'card ' + (room.index + 1) + ' answered ' + answer };
+    },
+
+    tod: async function (code, st, room, id) {
+      if (room.turnId !== id || st.lastTurn === 'mine') return null;
+      st.lastTurn = 'mine';
+      const cur = room.state && room.state.current;
+      if (cur && cur.kind === 'dare') {
+        const r = await jpost('/api/dare/vote', { code: code, playerId: id, vote: 'done' });
+        return { ok: r.ok, line: r.ok ? 'voted on the dare' : 'vote refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      const r = await jpost('/api/next', { code: code, playerId: id });
+      return { ok: r.ok, line: r.ok ? 'took my turn and passed it on' : 'next refused: ' + ((r.body && r.body.error) || r.status) };
+    },
+
+    xo: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.done || g.winner) return null;
+      // both players pick at the same time: my pick is only pending until the other one picks
+      if (g.picks && g.picks[id] !== undefined) return null;
+      const cell = firstEmpty(g.board || []);
+      if (cell < 0) return null;
+      const mark = (g.marks && g.marks[id]) || '?';
+      const r = await jpost('/api/xo/pick', { code: code, playerId: id, cell: cell });
+      return { ok: r.ok, line: r.ok ? 'played ' + mark + ' in square ' + (cell + 1) : 'pick refused: ' + ((r.body && r.body.error) || r.status) };
+    },
+
+    hang: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.done) return null;
+      const used = g.guessed || {};
+      const word = (g.words && g.words[id]) || '';
+      if (!word) return null;
+      const left = 'etaoinshrdlucmfwypvbgkjqxz'.split('').filter(function (c) { return !used[c]; });
+      if (!left.length) return null;
+      const letter = left[Math.floor(Math.random() * Math.min(4, left.length))];
+      const r = await jpost('/api/hang/guess', { code: code, playerId: id, letter: letter });
+      return { ok: r.ok, line: r.ok ? 'guessed "' + letter + '"' : 'guess refused: ' + ((r.body && r.body.error) || r.status) };
+    },
+
+    odd: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.gameOver) return null;
+      if (g.phase === 'clue') {
+        if (!seatTurn(g.order, g.turnIdx, id)) return null;
+        const said = (g.clues || []).filter(function (c) { return c && c.pid === id; }).length;
+        if (said) return null;
+        const cat = g.cat || 'thing';
+        const text = ['it is a ' + String(cat).toLowerCase(), 'you use it', 'it is common', 'it is loud'][Math.floor(Math.random() * 4)];
+        const r = await jpost('/api/odd/clue', { code: code, playerId: id, text: text });
+        return { ok: r.ok, line: r.ok ? 'gave a clue: "' + text + '"' : 'clue refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      if (g.phase === 'vote') {
+        if (g.votes && g.votes[id]) return null;
+        const other = (g.order || []).filter(function (p) { return p !== id; })[0];
+        if (!other) return null;
+        const r = await jpost('/api/odd/vote', { code: code, playerId: id, targetId: other });
+        return { ok: r.ok, line: r.ok ? 'voted for another player' : 'vote refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      return null;
+    },
+
+    ludo: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.winner) return null;
+      if (!seatTurn(g.seats, g.turn, id)) return null;
+      if (g.phase === 'roll' || g.dice === null || g.dice === undefined) {
+        const key = 'r' + g.turn + ':' + (g.dice || '');
+        if (st.lastTurn === key) return null;
+        st.lastTurn = key;
+        const r = await jpost('/api/ludo/roll', { code: code, playerId: id });
+        return { ok: r.ok, line: r.ok ? 'rolled the die' : 'roll refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      const key = 'm' + g.turn + ':' + g.dice;
+      if (st.lastTurn === key) return null;
+      st.lastTurn = key;
+      const r = await jpost('/api/ludo/move', { code: code, playerId: id, tokenIdx: 0, steps: g.dice });
+      if (r.ok) return { line: 'moved token 1 by ' + g.dice };
+      const q = await jpost('/api/ludo/next', { code: code, playerId: id });
+      return { ok: q.ok, line: 'move refused (' + ((r.body && r.body.error) || r.status) + '), passed' };
+    },
+
+    sl: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.winner) return null;
+      if (!seatTurn(g.players, g.turn, id)) return null;
+      const key = 'r' + g.turn + ':' + (g.dice || '');
+      if (st.lastTurn === key) return null;
+      st.lastTurn = key;
+      const r = await jpost('/api/sl/roll', { code: code, playerId: id });
+      if (r.ok) { await jpost('/api/sl/next', { code: code, playerId: id }); return { line: 'rolled and moved' }; }
+      const q = await jpost('/api/sl/next', { code: code, playerId: id });
+      return { ok: q.ok, line: 'roll refused (' + ((r.body && r.body.error) || r.status) + '), passed' };
+    },
+
+    c4: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.winner) return null;
+      if (!seatTurn(g.seats, g.turn, id)) return null;
+      const board = g.board || [];
+      const cols = (board[0] || []).length;
+      const order = [3, 2, 4, 1, 5, 0, 6].filter(function (c) { return c < cols; });
+      const col = order.filter(function (c) { return board[0][c] === null || board[0][c] === undefined; })[0];
+      if (col === undefined) return null;
+      const key = 'd' + g.turn + ':' + (g.log || []).length;
+      if (st.lastTurn === key) return null;
+      st.lastTurn = key;
+      const r = await jpost('/api/c4/drop', { code: code, playerId: id, col: col });
+      return { ok: r.ok, line: r.ok ? 'dropped a disc in column ' + (col + 1) : 'drop refused: ' + ((r.body && r.body.error) || r.status) };
+    },
+
+    prop: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.winner) return null;
+      if (!seatTurn(g.seats, g.turn, id)) return null;
+      const key = 'p' + g.turn + ':' + (g.dice || '') + ':' + (g.pending ? '1' : '0');
+      if (st.lastTurn === key) return null;
+      st.lastTurn = key;
+      if (g.phase === 'roll' || !g.dice) {
+        const r = await jpost('/api/prop/roll', { code: code, playerId: id });
+        return { ok: r.ok, line: r.ok ? 'rolled the dice' : 'roll refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      if (g.pending) {
+        const r = await jpost('/api/prop/buy', { code: code, playerId: id });
+        if (r.ok) return { line: 'bought the place I landed on' };
+      }
+      const r = await jpost('/api/prop/next', { code: code, playerId: id });
+      return { ok: r.ok, line: r.ok ? 'ended my turn' : 'next refused: ' + ((r.body && r.body.error) || r.status) };
+    },
+
+    escape: async function (code, st, room, id) {
+      const g = room.state;
+      const key = 'e' + (g && g.stage ? g.stage : '0');
+      if (st.lastTurn === key) return null;
+      st.lastTurn = key;
+      const r = await jpost('/api/escape/begin', { code: code, playerId: id });
+      return { ok: r.ok, line: r.ok ? 'started the room' : 'begin refused: ' + ((r.body && r.body.error) || r.status) };
+    },
+
+    ihj: async function (code, st, room, id) {
+      const g = room.state; if (!g) return null;
+      if (g.phase === 'pick' || !g.letter) {
+        if (st.lastTurn === 'letter') return null;
+        st.lastTurn = 'letter';
+        const r = await jpost('/api/ihj/letter', { code: code, playerId: id, letter: 'S' });
+        return { ok: r.ok, line: r.ok ? 'picked the letter S' : 'letter refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      const answered = g.answers && g.answers[id];
+      if (!answered) {
+        const r = await jpost('/api/ihj/answers', { code: code, playerId: id, answers: {} });
+        return { ok: r.ok, line: r.ok ? 'sent my answers' : 'answers refused: ' + ((r.body && r.body.error) || r.status) };
+      }
+      return null;
+    },
+
+    bb: async function (code, st, room, id) {
+      const g = room.state; if (!g || g.over || g.winner) return null;
+      const mineBoard = g.state && g.state[id] && g.state[id].board;
+      if (!mineBoard) return null;
+      const i = mineBoard.indexOf(0);
+      if (i < 0) return null;
+      const key = 'b' + i;
+      if (st.lastTurn === key) return null;
+      st.lastTurn = key;
+      const r = await jpost('/api/bb/place', { code: code, playerId: id, pieceIdx: 0, r: Math.floor(i / 8), c: i % 8 });
+      return { ok: r.ok, line: r.ok ? 'placed a piece at row ' + (Math.floor(i / 8) + 1) + ', column ' + ((i % 8) + 1) : 'place refused: ' + ((r.body && r.body.error) || r.status) };
+    }
+  };
 
   let running = false;
   async function tick() {
@@ -169,4 +353,4 @@ function makeBot(opts) {
     rooms: function () { return Array.from(bots.keys()); }
   };
 }
-module.exports = { makeBot: makeBot, NAME: NAME };
+module.exports = { makeBot: makeBot, BOTS: BOTS };
