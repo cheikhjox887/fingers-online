@@ -3026,7 +3026,7 @@ function watchMake() {
     width: fitW, height: fitH,
     playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, disablekb: 1, iv_load_policy: 3, origin: location.origin },
     events: {
-      onReady: function () { W.ready = true; watchFitPlayer(); watchApply(true); },
+      onReady: function () { W.ready = true; watchFitPlayer(); watchObservePlayer(); watchApply(true); },
       onStateChange: watchOnState,
       onError: function () { watchErr(ccT('That video will not play here. Try another link.', '\u0647\u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0645\u0627 \u0628\u064a\u0634\u062a\u063a\u0644 \u0647\u0648\u0646. \u062c\u0631\u0651\u0628 \u0644\u064a\u0646\u0643 \u062a\u0627\u0646\u064a.')); }
     }
@@ -3970,6 +3970,18 @@ function watchFitPlayer() {
     if (r.width > 1 && r.height > 1) W.p.setSize(Math.round(r.width), Math.round(r.height));
   } catch (e) {}
 }
+// the embed keeps the pixel size it was built with: whenever the box changes, hand it the new one
+function watchObservePlayer() {
+  var el = $('ytPlayer');
+  if (!el || !window.ResizeObserver || el.__ro) return;
+  try {
+    el.__ro = new ResizeObserver(function () {
+      clearTimeout(el.__rot);
+      el.__rot = setTimeout(watchFitPlayer, 140);
+    });
+    el.__ro.observe(el);
+  } catch (e) {}
+}
 function watchFs(on) {
   try {
     if (on) {
@@ -4005,6 +4017,7 @@ function watchSizeSet(size) {
   if (typeof wrSizePaint === 'function') wrSizePaint();
   setTimeout(watchFitPlayer, 60);
   setTimeout(watchFitPlayer, 360);
+  setTimeout(watchFitPlayer, 900);
 }
 // the size row: three explicit choices, kept in step with whatever size the room is in
 var CHAT_HOME = null;
