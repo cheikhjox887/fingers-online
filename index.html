@@ -1223,12 +1223,13 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <button class="btn primary hidden" id="watchDoor" type="button" style="display:none">Open</button>
     </div>
     <div style="height:12px"></div>
-    <div class="card" style="padding:14px">
+    <div class="card" id="pickCard" style="padding:14px">
       <div class="card" id="pickToggle" role="button" tabindex="0" aria-expanded="false" aria-controls="pickGrid"
            aria-label="Pick a game, show the list" style="border-color:rgba(139,92,246,.35);background:linear-gradient(180deg,rgba(139,92,246,.16),rgba(139,92,246,.05));margin:0">
         <span id="pickToggleLabel">Pick a game</span>
         <svg id="pickToggleChev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </div>
+      <div id="pickIcons" aria-label="Games in this room"></div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <div class="pgrid hidden" id="pickGrid" style="display:none">
         <button class="gcard" id="gameNhie" data-cat="party" aria-pressed="false" type="button">
@@ -7822,13 +7823,34 @@ document.addEventListener('click', function (ev) {
     if (ico) ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + PICK_ICONS[id] + '</svg>';
     if (chk) chk.innerHTML = TICK;
   });
+  var pickRow = document.getElementById('pickIcons');
+  if (pickRow) {
+    pickRow.innerHTML = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#pickGrid .gcard'), function (card) {
+      var ico = card.querySelector('.gcard-ico');
+      var nm = card.querySelector('.gcard-name');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick-ico';
+      b.setAttribute('aria-label', (nm ? nm.textContent : 'Game') + ', open it');
+      b.title = nm ? nm.textContent : '';
+      b.innerHTML = ico ? ico.innerHTML : '';
+      b.addEventListener('click', function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); card.click(); });
+      pickRow.appendChild(b);
+    });
+  }
   var pickT = document.getElementById('pickToggle'), pickG = document.getElementById('pickGrid');
   if (pickT && pickG) {
+    var pickCard = document.getElementById('pickCard'), gameNote = document.getElementById('gameNote'), chap = document.getElementById('chapterPick');
     var pickSet = function (open) {
       pickG.classList.toggle('hidden', !open);
       pickG.style.display = open ? '' : 'none';
       pickT.setAttribute('aria-expanded', open ? 'true' : 'false');
       pickT.setAttribute('aria-label', open ? 'Pick a game, hide the list' : 'Pick a game, show the list');
+      // folded: the bar and the marks, nothing else - no description, no empty panel
+      if (pickCard) pickCard.classList.toggle('pick-closed', !open);
+      if (gameNote) gameNote.classList.toggle('hidden', !open);
+      if (chap) chap.classList.toggle('hidden', !open);
     };
     var pickFlip = function (ev) {
       if (ev) { if (ev.preventDefault) ev.preventDefault(); }
@@ -13143,6 +13165,19 @@ body.watchroom .wr-code{color:#abacb2;font-weight:600;letter-spacing:.09em;font-
   transform:translateY(-50%)!important;width:18px!important;height:18px!important;flex:0 0 auto;fill:none;
   stroke:#c9b6ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
 #pickToggle[aria-expanded="true"] #pickToggleChev{transform:translateY(-50%) rotate(90deg)!important}
+</style>
+<style id="pickRowStyle">
+#pickCard.pick-closed{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#pickIcons{display:flex;align-items:center;gap:8px;margin-top:10px;overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+#pickIcons::-webkit-scrollbar{display:none}
+#pickIcons:empty{display:none}
+#pickIcons .pick-ico{flex:0 0 auto;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.1);
+  background:#1b1b20;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+#pickIcons .pick-ico:active{transform:scale(.94);filter:brightness(1.15)}
+#pickIcons .pick-ico:focus-visible{outline:2px solid #5865f2;outline-offset:2px}
+#pickIcons .pick-ico svg{width:24px;height:24px;fill:none;stroke:#c9b6ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <style id="wrViewCtlStyle">
 #wrViewCtl{display:none}
