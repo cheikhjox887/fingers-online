@@ -3119,6 +3119,9 @@ const server = http.createServer(function (req, res) {
         if (keep) {
           keep.connected = true;
           if (keep.away !== undefined) keep.away = false;
+          // a seat takes the room rules as it sits down, like a phone that walks in and agrees,
+          // so it is never turned away from chat or a move with needsRules
+          keep.agreedRules = room.rulesVersion || 1;
           broadcast(room);
           return json(res, 200, { code: code, playerId: keep.id, token: keep.id, resumed: true, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
         }
@@ -3138,6 +3141,8 @@ const server = http.createServer(function (req, res) {
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
       room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      // a seat accepts the rules on the way in; a phone is asked to read them and tap agree
+      if (TEST_MODE && b.botSeat) room.players[room.players.length - 1].agreedRules = room.rulesVersion || 1;
       if (room.game === 'odd') oddSync(room);
       broadcast(room);
       return json(res, 200, { code: code, playerId: id, token: id, roomName: room.name || 'Room', game: room.game || 'nhie', mature: !!room.mature, category: room.category || 'popular', categoryLabel: categoryOf(room.category).label });
@@ -5853,6 +5858,16 @@ setInterval(function () {
       const path = String((b && b.path) || '');
       if (!/^\/api\/[a-z0-9/]+$/i.test(path) || path.indexOf('/api/test/') === 0) {
         return json(res, 400, { ok: false, error: 'path must be a game endpoint such as /api/answer' });
+      }
+      // rooms made before seats accepted the rules on join still hold a seat that never agreed:
+      // settle it here so the move or the chat post is never refused with needsRules
+      const seatRoom = rooms.get(code);
+      if (seatRoom && Array.isArray(seatRoom.rules) && seatRoom.rules.length) {
+        const seat = seatRoom.players.filter(function (x) { return x.id === pid; })[0];
+        if (seat && seat.agreedRules !== (seatRoom.rulesVersion || 1)) {
+          seat.agreedRules = seatRoom.rulesVersion || 1;
+          broadcast(seatRoom);
+        }
       }
       const payload = Object.assign({}, (b && b.body) || {}, { code: code, playerId: pid });
       fetch('http://127.0.0.1:' + PORT + path, {
