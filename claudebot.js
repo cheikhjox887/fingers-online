@@ -17,6 +17,8 @@ function makeBot(opts) {
   const log = [];                  // { t, code, line, kind }
   const seen = new Set();          // de-duplicate identical log lines
   const streams = new Map();       // code -> AbortController for the bot's own event stream
+  const pending = new Map();       // "who:code" -> { at, game, turnKey, state }
+  const TIMEOUT = 20000;           // a seat that hears nothing passes after this
 
   function say(code, line, kind) {
     const key = code + '|' + line;
@@ -81,6 +83,12 @@ function makeBot(opts) {
     return best;
   }
 
+  function turnKey(game, room) {
+    const g = room.state || {};
+    return [game, room.index || 0, g.turn || '', g.phase || '', g.turnIdx || 0, g.dice || '',
+      (g.log && g.log.length) || 0, (g.discard && g.discard.length) || 0, g.letter || ''].join('|');
+  }
+
   async function step(code, st) {
     const full = await jget('/api/full?code=' + encodeURIComponent(code));
     if (!full.ok || !full.body) { say(code, 'room state unreadable (' + full.status + ')', 'error'); return; }
@@ -91,60 +99,19 @@ function makeBot(opts) {
 
     if (!room.started) { st.lastTurn = ''; return; }
 
-    if (game === 'nhie' || game === 'fingers') {
-      if (st.lastIndex === room.index) return;
-      const card = (room.deck || [])[room.index];
-      if (!card) return;
-      const answer = Math.random() < 0.5 ? 'have' : 'not';
-      const r = await jpost('/api/answer', { code: code, playerId: st.playerId, answer: answer });
-      if (!r.ok) { say(code, 'answer refused: ' + ((r.body && r.body.error) || r.status), 'error'); return; }
-      st.lastIndex = room.index;
-      say(code, 'NHIE card ' + (room.index + 1) + ': answered ' + answer, 'move');
-      return;
-    }
-
-    if (game === 'tod') {
-      if (room.turnId !== st.playerId) { st.lastTurn = ''; return; }
-      if (st.lastTurn === 'mine') return;
-      st.lastTurn = 'mine';
-      const cur = room.state && room.state.current;
-      if (cur && cur.kind === 'dare') {
-        const r = await jpost('/api/dare/vote', { code: code, playerId: st.playerId, vote: 'done' });
-        say(code, 'TOD dare: voted done' + (r.ok ? '' : ' (refused: ' + ((r.body && r.body.error) || r.status) + ')'), r.ok ? 'move' : 'error');
+    const handler = MOVES[game];
+    if (handler) {
+      const key = turnKey(game, room);
+      const pkey = who.name + ':' + code;
+      const cur = pending.get(pkey);
+      if (!cur || cur.turnKey !== key) {
+        // hold the seat: record what is being asked and wait for a real move from outside
+        pending.set(pkey, { at: Date.now(), game: game, turnKey: key, state: room.state || null });
         return;
       }
-      const r = await jpost('/api/next', { code: code, playerId: st.playerId });
-      say(code, 'TOD: passed the turn on' + (r.ok ? '' : ' (refused: ' + ((r.body && r.body.error) || r.status) + ')'), r.ok ? 'move' : 'error');
-      return;
+      if (Date.now() - cur.at < TIMEOUT) return;      // still waiting
+      pending.delete(pkey);                            // nobody answered: the fallback plays
     }
-
-    if (game === 'cc') {
-      const g = room.state;
-      if (!g || g.phase !== 'play' || g.winner) return;
-      const myTurn = g.order && g.order[g.turn] === st.playerId;
-      if (!myTurn) { st.lastTurn = ''; return; }
-      const hand = (g.hands && g.hands[st.playerId]) || [];
-      const top = (g.discard && g.discard[g.discard.length - 1]) || null;
-      const key = 't' + (g.turnKey || '') + ':' + hand.length;
-      if (st.lastTurn === key) return;
-      st.lastTurn = key;
-      const card = playableCard(hand, top);
-      if (card) {
-        const r = await jpost('/api/card/play', { code: code, playerId: st.playerId, cardId: card.id, colour: bestColour(hand) });
-        say(code, 'Last Card: played ' + (card.c || '?') + String(card.v || '') + (r.ok ? '' : ' (refused: ' + ((r.body && r.body.error) || r.status) + ')'), r.ok ? 'move' : 'error');
-      } else {
-        const d = await jpost('/api/card/draw', { code: code, playerId: st.playerId });
-        const n = await jpost('/api/card/next', { code: code, playerId: st.playerId });
-        say(code, 'Last Card: no playable card, drew one' + (d.ok && n.ok ? '' : ' (draw/next refused)'), d.ok && n.ok ? 'move' : 'error');
-      }
-      if (hand.length === 2) {
-        const c = await jpost('/api/card/call', { code: code, playerId: st.playerId });
-        if (c.ok) say(code, 'Last Card: called last card', 'move');
-      }
-      return;
-    }
-
-    const handler = MOVES[game];
     if (!handler) {
       if (st.lastTurn !== 'idle') { st.lastTurn = 'idle'; say(code, 'in a ' + game + ' room (no moves from me in this game yet)', 'info'); }
       return;
@@ -350,7 +317,18 @@ function makeBot(opts) {
       const rows = code ? log.filter(function (r) { return r.code === code; }) : log;
       return rows.slice(-40);
     },
-    rooms: function () { return Array.from(bots.keys()); }
+    rooms: function () { return Array.from(bots.keys()); },
+    pending: function (code) {
+      const out = [];
+      pending.forEach(function (v, k) {
+        if (code && k.split(':')[1] !== code) return;
+        out.push({ who: k.split(':')[0], code: k.split(':')[1], game: v.game, waitingMs: Date.now() - v.at, timeoutMs: TIMEOUT, state: v.state });
+      });
+      return out;
+    },
+    clearPending: function (code) { pending.delete(who.name + ':' + code); },
+    playerId: function (code) { const b = bots.get(code); return b ? b.playerId : null; },
+    TIMEOUT: TIMEOUT
   };
 }
 module.exports = { makeBot: makeBot, BOTS: BOTS };
