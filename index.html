@@ -1499,7 +1499,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <div id="watchNowTitle">Nothing playing yet</div>
         <div id="watchNowBy"></div>
       </div>
-      <div id="watchSyncRow"><span id="watchDot"></span><span id="watchSyncText">Nothing playing</span></div>
+      <div id="watchSyncRow"><span id="watchDot"></span><span id="watchSyncText">Nothing playing</span><span id="watchWho"></span></div>
       <div class="card" id="watchLocalCard" style="padding:12px;gap:8px">
         <div class="eyebrow" id="watchLocalEyebrow">From your phone</div>
         <input type="file" id="watchLocalFile" accept="video/*" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0">
@@ -3565,7 +3565,9 @@ function watchToolsSync(on) {
     var stw = watchNow(S.state);
     var isHost = !!(S.state && S.state.host === S.playerId);
     mb.classList.toggle('hidden', !isHost || !stw.video);
-    mb.textContent = (stw.mode === 'everyone') ? ccT('Host only', 'المضيف') : ccT('Everyone', 'الكل');
+    var lockOn = (String(stw.mode || 'host') === 'everyone');
+    mb.textContent = lockOn ? ccT('\u{1F513} Everyone', '\u{1F513} الكل') : ccT('\u{1F512} Host only', '\u{1F512} المضيف');
+    mb.setAttribute('aria-label', lockOn ? 'Anyone can control playback' : 'Only the host controls playback');
   }
   var qb = $('watchQueueBtn');
   if (qb) qb.classList.toggle('hidden', !WATCH_ZOOM);
@@ -4268,11 +4270,24 @@ function renderWatch(st) {
   try { off = (W.p && W.ready) ? Math.abs((W.p.getCurrentTime() || 0) - watchTarget()) : 0; } catch (e) { off = 0; }
   var good = !w.video || !w.playing || off < 1.5;
   $('watchDot').classList.toggle('warn', !good);
+  var roomIsHost = (String(w.mode || 'host') !== 'everyone');
+  var whoName = '';
+  if (w.host) {
+    var hp = (S.state.players || []).filter(function (x) { return x.id === w.host; })[0];
+    whoName = (hp && hp.name) || '';
+  }
   $('watchSyncText').textContent = !w.video
     ? ccT('Nothing playing', 'ما في شي شغّال')
     : (w.playing
-      ? (good ? ccT('Both phones are on the same second', 'التلفونين على نفس الثانية') : ccT('Catching up…', 'عم يلحق…'))
-      : ccT('Paused on both phones', 'موقّف على التلفونين'));
+      ? (good ? ccT('Playing', 'عم يشتغل') : ccT('Catching up…', 'عم يلحق…'))
+      : ccT('Paused', 'موقّف'));
+  var who = $('watchWho');
+  if (who) {
+    who.textContent = !w.video ? ''
+      : (roomIsHost
+        ? (whoName ? ccT(whoName + ' controls playback', whoName + ' بيتحكم بالتشغيل') : ccT('Host controls playback', 'المضيف بيتحكم بالتشغيل'))
+        : ccT('Anyone can control', 'الكل بيقدر يتحكم'));
+  }
   var q = w.queue || [];
   var box = $('watchQueue');
   var qsig = q.map(function (x) { return x.id; }).join(',');
@@ -4282,6 +4297,12 @@ function renderWatch(st) {
     q.forEach(function (item, i) {
       var row = document.createElement('div');
       row.className = 'wq-item';
+      var thumb = document.createElement('img');
+      thumb.className = 'wq-thumb';
+      thumb.loading = 'lazy';
+      thumb.alt = '';
+      thumb.src = 'https://i.ytimg.com/vi/' + (item.video || item.id || '') + '/default.jpg';
+      row.appendChild(thumb);
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'wq-play';
       b.textContent = (i + 1) + '. ' + (item.title || item.video);
@@ -11426,6 +11447,16 @@ body.watchzoom #watchTools .btn span,body.watchzoom #watchModeBtn span{display:i
    player list, so nothing in the room covers anything else */
 body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall{position:static!important;order:4!important;width:100%!important;max-width:100%!important;height:auto!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:auto!important}
 body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]{width:96px!important;height:54px!important;aspect-ratio:16/9!important;border-radius:10px!important}
+/* the queue reads as a playlist: thumbnail, then the title */
+.wq-item{display:flex;align-items:center;gap:8px}
+.wq-thumb{width:64px;height:36px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#0b0714}
+#watchWho{font-size:11px;color:#94a3b8;font-weight:700}
+#watchSyncRow{flex-wrap:wrap;gap:6px 8px}
+/* the room's own debug legend is not room furniture in a media room */
+body #roomView.watchmode #playersLegend{display:none!important}
+/* a narrow phone keeps the room code and the game name apart */
+@media (max-width:430px){ .watch-eyebrow,.room-title{display:none} }
+
 
 
 
