@@ -388,6 +388,7 @@
         <div id="ytPlayer"></div>
         <video id="watchLocalVideo" playsinline webkit-playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none"></video>
         <div id="watchTap"></div>
+        <button id="watchPlayBig" class="hidden" type="button" aria-label="Play or pause for the room">&#9654;</button>
         <div id="watchLocalWait"></div>
         <div id="watchEmpty">
           <div class="watch-eyebrow">Watch together</div>
@@ -408,6 +409,8 @@
           <input id="watchScrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
         </div>
         <button id="watchSound" class="hidden" type="button">Sound</button>
+        <button id="watchMute" class="hidden" type="button" aria-label="Mute the movie">Mute</button>
+        <button id="watchCC" class="hidden" type="button" aria-label="Subtitles">CC</button>
         <button id="watchPlay" class="hidden" type="button">Pause</button>
         <button id="watchRejoin" class="hidden" type="button">Rejoin</button>
         <button id="watchBack" class="hidden" type="button">-10</button>
@@ -975,6 +978,7 @@
   </div>
 </div>
 
+<div id="watchCCMenu" class="hidden" role="menu" aria-label="Subtitle language"></div>
 <script src="/app.js?v=__BUILD__"></script>
 
 
