@@ -1396,7 +1396,6 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <h1 id="watchWord" style="font-size:30px">Watch Together</h1>
       <button class="langbtn" id="watchLobbyBack" type="button" aria-label="Back to the games">Back</button>
     </div>
-    <p class="sub" style="margin-top:0">One video, both phones. This is its own room: no games, no cards, no scores.</p>
     <div style="height:10px"></div>
     <div class="card" style="padding:14px">
       <div class="eyebrow">Your name</div>
@@ -1455,6 +1454,10 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <div class="wr-s"><span class="wr-dot"></span><span id="wrOnline">1 Online</span></div>
       </div>
       <button class="wr-ico" id="wrSheetOpen" type="button" aria-label="Queue, add a video and room controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/></svg></button>
+      <button class="wr-ico" id="wrMore" type="button" aria-label="Room menu" title="Room menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg></button>
+      <div id="wrMenu" class="hidden">
+        <button class="btn ghost" id="wrLockBtn" type="button">Lock room</button>
+      </div>
     </div>
     <div id="wrScrim"></div>
     <div id="rulesGate" class="hidden">
@@ -2428,7 +2431,7 @@ function actEnsure() {
     '<div class="set-card" id="setShareRow"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 7.4-2"/></svg><span>Allow everyone to edit the playlist and video state</span><span class="sw" id="setShareSw"><i></i></span></div>' +
     '<div class="set-banner hidden" id="setBanner"><span>You are sharing</span><span class="chev">\u203a</span></div>' +
     '<div class="set-label">Select new host:</div><div class="set-row set-host" id="setHostRow"></div>' +
-    '<div class="set-row" id="setTime"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Playback Time Remaining</span><span class="val">3 hours</span><span class="info" id="setTimeInfo">\u24d8</span></div>' +
+    '<div class="set-row" id="setTime"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Playback Time Remaining</span><span class="val">3 hours</span></div>' +
     '<button type="button" class="set-row" id="setInvite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3.5 20a6 6 0 0 1 12 0"/><path d="M17 8v6"/><path d="M14 11h6"/></svg><span>Invite Friends</span><span class="chev">\u203a</span></button>' +
     '<button type="button" class="set-row" id="setClear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9L17.5 7"/></svg><span>Clear Search History</span></button>' +
     '<button type="button" class="set-row" id="setHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.4a2.4 2.4 0 0 1 4.7.6c0 1.6-2.4 1.9-2.4 3.3"/><circle cx="12" cy="16.6" r=".8" fill="currentColor" stroke="none"/></svg><span>Visit Help Center</span><span class="chev">\u203a</span></button>' +
@@ -2438,7 +2441,6 @@ function actEnsure() {
   if ($('setInvite')) $('setInvite').onclick = function () { copyInvite(); };
   if ($('setClear')) $('setClear').onclick = function () { var r = $('watchResults'); if (r) r.innerHTML = ''; var q = $('watchSearch'); if (q) q.value = ''; callNote('Search history cleared.'); };
   if ($('setHelp')) $('setHelp').onclick = function () { window.open('https://support.google.com/youtube/answer/7166273', '_blank', 'noopener'); };
-  if ($('setTimeInfo')) $('setTimeInfo').onclick = function () { callNote('A group watch is capped at 180 minutes, the same as Discord.'); };
   if ($('plLock')) $('plLock').onclick = function () { var b = $('watchModeBtn'); if (b) b.click(); };
   if (!ACT_BUILD) {
     try {
@@ -2717,6 +2719,11 @@ function watchRoomOrder(st) {
     if ($('wrTitle')) $('wrTitle').textContent = '# ' + (st.name || 'Watch Together');
     var on = (st.players || []).length;
     if ($('wrOnline')) $('wrOnline').textContent = on + (on === 1 ? ' Online' : ' Online');
+    if ($('wrLockBtn')) {
+      // the host is the one who switches it, the same rule the games room follows
+      $('wrLockBtn').classList.toggle('hidden', !(st.host && st.host === S.playerId));
+      $('wrLockBtn').textContent = st.locked ? 'Unlock room' : 'Lock room';
+    }
     // Discord's person tile: flat generated colour, the person's avatar centred, a name pill under it
     (st.players || []).forEach(function (p) {
       var t = document.getElementById('tile-' + p.id);
@@ -3670,6 +3677,20 @@ if ($('chatEmoji')) $('chatEmoji').onclick = function () { var i = $('chatInput'
 if ($('chatMic')) $('chatMic').onclick = function () { try { if (typeof startCall === 'function' && !CALL.on) startCall(); } catch (e) {} };
 if ($('watchBigPill')) $('watchBigPill').onclick = function () { var b = $('watchFull'); if (b) b.click(); };
 if ($('rulesAgree')) $('rulesAgree').onclick = function () { if (!$('rulesAgree').disabled) rulesAgree(); };
+if ($('wrMore')) $('wrMore').onclick = function (ev) {
+  ev.stopPropagation();
+  var m = $('wrMenu'); if (m) m.classList.toggle('hidden');
+};
+document.addEventListener('click', function (ev) {
+  var m = $('wrMenu');
+  if (!m || m.classList.contains('hidden')) return;
+  if (m.contains(ev.target) || (ev.target.closest && ev.target.closest('#wrMore'))) return;
+  m.classList.add('hidden');
+});
+if ($('wrLockBtn')) $('wrLockBtn').onclick = function () {
+  var m = $('wrMenu'); if (m) m.classList.add('hidden');
+  lockSheetOpen();
+};
 if ($('rulesList')) $('rulesList').addEventListener('scroll', function () { rulesScrollCheck(); rulesArm(); });
 if ($('rulesGate')) {
   ['wheel', 'touchmove', 'keydown'].forEach(function (ev) {
@@ -3688,7 +3709,7 @@ $('chatInput').addEventListener('input', function () { document.body.classList.t
 $('chatInput').addEventListener('focus', function () { $('chatUnread').classList.add('hidden'); });
 
 function remember() {
-  try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, name: S.name, avatar: S.avatar })); if (S.name) localStorage.setItem('fingers-name', S.name); } catch (e) {}
+  try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, avatar: S.avatar })); } catch (e) {}
 }
 
 $('createBtn').onclick = function () {
@@ -3755,10 +3776,6 @@ function watchRoute() {
   if (on && !S.code) {
     if (deep && $('watchCode')) $('watchCode').value = deep;
     watchRoomsLoad();
-    var saved = '';
-    try { saved = (JSON.parse(localStorage.getItem('fingers-watch-name') || '""') || ''); } catch (e) { saved = ''; }
-    if (saved && $('watchName') && !$('watchName').value) $('watchName').value = saved;
-    if (deep && saved) { $('watchJoin').click(); }
   } else if (S.code && S.roomGame === 'watch' && !on) {
     // leaving a watch room by any route tears the call and the player down and puts the
     // person back on the watch lobby, never in a room with no picture
@@ -3800,7 +3817,6 @@ $('watchStart').onclick = function () {
   var nm = ($('watchName').value || '').trim();
   if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
   $('watchLobbyErr').textContent = '';
-  try { localStorage.setItem('fingers-watch-name', JSON.stringify(nm)); } catch (e) {}
   $('name').value = nm;
   setGame('watch');
   $('createBtn').click();
@@ -3811,7 +3827,6 @@ $('watchJoin').onclick = function () {
   if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
   if (cd.length < 4) { $('watchLobbyErr').textContent = ccT('Type the room code.', 'اكتب كود الغرفة.'); return; }
   $('watchLobbyErr').textContent = '';
-  try { localStorage.setItem('fingers-watch-name', JSON.stringify(nm)); } catch (e) {}
   $('name').value = nm; $('code').value = cd;
   $('joinBtn').click();
 };
@@ -10649,15 +10664,13 @@ var pre = (new URLSearchParams(location.search).get('room') || '').toUpperCase()
 function inviteLine(msg) { var e = $('err'); if (e) e.textContent = msg; }
 function autoJoin(code) {
   var saved = '';
-  try { saved = (JSON.parse(localStorage.getItem('fingers') || '{}').name || localStorage.getItem('fingers-name') || '').trim(); } catch (e) { saved = ''; }
-  var name = saved || $('name').value.trim();
+  var name = $('name').value.trim();
   if (!name) {
     inviteLine('Type your name and you are in.');
     $('name').focus();
     $('name').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); autoJoin(code); } };
     return;
   }
-  try { localStorage.setItem('fingers-name', name); } catch (e) {}
   post('/api/join', { dob: storedDob(), device: deviceId(), code: code, name: name, avatar: S.avatar, photo: S.photo, lang: LANG, pin: ($('joinPin').value || '').trim() }).then(function (r) {
     if (!r.ok) {
       var b = (r.body || {});
@@ -10685,6 +10698,13 @@ function autoJoin(code) {
 }
 // a phone that already holds a seat in this room restores it instead of joining again:
 // joining twice put a second "Joey" in the room and in the standings
+// the name is never remembered: drop anything an older build stored
+try {
+  localStorage.removeItem('fingers-watch-name');
+  localStorage.removeItem('fingers-name');
+  var __f = JSON.parse(localStorage.getItem('fingers') || 'null');
+  if (__f && __f.name) { delete __f.name; localStorage.setItem('fingers', JSON.stringify(__f)); }
+} catch (e) {}
 var savedSess = null;
 try { savedSess = JSON.parse(localStorage.getItem('fingers') || 'null'); } catch (e) { savedSess = null; }
 var alreadySeated = !!(savedSess && savedSess.code && savedSess.playerId && pre && savedSess.code === pre);
@@ -12722,6 +12742,13 @@ body.watchroom.rulespending #chatSend{display:flex!important;width:auto!importan
 body.watchroom.rulespending #chatSend::after{content:'Complete';font-size:14px;font-weight:600;color:#fff}
 body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,body.watchroom.rulespending #chatMic{display:none!important}
 </style>
+<style id="wrMenuStyle">
+body.watchroom #wrHead{position:relative}
+#wrMore svg{fill:#fbfbfb;stroke:none}
+#wrMenu{position:absolute;right:10px;top:calc(50px + env(safe-area-inset-top,0px));z-index:9500;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1b1729;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#wrMenu.hidden{display:none!important}
+#wrMenu .btn{padding:9px 12px;font-size:12px;text-align:left;justify-content:flex-start;white-space:nowrap}
+</style>
 <style id="wrDesk">
 /* ===== wide screens: the watch room is a desktop room, video left and chat right =====
    Below 900px nothing here applies and the phone layout is exactly as it was. */
@@ -12744,6 +12771,13 @@ body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,bod
     box-shadow:none!important;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px))!important}
   body.watchsheet #watchSheet::before{display:none!important}
   body.watchsheet #wrScrim{background:transparent!important}
+}
+/* boards are sized by width, so on a wide screen they balloon: cap them and centre them */
+@media (min-width:900px){
+  body:not(.watchroom) #ludoView,body:not(.watchroom) #slView,body:not(.watchroom) #c4View,
+  body:not(.watchroom) #ccView,body:not(.watchroom) #propView,body:not(.watchroom) #hangView,
+  body:not(.watchroom) #xoView,body:not(.watchroom) #oddView,body:not(.watchroom) #cqCard{
+    width:100%!important;max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
 }
 /* the rules screen reads as a block in the middle instead of a banner across the window */
 @media (min-width:900px){
