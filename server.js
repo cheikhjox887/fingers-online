@@ -5810,7 +5810,18 @@ setInterval(function () {
       try { view = (room && pid) ? publicState(room, pid) : null; } catch (e) { view = null; }
       return Object.assign({}, row, { view: view });
     });
-    return json(res, 200, { ok: true, who: who, timeoutMs: bot.TIMEOUT, pending: list });
+    return json(res, 200, { ok: true, who: who, timeoutMs: bot.timeoutMs(), pending: list });
+  }
+
+  // the seat timeout is a setting, not a deploy: set it here and both seats use it at once
+  if (TEST_MODE && req.method === 'POST' && p === '/api/test/seat/timeout') {
+    return readBody(req, function (b) {
+      const ms = Number((b && b.ms) || 0);
+      if (!ms) return json(res, 400, { ok: false, error: 'ms is required' });
+      const a = CLAUDE ? CLAUDE.setTimeoutMs(ms) : null;
+      const c = MIKE ? MIKE.setTimeoutMs(ms) : null;
+      return json(res, 200, { ok: true, timeoutMs: a || c, claude: a, mike: c });
+    });
   }
 
   if (TEST_MODE && req.method === 'POST' && p === '/api/test/seat/move') {
