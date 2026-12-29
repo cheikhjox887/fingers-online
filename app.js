@@ -1618,26 +1618,46 @@ function chatEmojiToggle(force) {
   pop.classList.toggle('hidden', !open);
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   if (open) {
-    // the composer can live inside a transformed sheet, so anchor the panel to the composer
-    // itself: above the field when there is room, below it when there is not
-    var comp = pop.parentNode && pop.parentNode.getBoundingClientRect ? pop.parentNode.getBoundingClientRect() : { top: innerHeight - 80 };
-    var roomAbove = comp.top - 16;
-    var roomBelow = innerHeight - comp.bottom - 16;
-    var want = 300;
-    pop.style.removeProperty('position');
-    pop.style.removeProperty('left');
-    pop.style.removeProperty('right');
-    if (roomAbove >= 180 || roomAbove >= roomBelow) {
+    // open from the composer, inside whatever holds it: the space that counts is the space
+    // inside the sheet or drawer, never the whole viewport, so no row lands under a header
+    var host = pop.parentNode;
+    var comp = host.getBoundingClientRect();
+    var wrap = pop.closest('#roomChatSheet, #ccDrawer, #watchSheet, #roomChatBody');
+    var wb = wrap ? wrap.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    var topBound = Math.max(wb.top, 0);
+    var botBound = Math.min((wb.bottom || innerHeight), innerHeight);
+    pop.style.setProperty('padding-bottom', '0px', 'important');
+    var cs = getComputedStyle(pop);
+    var cell = (pop.children[0] ? pop.children[0].getBoundingClientRect().height : 0) || 46;
+    var gap = parseFloat(cs.rowGap) || 6;
+    var padTop = parseFloat(cs.paddingTop) || 8;
+    var ROW = cell + gap, EDGE = 8, CAP = 300, TAIL = Math.max(1, Math.min(4, gap - 2));
+    function rows(h) {                       // the tallest panel that ends on a whole row
+      var n = Math.floor((Math.min(h, CAP) - padTop - TAIL + gap) / ROW);
+      if (n < 1) n = 1;
+      return padTop + n * cell + (n - 1) * gap + TAIL;
+    }
+    var TWO = rows(2 * ROW + padTop + TAIL);
+    var above = comp.top - EDGE - topBound;
+    var below = botBound - comp.bottom - EDGE;
+    var useAbove = above >= TWO || above >= below;
+    var h = useAbove ? rows(above) : rows(below);
+    pop.style.setProperty('position', 'fixed', 'important');
+    pop.style.setProperty('left', Math.round(comp.left) + 'px', 'important');
+    pop.style.setProperty('right', 'auto', 'important');
+    pop.style.setProperty('width', Math.round(comp.width) + 'px', 'important');
+    pop.style.setProperty('height', h + 'px', 'important');
+    pop.style.setProperty('max-height', h + 'px', 'important');
+    if (useAbove) {
       pop.style.setProperty('top', 'auto', 'important');
-      pop.style.setProperty('bottom', 'calc(100% + 8px)', 'important');
-      pop.style.setProperty('max-height', Math.min(want, Math.max(140, roomAbove)) + 'px', 'important');
+      pop.style.setProperty('bottom', Math.round(innerHeight - comp.top + EDGE) + 'px', 'important');
     } else {
       pop.style.setProperty('bottom', 'auto', 'important');
-      pop.style.setProperty('top', 'calc(100% + 8px)', 'important');
-      pop.style.setProperty('max-height', Math.min(want, Math.max(140, roomBelow)) + 'px', 'important');
+      pop.style.setProperty('top', Math.round(comp.bottom + EDGE) + 'px', 'important');
     }
+    pop.scrollTop = 0;
   } else {
-    ['position', 'left', 'right', 'top', 'bottom', 'max-height'].forEach(function (k) { pop.style.removeProperty(k); });
+    ['position', 'left', 'right', 'top', 'bottom', 'width', 'height', 'max-height', 'padding-bottom'].forEach(function (k) { pop.style.removeProperty(k); });
   }
 }
 if ($('chatEmoji')) $('chatEmoji').onclick = function (ev) {
