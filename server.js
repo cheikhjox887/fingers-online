@@ -5599,6 +5599,10 @@ setInterval(function () {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
+      // in a watch room only the host changes who can join, the same rule the games room uses
+      if ((room.kind === 'watch' || room.game === 'watch') && room.host && room.host !== b.playerId) {
+        return json(res, 403, { error: 'only the host can change this' });
+      }
       const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : b.game === 'nhie' ? 'nhie' : null;
       if (game === 'cc') { room.ccPlus = b.game === 'ccp'; room.ccStack = !!room.ccPlus; }
       if (!game) return json(res, 400, { error: 'unknown game' });
@@ -5618,6 +5622,10 @@ setInterval(function () {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
+      // in a watch room only the host changes who can join, the same rule the games room uses
+      if ((room.kind === 'watch' || room.game === 'watch') && room.host && room.host !== b.playerId) {
+        return json(res, 403, { error: 'only the host can change this' });
+      }
       // locked means private: one state, the same one the create screen sets
       const want = !!b.locked;
       room.public = !want;
@@ -5675,6 +5683,10 @@ setInterval(function () {
       const room = rooms.get(code);
       if (!room) return json(res, 404, { error: 'no room' });
       if (!room.players.some(function (x) { return x.id === b.playerId; })) return json(res, 403, { error: 'not in room' });
+      // in a watch room only the host changes who can join, the same rule the games room uses
+      if ((room.kind === 'watch' || room.game === 'watch') && room.host && room.host !== b.playerId) {
+        return json(res, 403, { error: 'only the host can change this' });
+      }
       const payload = 'data: ' + JSON.stringify({ closed: true }) + '\n\n';
       room.clients.forEach(function (res) { try { res.write(payload); } catch (e) {} });
       room.oddCustom = [];
