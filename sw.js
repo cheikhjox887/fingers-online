@@ -1,5 +1,7 @@
 // Fingers service worker: shell cached, API always live, updates take over on open.
 const CACHE = 'fingers-v3';
+// the app's own files live in a cache that survives builds: only a real content change refetches them
+const STATIC = 'fingers-static-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png', '/rubik-latin.woff2',
   '/ibm-plex-sans-arabic-400-ar.woff2', '/ibm-plex-sans-arabic-600-ar.woff2', '/ibm-plex-sans-arabic-700-ar.woff2',
   '/almarai-400-ar.woff2', '/almarai-700-ar.woff2', '/almarai-800-ar.woff2'];
@@ -12,7 +14,7 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== STATIC; }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -28,7 +30,7 @@ self.addEventListener('fetch', function (e) {
         const net = fetch(e.request).then(function (r) {
           if (r && r.status === 200) {
             const copy = r.clone();
-            caches.open(CACHE).then(function (c) { c.put(url.pathname, copy); });
+            caches.open(STATIC).then(function (c) { c.put(url.pathname, copy); });
           }
           return r;
         }).catch(function () { return hit; });
