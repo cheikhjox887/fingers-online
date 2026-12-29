@@ -1582,36 +1582,128 @@ function chatExtrasPaint() {
   });
 }
 chatExtrasPaint();
-// the smiley opens a real picker and drops the emoji where the cursor is
-var EMOJI_SET = ('\u{1F600} \u{1F604} \u{1F602} \u{1F923} \u{1F60A} \u{1F60D} \u{1F970} \u{1F618} '
-  + '\u{1F60E} \u{1F929} \u{1F973} \u{1F60F} \u{1F605} \u{1F62D} \u{1F631} \u{1F914} '
-  + '\u{1F928} \u{1F634} \u{1F97A} \u{1F608} \u{1F921} \u{1F480} \u{1F47B} \u{1F648} '
-  + '\u{1F649} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} '
-  + '\u{1F525} \u2728 \u{1F389} \u{1F38A} \u{1F37F} \u{1F3A5} \u{1F3B5} \u{1F3B2} '
-  + '\u{1F3AF} \u{1F3C6} \u{1F44F} \u{1F64C} \u{1F44D} \u{1F44E} \u{1F4AF} \u{1F91D} '
-  + '\u{1F37B} \u{1F355} \u2615 \u26A1 \u{1F440} \u{1F4A5}').split(' ');
+var EMOJI_CATS = [
+  {id:'faces', name:'Faces & moods', icon:'😀', list:'😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮 😯 😲 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 😟 🙁 ☹ 😪 🤤 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 🧑 🧒 🧓 🧔 🧕 🧖 🧗 🧘 🧙 🧚 🧛 🧜 🧝 🧞 🧟 🧠'},
+  {id:'hands', name:'Hands & gestures', icon:'👋', list:'👋 🤚 🖐 ✋ 🖖 👌 🤌 🤏 ✌ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍ 💅 🤳 💪 🦾 🦿 👀 👁 👅 👄 👃 🦷 🦴 🦵 🦶 👂 🦻 🦸 🦹 🦰 🦱 🦲 🦳 🦺 🦽 🦯'},
+  {id:'hearts', name:'Hearts & symbols', icon:'❤️', list:'❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ☮ ✝ ☪ 🕉 ☸ ✡ 🔯 🕎 ☯ ☦ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⭐ 🌟 ✨ ⚡ 💥 🔥 💯 💢 💤 💨 💫 💬 🗯 💭 💦 💧 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙 🕚 🕛'},
+  {id:'party', name:'Party & celebration', icon:'🎉', list:'🎉 🎊 🎈 🎇 🎆 🧨 🎰 🎱 🎲 🎳 🎯 🎪 🎭 🎨 🎶 🎵 🎸 🎹 🎺 🎻 🎼 🥁 🎷 🎤 🎧 📢 📣 🔔 🃏 🀄 🎴 🎮 🏆 🏅 🥇 🥈 🥉 🏵 🎀 🎁 🎂 🎄 🎃 🧧 🧦 🎖 🎗 🎫 🎟 🏸'},
+  {id:'food', name:'Food & drink', icon:'🍏', list:'🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶 🌽 🫒 🥜 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🥪 🌭 🥫 🍝 🍠 🧆 🍜 🍲 🍛 🍣 🍤 🍱 🍘 🍙 🍚 🍢 🍧 🍨 🍦 🥧 🍰 🧁 🍮 🍭 🍬 🍫 🍿 🧊 ☕ 🍵 🍶 🍺 🍻 🍷 🍸 🍹 🍾 🥂 🥃 🥤 🧋 🧃 🍼 🥛 🧂 🧉'},
+  {id:'animals', name:'Animals & nature', icon:'🐶', list:'🐶 🐕 🐩 🐺 🐱 🐈 🐟 🐬 🐳 🐋 🐙 🦑 🦐 🦀 🦞 🦪 🐌 🐛 🐜 🐝 🪰 🪱 🐞 🦟 🪲 🪳 🕷 🕸 🦂 🐢 🐍 🦎 🦕 🦖 🦗 🦙 🦘 🦧 🦔 🦇 🐻 🐨 🐼 🦥 🦦 🦨 🦩 🦡 🦢 🦉 🐦 🐤 🐥 🐣 🦤 🕊 🦅 🦆 🐸 🐊 🐯 🦁 🐫 🦬 🐘 🦣 🐮 🐂 🐃 🐄 🐗 🐖 🐷 🐽 🐭 🐹 🐰 🐇 🐿 🦫 🦭 🐚 🐎 🐴 🦄 🦓 🦍 🐪 🦊 🦝 🐾 🌱 🌲 🌳 🌴 🌵 🌾 🌿 🍀 🍁 🍂 🍃 🍄 🌷 🌸 🌹 🌺 🌻 🌼 💐 💮 🥀'},
+  {id:'sport', name:'Sport & games', icon:'⚽', list:'⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🏓 🏒 🏑 🥍 🏏 🥊 🥋 🧩 🎣 🤿 🛹 🛼 ⛸ 🎿 🏂 🏃 🏄 🏊 🤽 🚣 🚴 🚵 🤸 🤼 🤹 🏋 🏌 🏇 🎽 🕹'},
+  {id:'travel', name:'Travel & objects', icon:'🚗', list:'🚗 🚕 🚙 🚌 🚎 🏎 🚓 🚑 🚒 🚐 🚚 🚛 🚜 🚲 🛴 🛵 🏍 🏁 🚨 🚥 🚦 🚧 🛑 🚩 ⛵ 🛶 🚤 🛳 ⛴ 🛥 🛷 🛸 ✈ 🛫 🛬 🚁 🚂 🚃 🚄 🚅 🚆 🚇 🚈 🚉 🚊 🚝 🚞 🚟 🚠 🚡 🚢 🛩 🛰 🚀 🗺 🗿 🗽 🏔 🏕 🏖 🏗 🏘 🏙 🏚 🏛 🏜 🏝 🏞 🏟 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗻 🗼 🗾 ⛪ ⛩ 🛤 🛣 💻 📱 📲 💽 💾 💿 📀 📷 📸 📹 🎥 📽 📺 📻 🔈 🔉 🔊 📯 💡 🔦 🔌 🔋 🔍 🔒 🔓 🔑 🗝 🔨 🛠 🗜 📜 📄 📃 📅 📆 🗓 📇 📈 📉 📊 📋 📌 📍 📏 📐 ✂ ✉ 🗂 🗃 🗄 📚 📖 🔖 🔗 📑 📁 📂 🗁 🗒 🗑 📦 📧 📨 📩 📪 📫 📬 📭 📮 🗳 🕰 ⌛ ⏳ ⏰ ⌚ 📞 ☎ 📟 📠 📡'},
+];
+
+function emojiInsert(e) {
+  var i = $('chatInput');
+  if (!i) return;
+  var st = i.selectionStart == null ? i.value.length : i.selectionStart;
+  var en = i.selectionEnd == null ? i.value.length : i.selectionEnd;
+  i.value = i.value.slice(0, st) + e + i.value.slice(en);
+  var caret = st + e.length;
+  try { i.setSelectionRange(caret, caret); } catch (err) {}
+  i.dispatchEvent(new Event('input', { bubbles: true }));
+  i.focus();
+}
+function emojiCatSync() {
+  var strip = $('emojiCats'), grid = $('emojiGrid');
+  if (!strip || !grid) return;
+  var y = grid.scrollTop + 4, act = 0;
+  for (var ci = 0; ci < EMOJI_CATS.length; ci++) {
+    var c = grid.children[EMOJI_CATS[ci].__start];
+    if (c && c.offsetTop <= y) act = ci;
+  }
+  for (var k = 0; k < strip.children.length; k++) {
+    strip.children[k].setAttribute('aria-pressed', k === act ? 'true' : 'false');
+  }
+}
+function emojiJump(ci) {
+  var grid = $('emojiGrid'), cat = EMOJI_CATS[ci];
+  if (!grid || !cat) return;
+  var c = grid.children[cat.__start];
+  if (!c) return;
+  grid.scrollTop = Math.max(0, c.offsetTop - 8);
+  emojiCatSync();
+}
 function chatEmojiBuild() {
   var pop = $('chatEmojiPop');
-  if (!pop || pop.childNodes.length) return;
-  EMOJI_SET.forEach(function (e) {
-    if (!e) return;
+  if (!pop || pop.__built) return;
+  pop.__built = true;
+  pop.textContent = '';
+  var strip = document.createElement('div'); strip.id = 'emojiCats';
+  var grid = document.createElement('div'); grid.id = 'emojiGrid';
+  pop.appendChild(strip); pop.appendChild(grid);
+  EMOJI_CATS.forEach(function (cat, ci) {
     var b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = e;
-    b.addEventListener('click', function (ev) {
-      if (ev) ev.preventDefault();
-      var i = $('chatInput');
-      if (!i) return;
-      var st = i.selectionStart == null ? i.value.length : i.selectionStart;
-      var en = i.selectionEnd == null ? i.value.length : i.selectionEnd;
-      i.value = i.value.slice(0, st) + e + i.value.slice(en);
-      var caret = st + e.length;
-      try { i.setSelectionRange(caret, caret); } catch (err) {}
-      i.dispatchEvent(new Event('input', { bubbles: true }));
-      i.focus();
+    b.type = 'button'; b.textContent = cat.icon;
+    b.title = cat.name; b.setAttribute('aria-label', cat.name);
+    b.addEventListener('click', function (ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } emojiJump(ci); });
+    strip.appendChild(b);
+    cat.__start = grid.children.length;
+    cat.list.split(' ').forEach(function (e) {
+      if (!e) return;
+      var c = document.createElement('button');
+      c.type = 'button'; c.textContent = e;
+      c.addEventListener('click', function (ev) { if (ev) ev.preventDefault(); emojiInsert(e); });
+      grid.appendChild(c);
     });
-    pop.appendChild(b);
   });
+  grid.addEventListener('scroll', emojiCatSync);
+  emojiCatSync();
+}
+function emojiPlace() {
+  var pop = $('chatEmojiPop'), comp = $('chatComposer');
+  if (!pop || !comp) return false;
+  // the panel lives outside the chat card: the card clips its own children, which is what
+  // sliced the first row under the ROOM header on a short screen
+  var box = comp.closest('#ccDrawer, #roomChatSheet, #watchSheet');
+  if (!box) box = comp.closest('#roomChatBody, #ccDrawerBody') || comp.parentNode;
+  if (pop.parentNode !== box) { if (!pop.__home) pop.__home = pop.parentNode; box.appendChild(pop); }
+  var card = $('chatCard') || comp.parentNode;
+  var br = box.getBoundingClientRect(), cr = card.getBoundingClientRect(), cb = comp.getBoundingClientRect();
+  // the panel may never go above the chat's own top edge, so it cannot land under the header
+  var top0 = Math.max(br.top, cr.top, 0);
+  var bot0 = Math.min(br.bottom, innerHeight);
+  pop.style.setProperty('padding-bottom', '0px', 'important');
+  var strip = $('emojiCats'), grid = $('emojiGrid');
+  if (strip) strip.style.removeProperty('display');
+  var stripH = strip ? Math.round(strip.getBoundingClientRect().height) : 0;
+  var cs = getComputedStyle(grid || pop);
+  var cell = (grid && grid.children[0] ? grid.children[0].getBoundingClientRect().height : 0) || 46;
+  var gap = parseFloat(cs.rowGap) || 6, padTop = parseFloat(cs.paddingTop) || 8;
+  var ROW = cell + gap, EDGE = 8, CAP = Math.max(padTop + cell + 4, 300 - stripH), TAIL = Math.max(1, Math.min(4, gap - 2));
+  var ONE = stripH + padTop + cell + TAIL, TWO = stripH + padTop + 2 * cell + gap + TAIL;
+
+  function rows(h) {                       // the tallest panel that ends on a whole row
+    var n = Math.floor((Math.min(h, CAP) - padTop - TAIL + gap) / ROW);
+    if (n < 1) n = 1;
+    return padTop + n * cell + (n - 1) * gap + TAIL;
+  }
+  var above = cb.top - EDGE - top0;
+  var below = bot0 - cb.bottom - EDGE;
+  var useAbove = above >= TWO || above >= below;
+  var room = useAbove ? above : below;
+  // a strip that eats the only row is worse than no strip: keep it only when two rows still fit
+  if (stripH && (room - stripH) < (padTop + 2 * cell + gap + TAIL)) {
+    strip.style.setProperty('display', 'none', 'important');
+    stripH = 0;
+    ONE = padTop + cell + TAIL; TWO = padTop + 2 * cell + gap + TAIL;
+  }
+  if (room < ONE) return false;            // not even one whole row: the caller moves to the sheet
+  var h = stripH + rows(room - stripH);
+  var top = useAbove ? cb.top - EDGE - h : cb.bottom + EDGE;
+  if (top < top0) top = top0;
+  if (top + h > bot0) top = bot0 - h;
+  if (top < top0) return false;
+  pop.style.setProperty('position', 'absolute', 'important');
+  pop.style.setProperty('left', Math.round(cb.left - br.left) + 'px', 'important');
+  pop.style.setProperty('right', 'auto', 'important');
+  pop.style.setProperty('width', Math.round(cb.width) + 'px', 'important');
+  pop.style.setProperty('height', h + 'px', 'important');
+  pop.style.setProperty('max-height', h + 'px', 'important');
+  pop.style.setProperty('top', Math.round(top - br.top) + 'px', 'important');
+  pop.style.setProperty('bottom', 'auto', 'important');
+  pop.scrollTop = 0;
+  return true;
 }
 function chatEmojiToggle(force) {
   var pop = $('chatEmojiPop'), btn = $('chatEmoji');
@@ -1621,46 +1713,21 @@ function chatEmojiToggle(force) {
   pop.classList.toggle('hidden', !open);
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   if (open) {
-    // open from the composer, inside whatever holds it: the space that counts is the space
-    // inside the sheet or drawer, never the whole viewport, so no row lands under a header
-    var host = pop.parentNode;
-    var comp = host.getBoundingClientRect();
-    var wrap = pop.closest('#roomChatSheet, #ccDrawer, #watchSheet, #roomChatBody');
-    var wb = wrap ? wrap.getBoundingClientRect() : { top: 0, bottom: innerHeight };
-    var topBound = Math.max(wb.top, 0);
-    var botBound = Math.min((wb.bottom || innerHeight), innerHeight);
-    pop.style.setProperty('padding-bottom', '0px', 'important');
-    var cs = getComputedStyle(pop);
-    var cell = (pop.children[0] ? pop.children[0].getBoundingClientRect().height : 0) || 46;
-    var gap = parseFloat(cs.rowGap) || 6;
-    var padTop = parseFloat(cs.paddingTop) || 8;
-    var ROW = cell + gap, EDGE = 8, CAP = 300, TAIL = Math.max(1, Math.min(4, gap - 2));
-    function rows(h) {                       // the tallest panel that ends on a whole row
-      var n = Math.floor((Math.min(h, CAP) - padTop - TAIL + gap) / ROW);
-      if (n < 1) n = 1;
-      return padTop + n * cell + (n - 1) * gap + TAIL;
+    if (emojiPlace()) return;
+    // too short in this drawer: the room chat sheet has the room instead
+    var comp = $('chatComposer');
+    var inDrawer = comp && comp.closest && comp.closest('#ccDrawer');
+    var chatBtn = $('roomChatBtn');
+    if (inDrawer && chatBtn && !EMOJI_FALLBACK) {
+      EMOJI_FALLBACK = true;
+      chatBtn.click();
+      setTimeout(function () { EMOJI_FALLBACK = false; chatEmojiToggle(true); }, 420);
+      return;
     }
-    var TWO = rows(2 * ROW + padTop + TAIL);
-    var above = comp.top - EDGE - topBound;
-    var below = botBound - comp.bottom - EDGE;
-    var useAbove = above >= TWO || above >= below;
-    var h = useAbove ? rows(above) : rows(below);
-    pop.style.setProperty('position', 'fixed', 'important');
-    pop.style.setProperty('left', Math.round(comp.left) + 'px', 'important');
-    pop.style.setProperty('right', 'auto', 'important');
-    pop.style.setProperty('width', Math.round(comp.width) + 'px', 'important');
-    pop.style.setProperty('height', h + 'px', 'important');
-    pop.style.setProperty('max-height', h + 'px', 'important');
-    if (useAbove) {
-      pop.style.setProperty('top', 'auto', 'important');
-      pop.style.setProperty('bottom', Math.round(innerHeight - comp.top + EDGE) + 'px', 'important');
-    } else {
-      pop.style.setProperty('bottom', 'auto', 'important');
-      pop.style.setProperty('top', Math.round(comp.bottom + EDGE) + 'px', 'important');
-    }
-    pop.scrollTop = 0;
+    if (!emojiPlace()) pop.classList.add('hidden');
   } else {
     ['position', 'left', 'right', 'top', 'bottom', 'width', 'height', 'max-height', 'padding-bottom'].forEach(function (k) { pop.style.removeProperty(k); });
+    if (pop.__home && pop.parentNode !== pop.__home) { try { pop.__home.appendChild(pop); } catch (e) {} }
   }
 }
 if ($('chatEmoji')) $('chatEmoji').onclick = function (ev) {
