@@ -1573,10 +1573,9 @@ if ($('wrSheetOpen')) $('wrSheetOpen').onclick = function () {
 };
 if ($('wrScrim')) $('wrScrim').onclick = function () { document.body.classList.remove('watchsheet'); };
 if ($('chatPlus')) $('chatPlus').onclick = function () { document.body.classList.add('watchsheet'); };
-if ($('chatGift')) $('chatGift').onclick = function () { document.body.classList.add('watchsheet'); };
 function chatExtrasPaint() {
   var inWatch = document.body.classList.contains('watchroom');
-  ['chatPlus', 'chatGift'].forEach(function (id) {
+  ['chatPlus'].forEach(function (id) {
     var b = $(id);
     if (b) b.classList.toggle('hidden', !inWatch);
   });
