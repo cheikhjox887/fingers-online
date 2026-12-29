@@ -5071,24 +5071,44 @@ setInterval(function () {
       if (!w.video && !b.page) return json(res, 400, { error: 'no video' });
       // a beat is the host's own second, not a command: it moves the timeline's anchor and nothing
       // re-applies, so a host that buffered pulls the room back to where it actually is
-      if (String(b.reason || '') === 'beat') {
+      // a beat, and a play or a pause from our own transport, come in here: the room's state is
+      // written from the tap itself, never derived from a player event. YouTube can drop from
+      // buffering straight to paused without ever firing playing, and then a tap would be lost.
+      const tnow = Date.now();
+      const reason = String(b.reason || '');
+      if (reason === 'beat' || reason === 'play' || reason === 'pause') {
         if (room.host !== me.id && String(w.mode || 'host') !== 'everyone') {
           return json(res, 200, { ok: false, error: 'not host' });
         }
         const bt = Math.max(0, Math.min(86400, Number(b.mediaTime != null ? b.mediaTime : b.t) || 0));
         w.anchorPos = bt;
-        w.anchorAt = Date.now();
         w.mediaTime = bt;
         w.at = bt;
-        w.atMs = w.anchorAt;
-        w.state = 'PLAYING';
-        w.playing = true;
-        w.startAt = 0;
-        w.reason = 'beat';
         w.by = me.id;
         w.byName = me.name || '';
+        w.reason = reason;
+        if (reason === 'pause') {
+          w.anchorAt = tnow;
+          w.state = 'PAUSED';
+          w.playing = false;
+          w.startAt = 0;
+        } else if (reason === 'play') {
+          // play from the tap: the timeline starts now, and the phones line up on it
+          w.anchorAt = tnow + 700;
+          w.state = 'PLAYING';
+          w.playing = true;
+          w.startAt = tnow + 700;
+        } else {
+          w.anchorAt = tnow;
+          w.state = 'PLAYING';
+          w.playing = true;
+          w.startAt = 0;
+        }
+        w.atMs = tnow;
+        w.seq = (w.seq || 0) + 1;
+        w.rev = (w.rev || 0) + 1;
         broadcast(room);
-        return json(res, 200, { ok: true, atMs: w.atMs, startAt: 0 });
+        return json(res, 200, { ok: true, rev: w.rev, state: w.state, startAt: w.startAt || 0 });
       }
       // the host publishes its own player's second, stamped with the server's clock at receipt.
       // every phone then works out the same target from this one timeline.
