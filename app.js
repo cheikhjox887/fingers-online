@@ -2734,7 +2734,6 @@ function startCall() {
       document.body.classList.add('callview');
       callCtlShow();
       if (window.callSquarePlace) setTimeout(window.callSquarePlace, 120);
-      setTimeout(function () { try { window.scrollTo(0, document.documentElement.scrollHeight); } catch (e) {} }, 180);
     }
     addTile(S.playerId, 'You', stream, true);
     markTileCam(S.playerId, false, 'Camera off');
