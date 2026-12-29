@@ -1951,3 +1951,12 @@ body.gameroom #roomChatBtn{display:flex}
   #roomChatSheet{left:auto;right:16px;bottom:16px;width:400px;max-height:min(560px,72dvh);border-radius:16px;border:1px solid rgba(255,255,255,.12)}
   #roomChatBtn{right:20px;bottom:20px}
 }
+/* emoji picker: opens from the composer's own smiley, in every room */
+#chatEmojiPop{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:400;
+  display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px;border-radius:14px;
+  background:#1b1b20;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px rgba(0,0,0,.55);
+  max-height:190px;overflow-y:auto}
+#chatEmojiPop.hidden{display:none!important}
+#chatEmojiPop button{font-size:20px;line-height:1;height:34px;border:0;border-radius:8px;background:transparent;
+  padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#chatEmojiPop button:active{background:rgba(255,255,255,.12)}
