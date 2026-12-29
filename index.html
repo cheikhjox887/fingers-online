@@ -3342,6 +3342,13 @@ function renderChat(list) {
   chatSeen = list.length;
   box.scrollTop = box.scrollHeight;
 }
+function sendChat() {
+  var v = $('chatInput').value.trim();
+  if (!v || !S.code) return;
+  $('chatInput').value = '';
+  document.body.classList.remove('chattyping');
+  post('/api/chat', { code: S.code, playerId: S.playerId, text: v });
+}
 $('chatSend').onclick = sendChat;
 // one control in the header opens the queue, the add-video and the call controls as a sheet
 if ($('wrSheetOpen')) $('wrSheetOpen').onclick = function () {
