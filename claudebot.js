@@ -62,12 +62,25 @@ function makeBot(opts) {
   }
 
   async function join(code) {
-    const r = await jpost('/api/join', { code: code, name: who.name, dob: DOB, device: who.device, avatar: who.avatar });
+    const r = await jpost('/api/join', { code: code, name: who.name, dob: DOB, device: who.device, avatar: who.avatar, botSeat: true });
     if (!r.ok) { say(code, 'cannot join: ' + ((r.body && r.body.error) || r.status), 'error'); return null; }
     const id = r.body.playerId;
     bots.set(code, { playerId: id, lastIndex: -1, lastTurn: '', lastMoveAt: 0, err: 0 });
     openStream(code, id);
     say(code, 'joined room ' + code, 'info');
+    // a seat added to a round that is already running is not keyed into that round's state:
+    // say so instead of looking present and doing nothing
+    try {
+      const full = await jget('/api/full?code=' + encodeURIComponent(code));
+      const room = full.body || {};
+      if (room.started) {
+        const st = room.state || {};
+        const keyed = (st.words && st.words[id]) || (st.marks && st.marks[id]) ||
+          (st.hands && st.hands[id]) || (st.seats && st.seats.some(function (x) { return x.pid === id; })) ||
+          (st.players && st.players.some(function (x) { return x.pid === id; }));
+        if (!keyed) say(code, 'this round is already in play; start a new round to seat me', 'info');
+      }
+    } catch (e) {}
     return id;
   }
 
