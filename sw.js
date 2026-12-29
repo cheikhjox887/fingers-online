@@ -1,7 +1,7 @@
 // Fingers service worker: shell cached, API always live, updates take over on open.
-const CACHE = 'fingers-v3';
+const CACHE = 'fingers-v4';
 // the app's own files live in a cache that survives builds: only a real content change refetches them
-const STATIC = 'fingers-static-v1';
+const STATIC = 'fingers-static-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icon192.png', '/icon512.png', '/appleicon.png', '/rubik-latin.woff2',
   '/ibm-plex-sans-arabic-400-ar.woff2', '/ibm-plex-sans-arabic-600-ar.woff2', '/ibm-plex-sans-arabic-700-ar.woff2',
   '/almarai-400-ar.woff2', '/almarai-700-ar.woff2', '/almarai-800-ar.woff2'];
@@ -23,14 +23,14 @@ self.addEventListener('fetch', function (e) {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.indexOf('/api/') === 0) return;
   if (url.pathname === '/app.css' || url.pathname === '/app.js') {
-    // the stylesheet and the app script are stamped by the build, so a cached copy is never
-    // stale for long: serve it at once and refresh behind the scenes
+    // the stylesheet and the app script are stamped with the build hash: the cache key is the
+    // whole stamped URL, so a new build can never be served yesterday's script from a stale entry
     e.respondWith(
-      caches.match(url.pathname).then(function (hit) {
+      caches.match(e.request).then(function (hit) {
         const net = fetch(e.request).then(function (r) {
           if (r && r.status === 200) {
             const copy = r.clone();
-            caches.open(STATIC).then(function (c) { c.put(url.pathname, copy); });
+            caches.open(STATIC).then(function (c) { c.put(e.request, copy); });
           }
           return r;
         }).catch(function () { return hit; });
