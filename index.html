@@ -4045,7 +4045,7 @@ function callLabels() {
     f.setAttribute('aria-pressed', zoomed ? 'true' : 'false');
   }
 }
-function callStatus(t) { $('callStatus').textContent = t; }
+function callStatus(t) { var el = $('callStatus'); if (el) el.textContent = t; }
 function callNote(t) {
   var n = $('callNote');
   if (!n) return;
@@ -4837,10 +4837,10 @@ function endCall() {
   if (CALL.local) CALL.local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
   CALL.local = null;
   CALL.on = false;
-  $('callStrip').innerHTML = '';
-  $('callStrip').classList.add('hidden');
-  $('callBar').classList.add('hidden');
   callPaint();
+  var cst = $('callStrip'), cbr = $('callBar');
+  if (cst) { cst.innerHTML = ''; cst.classList.add('hidden'); }
+  if (cbr) cbr.classList.add('hidden');
   clearTimeout(CALL_TILE_T);
   document.body.classList.remove('call-light');
   callStatus('');
