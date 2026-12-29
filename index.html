@@ -2347,6 +2347,30 @@ function showReact(r, local) {
   setTimeout(function () { d.style.transform = 'translateY(-52px)'; d.style.opacity = '0'; }, 40);
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
 }
+// the watch room reads: header, people, video, transport, then the chat as the body of the
+// screen, with the queue and the add-video sheet behind one control so they never push it down
+function watchRoomOrder(st) {
+  var wv = $('watchView');
+  var cc = $('chatCard');
+  if (!wv || !cc) return;
+  if (st && st.game === 'watch') {
+    if (!cc.__chatHome) cc.__chatHome = { p: cc.parentNode, n: cc.nextSibling };
+    if (cc.parentNode !== wv) wv.appendChild(cc);
+    var sheet = $('watchSheet');
+    if (!sheet) {
+      sheet = document.createElement('div');
+      sheet.id = 'watchSheet';
+      wv.appendChild(sheet);
+    }
+    ['watchQueueCard', 'watchAddCard', 'watchLocalCard'].forEach(function (id) {
+      var el = $(id);
+      if (el && el.parentNode !== sheet) sheet.appendChild(el);
+    });
+  } else if (cc.__chatHome && cc.parentNode !== cc.__chatHome.p) {
+    cc.__chatHome.p.insertBefore(cc, cc.__chatHome.n || null);
+    document.body.classList.remove('watchsheet');
+  }
+}
 function render(st) {
   // the hash decides which page this is. A watch route can only ever mount the watch view,
   // whatever is in storage, in memory, or arriving on the socket.
@@ -2395,6 +2419,7 @@ function render(st) {
     if (lbx) lbx.classList.add('hidden');
     document.body.classList.remove('watchlobby');
   }
+  watchRoomOrder(st);
   if (st.game === 'watch') {
     var rv0 = $('resultView');
     if (rv0) rv0.classList.add('hidden');
@@ -5197,11 +5222,9 @@ $('watchModeBtn').onclick = function () {
   post('/api/watch/mode', { code: S.code, playerId: S.playerId, mode: want });
 };
 $('watchQueueBtn').onclick = function () {
-  var card = $('watchQueueCard');
-  if (!card) return;
-  var open = card.classList.toggle('as-sheet');
+  var open = document.body.classList.toggle('watchsheet');
   var b = $('watchQueueBtn');
-  if (b) b.textContent = open ? 'Hide queue' : 'Queue';
+  if (b) b.textContent = open ? 'Close' : 'Queue';
 };
 $('watchCams').onclick = function () {
   var on = document.body.classList.toggle('cam-hidden');
@@ -11727,7 +11750,14 @@ body.watchroom #players{display:flex!important;flex-wrap:wrap;gap:8px}
 body.watchroom #players .p{box-shadow:none!important}
 body.watchroom #chatCard{display:flex!important;flex-direction:column;margin-top:4px}
 body.watchroom #chatList{max-height:none!important}
-body.watchroom #watchQueueCard{padding:10px 12px}
+body.watchroom #watchQueueCard{padding:10px 12px}/* the chat is the body of the watch room; the sheet is behind one control */
+body.watchroom #watchView > #chatCard{order:5;flex:1 1 auto;display:flex!important;flex-direction:column;min-height:46dvh}
+body.watchroom #chatCard #chatList{max-height:none!important;flex:1 1 auto;overflow-y:auto}
+body.watchroom #watchSheet{order:9}
+#watchSheet{display:none;position:fixed;left:0;right:0;bottom:0;z-index:260;max-height:70dvh;overflow-y:auto;flex-direction:column;gap:10px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;background:#120e1e;box-shadow:0 -18px 40px rgba(0,0,0,.6)}
+body.watchsheet #watchSheet{display:flex}
+body.watchsheet #watchSheet #watchQueueCard,body.watchsheet #watchSheet #watchAddCard,body.watchsheet #watchSheet #watchLocalCard{display:flex!important}
+
 body.watchroom #watchQueueCard #watchQueue{max-height:180px;overflow-y:auto}
 /* the picture is always the whole 16:9 frame, letterboxed, never a cover-crop */
 #watchStage{background:#000}
