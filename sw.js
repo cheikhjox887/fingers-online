@@ -30,7 +30,15 @@ self.addEventListener('fetch', function (e) {
         const net = fetch(e.request).then(function (r) {
           if (r && r.status === 200) {
             const copy = r.clone();
-            caches.open(STATIC).then(function (c) { c.put(e.request, copy); });
+            caches.open(STATIC).then(function (c) {
+              return c.put(e.request, copy).then(function () {
+                return c.keys().then(function (keys) {
+                  // four builds' worth is plenty: older copies are dead weight
+                  if (keys.length <= 8) return;
+                  return Promise.all(keys.slice(0, keys.length - 8).map(function (k) { return c.delete(k); }));
+                });
+              });
+            });
           }
           return r;
         }).catch(function () { return hit; });
@@ -41,21 +49,22 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    // the shell opens from the cache immediately and refreshes behind the scenes: an asleep
-    // server no longer makes the page wait, and a new build still lands on the next open
-    e.respondWith(
-      caches.match('/').then(function (hit) {
-        const net = fetch(e.request).then(function (r) {
-          if (r && r.status === 200) {
-            const copy = r.clone();
-            caches.open(CACHE).then(function (c) { c.put('/', copy); });
-          }
-          return r;
-        }).catch(function () { return hit; });
-        if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
-        return net;
-      })
-    );
+    // the shell still paints from the cache when the server is slow or asleep, but a new build
+    // wins whenever the network answers quickly: that way a deploy lands on the FIRST open
+    e.respondWith((async function () {
+      const cached = await caches.match('/');
+      const net = fetch(e.request).then(function (r) {
+        if (r && r.status === 200) {
+          const copy = r.clone();
+          caches.open(CACHE).then(function (c) { c.put('/', copy); });
+        }
+        return r;
+      });
+      if (!cached) return net.catch(function () { return caches.match('/'); });
+      const slow = new Promise(function (res) { setTimeout(function () { res(null); }, 1200); });
+      const fresh = await Promise.race([net.catch(function () { return null; }), slow]);
+      return fresh || cached;
+    })());
     return;
   }
   e.respondWith(caches.match(e.request).then(function (hit) { return hit || fetch(e.request); }));
