@@ -2517,9 +2517,10 @@ function actSync(st) {
         t.textContent = it.title;
         var sub = document.createElement('div');
         sub.className = 'pl-sub2';
-        sub.innerHTML = '<span class="pl-av"></span><span>' + (it.by ? 'Added by ' + it.by : 'YouTube') + '</span>';
+        var adder = players.filter(function (p) { return p.name === it.by || p.id === it.by; })[0];
+        var byName = adder ? (adder.name || '') : (it.by || '');
+        sub.innerHTML = '<span class="pl-av"></span><span>' + (byName ? 'Added by ' + byName : 'YouTube') + '</span>';
         var av2 = sub.querySelector('.pl-av');
-        var adder = players.filter(function (p) { return p.name === it.by; })[0];
         if (av2) av2.innerHTML = avatarImg(adder || { name: it.by || '?' });
         body.appendChild(t); body.appendChild(sub);
         var kebab = document.createElement('button');
