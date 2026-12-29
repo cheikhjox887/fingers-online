@@ -1480,6 +1480,10 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <button id="watchZoomClose" type="button" aria-label="Close the big screen" title="Close">&#10005;</button>
       </div>
       <div id="watchTools">
+        <div id="watchScrubRow">
+          <span id="watchTime">0:00 / 0:00</span>
+          <input id="watchScrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        </div>
         <button id="watchSound" class="hidden" type="button">Sound</button>
         <button id="watchPlay" class="hidden" type="button">Pause</button>
         <button id="watchRejoin" class="hidden" type="button">Rejoin</button>
@@ -1508,7 +1512,7 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
         <p class="note" id="watchLocalState" style="margin:0"></p>
       </div>
       <div class="card" id="watchAddCard" style="padding:12px;gap:8px">
-        <div class="eyebrow">YouTube link</div>
+        <div class="eyebrow">Add a video</div>
         <div style="display:flex;gap:8px">
           <input id="watchUrl" class="grow" placeholder="Paste a YouTube link" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin:0">
           <button class="btn primary" id="watchAddBtn" style="padding:10px 16px;font-size:14px">Add</button>
@@ -3577,7 +3581,9 @@ function watchToolsSync(on) {
   if (full) {
     full.classList.toggle('hidden', !mediaOn);
     var sz = (typeof watchSizeGet === 'function') ? watchSizeGet() : 'small';
-    full.textContent = sz === 'small' ? 'Small' : sz === 'big' ? 'Big' : 'Full';
+    // one control, and it says what the next tap does
+    full.textContent = sz === 'full' ? '\u2715' : '\u26F6';
+    full.setAttribute('aria-label', sz === 'full' ? 'Leave full screen' : 'Fill the screen');
   }
   if (back) back.classList.toggle('hidden', !mediaOn);
   if (fwd) fwd.classList.toggle('hidden', !mediaOn);
@@ -3925,7 +3931,7 @@ function watchMake() {
   if (W.p || !window.YT || !window.YT.Player || !$('ytPlayer')) return;
   W.p = new YT.Player('ytPlayer', {
     width: '100%', height: '100%',
-    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, iv_load_policy: 3, origin: location.origin },
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, disablekb: 1, iv_load_policy: 3, origin: location.origin },
     events: {
       onReady: function () { W.ready = true; watchApply(true); },
       onStateChange: watchOnState,
@@ -4111,6 +4117,18 @@ function watchEnded() {
   if (w.queue && w.queue.length) post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'next' });
   else watchPost('pause', 0);
 }
+function watchClock(t) {
+  var m = Math.floor(t / 60), sec = Math.floor(t % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+function watchTransportSync() {
+  var row = $('watchScrub'), lab = $('watchTime');
+  if (!row || !lab) return;
+  var cur = 0, dur = 0;
+  try { cur = W.p.getCurrentTime() || 0; dur = W.p.getDuration() || 0; } catch (e) { return; }
+  if (!W.scrubbing && dur > 0) row.value = String(Math.round(Math.min(1, cur / dur) * 1000));
+  lab.textContent = watchClock(cur) + ' / ' + watchClock(dur);
+}
 // every 200ms: is this phone on the room's second, and if not, the smallest correction that fixes it
 function watchTick() {
   if (!W.ready || !W.p || !S.state || S.state.game !== 'watch') return;
@@ -4138,6 +4156,7 @@ function watchTick() {
     return;
   }
   if (state === 3 || frozen) return;             // buffering: wait for it, never fight it
+  watchTransportSync();
   var err = curNow - watchTarget();               // positive means this phone is ahead
   W.lastErr = err;
   if (!WATCH_CORRECT) return;
@@ -4790,6 +4809,23 @@ function watchSizeGet() {
   if (!WATCH_ZOOM) return 'small';
   return document.body.classList.contains('watchfull') ? 'full' : 'big';
 }
+function watchFs(on) {
+  try {
+    if (on) {
+      var el = $('watchView');
+      if (el && el.requestFullscreen && !document.fullscreenElement) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
+    } else if (document.fullscreenElement) {
+      var q = document.exitFullscreen(); if (q && q.catch) q.catch(function () {});
+    }
+  } catch (e) {}
+}
+document.addEventListener('fullscreenchange', function () {
+  // leaving fullscreen by any route (the phone's own gesture, the back button) lands in Big
+  if (!document.fullscreenElement && document.body.classList.contains('watchfull')) {
+    document.body.classList.remove('watchfull');
+    watchToolsSync();
+  }
+});
 function watchSizeSet(size) {
   var strip = $('callStrip');
   var clearPos = function () {
@@ -4797,9 +4833,9 @@ function watchSizeSet(size) {
     strip.style.removeProperty('left'); strip.style.removeProperty('top');
     strip.style.removeProperty('right'); strip.style.removeProperty('bottom');
   };
-  if (size === 'small') { document.body.classList.remove('watchfull'); if (WATCH_ZOOM) watchZoom(false); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
-  else if (size === 'big') { document.body.classList.remove('watchfull'); if (!WATCH_ZOOM) watchZoom(true); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
-  else { if (!WATCH_ZOOM) watchZoom(true); document.body.classList.add('watchfull'); clearPos(); }
+  if (size === 'small') { document.body.classList.remove('watchfull'); watchFs(false); if (WATCH_ZOOM) watchZoom(false); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
+  else if (size === 'big') { document.body.classList.remove('watchfull'); watchFs(false); if (!WATCH_ZOOM) watchZoom(true); clearPos(); if (typeof callPosApply === 'function') callPosApply(); }
+  else { if (!WATCH_ZOOM) watchZoom(true); document.body.classList.add('watchfull'); clearPos(); watchFs(true); }
   watchToolsSync();
 }
 $('watchFull').onclick = function () {
@@ -4909,6 +4945,32 @@ $('watchCams').onclick = function () {
   if (b) b.textContent = on ? 'Show cams' : 'Hide cams';
 };
 $('watchPlay').onclick = watchTogglePlay;
+(function () {
+  var row = $('watchScrub');
+  if (!row) return;
+  row.addEventListener('pointerdown', function () { W.scrubbing = true; });
+  row.addEventListener('pointerup', function () { W.scrubbing = false; });
+  row.addEventListener('input', function () {
+    var dur = 0;
+    try { dur = W.p.getDuration() || 0; } catch (e) { dur = 0; }
+    if (!dur) return;
+    var t = (Number(row.value) / 1000) * dur;
+    var lab = $('watchTime');
+    if (lab) lab.textContent = watchClock(t) + ' / ' + watchClock(dur);
+    W.scrubTo = t;
+  });
+  row.addEventListener('change', function () {
+    var dur = 0;
+    try { dur = W.p.getDuration() || 0; } catch (e) { dur = 0; }
+    W.scrubbing = false;
+    if (!dur || W.scrubTo == null) return;
+    var t = Math.max(0, Math.min(dur - 0.5, W.scrubTo));
+    W.scrubTo = null;
+    try { W.p.seekTo(t, true); } catch (e) {}
+    W.seekUntil = Date.now() + 1200;
+    watchCmd('seek', t);
+  });
+})();
 $('watchRejoin').onclick = function () {
   W.localPaused = false; W.localPauseSince = 0;
   watchApply(true);
@@ -11320,6 +11382,30 @@ body.watchfull.cam-hidden #watchStage{bottom:calc(92px + env(safe-area-inset-bot
 body.watchfull.cam-hidden #callStrip.floatcall{display:none!important}
 body.watchfull #callStrip.floatcall #callBar{flex:0 0 auto!important;flex-wrap:nowrap!important}
 body.watchfull #callStrip.floatcall #callBar .btn{font-size:10px!important;padding:6px 6px!important}
+/* one transport bar: time and scrubber, then the buttons, all at 44px */
+#watchScrubRow{display:flex;align-items:center;gap:8px;width:100%;order:-1}
+#watchTime{font-size:11px;font-weight:800;color:#cbd5e1;white-space:nowrap;min-width:86px;font-variant-numeric:tabular-nums}
+#watchScrub{flex:1 1 auto;height:28px;-webkit-appearance:none;appearance:none;background:transparent}
+#watchScrub::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:rgba(255,255,255,.24)}
+#watchScrub::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(167,139,250,.25)}
+#watchTools .btn,#watchModeBtn,#watchFull,#watchCams,#watchQueueBtn,#watchRejoin,#watchPlay,#watchBack,#watchFwd,#watchSound{min-height:44px!important;min-width:44px!important;font-size:13px!important}
+#watchZoomClose{width:44px!important;height:44px!important;z-index:260!important;font-size:18px!important}
+
+/* the room reads top to bottom: movie, transport, who is in charge, the queue, then adding */
+#watchView > #watchStage{order:0}
+#watchView > #watchTools{order:1}
+#watchView > #watchHead{order:2}
+#watchView > #watchSyncRow{order:3}
+#watchView > #watchQueueCard{order:4}
+#watchView > #watchAddCard{order:5}
+#watchView > #watchLocalCard{order:6}
+/* the movie runs edge to edge at the top of the room in Small */
+body:not(.watchzoom) #roomView.watchmode #watchView{margin-inline:-18px}
+body:not(.watchzoom) #roomView.watchmode #watchStage{border-radius:0;border-left:0;border-right:0}
+body:not(.watchzoom) #roomView.watchmode #watchHead,
+body:not(.watchzoom) #roomView.watchmode #watchSyncRow,
+body:not(.watchzoom) #roomView.watchmode #watchView > .card{margin-inline:18px}
+
 /* the control bar is its own band above the camera row: no button sits on a tile or on the
    player's own controls, and nothing is cut off at the edge */
 body.watchzoom #watchTools{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;height:92px!important;display:flex!important;flex-wrap:wrap!important;align-content:center!important;justify-content:center!important;align-items:center!important;gap:6px 8px!important;padding:6px 10px!important;background:rgba(8,6,14,.97)!important;border-top:1px solid rgba(255,255,255,.08)!important;z-index:210!important;opacity:1!important}
