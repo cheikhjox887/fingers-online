@@ -6005,3 +6005,5 @@ if (TEST_MODE) {
     console.log('bots ready on ' + PORT + ': Claude, Mike');
   } catch (e) { console.log('bots failed to start: ' + e.message); }
 }
+
+// auto-deploy probe: single push to test, 2026-12-30 00:06 EET
