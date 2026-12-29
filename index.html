@@ -2373,6 +2373,196 @@ function showReact(r, local) {
 }
 // the watch room reads: header, people, video, transport, then the chat as the body of the
 // screen, with the queue and the add-video sheet behind one control so they never push it down
+
+// ---- the activity panel: Playlist / Search / Settings, Discord's three tabs ----
+var ACT_TAB = 'playlist';
+var ACT_BUILD = '';
+function actTab(name) {
+  ACT_TAB = name;
+  ['playlist', 'search', 'settings'].forEach(function (t) {
+    var p = $('act' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (p) p.classList.toggle('hidden', t !== name);
+    var b = document.querySelector('.act-tab[data-tab="' + t + '"]');
+    if (b) b.classList.toggle('on', t === name);
+  });
+}
+function actEnsure() {
+  var sheet = $('watchSheet');
+  if (!sheet) return null;
+  var wrap = $('actWrap');
+  if (wrap) return wrap;
+  wrap = document.createElement('div');
+  wrap.id = 'actWrap';
+  wrap.innerHTML = '<div id="actTabs">' +
+      '<button type="button" class="act-tab on" data-tab="playlist">Playlist</button>' +
+      '<button type="button" class="act-tab" data-tab="search">Search</button>' +
+      '<button type="button" class="act-tab" data-tab="settings">Settings</button></div>' +
+    '<div id="actPlaylist" class="act-panel">' +
+      '<div class="pl-head"><div><div class="pl-title">Shared Playlist</div><div class="pl-sub" id="plCount">Video 0/0</div></div>' +
+      '<button type="button" id="plLock" class="pl-lock" aria-label="Who can edit the playlist and video state"></button></div>' +
+      '<div id="plRows"></div></div>' +
+    '<div id="actSearch" class="act-panel hidden"></div>' +
+    '<div id="actSettings" class="act-panel hidden"></div>';
+  sheet.appendChild(wrap);
+  Array.prototype.forEach.call(wrap.querySelectorAll('.act-tab'), function (b) {
+    b.onclick = function () { actTab(b.getAttribute('data-tab')); };
+  });
+  if ($('watchAddCard')) $('actSearch').appendChild($('watchAddCard'));
+  if ($('watchLocalCard')) $('actSearch').appendChild($('watchLocalCard'));
+  if ($('watchQueueCard')) $('watchQueueCard').classList.add('hidden');
+  $('actSettings').innerHTML =
+    '<div class="set-card" id="setShareRow"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 7.4-2"/></svg><span>Allow everyone to edit the playlist and video state</span><span class="sw" id="setShareSw"><i></i></span></div>' +
+    '<div class="set-banner hidden" id="setBanner"><span>You are sharing</span><span class="chev">\u203a</span></div>' +
+    '<div class="set-label">Select new host:</div><div class="set-row set-host" id="setHostRow"></div>' +
+    '<div class="set-row" id="setTime"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Playback Time Remaining</span><span class="val">3 hours</span><span class="info" id="setTimeInfo">\u24d8</span></div>' +
+    '<button type="button" class="set-row" id="setInvite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3.5 20a6 6 0 0 1 12 0"/><path d="M17 8v6"/><path d="M14 11h6"/></svg><span>Invite Friends</span><span class="chev">\u203a</span></button>' +
+    '<button type="button" class="set-row" id="setClear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9L17.5 7"/></svg><span>Clear Search History</span></button>' +
+    '<button type="button" class="set-row" id="setHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.4a2.4 2.4 0 0 1 4.7.6c0 1.6-2.4 1.9-2.4 3.3"/><circle cx="12" cy="16.6" r=".8" fill="currentColor" stroke="none"/></svg><span>Visit Help Center</span><span class="chev">\u203a</span></button>' +
+    '<div class="set-row" id="setBuild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M8 4v3"/><path d="M16 4v3"/></svg><span>Build Version</span><span class="val" id="setBuildVal">-</span></div>' +
+    '<div class="set-legal"><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">YouTube Privacy Policy</a><span>Open Font License</span></div>';
+  if ($('setShareRow')) $('setShareRow').onclick = function () { var b = $('watchModeBtn'); if (b) b.click(); };
+  if ($('setInvite')) $('setInvite').onclick = function () { copyInvite(); };
+  if ($('setClear')) $('setClear').onclick = function () { var r = $('watchResults'); if (r) r.innerHTML = ''; var q = $('watchSearch'); if (q) q.value = ''; callNote('Search history cleared.'); };
+  if ($('setHelp')) $('setHelp').onclick = function () { window.open('https://support.google.com/youtube/answer/7166273', '_blank', 'noopener'); };
+  if ($('setTimeInfo')) $('setTimeInfo').onclick = function () { callNote('A group watch is capped at 180 minutes, the same as Discord.'); };
+  if ($('plLock')) $('plLock').onclick = function () { var b = $('watchModeBtn'); if (b) b.click(); };
+  if (!ACT_BUILD) {
+    try {
+      fetch('/api/version').then(function (r) { return r.json(); }).then(function (j) {
+        ACT_BUILD = (j && j.build) || '';
+        if ($('setBuildVal')) $('setBuildVal').textContent = ACT_BUILD || '-';
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  return wrap;
+}
+function actSync(st) {
+  var w = (st && st.watch) || {};
+  var everyone = String(w.mode || 'host') === 'everyone';
+  var hostId = st && st.host;
+  var players = (st && st.players) || [];
+  var host = players.filter(function (p) { return p.id === hostId; })[0] || players[0] || null;
+  var iAmHost = !!(host && host.id === S.playerId);
+  if ($('setShareSw')) $('setShareSw').classList.toggle('on', everyone);
+  if ($('setBanner')) $('setBanner').classList.toggle('hidden', !everyone);
+  if ($('plLock')) {
+    $('plLock').classList.toggle('open', everyone);
+    $('plLock').innerHTML = everyone
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+  }
+  if ($('setHostRow')) {
+    var row = $('setHostRow');
+    row.innerHTML = '';
+    var av = document.createElement('div');
+    av.className = 'set-av';
+    av.innerHTML = avatarImg(host || { name: 'You' });
+    var nm = document.createElement('span');
+    nm.textContent = host ? (host.id === S.playerId ? 'You' : host.name) : 'You';
+    row.appendChild(av); row.appendChild(nm);
+    if (host && host.id === S.playerId) {
+      var pill = document.createElement('span');
+      pill.className = 'host-pill';
+      pill.textContent = 'HOST';
+      row.appendChild(pill);
+      // the host can hand the room to anyone else, which Discord's Select new host does
+      var others = players.filter(function (p) { return p.id !== S.playerId; });
+      if (others.length) {
+        var pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'host-pick';
+        pick.textContent = 'Select new host';
+        pick.onclick = function () {
+          var next = others[0];
+          post('/api/watch/host', { code: S.code, playerId: S.playerId, to: next.id }).then(function (r) {
+            if (!r.ok) callNote(r.body.error || 'Could not hand over hosting.');
+          });
+        };
+        row.appendChild(pick);
+      }
+    } else if (host) {
+      var pill2 = document.createElement('span');
+      pill2.className = 'host-pill';
+      pill2.textContent = 'HOST';
+      row.appendChild(pill2);
+    }
+  }
+  // the playlist, Discord's rows
+  var box = $('plRows');
+  if (box) {
+    var items = [];
+    if (w.video) items.push({ video: w.video, title: w.title || 'Now playing', by: w.by || '', current: true });
+    (w.queue || []).forEach(function (q) { items.push({ video: q.video, id: q.id, title: q.title || q.video, by: q.by || '', current: false }); });
+    var sig = items.map(function (i) { return (i.id || 'cur') + (i.title || ''); }).join('|') + ':' + (w.playing ? 'p' : 'x') + ':' + items.length;
+    if (box.getAttribute('data-sig') !== sig) {
+      box.setAttribute('data-sig', sig);
+      box.innerHTML = '';
+      if (!items.length) {
+        var e = document.createElement('div');
+        e.className = 'pl-empty';
+        e.textContent = 'Nothing in the playlist yet. Add a video from Search.';
+        box.appendChild(e);
+      }
+      items.forEach(function (it, i) {
+        var row = document.createElement('div');
+        row.className = 'pl-row';
+        var th = document.createElement('div');
+        th.className = 'pl-thumb';
+        th.innerHTML = '<img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + String(it.video || '') + '/mqdefault.jpg">' +
+          (it.current ? '<span class="pl-state">' + (w.playing ? 'Playing' : 'Paused') + '</span>' : '');
+        var body = document.createElement('div');
+        body.className = 'pl-body';
+        var t = document.createElement('div');
+        t.className = 'pl-name';
+        t.textContent = it.title;
+        var sub = document.createElement('div');
+        sub.className = 'pl-sub2';
+        sub.innerHTML = '<span class="pl-av"></span><span>' + (it.by ? 'Added by ' + it.by : 'YouTube') + '</span>';
+        var av2 = sub.querySelector('.pl-av');
+        var adder = players.filter(function (p) { return p.name === it.by; })[0];
+        if (av2) av2.innerHTML = avatarImg(adder || { name: it.by || '?' });
+        body.appendChild(t); body.appendChild(sub);
+        var kebab = document.createElement('button');
+        kebab.type = 'button';
+        kebab.className = 'pl-kebab';
+        kebab.setAttribute('aria-label', 'More');
+        kebab.textContent = '\u22ee';
+        kebab.onclick = function (ev) {
+          ev.stopPropagation();
+          var menu = row.querySelector('.pl-menu');
+          if (menu) { menu.remove(); return; }
+          var m = document.createElement('div');
+          m.className = 'pl-menu';
+          var del = document.createElement('button');
+          del.type = 'button'; del.textContent = 'Delete';
+          del.onclick = function (ev2) {
+            ev2.stopPropagation();
+            if (it.current) post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'next' });
+            else post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'remove', id: it.id });
+          };
+          var nx = document.createElement('button');
+          nx.type = 'button'; nx.textContent = 'Play next';
+          if (it.current) nx.disabled = true;
+          nx.onclick = function (ev2) {
+            ev2.stopPropagation();
+            var idx = (w.queue || []).map(function (q) { return q.id; }).indexOf(it.id);
+            if (idx > -1) post('/api/watch/queue', { code: S.code, playerId: S.playerId, action: 'play', index: idx });
+          };
+          m.appendChild(del); m.appendChild(nx);
+          row.appendChild(m);
+        };
+        row.appendChild(th); row.appendChild(body); row.appendChild(kebab);
+        box.appendChild(row);
+      });
+    }
+  }
+  if ($('plCount')) {
+    var n = (w.video ? 1 : 0) + ((w.queue || []).length);
+    var cur = w.video ? 1 : 0;
+    $('plCount').textContent = 'Video ' + (cur || 0) + '/' + n;
+  }
+}
+
 function watchRoomOrder(st) {
   var rv = $('roomView');
   var wv = $('watchView');
@@ -2411,6 +2601,8 @@ function watchRoomOrder(st) {
       if (el && el.parentNode !== sTools) sTools.appendChild(el);
     });
     if ($('watchQueueBtn')) $('watchQueueBtn').classList.add('hidden');
+    actEnsure();
+    actSync(st);
     var liveRow = (st.players || []).filter(function (p) { return p.live; })[0] || null;
     if ($('crVol')) $('crVol').classList.toggle('hidden', !liveRow || liveRow.id === S.playerId);
     if ($('wrTitle')) $('wrTitle').textContent = '# ' + (st.name || 'Watch Together');
@@ -12319,6 +12511,56 @@ body.watchroom #watchSheet #callBar:not(.hidden){gap:38px!important;justify-cont
 body.watchroom #watchSheet #callBar .btn{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;border-radius:999px!important;padding:0!important}
 body.watchroom #watchSheet #callBar #hangBtn{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;border-radius:12px!important}
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
+
+body.watchroom #actWrap{order:2;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+body.watchroom #actTabs{display:flex;gap:8px;padding:2px}
+body.watchroom .act-tab{flex:0 0 auto;height:34px;padding:0 16px;border-radius:17px;border:0;background:transparent;color:#abacb2;font-size:14px;font-weight:600}
+body.watchroom .act-tab.on{background:#3f3f46;color:#fbfbfb}
+body.watchroom .act-panel{display:flex;flex-direction:column;gap:8px}
+body.watchroom .act-panel.hidden{display:none!important}
+body.watchroom .pl-head{display:flex;align-items:center;gap:10px;padding:4px 2px 2px}
+body.watchroom .pl-title{font-size:16px;font-weight:700;color:#fbfbfb}
+body.watchroom .pl-sub{font-size:12px;color:#abacb2}
+body.watchroom .pl-lock{margin-inline-start:auto;width:36px;height:36px;border-radius:999px;border:0;background:#242429;display:flex;align-items:center;justify-content:center;padding:0}
+body.watchroom .pl-lock svg{width:18px;height:18px;fill:none;stroke:#fbfbfb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.watchroom .pl-lock.open{background:#1b3323}
+body.watchroom .pl-row{position:relative;display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid rgba(255,255,255,.07)}
+body.watchroom .pl-thumb{position:relative;width:64px;height:36px;border-radius:6px;overflow:hidden;background:#0f0f0f;flex:0 0 auto}
+body.watchroom .pl-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+body.watchroom .pl-state{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font-size:9px;font-weight:700;text-align:center;padding:1px 0}
+body.watchroom .pl-body{flex:1 1 auto;min-width:0}
+body.watchroom .pl-name{font-size:14px;font-weight:600;color:#fbfbfb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.watchroom .pl-sub2{display:flex;align-items:center;gap:6px;font-size:12px;color:#abacb2;margin-top:2px}
+body.watchroom .pl-av{width:16px;height:16px;border-radius:999px;overflow:hidden;display:inline-flex;flex:0 0 auto}
+body.watchroom .pl-av img,body.watchroom .pl-av svg{width:100%;height:100%;border-radius:999px}
+body.watchroom .pl-kebab{width:32px;height:32px;border:0;background:none;color:#abacb2;font-size:18px;line-height:1}
+body.watchroom .pl-menu{position:absolute;right:0;top:38px;z-index:9;display:flex;flex-direction:column;background:#111214;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.5);padding:4px}
+body.watchroom .pl-menu button{background:none;border:0;color:#fbfbfb;font-size:14px;text-align:start;padding:10px 14px;border-radius:6px}
+body.watchroom .pl-menu button:disabled{color:#6b6d72}
+body.watchroom .pl-empty{font-size:13px;color:#abacb2;padding:10px 2px}
+body.watchroom .set-card{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;font-size:14px;color:#fbfbfb}
+body.watchroom .set-card svg{width:20px;height:20px;fill:none;stroke:#abacb2;stroke-width:1.9;flex:0 0 auto}
+body.watchroom .set-card span:first-of-type{flex:1 1 auto}
+body.watchroom .sw{width:40px;height:24px;border-radius:12px;background:#4b4d54;position:relative;flex:0 0 auto}
+body.watchroom .sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#fff;transition:left .15s}
+body.watchroom .sw.on{background:#48c56a}
+body.watchroom .sw.on i{left:19px}
+body.watchroom .set-banner{display:flex;align-items:center;gap:8px;padding:12px;border-radius:10px;background:#1b3323;color:#8ee6a6;font-size:14px;font-weight:600}
+body.watchroom .set-banner .chev{margin-inline-start:auto}
+body.watchroom .set-banner.hidden{display:none!important}
+body.watchroom .set-label{font-size:13px;color:#abacb2;padding:6px 2px 0}
+body.watchroom .set-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 2px;border-top:1px solid rgba(255,255,255,.07);background:none;border-inline:0;border-bottom:0;color:#fbfbfb;font-size:15px;text-align:start;width:100%}
+body.watchroom .set-row svg{width:22px;height:22px;fill:none;stroke:#abacb2;stroke-width:1.9;flex:0 0 auto}
+body.watchroom .set-row .val{margin-inline-start:auto;color:#abacb2;font-size:13px}
+body.watchroom .set-row .chev{margin-inline-start:auto;color:#abacb2;font-size:18px}
+body.watchroom .set-row .info{margin-inline-start:8px;color:#abacb2;font-size:14px}
+body.watchroom .set-host{gap:10px;border-top:0}
+body.watchroom .set-av{width:32px;height:32px;border-radius:999px;overflow:hidden;flex:0 0 auto}
+body.watchroom .set-av img,body.watchroom .set-av svg{width:100%;height:100%;border-radius:999px}
+body.watchroom .host-pill{background:#205ea9;color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 7px;border-radius:6px}
+body.watchroom .host-pick{margin-inline-start:auto;background:#242429;border:0;color:#fbfbfb;font-size:12px;font-weight:600;padding:8px 12px;border-radius:10px}
+body.watchroom .set-legal{display:flex;flex-direction:column;gap:6px;padding:14px 2px 4px;font-size:12px;color:#6b6d72}
+body.watchroom .set-legal a{color:#6b6d72;text-decoration:none}
 </style>
 </body>
 </html>
