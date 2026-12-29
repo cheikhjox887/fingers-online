@@ -2719,6 +2719,7 @@ function startCall() {
     CALL.camOff = true;            // the camera never opens on its own
     callPaint();
     callLabels();
+    if (!document.body.classList.contains('watchroom')) { document.body.classList.add('callview'); callCtlShow(); }
     addTile(S.playerId, 'You', stream, true);
     markTileCam(S.playerId, false, 'Camera off');
     callNote('');
@@ -2772,6 +2773,10 @@ function endCall() {
   if (CALL.local) CALL.local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
   CALL.local = null;
   CALL.on = false;
+  document.body.classList.remove('callview');
+  document.body.classList.remove('callfull');
+  document.body.classList.remove('callctl-hidden');
+  clearTimeout(CALL_CTL_T);
   callPaint();
   var cst = $('callStrip'), cbr = $('callBar');
   if (cst) { cst.innerHTML = ''; cst.classList.add('hidden'); }
@@ -5608,14 +5613,57 @@ function callShow() {
   if (typeof watchFloatTick === 'function') watchFloatTick();
   callPaint();
 }
+function callStage() {
+  if (typeof CALL === 'undefined' || !CALL.on) return 0;
+  if (document.body.classList.contains('callfull')) return 2;
+  return callViewVisible() ? 1 : 0;
+}
 function callToggle() {
   if (typeof CALL === 'undefined') return;
-  // a call that is on but out of sight comes back when the icon is pressed; only a call the
-  // person can actually see gets ended by the same button
-  if (!CALL.on) { startCall(); return; }
-  if (!callViewVisible()) { callShow(); return; }
-  endCall();
+  // the watch room keeps its own call behaviour, untouched
+  if (document.body.classList.contains('watchroom')) {
+    if (!CALL.on) { startCall(); return; }
+    if (!callViewVisible()) { callShow(); return; }
+    endCall();
+    return;
+  }
+  // game rooms: hidden -> call with controls -> full screen -> back a step
+  var stage = callStage();
+  if (stage === 0) { document.body.classList.remove('callfull'); document.body.classList.add('callview'); startCall(); callCtlShow(); return; }
+  if (stage === 1) {
+    var bar = $('callBar'), strip = $('callStrip');
+    if (bar && strip && bar.parentNode !== strip) strip.appendChild(bar);
+    if (bar) bar.classList.remove('hidden');
+    if (strip) strip.classList.remove('hidden');
+    document.body.classList.remove('cam-hidden');
+    document.body.classList.add('callfull');
+    callPaint();
+    return;
+  }
+  document.body.classList.remove('callfull');
+  document.body.classList.add('callview');
+  callCtlShow();
+  if (typeof sndApply === 'function') sndApply();
+  callPaint();
 }
+// the controls show for three seconds, then the call sits clean; a tap brings them back
+var CALL_CTL_T = 0;
+function callCtlShow() {
+  document.body.classList.remove('callctl-hidden');
+  clearTimeout(CALL_CTL_T);
+  CALL_CTL_T = setTimeout(function () {
+    if (typeof CALL !== 'undefined' && CALL.on) document.body.classList.add('callctl-hidden');
+  }, 3000);
+}
+(function callCtlWire() {
+  document.addEventListener('pointerup', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('#callStrip')) return;
+    if (typeof CALL === 'undefined' || !CALL.on) return;
+    callCtlShow();
+  }, true);
+})();
 function celebrate() {
   Sfx.cheer();
   var host = document.createElement('div');
