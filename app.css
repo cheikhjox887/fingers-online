@@ -2065,3 +2065,27 @@ body.gameroom:not(.watchroom) #chatComposer > #chatPlus,body.gameroom:not(.watch
 
 /* the header smiley has no job in a game room: the composer carries its own emoji button */
 body.gameroom #reactOpen{display:none!important}
+
+/* desktop: the question games stop stretching a phone column and stop scrolling the page */
+@media (min-width:1024px){
+  #roomView.g-nhie, #roomView.g-tod{
+    display:grid!important; flex-direction:row!important; grid-template-columns:minmax(0,1fr) 360px!important;
+    grid-template-areas:"head head" "deck deck" "cat cat" "mix mix"
+      "players add" "legend add" "card add" "foot foot"!important;
+    column-gap:22px!important; row-gap:12px!important; align-content:start!important;
+    max-width:1180px!important; margin:0 auto!important; width:100%!important;
+  }
+  #roomView.g-nhie > #rhead, #roomView.g-tod > #rhead{grid-area:head}
+  #roomView.g-nhie > #roomDeckRow, #roomView.g-tod > #roomDeckRow{grid-area:deck}
+  #roomView.g-nhie > #roomCatRow, #roomView.g-tod > #roomCatRow{grid-area:cat}
+  #roomView.g-nhie > #mixWrap, #roomView.g-tod > #mixWrap{grid-area:mix}
+  #roomView.g-nhie > #players, #roomView.g-tod > #players{grid-area:players}
+  #roomView.g-nhie > #playersLegend, #roomView.g-tod > #playersLegend{grid-area:legend}
+  #roomView.g-nhie > #waitCard, #roomView.g-tod > #waitCard,
+  #roomView.g-nhie > #qcardWrap, #roomView.g-tod > #qcardWrap{grid-area:card; min-height:0}
+  #roomView.g-nhie > #cqCard, #roomView.g-tod > #cqCard{grid-area:add; align-self:start}
+  #roomView.g-nhie > #roomFoot, #roomView.g-tod > #roomFoot{grid-area:foot}
+  #roomView.g-nhie > #waitCard, #roomView.g-tod > #waitCard{height:100%}
+  #roomView.g-nhie > #waitCard .btn, #roomView.g-tod > #waitCard .btn{max-width:520px;margin-inline:auto}
+  #roomView.g-nhie .qcard, #roomView.g-tod .qcard{min-height:min(38vh,320px)}
+}
