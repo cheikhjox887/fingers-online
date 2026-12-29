@@ -2045,8 +2045,6 @@ body.hasownchat #roomChatBtn{display:none!important}
 /* in a game room the composer keeps only what a game needs: no video-add, no gift */
 body.gameroom:not(.watchroom) #chatPlus,body.gameroom:not(.watchroom) #chatGift{display:none!important}
 
-/* the band the call square occupies is reserved, so no board or control sits under it */
-body.callview:not(.watchroom) #roomView{padding-bottom:150px!important}
 
 /* the call square: two tiles side by side, nothing else in the box */
 body.callview #callStrip{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
