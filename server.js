@@ -5530,7 +5530,7 @@ setInterval(function () {
       if (!room) return json(res, 404, { error: 'no room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
-      if (room.rules && room.rules.length && me.agreedRules !== (room.rulesVersion || 1)) {
+      if (room.rules && room.rules.length && me.id !== room.host && me.agreedRules !== (room.rulesVersion || 1)) {
         return json(res, 403, { error: 'You must agree to the room rules first.', needsRules: true });
       }
       const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
