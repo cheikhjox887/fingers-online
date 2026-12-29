@@ -3687,6 +3687,16 @@ function watchIsPlaying() {
 function callFloat(on) {
   var strip = $('callStrip'), bar = $('callBar');
   if (!strip || !bar) return;
+  // in a watch room the call controls belong in the sheet behind the header control,
+  // and the people tiles stay in the column: nothing floats over the video
+  if (document.body.classList.contains('watchroom')) {
+    var ws = $('watchSheet');
+    if (ws && bar.parentNode !== ws) ws.appendChild(bar);
+    strip.classList.remove('floatcall');
+    var rv0 = $('roomView');
+    if (rv0) rv0.classList.remove('callbig');
+    return;
+  }
   if (on) {
     if (bar.parentNode !== strip) strip.appendChild(bar);
     strip.classList.add('floatcall');
