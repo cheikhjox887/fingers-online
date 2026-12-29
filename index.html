@@ -1510,6 +1510,11 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
           <div class="watch-empty-title">One video, both phones</div>
           <p class="watch-empty-note">Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.</p>
         </div>
+        <div id="watchPoster" class="hidden">
+          <img id="watchPosterImg" alt="">
+          <div id="watchPosterTitle"></div>
+          <button id="watchPosterPlay" type="button" aria-label="Play">&#9654;</button>
+        </div>
         <button id="watchZoomClose" type="button" aria-label="Close the big screen" title="Close">&#10005;</button>
       </div>
       <div id="watchTools">
@@ -4298,6 +4303,26 @@ function watchClock(t) {
   var m = Math.floor(t / 60), sec = Math.floor(t % 60);
   return m + ':' + (sec < 10 ? '0' : '') + sec;
 }
+// our own poster over the embed until the video is really playing: YouTube's unstarted overlay
+// brings its title bar, its red play button and a Watch on YouTube link out of the room
+function watchPosterSync() {
+  var el = $('watchPoster');
+  if (!el) return;
+  var w = watchNow(S.state);
+  if (!w.video || w.local) { el.classList.add('hidden'); return; }
+  var st = -1;
+  try { st = W.p ? W.p.getPlayerState() : -1; } catch (e) { st = -1; }
+  var unstarted = (st === -1 || st === 5 || st === 0);
+  el.classList.toggle('hidden', !unstarted);
+  if (unstarted) {
+    var img = $('watchPosterImg');
+    if (img) img.src = 'https://i.ytimg.com/vi/' + w.video + '/hqdefault.jpg';
+    var tt = $('watchPosterTitle');
+    if (tt) tt.textContent = w.title || ccT('Ready to play', 'جاهز للتشغيل');
+    var pb = $('watchPosterPlay');
+    if (pb) pb.classList.toggle('hidden', !!(st === 0 && w.playing));
+  }
+}
 function watchTransportSync() {
   var row = $('watchScrub'), lab = $('watchTime');
   if (!row || !lab) return;
@@ -4334,6 +4359,7 @@ function watchTick() {
   }
   if (state === 3 || frozen) return;             // buffering: wait for it, never fight it
   watchTransportSync();
+  watchPosterSync();
   var err = curNow - watchTarget();               // positive means this phone is ahead
   W.lastErr = err;
   if (!WATCH_CORRECT) return;
@@ -5159,6 +5185,12 @@ $('watchCams').onclick = function () {
   if (b) b.textContent = on ? 'Show cams' : 'Hide cams';
 };
 $('watchPlay').onclick = watchTogglePlay;
+$('watchPosterPlay').onclick = function (ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var el = $('watchPoster');
+  if (el) el.classList.add('hidden');
+  watchTogglePlay();
+};
 (function () {
   var row = $('watchScrub');
   if (!row) return;
@@ -11659,6 +11691,13 @@ body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]
 body #roomView.watchmode #playersLegend{display:none!important}
 /* the watch lobby owns its actions: no duplicate fixed bar under it */
 body.watchlobby .homebar{display:none!important}
+/* our poster covers YouTube's own unstarted overlay: no title bar, no red play, no link out */
+#watchPoster{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+#watchPoster.hidden{display:none}
+#watchPoster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.55}
+#watchPosterTitle{position:absolute;left:14px;right:14px;bottom:14px;z-index:2;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.85);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#watchPosterPlay{position:relative;z-index:2;width:64px;height:64px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0b0714;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.5);cursor:pointer}
+#watchPosterPlay.hidden{display:none}
 /* the picture is always the whole 16:9 frame, letterboxed, never a cover-crop */
 #watchStage{background:#000}
 #watchStage #ytPlayer{object-fit:contain}
