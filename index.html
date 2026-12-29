@@ -3301,7 +3301,8 @@ $('joinBtn').onclick = function () {
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n;
     $('joinPinWrap').classList.add('hidden');
     $('joinPin').value = '';
-    history.replaceState(null, '', (S.roomGame === 'watch') ? ('/#watch/' + S.code) : ('?room=' + S.code));
+    S.roomGame = (r.body && r.body.game) || S.roomGame;
+    history.replaceState(null, '', (String(S.roomGame || '') === 'watch' || (location.hash || '').indexOf('#watch') === 0) ? ('/#watch/' + S.code) : ('?room=' + S.code));
     remember();
     rememberRoom(S.code, r.body.roomName || ('Room ' + String(S.code).slice(0, 6)), 'joined', r.body.game || 'nhie', !!r.body.mature, r.body.categoryLabel || '');
     connect();
