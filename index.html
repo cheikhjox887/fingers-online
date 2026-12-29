@@ -1205,13 +1205,19 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
     <p class="sub" style="margin-top:6px" id="heroL2">Turn on the video call without leaving the game.</p>
     <p class="sub" style="margin-top:6px" id="heroL3">Watch together: play the same video on both phones.</p>
     <div style="height:12px"></div>
+    <div class="card" id="watchDoorCard" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(56,189,248,.35);background:linear-gradient(180deg,rgba(56,189,248,.14),rgba(56,189,248,.05))">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8fd6ff;font-weight:800">Watch together</div>
+        <div style="font-size:13px;color:#cfc7e6;margin-top:2px">Its own room. One video, both phones. No games in here.</div>
+      </div>
+      <button class="btn primary" id="watchDoor" type="button" style="padding:10px 16px;font-size:14px;white-space:nowrap">Open</button>
+    </div>
+    <div style="height:12px"></div>
     <div class="card" style="padding:14px">
       <div style="display:flex;align-items:center;gap:8px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;white-space:nowrap">Pick a game</div>
         <div style="flex:1"></div>
-        <button type="button" id="pickWatchBtn"><span>Watch together</span><span class="chev" aria-hidden="true">&#8250;</span></button>
       </div>
-      <span id="pickWatchErr" style="font-size:12px;color:#f87171"></span>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <div class="chips" id="pickChips">
           <button class="chip on" data-cat="all" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6.2v6.2H4zM13.8 4H20v6.2h-6.2zM4 13.8h6.2V20H4zM13.8 13.8H20V20h-6.2z"/></svg>All</button>
@@ -1385,6 +1391,34 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
     </div>
   </div>
 
+  <div id="watchLobby" class="hidden">
+    <div class="brand" style="margin-bottom:6px">
+      <h1 id="watchWord" style="font-size:30px">Watch Together</h1>
+      <button class="langbtn" id="watchLobbyBack" type="button" aria-label="Back to the games">Back</button>
+    </div>
+    <p class="sub" style="margin-top:0">One video, both phones. This is its own room: no games, no cards, no scores.</p>
+    <div style="height:10px"></div>
+    <div class="card" style="padding:14px">
+      <div class="eyebrow">Your name</div>
+      <input id="watchName" placeholder="Your name" autocomplete="off" style="margin:6px 0 10px">
+      <button class="btn primary" id="watchStart" type="button" style="width:100%;padding:12px 16px;font-size:15px">Start a watch room</button>
+      <p class="err" id="watchLobbyErr" style="margin:8px 0 0"></p>
+    </div>
+    <div style="height:10px"></div>
+    <div class="card" style="padding:14px">
+      <div class="eyebrow">Join with a code</div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input id="watchCode" class="grow" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin:0">
+        <button class="btn primary" id="watchJoin" type="button" style="padding:10px 16px;font-size:14px">Join</button>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+    <div class="card" style="padding:14px">
+      <div class="eyebrow">Live watch rooms</div>
+      <div id="watchRooms" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+      <p class="note" id="watchRoomsEmpty" style="margin:8px 0 0">No watch rooms are live right now. Start one.</p>
+    </div>
+  </div>
   <div id="lockSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle" style="position:fixed;inset:0;z-index:9400;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,7,15,.66);padding:12px">
     <div class="card" style="max-width:420px;width:100%;padding:16px;gap:10px;background:#1b1729;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.65)">
       <div id="lockTitle" style="font-size:16px;font-weight:800">Who can join</div>
@@ -2336,6 +2370,13 @@ function render(st) {
   // once someone is in Watch together they stay in Watch together: a state that arrives
   // with another game underneath must not swap the screen out from under the film
   if (st.game === 'watch') S.watchSticky = true;
+  document.body.classList.toggle('watchroom', st.game === 'watch');
+  if (st.game === 'watch') {
+    var rv0 = $('resultView');
+    if (rv0) rv0.classList.add('hidden');
+    var gp0 = $('gamePick');
+    if (gp0) gp0.classList.add('hidden');
+  }
   var watchNow = st.game === 'watch' || (S.watchSticky && !!S.code);
   var boardGame = xoNow || hangNow || oddNow || ccNow || ludoNow || slNow || c4Now || propNow || bbNow || watchNow;
   $('eyebrow').textContent = todNow ? (st.current ? (st.current.kind === 'dare' ? 'Dare' : 'Truth') : '') : ihjNow ? ccT('Insan Hayawan Jamad', 'إنسان حيوان جماد') : 'Never have I ever';
@@ -3115,7 +3156,59 @@ function startWatchRoom() {
   }
   $('createBtn').click();
 }
-$('pickWatchBtn').onclick = startWatchRoom;
+// Watch Together is its own door and its own screen: the games never lead into it and it never
+// leads into a game. Its lobby lists watch rooms only.
+function watchRoute() {
+  var on = location.hash === '#watch';
+  var lb = $('watchLobby');
+  if (lb) lb.classList.toggle('hidden', !(on && !S.code));
+  var jv = $('joinView');
+  if (jv && !S.code) jv.classList.toggle('hidden', on);
+  if (on && !S.code) watchRoomsLoad();
+}
+function watchRoomsLoad() {
+  var box = $('watchRooms');
+  if (!box) return;
+  fetch('/api/watch/list', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var rooms = (j && j.rooms) || [];
+    box.innerHTML = '';
+    if ($('watchRoomsEmpty')) $('watchRoomsEmpty').classList.toggle('hidden', rooms.length > 0);
+    rooms.forEach(function (r) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)';
+      var nm = document.createElement('div');
+      nm.style.cssText = 'flex:1;min-width:0;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      nm.textContent = (r.name || 'Watch room') + ' · ' + r.players + (r.players === 1 ? ' person' : ' people');
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn primary'; b.textContent = 'Join';
+      b.style.cssText = 'padding:8px 14px;font-size:13px';
+      b.onclick = function () { $('watchCode').value = r.code; $('watchJoin').click(); };
+      row.appendChild(nm); row.appendChild(b);
+      box.appendChild(row);
+    });
+  }).catch(function () {});
+}
+$('watchDoor').onclick = function () { location.hash = '#watch'; };
+$('watchLobbyBack').onclick = function () { location.hash = ''; };
+$('watchStart').onclick = function () {
+  var nm = ($('watchName').value || '').trim();
+  if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
+  $('watchLobbyErr').textContent = '';
+  $('name').value = nm;
+  setGame('watch');
+  $('createBtn').click();
+};
+$('watchJoin').onclick = function () {
+  var nm = ($('watchName').value || '').trim();
+  var cd = ($('watchCode').value || '').trim();
+  if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
+  if (cd.length < 4) { $('watchLobbyErr').textContent = ccT('Type the room code.', 'اكتب كود الغرفة.'); return; }
+  $('watchLobbyErr').textContent = '';
+  $('name').value = nm; $('code').value = cd;
+  $('joinBtn').click();
+};
+window.addEventListener('hashchange', function () { watchRoute(); });
+setTimeout(watchRoute, 0);
 $('joinBtn').onclick = function () {
   var n = $('name').value.trim();
   var raw = $('code').value.trim();
@@ -11525,6 +11618,35 @@ body:not(.watchzoom) #roomView.watchmode #callStrip.floatcall > div[id^="tile-"]
 #watchSyncRow{flex-wrap:wrap;gap:6px 8px}
 /* the room's own debug legend is not room furniture in a media room */
 body #roomView.watchmode #playersLegend{display:none!important}
+/* ---- a watch room carries no game chrome at all ---- */
+body.watchroom #players,
+body.watchroom #playersLegend,
+body.watchroom #reactBar,
+body.watchroom #qcard,
+body.watchroom #waitCard,
+body.watchroom #nextRow,
+body.watchroom #turnNote,
+body.watchroom #voteRow,
+body.watchroom #pickRow,
+body.watchroom #roomDeckRow,
+body.watchroom #roomCatRow,
+body.watchroom #mixWrap,
+body.watchroom #gamePick,
+body.watchroom #resultView,
+body.watchroom #escView,
+body.watchroom #xoView,
+body.watchroom #ihjView,
+body.watchroom #hangView,
+body.watchroom #oddView,
+body.watchroom #ccView,
+body.watchroom #ludoView,
+body.watchroom #slView,
+body.watchroom #c4View,
+body.watchroom #propView,
+body.watchroom #bbView{display:none!important}
+/* and the watch screen is never offered inside a game room */
+body:not(.watchroom) #watchView{display:none!important}
+
 /* a narrow phone keeps the room code and the game name apart */
 @media (max-width:430px){ .watch-eyebrow,.room-title{display:none} }
 
