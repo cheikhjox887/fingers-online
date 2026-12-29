@@ -4156,6 +4156,8 @@ function addTile(pid, label, stream, isLocal) {
 }
 // if a remote camera goes quiet while its track is still live, nudge it back
 setInterval(function () {
+  // the call icon always shows what the call is actually doing, whichever path ended it
+  if (typeof callPaint === 'function') callPaint();
   if (typeof CALL === 'undefined' || !CALL.on) return;
   Object.keys(CALL.peers || {}).forEach(function (pid) {
     var w = document.getElementById('tile-' + pid);
