@@ -1975,23 +1975,40 @@ body.callfull #callStrip #callBar{position:fixed!important;left:0!important;righ
 body.callfull #callStrip #callBar .btn{flex:0 0 auto}
 body.callfull #watchTools{display:none!important}
 
-/* game-room call view: the call comes up as a panel under the header, tiles and controls */
-body.callview #callStrip{position:fixed!important;left:8px!important;right:8px!important;
-  top:calc(64px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:auto!important;
-  max-width:none!important;max-height:calc(100dvh - 150px)!important;z-index:8000!important;
-  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-start!important;
-  gap:8px!important;padding:10px!important;background:rgba(12,9,20,.97)!important;
-  border:1px solid rgba(255,255,255,.14)!important;border-radius:16px!important;
-  box-shadow:0 18px 40px rgba(0,0,0,.6)!important;overflow:auto!important}
-body.callview #callStrip > div[id^="tile-"]{flex:1 1 45%!important;width:auto!important;height:auto!important;
-  aspect-ratio:4/3!important;border-radius:12px!important}
-body.callview #callStrip #callBar{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
-  gap:8px!important;width:100%!important;flex:1 0 100%!important;background:transparent!important;
-  border:0!important;box-shadow:none!important;padding:2px 0 0!important}
-body.callfull #callStrip #callBar{transition:opacity .2s ease}
-body.callview #callStrip #callBar{transition:opacity .2s ease}
+/* game-room call: a small square in the corner, video and the two tiles, never the board */
+body.callview #callStrip{position:fixed!important;left:auto!important;right:10px!important;top:auto!important;
+  bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:132px!important;height:132px!important;
+  max-width:none!important;max-height:none!important;z-index:8000!important;display:grid!important;
+  grid-template-columns:1fr 1fr!important;grid-auto-rows:1fr!important;gap:3px!important;padding:3px!important;
+  background:rgba(12,9,20,.92)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:16px!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.55)!important;overflow:hidden!important;touch-action:none!important}
+body.callview #callStrip{grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important}
+body.callview #callStrip > div[id^="tile-"]{width:auto!important;height:100%!important;max-height:100%!important;
+  min-height:0!important;aspect-ratio:auto!important;border-radius:10px!important;min-width:0!important;align-self:stretch!important}
+body.callview #callStrip > div[id^="tile-"] > div{font-size:8px!important;left:2px!important;bottom:2px!important;padding:0 3px!important}
+body.callview #callStrip #callBar{position:absolute!important;left:2px!important;right:2px!important;bottom:2px!important;
+  display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:2px!important;
+  padding:3px 2px!important;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85))!important;
+  border:0!important;box-shadow:none!important;border-radius:0 0 14px 14px!important;width:auto!important;overflow:hidden!important}
+body.callview #callStrip #callBar .btn{min-height:0!important;height:26px!important;width:26px!important;
+  padding:0!important;font-size:9px!important;gap:0!important;justify-content:center!important;flex:0 0 auto!important}
+body.callview #callStrip #callBar .btn span{display:none!important}
+body.callview #callStrip #callBar .btn svg{width:14px!important;height:14px!important}
+body.callview #callStrip #callStatus{display:none!important}
+body.callfull #callStrip{position:fixed!important;inset:0!important;z-index:9000!important;display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(45%,1fr))!important;gap:8px!important;
+  padding:12px 12px calc(104px + env(safe-area-inset-bottom,0px))!important;
+  background:#07060c!important;border:0!important;border-radius:0!important;
+  overflow:auto!important;align-content:start!important}
+body.callfull #callStrip > div[id^="tile-"]{width:100%!important;height:auto!important;aspect-ratio:4/3!important;border-radius:14px!important}
+body.callfull #callStrip #callBar{position:fixed!important;left:0!important;right:0!important;z-index:9010!important;
+  bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;display:flex!important;
+  justify-content:center!important;gap:10px!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;padding:0 10px!important}
+body.callfull #callStrip #callBar .btn{flex:0 0 auto}
+body.callfull #watchTools{display:none!important}
+body.callview #callStrip #callBar,body.callfull #callStrip #callBar{transition:opacity .2s ease}
 body.callctl-hidden #callStrip #callBar{opacity:0!important;pointer-events:none!important}
-
 /* inside the game-room call view the three controls read plainly: mute, camera, end call */
 body.callview #callStrip #callBar .btn,body.callfull #callStrip #callBar .btn{display:inline-flex!important;
   align-items:center!important;gap:6px!important;font-size:12px!important;padding:9px 12px!important;
@@ -2002,3 +2019,22 @@ body.callview #hangBtn,body.callfull #hangBtn{display:inline-flex!important;back
   color:#fff!important;border:1px solid #ed4245!important}
 body.callview #callStatus,body.callfull #callStatus{display:block!important;flex:1 0 100%!important;
   text-align:center!important;font-size:12px!important;color:#9a93b8!important}
+
+/* Go Live belongs to Watch Together: a game room's call keeps mic, camera, full screen and end */
+body.callview #callStrip #callBar #liveBtn,body.callfull #callStrip #callBar #liveBtn{display:none!important}
+/* the chat button steps aside while the call square is in its corner */
+body.callview #roomChatBtn,body.callfull #roomChatBtn{display:none!important}
+
+/* final say on the game-room call square: four small controls that fit the square */
+body.callview #callStrip #callBar{position:absolute!important;left:2px!important;right:2px!important;
+  bottom:2px!important;top:auto!important;display:flex!important;flex-wrap:nowrap!important;
+  justify-content:center!important;align-items:center!important;gap:3px!important;padding:3px 2px!important;
+  width:auto!important;max-width:calc(100% - 4px)!important;overflow:hidden!important;
+  background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85))!important;border:0!important;
+  box-shadow:none!important;border-radius:0 0 13px 13px!important}
+body.callview #callStrip #callBar .btn{width:26px!important;min-width:0!important;max-width:26px!important;
+  height:26px!important;min-height:0!important;padding:0!important;font-size:0!important;gap:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;
+  box-sizing:border-box!important}
+body.callview #callStrip #callBar .btn span{display:none!important}
+body.callview #callStrip #callBar .btn svg{width:15px!important;height:15px!important}
