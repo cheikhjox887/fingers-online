@@ -9673,7 +9673,8 @@ function showUpd() {
 function checkVersion() {
   fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d || !d.build) return;
-    if (d.test) return;              // the test deployment changes all day: never nag there
+    // the notice is shown wherever a newer build exists, the test link included, so it can be
+    // seen and checked there before it ever reaches the live site
     if (!BUILD) { BUILD = d.build; return; }
     if (d.build !== BUILD) {
       // nothing moves on its own, not even on the home page: he taps when he is ready, and the
