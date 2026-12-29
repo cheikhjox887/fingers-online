@@ -12808,6 +12808,10 @@ body.watchroom #wrHead{position:relative}
   body:not(.watchroom) #ccView,body:not(.watchroom) #propView,body:not(.watchroom) #hangView,
   body:not(.watchroom) #xoView,body:not(.watchroom) #oddView,body:not(.watchroom) #cqCard{
     width:100%!important;max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
+  /* the square boards are sized by their width, so cap them by the height left on screen
+     and the whole board plus its controls sit in one window */
+  body:not(.watchroom) #ludoBoard,body:not(.watchroom) #slBoard,body:not(.watchroom) #c4Board{
+    max-width:min(760px,calc(100dvh - 420px))!important;margin-left:auto!important;margin-right:auto!important}
 }
 /* the rules screen reads as a block in the middle instead of a banner across the window */
 @media (min-width:900px){
