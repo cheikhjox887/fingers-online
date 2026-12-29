@@ -4378,11 +4378,12 @@ function watchPlayingNow() {
   if (src === 'local') { var v = $('watchLocalVideo'); return !!(v && !v.paused); }
   // the room owns play and pause: the label and the tap must both follow the room, not this
   // phone's player, or a phone that is buffering reads "Play" while the room is playing and the
-  // tap sends the opposite command
-  if (src === 'yt') {
+  // tap sends the opposite command. A phone whose own player never came up still follows the
+  // room, so its button tells the truth and its tap pauses as well as plays.
+  var w = watchNow(S.state);
+  if (src === 'yt' || w.video) {
     var opt = watchOptNow();
     if (opt !== null) return opt;
-    var w = watchNow(S.state);
     var s = String(w.state || '');
     if (s === 'PLAYING' || s === 'SCHEDULED') return true;
     if (s === 'PAUSED' || s === 'ENDED' || s === 'EMPTY') return false;
@@ -4428,14 +4429,19 @@ function watchTogglePlay() {
     if (!v) return;
     if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else v.pause();
-  } else if (src === 'yt') {
-    var wasPlaying = watchPlayingNow();
-    // the picture moves first, the label moves with it, the command goes after
-    try { if (wasPlaying) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {}
-    watchOptSet(!wasPlaying);
-    watchToolsSync();
-    watchCmd(wasPlaying ? 'pause' : 'play');
+    return;
   }
+  // the tap commands the room even when this phone's own player is not up yet: a phone whose
+  // YouTube player had not loaded swallowed the tap completely, so Play did nothing for the
+  // host and the room never started. The picture follows once the player is ready.
+  var w = watchNow(S.state);
+  if (!w.video) return;
+  var wasPlaying = watchPlayingNow();
+  // the picture moves first, the label moves with it, the command goes after
+  if (W.p) { try { if (wasPlaying) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {} }
+  watchOptSet(!wasPlaying);
+  watchToolsSync();
+  watchCmd(wasPlaying ? 'pause' : 'play');
   setTimeout(function () { watchToolsSync(); }, 250);
 }
 $('watchModeBtn').onclick = function () {
