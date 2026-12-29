@@ -12032,7 +12032,7 @@ body.watchroom #chatInput::placeholder{color:#abacb2;font-size:16px}
 body.watchroom #chatSend{display:none!important;position:absolute;right:26px;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:34px;height:34px;border-radius:999px!important;background:#5865f2!important;border:0!important;color:#fff!important;font-size:0!important;padding:0!important;align-items:center;justify-content:center;z-index:2;box-shadow:none!important}
 body.watchroom.chattyping #chatSend{display:flex!important}
 body.watchroom #chatSend::after{content:'\2191';font-size:18px;font-weight:800;color:#fff}
-body.watchroom #chatGift,body.watchroom #chatEmoji,body.watchroom #chatMic{position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
+body.watchroom #chatGift,body.watchroom #chatEmoji,body.watchroom #chatMic{display:none!important;position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
 body.watchroom #chatGift{left:271px;margin-left:-13px}
 body.watchroom #chatEmoji{left:314px;margin-left:-13px;font-size:20px}
 body.watchroom #chatMic{left:349px;margin-left:-13px}
@@ -12042,6 +12042,7 @@ body.watchroom #chatInput{padding-right:104px!important}
 body.watchroom #callStrip > div[id^="tile-"]{background:var(--wr-bg,#b1bafc)!important;position:relative!important;overflow:hidden!important;border:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
 body.watchroom #callStrip > div[id^="tile-"] .cam-off{position:static!important;inset:auto!important;background:transparent!important;color:#1a1a1e!important;font-size:0!important;display:none!important}
 body.watchroom #callStrip > div[id^="tile-"] video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:16px!important}
+body.watchroom #callStrip > div[id^="tile-"] > div:not(.wr-tile-av):not(.cam-off){display:none!important}
 body.watchroom .wr-tile-av{width:34px;height:34px;border-radius:999px;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 body.watchroom .wr-tile-av img,body.watchroom .wr-tile-av svg{width:100%!important;height:100%!important;border-radius:999px;display:block}
 body.watchroom .wr-tile-name{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:500;line-height:1;padding:4px 8px;border-radius:8px}
