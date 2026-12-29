@@ -9772,8 +9772,9 @@ function langSet(next) {
   langWalk(document.body);
   langAttrs(document);
   document.querySelectorAll('[data-lang-btn]').forEach(function (b) {
-    b.textContent = LANG === 'ar' ? 'EN' : 'عربي';
-    b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'التبديل للعربية');
+    // the button reads the language the site is in right now: AR in Arabic, EN in English
+    b.textContent = LANG === 'ar' ? 'AR' : 'EN';
+    b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'Switch to Arabic');
   });
   propFitNames(document);
   if (LAST_RES_CARD) drawResultCard(LAST_RES_CARD);
