@@ -2924,6 +2924,9 @@ function watchState(room) {
     seq: w.seq || 0,
     by: w.by || '',
     byName: w.byName || '',
+    channel: w.channel || '',
+    dur: w.dur || 0,
+    capAt: w.capAt || 0,
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
     share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
     local: w.local ? { sound: w.local.sound !== false, pid: w.local.pid, name: w.local.name || 'Video', dur: w.local.dur || 0, playing: !!w.local.playing, at: Math.round((w.local.at || 0) * 1000) / 1000, atMs: w.local.atMs || 0, seq: w.local.seq || 0, cmd: w.local.cmd || '', byName: w.local.byName || '' } : null,
@@ -5031,6 +5034,9 @@ setInterval(function () {
       const video = watchVideoId(b.video || b.url || '');
       if (!video) return json(res, 400, { error: 'That is not a YouTube link.' });
       watchSetVideo(room, me, video, b.title, b.t);
+      const wset = watchRoom(room);
+      wset.channel = watchTitleClean(b.channel);
+      wset.dur = Math.max(0, Math.min(36000, Number(b.dur) || 0));
       broadcast(room);
       return json(res, 200, { ok: true, video: video });
     });
