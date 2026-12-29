@@ -5433,7 +5433,22 @@ setInterval(function () {
       if (!on) return;
       // a private room is not listed at all: the code or the invite link is the only way in
       if (!r.public) return;
+      // watch rooms are their own thing and are listed on their own screen
+      if (r.game === 'watch') return;
       list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false });
+    });
+    list.sort(function (a, b) { return b.players - a.players; });
+    return json(res, 200, { rooms: list.slice(0, 40) });
+  }
+
+  if (req.method === 'GET' && p === '/api/watch/list') {
+    const list = [];
+    rooms.forEach(function (r) {
+      if (r.game !== 'watch') return;
+      const on = r.players.filter(function (x) { return x.connected; }).length;
+      if (!on) return;
+      if (!r.public) return;
+      list.push({ code: r.code, name: r.name || 'Watch room', players: on });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });
@@ -5470,6 +5485,11 @@ setInterval(function () {
       const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : b.game === 'nhie' ? 'nhie' : null;
       if (game === 'cc') { room.ccPlus = b.game === 'ccp'; room.ccStack = !!room.ccPlus; }
       if (!game) return json(res, 400, { error: 'unknown game' });
+      // Watch Together is not a game: a game room cannot turn into a watch room and a watch
+      // room cannot turn into a game
+      if ((room.game === 'watch') !== (game === 'watch')) {
+        return json(res, 400, { error: 'watch rooms and game rooms are separate' });
+      }
       propResetGame(room, game);
       broadcast(room);
       return json(res, 200, { ok: true, game: room.game, started: !!room.started });
