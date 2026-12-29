@@ -2165,3 +2165,6 @@ body.watchzoom.chrome-hidden #watchPlayBig{opacity:1!important;pointer-events:au
 
 /* the movie keeps the player's own 16:9 shape and fills the width in every size */
 
+
+/* Full: the picture keeps its 16:9 shape, full width and centred, so nothing is cut off */
+body.watchzoom.watchfull{background:#0b0912!important}
