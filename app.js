@@ -742,6 +742,9 @@ function render(st) {
   // with another game underneath must not swap the screen out from under the film
   if (st.game === 'watch') S.watchSticky = true;
   document.body.classList.toggle('watchroom', st.game === 'watch');
+  // desktop lays out the question games in two columns; the class says which game this is
+  var rvg = $('roomView');
+  if (rvg) { rvg.classList.toggle('g-nhie', st.game === 'nhie'); rvg.classList.toggle('g-tod', st.game === 'tod'); }
   if (typeof roomChatPaint === 'function') roomChatPaint();
   if (typeof callPaint === 'function') callPaint();
   if (typeof sndApply === 'function') sndApply();
