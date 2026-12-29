@@ -3978,6 +3978,15 @@ function watchCmd(type, pos) {
   if (!S.code || !S.playerId) return;
   var w = watchNow(S.state);
   if (!w.video && type !== 'add') return;
+  if (type === 'play' || type === 'pause') {
+    // the room follows the tap, not this phone's player: a player that buffers and then sits
+    // paused would otherwise never tell the room anything
+    var cur = 0;
+    try { cur = W.p ? (W.p.getCurrentTime() || 0) : 0; } catch (e) { cur = 0; }
+    if (type === 'pause' && Number(w.mediaTime) > cur) cur = Number(w.mediaTime) || cur;
+    post('/api/watch/sync', { code: S.code, playerId: S.playerId, mediaTime: cur, playing: type === 'play', reason: type });
+    return;
+  }
   var body = { code: S.code, playerId: S.playerId, type: type, pos: pos, baseRev: Number(w.rev) || 0 };
   post('/api/watch/cmd', body).then(function (r) {
     // the revision moved under the tap (a mode change, another phone, a beat): send it once more
@@ -4020,7 +4029,9 @@ function watchApply(force) {
     W.seenRev = rev;
     W.med = [];
     var at = watchPosServer(w);
-    wApply(function () { W.p.loadVideoById({ videoId: w.video, startSeconds: at }); });
+    // cue the room's position so the title and the thumbnail show, and the picture is there
+    // before anyone presses play
+    wApply(function () { W.p.cueVideoById({ videoId: w.video, startSeconds: at }); });
     return;
   }
   if (!force && rev && rev === W.seenRev) return;
@@ -4041,6 +4052,7 @@ function watchApply(force) {
   // the host's own picture is what the room is following: it is never seeked and never restarted
   if (watchIsHost()) {
     wApply(function () { W.p.playVideo(); });
+    watchSoundFallback();
     return;
   }
   // a follower lines up once, then plays at the room's start instant, without a pause-and-reload
@@ -4060,7 +4072,20 @@ function watchApply(force) {
   } else {
     wApply(function () { W.p.seekTo(target + wait / 1000, true); W.p.playVideo(); });
     W.startT = 0;
+    watchSoundFallback();
   }
+}
+// a phone that refuses to start the sound starts the picture muted instead, and says so
+function watchSoundFallback() {
+  clearTimeout(W.soundT);
+  W.soundT = setTimeout(function () {
+    var st = -1;
+    try { st = W.p.getPlayerState(); } catch (e) { return; }
+    if (st === 1 || st === 3) return;
+    try { W.p.mute(); W.p.playVideo(); } catch (e) { return; }
+    var b = $('watchSound');
+    if (b) { b.textContent = ccT('Tap for sound', 'دوس للصوت'); b.classList.remove('hidden'); }
+  }, 1300);
 }
 function watchLeadGet() {
   try {
