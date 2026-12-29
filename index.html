@@ -4032,6 +4032,7 @@ function callIcon(kind) {
     (kind === 'cam-off' ? '<path d="M3.5 4.5l17 15"/>' : '') + '</svg>';
 }
 function callLabels() {
+  if (typeof callPaint === 'function') callPaint();
   if (typeof watchFloatTick === 'function') setTimeout(watchFloatTick, 0);
   var m = $('micBtn'), c = $('camBtn');
   if (m) m.innerHTML = callIcon(CALL.muted ? 'mic-off' : 'mic') + '<span>' + (CALL.muted ? 'Mic off' : 'Mic on') + '</span>';
