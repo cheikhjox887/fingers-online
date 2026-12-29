@@ -167,15 +167,22 @@ function roomGoneCheck() {
   }).catch(function () { ROOM_GONE_BUSY = false; });
 }
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden) roomGoneCheck();
+  if (document.hidden) return;
+  roomGoneCheck();
+  // a phone that slept can miss frames: a chat line posted while the screen was off never
+  // reached it, and only a reload brought the room back. If the stream has been quiet, take
+  // the room from the top again on the same socket, so the missed line is there on its own.
+  if (S.code && S.playerId && Date.now() - (S.lastFrame || 0) > 25000) connect();
 });
 function connect() {
   if (S.es) S.es.close();
   var start = function () {
     var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));
     S.es = es;
+    S.lastFrame = Date.now();
     es.onerror = function () { roomGoneCheck(); };
     es.onmessage = function (ev) {
+      S.lastFrame = Date.now();
       try {
         var msg = JSON.parse(ev.data);
         if (msg.closed) {
