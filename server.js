@@ -2174,6 +2174,13 @@ function publicState(room, forPid) {
     bb: room.game === 'bb' ? bbState(room, forPid) : null,
     ihj: room.game === 'ihj' ? ihjState(room, forPid) : null,
     watch: room.game === 'watch' ? watchState(room) : null,
+    rules: (room.game === 'watch' && room.rules && room.rules.length) ? room.rules.slice() : null,
+    rulesAgreed: (function () {
+      if (!(room.game === 'watch' && room.rules && room.rules.length)) return true;
+      const me2 = room.players.find(function (x) { return x.id === forPid; });
+      if (me2 && me2.id === room.host) return true; // the person who opened the room already agreed to it
+      return !!(me2 && me2.agreedRules === (room.rulesVersion || 1));
+    })(),
     mode: 'points',
     answeredCards: room.answeredCards || 0,
     skippedCards: room.skippedCards || 0,
@@ -2681,6 +2688,14 @@ const WATCH_QUEUE_MAX = 40;
 function watchInit() {
   return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null, search: null };
 }
+// the rules a watch room asks everyone to read and agree to before they can talk
+const ROOM_RULES = [
+  'Be decent. Nothing aimed at someone in the room or their family.',
+  'Nothing illegal: no threats, no doxxing, nothing sexual involving minors.',
+  '18+ rooms are for adults. The age check is not a joke.',
+  'One phone, one player. No second account sitting in a game.',
+  'The host runs playback in Watch Together until they share control.'
+];
 function watchRoom(room) {
   if (!room.watch) room.watch = watchInit();
   const w = room.watch;
@@ -2970,6 +2985,7 @@ const server = http.createServer(function (req, res) {
       const room = newRoom(code, id);
       // a room's kind is set once, at creation, and never changes: watch rooms are not games
       room.kind = (b.game === 'watch') ? 'watch' : 'game';
+      if (room.kind === 'watch') { room.rules = ROOM_RULES.slice(); room.rulesVersion = 1; }
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
@@ -5494,12 +5510,27 @@ setInterval(function () {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/rules/agree') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      me.agreedRules = room.rulesVersion || 1;
+      broadcast(room);
+      return json(res, 200, { ok: true });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/chat') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.rules && room.rules.length && me.agreedRules !== (room.rulesVersion || 1)) {
+        return json(res, 403, { error: 'You must agree to the room rules first.', needsRules: true });
+      }
       const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
       if (!text) return json(res, 400, { error: 'empty' });
       if (!room.chat) room.chat = [];
