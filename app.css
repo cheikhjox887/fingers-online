@@ -1953,11 +1953,11 @@ body.gameroom #roomChatBtn{display:flex}
 }
 /* emoji picker: opens from the composer's own smiley, in every room */
 #chatEmojiPop{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:400;
-  display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px;border-radius:14px;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px;border-radius:14px;
   background:#1b1b20;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px rgba(0,0,0,.55);
-  max-height:190px;overflow-y:auto}
+  max-height:none;overflow:visible}
 #chatEmojiPop.hidden{display:none!important}
-#chatEmojiPop button{font-size:20px;line-height:1;height:34px;border:0;border-radius:8px;background:transparent;
+#chatEmojiPop button{font-size:26px;line-height:1;height:46px;border:0;border-radius:10px;background:transparent;
   padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #chatEmojiPop button:active{background:rgba(255,255,255,.12)}
 
@@ -2038,3 +2038,6 @@ body.callview #callStrip #callBar .btn{width:26px!important;min-width:0!importan
   box-sizing:border-box!important}
 body.callview #callStrip #callBar .btn span{display:none!important}
 body.callview #callStrip #callBar .btn svg{width:15px!important;height:15px!important}
+
+/* a game that already has its own room-chat control does not get the floating bubble as well */
+body.hasownchat #roomChatBtn{display:none!important}
