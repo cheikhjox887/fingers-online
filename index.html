@@ -3476,6 +3476,12 @@ function callPosSet(l, t) {
 function callPosApply() {
   var st = $('callStrip');
   if (!st || !st.classList.contains('floatcall')) return;
+  // in Big and Full the call is a docked row under the movie, not a floating panel:
+  // a saved corner position must never pull it back over the picture
+  if (document.body.classList.contains('watchzoom')) {
+    ['left', 'top', 'right', 'bottom'].forEach(function (k) { st.style.removeProperty(k); });
+    return;
+  }
   var p = callPosGet();
   if (p) { st.style.setProperty('left', p.left + 'px', 'important'); st.style.setProperty('top', p.top + 'px', 'important'); }
   var r = st.getBoundingClientRect();
@@ -3991,7 +3997,7 @@ function watchPost(reason, t) {
     var cur = 0;
     try { cur = W.p.getCurrentTime() || 0; } catch (e) { cur = 0; }
     W.lastPost = Date.now();
-    post('/api/watch/state', { code: S.code, playerId: S.playerId, mediaTime: cur, playing: true, reason: 'beat' });
+    post('/api/watch/sync', { code: S.code, playerId: S.playerId, mediaTime: cur, playing: true, reason: 'beat' });
   }
 }
 // put this phone's player on the room's timeline, at the room's state
