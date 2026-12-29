@@ -5796,6 +5796,39 @@ setInterval(function () {
     });
   }
 
+  // the seats are driven from outside: read what the seat is being asked, then send the move
+  if (TEST_MODE && p === '/api/test/seat/pending') {
+    const who = String(u.searchParams.get('who') || 'mike').toLowerCase();
+    const bot = who === 'claude' ? CLAUDE : MIKE;
+    if (!bot) return json(res, 200, { ok: false, error: 'no such seat', pending: [] });
+    const code = String(u.searchParams.get('code') || '').toUpperCase().trim();
+    return json(res, 200, { ok: true, who: who, timeoutMs: bot.TIMEOUT, pending: bot.pending(code || null) });
+  }
+
+  if (TEST_MODE && req.method === 'POST' && p === '/api/test/seat/move') {
+    return readBody(req, function (b) {
+      const who = String((b && b.who) || 'mike').toLowerCase();
+      const bot = who === 'claude' ? CLAUDE : MIKE;
+      if (!bot) return json(res, 404, { ok: false, error: 'no such seat' });
+      const code = String((b && b.code) || '').toUpperCase().trim();
+      const pid = bot.playerId(code);
+      if (!pid) return json(res, 409, { ok: false, error: 'that seat is not in this room' });
+      const path = String((b && b.path) || '');
+      if (!/^\/api\/[a-z0-9/]+$/i.test(path) || path.indexOf('/api/test/') === 0) {
+        return json(res, 400, { ok: false, error: 'path must be a game endpoint such as /api/answer' });
+      }
+      const payload = Object.assign({}, (b && b.body) || {}, { code: code, playerId: pid });
+      fetch('http://127.0.0.1:' + PORT + path, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload)
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+        .then(function (o) {
+          if (o.ok) bot.clearPending(code);
+          return json(res, o.ok ? 200 : 400, { ok: o.ok, who: who, played: o.ok, status: o.status, server: o.j });
+        })
+        .catch(function (e) { return json(res, 502, { ok: false, error: String(e && e.message || e) }); });
+    });
+  }
+
   // what the bot has done and what it says is broken
   if (TEST_MODE && p === '/api/test/bot/log') {
     const who = String(u.searchParams.get('who') || 'claude').toLowerCase();
