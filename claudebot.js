@@ -18,7 +18,9 @@ function makeBot(opts) {
   const seen = new Set();          // de-duplicate identical log lines
   const streams = new Map();       // code -> AbortController for the bot's own event stream
   const pending = new Map();       // "who:code" -> { at, game, turnKey, state }
-  const TIMEOUT = 20000;           // a seat that hears nothing passes after this
+  // how long a seat waits for a real move before it passes. Long enough for a person to read
+  // the request and answer; changeable at runtime, no deploy needed
+  let timeoutMs = Number(process.env.SEAT_TIMEOUT_MS || 120000);
 
   function say(code, line, kind) {
     const key = code + '|' + line;
@@ -109,7 +111,7 @@ function makeBot(opts) {
         pending.set(pkey, { at: Date.now(), game: game, turnKey: key, state: room.state || null });
         return;
       }
-      if (Date.now() - cur.at < TIMEOUT) return;      // still waiting
+      if (Date.now() - cur.at < timeoutMs) return;     // still waiting
       pending.delete(pkey);                            // nobody answered: the fallback plays
     }
     if (!handler) {
@@ -322,13 +324,14 @@ function makeBot(opts) {
       const out = [];
       pending.forEach(function (v, k) {
         if (code && k.split(':')[1] !== code) return;
-        out.push({ who: k.split(':')[0], code: k.split(':')[1], game: v.game, waitingMs: Date.now() - v.at, timeoutMs: TIMEOUT, state: v.state });
+        out.push({ who: k.split(':')[0], code: k.split(':')[1], game: v.game, waitingMs: Date.now() - v.at, timeoutMs: timeoutMs, state: v.state });
       });
       return out;
     },
     clearPending: function (code) { pending.delete(who.name + ':' + code); },
     playerId: function (code) { const b = bots.get(code); return b ? b.playerId : null; },
-    TIMEOUT: TIMEOUT
+    timeoutMs: function () { return timeoutMs; },
+    setTimeoutMs: function (ms) { if (ms > 0) timeoutMs = Math.min(900000, Math.max(5000, Math.round(ms))); return timeoutMs; }
   };
 }
 module.exports = { makeBot: makeBot, BOTS: BOTS };
