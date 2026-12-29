@@ -5384,21 +5384,50 @@ setInterval(function () {
       done = true;
       json(res, 200, { video: id, title: watchTitleClean(title), channel: watchTitleClean(channel), dur: Math.max(0, Math.min(36000, Number(dur) || 0)) });
     };
+    // the player response carries the duration as well as the title and the channel
+    const pbody = JSON.stringify({ videoId: id, context: { client: { clientName: 'WEB', clientVersion: '2.20240101.00.00', hl: 'en', gl: 'US' } } });
     try {
-      const r2 = https.get(target, { timeout: 5000 }, function (resp2) {
-        let body2 = '';
-        resp2.setEncoding('utf8');
-        resp2.on('data', function (c) { body2 += c; if (body2.length > 30000) { try { resp2.destroy(); } catch (e) {} } });
-        resp2.on('end', function () {
-          let title = '', channel = '';
-          try { const j = JSON.parse(body2); title = j.title || ''; channel = j.author_name || ''; } catch (e) {}
-          finish(title, channel, 0);
+      const pr = https.request('https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8&prettyPrint=false', {
+        method: 'POST',
+        timeout: 6000,
+        headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(pbody), 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36' }
+      }, function (resp3) {
+        let buf3 = '';
+        resp3.setEncoding('utf8');
+        resp3.on('data', function (c) { buf3 += c; if (buf3.length > 400000) { try { resp3.destroy(); } catch (e) {} } });
+        resp3.on('end', function () {
+          let title = '', channel = '', dur = 0;
+          try {
+            const vd = (JSON.parse(buf3) || {}).videoDetails || {};
+            title = vd.title || '';
+            channel = vd.author || '';
+            dur = Number(vd.lengthSeconds) || 0;
+          } catch (e) {}
+          if (title) return finish(title, channel, dur);
+          oembed();
         });
       });
-      r2.on('error', function () { finish(''); });
-      r2.on('timeout', function () { try { r2.destroy(); } catch (e) {} finish(''); });
-    } catch (e) { finish(''); }
+      pr.on('error', function () { oembed(); });
+      pr.on('timeout', function () { try { pr.destroy(); } catch (e) {} oembed(); });
+      pr.write(pbody); pr.end();
+    } catch (e) { oembed(); }
     return;
+    function oembed() {
+      try {
+        const r2 = https.get(target, { timeout: 5000 }, function (resp2) {
+          let body2 = '';
+          resp2.setEncoding('utf8');
+          resp2.on('data', function (c) { body2 += c; if (body2.length > 30000) { try { resp2.destroy(); } catch (e) {} } });
+          resp2.on('end', function () {
+            let title = '', channel = '';
+            try { const j = JSON.parse(body2); title = j.title || ''; channel = j.author_name || ''; } catch (e) {}
+            finish(title, channel, 0);
+          });
+        });
+        r2.on('error', function () { finish(''); });
+        r2.on('timeout', function () { try { r2.destroy(); } catch (e) {} finish(''); });
+      } catch (e) { finish(''); }
+    }
   }
 
   if (req.method === 'POST' && p === '/api/rtc') {
