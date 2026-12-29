@@ -745,6 +745,7 @@ function render(st) {
   if (typeof roomChatPaint === 'function') roomChatPaint();
   if (typeof callPaint === 'function') callPaint();
   if (typeof sndApply === 'function') sndApply();
+  if (typeof chatExtrasPaint === 'function') chatExtrasPaint();
   // inside a room the watch lobby is gone: it is the room, not the door
   if (S.code) {
     var lbx = $('watchLobby');
@@ -1570,7 +1571,66 @@ if ($('wrSheetOpen')) $('wrSheetOpen').onclick = function () {
 if ($('wrScrim')) $('wrScrim').onclick = function () { document.body.classList.remove('watchsheet'); };
 if ($('chatPlus')) $('chatPlus').onclick = function () { document.body.classList.add('watchsheet'); };
 if ($('chatGift')) $('chatGift').onclick = function () { document.body.classList.add('watchsheet'); };
-if ($('chatEmoji')) $('chatEmoji').onclick = function () { var i = $('chatInput'); if (i) i.focus(); };
+function chatExtrasPaint() {
+  var inWatch = document.body.classList.contains('watchroom');
+  ['chatPlus', 'chatGift'].forEach(function (id) {
+    var b = $(id);
+    if (b) b.classList.toggle('hidden', !inWatch);
+  });
+}
+chatExtrasPaint();
+// the smiley opens a real picker and drops the emoji where the cursor is
+var EMOJI_SET = ('\u{1F600} \u{1F604} \u{1F602} \u{1F973} \u{1F60D} \u{1F60E} \u{1F914} \u{1F634} '
+  + '\u{1F97A} \u{1F62D} \u{1F605} \u{1F643} \u{1F609} \u{1F607} \u{1F929} \u{1F61C} '
+  + '\u2764\uFE0F \u{1F525} \u2728 \u{1F389} \u{1F37F} \u{1F3A5} \u{1F3B5} \u{1F3AE} '
+  + '\u{1F3B2} \u{1F3C6} \u{1F44F} \u{1F64C} \u{1F44D} \u{1F44E} \u{1F4AF} \u{1F91D} '
+  + '\u{1F631} \u{1F92F} \u{1F976} \u{1F608} \u{1F480} \u{1F921} \u{1F37B} \u{1F355} '
+  + '\u2615 \u26A1 \u{1F4A5} \u{1F440} \u{1F440}').split(' ');
+function chatEmojiBuild() {
+  var pop = $('chatEmojiPop');
+  if (!pop || pop.childNodes.length) return;
+  EMOJI_SET.forEach(function (e) {
+    if (!e) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = e;
+    b.addEventListener('click', function (ev) {
+      if (ev) ev.preventDefault();
+      var i = $('chatInput');
+      if (!i) return;
+      var st = i.selectionStart == null ? i.value.length : i.selectionStart;
+      var en = i.selectionEnd == null ? i.value.length : i.selectionEnd;
+      i.value = i.value.slice(0, st) + e + i.value.slice(en);
+      var caret = st + e.length;
+      try { i.setSelectionRange(caret, caret); } catch (err) {}
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      i.focus();
+    });
+    pop.appendChild(b);
+  });
+}
+function chatEmojiToggle(force) {
+  var pop = $('chatEmojiPop'), btn = $('chatEmoji');
+  if (!pop) return;
+  chatEmojiBuild();
+  var open = (typeof force === 'boolean') ? force : pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !open);
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+if ($('chatEmoji')) $('chatEmoji').onclick = function (ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  chatEmojiToggle();
+};
+document.addEventListener('click', function (ev) {
+  var pop = $('chatEmojiPop');
+  if (!pop || pop.classList.contains('hidden')) return;
+  var t = ev.target;
+  if (pop.contains(t) || (t && t.closest && t.closest('#chatEmoji'))) return;
+  chatEmojiToggle(false);
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') chatEmojiToggle(false);
+});
 if ($('chatMic')) $('chatMic').onclick = function () { try { if (typeof startCall === 'function' && !CALL.on) startCall(); } catch (e) {} };
 if ($('watchBigPill')) $('watchBigPill').onclick = function () { var b = $('watchFull'); if (b) b.click(); };
 if ($('rulesAgree')) $('rulesAgree').onclick = function () { if (!$('rulesAgree').disabled) rulesAgree(); };
@@ -5527,9 +5587,34 @@ function callPaint() {
     b.title = on ? 'End the call' : 'Start the call';
   });
 }
+function callViewVisible() {
+  var st = $('callStrip');
+  if (!st || st.classList.contains('hidden')) return false;
+  if (document.body.classList.contains('cam-hidden')) return false;
+  var tiles = st.querySelectorAll('div[id^="tile-"]');
+  for (var i = 0; i < tiles.length; i++) {
+    var b = tiles[i].getBoundingClientRect();
+    if (b.width > 4 && b.height > 4) return true;
+  }
+  return false;
+}
+function callShow() {
+  var st = $('callStrip'), bar = $('callBar');
+  if (st) st.classList.remove('hidden');
+  if (bar) bar.classList.remove('hidden');
+  document.body.classList.remove('cam-hidden');
+  document.body.classList.remove('call-light');
+  if (typeof wrViewPaint === 'function') wrViewPaint();
+  if (typeof watchFloatTick === 'function') watchFloatTick();
+  callPaint();
+}
 function callToggle() {
-  if (typeof CALL !== 'undefined' && CALL.on) endCall();
-  else startCall();
+  if (typeof CALL === 'undefined') return;
+  // a call that is on but out of sight comes back when the icon is pressed; only a call the
+  // person can actually see gets ended by the same button
+  if (!CALL.on) { startCall(); return; }
+  if (!callViewVisible()) { callShow(); return; }
+  endCall();
 }
 function celebrate() {
   Sfx.cheer();
