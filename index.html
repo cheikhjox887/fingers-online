@@ -2499,7 +2499,7 @@ function actSync(st) {
     var items = [];
     if (w.video) items.push({ video: w.video, title: w.title || 'Now playing', by: w.by || '', channel: w.channel || '', dur: w.dur || 0, current: true });
     (w.queue || []).forEach(function (q) { items.push({ video: q.video, id: q.id, title: q.title || q.video, by: q.by || '', channel: q.channel || '', dur: q.dur || 0, current: false }); });
-    var sig = items.map(function (i) { return (i.id || 'cur') + (i.title || ''); }).join('|') + ':' + (w.playing ? 'p' : 'x') + ':' + items.length;
+    var sig = items.map(function (i) { return (i.id || 'cur') + (i.title || '') + (i.channel || '') + (i.dur || ''); }).join('|') + ':' + (w.playing ? 'p' : 'x') + ':' + items.length;
     if (box.getAttribute('data-sig') !== sig) {
       box.setAttribute('data-sig', sig);
       box.innerHTML = '';
@@ -12488,7 +12488,7 @@ body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom .wr-live-exit{display:
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
-body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams{display:none!important}
+body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams,body.watchroom:not(.incall) #watchSheet #watchModeBtn{display:none!important}
 body.watchroom #watchSheet #callBar #camBtn{order:1}
 body.watchroom #watchSheet #callBar #liveBtn{order:2}
 body.watchroom #watchSheet #callBar #micBtn{order:3}
@@ -12548,7 +12548,7 @@ body.watchroom #watchSheet #callBar #hangBtn{width:42px!important;height:42px!im
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
-body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams{display:none!important}
+body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams,body.watchroom:not(.incall) #watchSheet #watchModeBtn{display:none!important}
 
 body.watchroom #actWrap{order:2;display:flex;flex-direction:column;gap:10px;margin-top:8px}
 body.watchroom #actTabs{display:flex;gap:8px;padding:2px}
