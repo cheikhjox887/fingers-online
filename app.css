@@ -2208,3 +2208,17 @@ body.watchzoom.watchfull #watchStage{background:#0b0912!important}
     min-width:0!important;aspect-ratio:auto!important;transform:translate(-50%,-50%)!important;border:0!important}
   body.watchroom.watchzoom.watchfull #watchTap{position:absolute!important;inset:0!important}
 }
+/* Full on a landscape screen (desktop, laptop, a phone turned sideways): the stage is the
+   window and the player is sized to it, so the picture is not a box with dead space around
+   it. The video letterboxes inside the player when the window is not 16:9, which is the
+   only thing that keeps the picture whole. */
+@media (orientation: landscape){
+  body.watchroom.watchzoom.watchfull #watchStage{position:fixed!important;inset:0!important;
+    width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+    min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+    transform:none!important;overflow:hidden!important;background:#0b0912!important;z-index:90!important}
+  body.watchroom.watchzoom.watchfull #watchStage #ytPlayer{position:absolute!important;left:0!important;top:0!important;
+    width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;
+    aspect-ratio:auto!important;transform:none!important;border:0!important}
+  body.watchroom.watchzoom.watchfull #watchStage #watchTap{position:absolute!important;inset:0!important}
+}
