@@ -1607,7 +1607,8 @@ function emojiInsert(e) {
 function emojiCatSync() {
   var strip = $('emojiCats'), grid = $('emojiGrid');
   if (!strip || !grid) return;
-  var y = grid.scrollTop + 4, act = 0;
+  if (!grid.clientHeight) return;          // not laid out yet: no active category to claim
+  var y = grid.scrollTop + 12, act = 0;
   for (var ci = 0; ci < EMOJI_CATS.length; ci++) {
     var c = grid.children[EMOJI_CATS[ci].__start];
     if (c && c.offsetTop <= y) act = ci;
@@ -1702,7 +1703,8 @@ function emojiPlace() {
   pop.style.setProperty('max-height', h + 'px', 'important');
   pop.style.setProperty('top', Math.round(top - br.top) + 'px', 'important');
   pop.style.setProperty('bottom', 'auto', 'important');
-  pop.scrollTop = 0;
+  if (grid) grid.scrollTop = 0;
+  emojiCatSync();
   return true;
 }
 function chatEmojiToggle(force) {
