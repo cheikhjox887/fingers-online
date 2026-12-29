@@ -3169,12 +3169,12 @@ function watchRoute() {
   var on = h.indexOf('#watch') === 0;
   // a watch link must not be swallowed by a game room this phone was still in
   if (on && S.code && S.roomGame !== 'watch') {
+    // the phone was still sitting in a game room: drop it and boot again straight into the
+    // watch lobby, so no game socket or state can follow us in
     try { if (S.es) S.es.close(); } catch (e) {}
-    S.code = ''; S.playerId = ''; S.roomGame = '';
     try { localStorage.removeItem('fingers'); } catch (e) {}
-    $('roomView').classList.add('hidden');
-    $('joinView').classList.remove('hidden');
-    document.body.classList.remove('watchroom');
+    S.code = ''; S.playerId = ''; S.roomGame = '';
+    if (!window.__watchRebooted) { window.__watchRebooted = 1; location.replace('/' + h); return; }
   }
   // #watch/CODE is the shareable link for a watch room
   var deep = (h.indexOf('#watch/') === 0) ? h.slice(7).toUpperCase() : '';
