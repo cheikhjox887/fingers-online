@@ -2578,10 +2578,13 @@ function watchRoomOrder(st) {
     if (sheet.parentNode !== rv) rv.appendChild(sheet);
     var sTools = $('watchSheetTools');
     if (!sTools) { sTools = document.createElement('div'); sTools.id = 'watchSheetTools'; sheet.insertBefore(sTools, sheet.firstChild); }
-    ['watchQueueCard', 'watchAddCard', 'watchLocalCard'].forEach(function (id) {
-      var el = $(id);
-      if (el && el.parentNode !== sheet) sheet.appendChild(el);
-    });
+    // once the activity panel exists the cards belong inside its tabs, not loose in the sheet
+    if (!document.getElementById('actWrap')) {
+      ['watchQueueCard', 'watchAddCard', 'watchLocalCard'].forEach(function (id) {
+        var el = $(id);
+        if (el && el.parentNode !== sheet) sheet.appendChild(el);
+      });
+    }
     var cb = $('callBar');
     if (cb && cb.parentNode !== sheet) sheet.appendChild(cb);
     if (!document.getElementById('callRows') && cb) {
@@ -12455,6 +12458,7 @@ body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom .wr-live-exit{display:
 #liveShare #lsBack{margin-top:4px;background:none;border:0;color:#abacb2;font-size:13px;font-weight:600;text-decoration:underline;padding:10px}
 /* the four call controls, 42 circles, 80 between centres, end call the only red */
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
+body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #callBar #camBtn{order:1}
 body.watchroom #watchSheet #callBar #liveBtn{order:2}
 body.watchroom #watchSheet #callBar #micBtn{order:3}
@@ -12512,6 +12516,7 @@ body.watchroom #watchSheet #callBar:not(.hidden){gap:38px!important;justify-cont
 body.watchroom #watchSheet #callBar .btn{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;border-radius:999px!important;padding:0!important}
 body.watchroom #watchSheet #callBar #hangBtn{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;border-radius:12px!important}
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
+body.watchroom #watchSheet #watchQueueCard{display:none!important}
 
 body.watchroom #actWrap{order:2;display:flex;flex-direction:column;gap:10px;margin-top:8px}
 body.watchroom #actTabs{display:flex;gap:8px;padding:2px}
