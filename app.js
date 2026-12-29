@@ -2424,7 +2424,7 @@ function callPosApply() {
   if (!st || !st.classList.contains('floatcall')) return;
   // in Big and Full the call is a docked row under the movie, not a floating panel:
   // a saved corner position must never pull it back over the picture
-  if (document.body.classList.contains('watchzoom')) {
+  if (document.body.classList.contains('watchzoom') && !document.body.classList.contains('callview')) {
     ['left', 'top', 'right', 'bottom'].forEach(function (k) { st.style.removeProperty(k); });
     return;
   }
@@ -2444,6 +2444,7 @@ function callPosApply() {
 // a tap on empty space puts the call back to thumbnails
 document.addEventListener('click', function (ev) {
   if (!CALL.on) return;
+  if (document.body.classList.contains('watchroom')) return;   // the movie takes the tap
   var t = ev.target;
   if (t && t.closest && (t.closest('#callStrip') || t.closest('#callBar'))) return;
   callTileHide();
@@ -2531,6 +2532,11 @@ function watchToolsSync(on) {
       + ' ' + (lockOn ? ccT('Everyone', 'الكل') : ccT('Host only', 'المضيف'));
     mb.setAttribute('aria-label', lockOn ? 'Anyone can control playback' : 'Only the host controls playback');
   }
+  // in Big and Full the call becomes the same draggable square the game rooms use
+  var inWatchZoom = !!(document.body.classList.contains('watchroom') && document.body.classList.contains('watchzoom'));
+  var callOnNow = !!(typeof CALL !== 'undefined' && CALL.on);
+  document.body.classList.toggle('callview', !!(inWatchZoom && callOnNow));
+  if (inWatchZoom && callOnNow && window.callSquarePlace) window.callSquarePlace();
   var qb = $('watchQueueBtn');
   if (qb) qb.classList.toggle('hidden', !WATCH_ZOOM);
   var cams = $('watchCams');
