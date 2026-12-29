@@ -3130,7 +3130,8 @@ $('createBtn').onclick = function () {
   if (!storedDob()) { needAge(function () { $('createBtn').click(); }); return; }
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
-  var isPublic = CREATE_PUBLIC;
+  // a watch room started from its own lobby is listed on that lobby, so it is public by default
+  var isPublic = (GAME === 'watch') ? true : CREATE_PUBLIC;
   post('/api/create', { dob: storedDob(), device: deviceId(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: '', roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needAge) { needAge(function () { $('createBtn').click(); }); return; }
@@ -3166,6 +3167,15 @@ function watchTeardown() {
 function watchRoute() {
   var h = location.hash || '';
   var on = h.indexOf('#watch') === 0;
+  // a watch link must not be swallowed by a game room this phone was still in
+  if (on && S.code && S.roomGame !== 'watch') {
+    try { if (S.es) S.es.close(); } catch (e) {}
+    S.code = ''; S.playerId = ''; S.roomGame = '';
+    try { localStorage.removeItem('fingers'); } catch (e) {}
+    $('roomView').classList.add('hidden');
+    $('joinView').classList.remove('hidden');
+    document.body.classList.remove('watchroom');
+  }
   // #watch/CODE is the shareable link for a watch room
   var deep = (h.indexOf('#watch/') === 0) ? h.slice(7).toUpperCase() : '';
   var lb = $('watchLobby');
