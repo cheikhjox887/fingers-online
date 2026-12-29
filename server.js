@@ -2739,16 +2739,19 @@ function watchCmdApply(room, me, c) {
   const now = Date.now();
   const type = String(c.type || '');
   if (type === 'play') {
-    w.anchorPos = watchPos2(w, now); w.anchorAt = now; w.resume = true;
-    w.state = 'SCHEDULED'; w.startAt = now + 700;
+    // the timeline is PLAYING from the start instant, not from the tap: a pause later must be
+    // able to read the room's real position instead of falling back to the anchor of zero
+    w.anchorPos = watchPos2(w, now); w.anchorAt = now + 700; w.resume = true;
+    w.state = 'PLAYING'; w.startAt = now + 700;
   } else if (type === 'pause') {
     w.anchorPos = watchPos2(w, now); w.anchorAt = now; w.resume = false; w.startAt = 0;
     w.state = 'PAUSED';
   } else if (type === 'seek') {
     const pos = Math.max(0, Math.min(86400, Number(c.pos) || 0));
-    w.anchorPos = pos; w.anchorAt = now; w.startAt = now + 1500;
+    w.anchorPos = pos; w.anchorAt = now + 1500; w.startAt = now + 1500;
     w.resume = (w.state === 'PLAYING' || w.state === 'SCHEDULED');
-    w.state = w.resume ? 'SCHEDULED' : 'PAUSED';
+    w.state = w.resume ? 'PLAYING' : 'PAUSED';
+    if (!w.resume) w.anchorAt = now;
   } else if (type === 'skip' || type === 'prev' || type === 'pick') {
     const q = w.queue || [];
     if (q.length) {
@@ -2757,7 +2760,7 @@ function watchCmdApply(room, me, c) {
       else if (type === 'skip') i = Math.min(q.length - 1, i + 1);
       else i = Math.max(0, i - 1);
       w.index = i; w.video = q[i].id || q[i].video || ''; w.title = q[i].title || '';
-      w.anchorPos = 0; w.anchorAt = now; w.startAt = now + 1500; w.resume = true; w.state = 'SCHEDULED';
+      w.anchorPos = 0; w.anchorAt = now + 1500; w.startAt = now + 1500; w.resume = true; w.state = 'PLAYING';
     }
   } else {
     return false;
