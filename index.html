@@ -2601,7 +2601,9 @@ function render(st) {
       if (p.id === S.playerId) {
         try { muted = !!(typeof CALL !== 'undefined' && CALL.on && CALL.micOn === false); } catch (e) { muted = false; }
       }
-      wmic.textContent = muted ? '\u{1F507}' : '\u{1F3A4}';
+      wmic.innerHTML = muted
+        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16"/><path d="M9 5.5a3 3 0 0 1 6 0v5"/><path d="M6 11a6 6 0 0 0 9 5"/><path d="M12 17v3"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v3"/></svg>';
       wmic.setAttribute('aria-label', muted ? 'Microphone off' : 'Microphone on');
       if (st.host === p.id) {
         var wc = document.createElement('div');
@@ -3594,7 +3596,10 @@ function watchToolsSync(on) {
     var isHost = !!(S.state && S.state.host === S.playerId);
     mb.classList.toggle('hidden', !isHost || !stw.video);
     var lockOn = (String(stw.mode || 'host') === 'everyone');
-    mb.textContent = lockOn ? ccT('\u{1F513} Everyone', '\u{1F513} الكل') : ccT('\u{1F512} Host only', '\u{1F512} المضيف');
+    mb.innerHTML = (lockOn
+      ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>')
+      + ' ' + (lockOn ? ccT('Everyone', 'الكل') : ccT('Host only', 'المضيف'));
     mb.setAttribute('aria-label', lockOn ? 'Anyone can control playback' : 'Only the host controls playback');
   }
   var qb = $('watchQueueBtn');
