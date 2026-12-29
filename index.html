@@ -2613,7 +2613,7 @@ function rulesSync(st) {
       row.appendChild(n); row.appendChild(b);
       list.appendChild(row);
     });
-    setTimeout(rulesScrollCheck, 60);
+    rulesReset();
   }
   if ($('chatInput')) {
     $('chatInput').placeholder = "You must complete a few more steps before you can talk.";
@@ -2624,18 +2624,37 @@ function rulesSync(st) {
     $('chatSend').classList.add('complete');
   }
 }
+var RULES_ARM = null;
+function rulesAtEnd() {
+  var l = $('rulesList');
+  if (!l) return false;
+  return l.scrollHeight - l.scrollTop - l.clientHeight <= 6;
+}
+function rulesReset() {
+  if (RULES_ARM) { clearTimeout(RULES_ARM); RULES_ARM = null; }
+  var b = $('rulesAgree');
+  if (b) b.disabled = true;
+}
+// the button only unlocks after a real gesture at the end of the list plus a short dwell,
+// so a wide screen where every rule already fits still asks for a read
+function rulesArm() {
+  var b = $('rulesAgree');
+  if (!b || !b.disabled || RULES_ARM) return;
+  if (!rulesAtEnd()) return;
+  RULES_ARM = setTimeout(function () {
+    RULES_ARM = null;
+    var x = $('rulesAgree');
+    if (x) x.disabled = false;
+  }, 500);
+}
 function rulesScrollCheck() {
-  var list = $('rulesList');
-  var btn = $('rulesAgree');
-  if (!list || !btn) return;
-  var atEnd = list.scrollHeight - list.scrollTop - list.clientHeight <= 6;
-  btn.disabled = !atEnd;
+  if (!rulesAtEnd()) rulesReset();
 }
 function rulesOpen() {
   var gate = $('rulesGate');
   if (!gate) return;
   gate.classList.remove('hidden');
-  setTimeout(rulesScrollCheck, 60);
+  rulesReset();
 }
 function rulesAgree() {
   post('/api/rules/agree', { code: S.code, playerId: S.playerId }).then(function (r) {
@@ -3651,7 +3670,12 @@ if ($('chatEmoji')) $('chatEmoji').onclick = function () { var i = $('chatInput'
 if ($('chatMic')) $('chatMic').onclick = function () { try { if (typeof startCall === 'function' && !CALL.on) startCall(); } catch (e) {} };
 if ($('watchBigPill')) $('watchBigPill').onclick = function () { var b = $('watchFull'); if (b) b.click(); };
 if ($('rulesAgree')) $('rulesAgree').onclick = function () { if (!$('rulesAgree').disabled) rulesAgree(); };
-if ($('rulesList')) $('rulesList').addEventListener('scroll', rulesScrollCheck);
+if ($('rulesList')) $('rulesList').addEventListener('scroll', function () { rulesScrollCheck(); rulesArm(); });
+if ($('rulesGate')) {
+  ['wheel', 'touchmove', 'keydown'].forEach(function (ev) {
+    $('rulesGate').addEventListener(ev, function () { rulesArm(); }, { passive: true });
+  });
+}
 if ($('rulesBack')) $('rulesBack').onclick = function () { RULES_DISMISSED = true; var g = $('rulesGate'); if (g) g.classList.add('hidden'); };
 if ($('lsStop')) $('lsStop').onclick = function () { stopLive(); };
 if ($('lsBack')) $('lsBack').onclick = function () { hideShare(); };
@@ -12697,6 +12721,29 @@ body.rulespending #chatInput{color:#abacb2}
 body.watchroom.rulespending #chatSend{display:flex!important;width:auto!important;height:38px!important;padding:0 14px!important;border-radius:19px!important;font-size:0!important}
 body.watchroom.rulespending #chatSend::after{content:'Complete';font-size:14px;font-weight:600;color:#fff}
 body.watchroom.rulespending #chatGift,body.watchroom.rulespending #chatEmoji,body.watchroom.rulespending #chatMic{display:none!important}
+</style>
+<style id="wrDesk">
+/* ===== wide screens: the watch room is a desktop room, video left and chat right =====
+   Below 900px nothing here applies and the phone layout is exactly as it was. */
+@media (min-width:900px){
+  body.watchroom #roomView{display:grid!important;grid-template-columns:minmax(0,1fr) 400px!important;
+    grid-template-rows:calc(57px + env(safe-area-inset-top,0px)) minmax(0,1fr)!important;flex-direction:row!important}
+  body.watchroom #wrHead{grid-column:1 / -1!important;grid-row:1!important}
+  body.watchroom:not(.watchzoom) #watchView{grid-column:1!important;grid-row:2!important;
+    overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important}
+  /* cap the stage by the height left over after the transport, the title and a row of tiles */
+  body.watchroom:not(.watchzoom) #watchStage{width:min(100% - 32px,calc((100dvh - 320px) * 16 / 9))!important;
+    margin:16px auto 0!important}
+  body.watchroom #chatCard{grid-column:2!important;grid-row:2!important;order:0!important;
+    height:auto!important;min-height:0!important;border-left:1px solid #2d2d32!important}
+  body.watchroom #chatList{padding:12px 16px 6px!important}
+}
+/* the rules screen reads as a block in the middle instead of a banner across the window */
+@media (min-width:900px){
+  #rulesGate{align-items:center!important}
+  #rulesGate .rg-top,#rulesGate .rg-head,#rulesGate .rg-card,#rulesGate .rg-help,#rulesGate #rulesAgree{width:100%!important;max-width:720px!important;align-self:center!important}
+  #rulesGate .rg-card{max-height:min(56dvh,520px)!important}
+}
 </style>
 </body>
 </html>
