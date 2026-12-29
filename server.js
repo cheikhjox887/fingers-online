@@ -2938,6 +2938,8 @@ const server = http.createServer(function (req, res) {
       const isPublic = !!b.public;
       const code = isPublic ? newPublicCode() : newCode();
       const room = newRoom(code, id);
+      // a room's kind is set once, at creation, and never changes: watch rooms are not games
+      room.kind = (b.game === 'watch') ? 'watch' : 'game';
       room.name = cleanRoomName(b.roomName) || (cleanName(b.name) || 'Host') + "'s room";
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
@@ -5434,7 +5436,7 @@ setInterval(function () {
       // a private room is not listed at all: the code or the invite link is the only way in
       if (!r.public) return;
       // watch rooms are their own thing and are listed on their own screen
-      if (r.game === 'watch') return;
+      if (r.kind !== 'game') return;
       list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false });
     });
     list.sort(function (a, b) { return b.players - a.players; });
@@ -5444,7 +5446,7 @@ setInterval(function () {
   if (req.method === 'GET' && p === '/api/watch/list') {
     const list = [];
     rooms.forEach(function (r) {
-      if (r.game !== 'watch') return;
+      if (r.kind !== 'watch' && r.game !== 'watch') return;
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
       if (!r.public) return;
