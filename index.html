@@ -3164,7 +3164,8 @@ $('createBtn').onclick = function () {
     }
     S.code = r.body.code; S.playerId = r.body.playerId; S.name = n; S.pin = '';
     S.roomGame = r.body.game || GAME;
-    history.replaceState(null, '', (S.roomGame === 'watch') ? ('/#watch/' + S.code) : ('?room=' + S.code));
+    S.roomGame = (r.body && r.body.game) || S.roomGame;
+    history.replaceState(null, '', (String(S.roomGame || '') === 'watch') ? ('/#watch/' + S.code) : ('?room=' + S.code));
     remember();
     rememberRoom(S.code, roomName || (n + "'s room"), 'host', GAME, GAME === 'tod' ? MATURE : false, GAME === 'watch' ? 'Watch together' : GAME === 'tod' ? 'Truth or Dare' : GAME === 'escape' ? ('Escape \u00b7 ' + ((CHAPTER_META.filter(function (c) { return c.id === CHAPTER; })[0] || {}).title || 'Escape')) : CATS[CATEGORY].label);
     connect();
@@ -3216,9 +3217,17 @@ function watchRoute() {
     try { saved = (JSON.parse(localStorage.getItem('fingers-watch-name') || '""') || ''); } catch (e) { saved = ''; }
     if (saved && $('watchName') && !$('watchName').value) $('watchName').value = saved;
     if (deep && saved) { $('watchJoin').click(); }
-  } else if (S.code && S.roomGame === 'watch' && !on && !location.search) {
-    // leaving a watch room by any route tears the call and the player down
+  } else if (S.code && S.roomGame === 'watch' && !on) {
+    // leaving a watch room by any route tears the call and the player down and puts the
+    // person back on the watch lobby, never in a room with no picture
     watchTeardown();
+    try { if (S.es) S.es.close(); } catch (e) {}
+    S.code = ''; S.playerId = '';
+    try { localStorage.removeItem('fingers'); } catch (e) {}
+    var rv2 = $('roomView'); if (rv2) rv2.classList.add('hidden');
+    var lb2 = $('watchLobby'); if (lb2) lb2.classList.remove('hidden');
+    document.body.classList.remove('watchroom');
+    document.body.classList.add('watchlobby');
   }
 }
 function watchRoomsLoad() {
