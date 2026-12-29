@@ -2060,9 +2060,9 @@ body.cc-lock #roomCode{color:#F8F7F2!important;background:none!important;border:
       <div id="chatComposer" style="display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.07)">
         <button id="chatPlus" type="button" aria-label="Add a video">+</button>
         <input id="chatInput" class="grow" placeholder="Message this room" maxlength="240" autocomplete="off" style="margin:0">
-        <button id="chatGift" type="button" aria-label="Add a video">&#127873;</button>
-        <button id="chatEmoji" type="button" aria-label="Emoji">&#128522;</button>
-        <button id="chatMic" type="button" aria-label="Start the call">&#127908;</button>
+        <button id="chatGift" type="button" aria-label="Add a video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="4" rx="1"/><path d="M5 13v6.5A1.5 1.5 0 0 0 6.5 21h11A1.5 1.5 0 0 0 19 19.5V13"/><path d="M12 9v12"/><path d="M12 9S10.8 5 8.7 4.4A2.2 2.2 0 0 0 6.2 8c.6.7 2.4 1 5.8 1zM12 9s1.2-4 3.3-4.6A2.2 2.2 0 0 1 17.8 8c-.6.7-2.4 1-5.8 1z"/></svg></button>
+        <button id="chatEmoji" type="button" aria-label="Emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><circle cx="9.4" cy="9.9" r=".9" fill="currentColor" stroke="none"/><circle cx="14.6" cy="9.9" r=".9" fill="currentColor" stroke="none"/></svg></button>
+        <button id="chatMic" type="button" aria-label="Start the call"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></button>
         <button class="btn primary" id="chatSend" style="padding:10px 16px;font-size:14px">Send</button>
       </div>
     </div>
@@ -2407,6 +2407,21 @@ function watchRoomOrder(st) {
       var v = t.querySelector('video');
       var camOn = !!(v && getComputedStyle(v).visibility !== 'hidden' && v.style.display !== 'none');
       av.style.display = camOn ? 'none' : 'flex';
+      var ci = t.querySelector('.wr-tile-cam');
+      if (!ci) {
+        ci = document.createElement('div');
+        ci.className = 'wr-tile-cam';
+        ci.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8.5h9.5A1.5 1.5 0 0 1 15 10v4a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 14v-4A1.5 1.5 0 0 1 4 8.5z"/><path d="M15 11.2 20 8.6v6.8l-5-2.6"/><path d="M3 3l18 18"/></svg>';
+        t.appendChild(ci);
+      }
+      ci.style.display = camOn ? 'none' : 'flex';
+      if (!t.querySelector('.wr-tile-exp')) {
+        var ex = document.createElement('div');
+        ex.className = 'wr-tile-exp';
+        ex.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 4H4v5"/><path d="M15 20h5v-5"/><path d="M4 4l6 6"/><path d="M20 20l-6-6"/></svg>';
+        ex.onclick = function (ev) { ev.stopPropagation(); var w2 = document.getElementById('tile-' + p.id); if (w2) w2.click(); };
+        t.appendChild(ex);
+      }
       var nm = t.querySelector('.wr-tile-name');
       if (!nm) { nm = document.createElement('span'); nm.className = 'wr-tile-name'; t.appendChild(nm); }
       nm.textContent = p.name || 'Player';
@@ -12032,20 +12047,28 @@ body.watchroom #chatInput::placeholder{color:#abacb2;font-size:16px}
 body.watchroom #chatSend{display:none!important;position:absolute;right:26px;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:34px;height:34px;border-radius:999px!important;background:#5865f2!important;border:0!important;color:#fff!important;font-size:0!important;padding:0!important;align-items:center;justify-content:center;z-index:2;box-shadow:none!important}
 body.watchroom.chattyping #chatSend{display:flex!important}
 body.watchroom #chatSend::after{content:'\2191';font-size:18px;font-weight:800;color:#fff}
-body.watchroom #chatGift,body.watchroom #chatEmoji,body.watchroom #chatMic{display:none!important;position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
-body.watchroom #chatGift{left:271px;margin-left:-13px}
-body.watchroom #chatEmoji{left:314px;margin-left:-13px;font-size:20px}
-body.watchroom #chatMic{left:349px;margin-left:-13px}
+body.watchroom #chatGift,body.watchroom #chatEmoji,body.watchroom #chatMic{display:flex!important;position:absolute;top:calc(50% - (6px + env(safe-area-inset-bottom,0px)) / 2);transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;background:none;color:#abacb2;font-size:0;line-height:1;align-items:center;justify-content:center;z-index:2}
+body.watchroom #chatGift svg,body.watchroom #chatEmoji svg,body.watchroom #chatMic svg{width:22px;height:22px;fill:none;stroke:#abacb2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.watchroom #chatGift{left:271px!important;margin-left:-13px}
+body.watchroom #chatEmoji{left:314px!important;margin-left:-13px}
+body.watchroom #chatMic{left:349px!important;margin-left:-13px}
 body.watchroom.chattyping #chatGift,body.watchroom.chattyping #chatEmoji,body.watchroom.chattyping #chatMic{display:none}
 body.watchroom #chatInput{padding-right:104px!important}
 /* camera tiles: flat generated colour, centred avatar, name pill under it */
-body.watchroom #callStrip > div[id^="tile-"]{background:var(--wr-bg,#b1bafc)!important;position:relative!important;overflow:hidden!important;border:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+body.watchroom #callStrip > div[id^="tile-"]{background:var(--wr-bg,#b1bafc)!important;position:relative!important;overflow:hidden!important;border:0!important;display:flex!important;align-items:center!important;justify-content:center!important;aspect-ratio:175/190!important;width:auto!important;height:auto!important;min-height:0!important;border-radius:16px!important}
+body.watchroom #callStrip{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-content:start!important}
+body.watchroom #callStrip.wr-speaking{box-shadow:none!important}
+body.watchroom #callStrip > div[id^="tile-"].wr-speaking{box-shadow:inset 0 0 0 2px #3d9e60!important}
+body.watchroom .wr-tile-cam,body.watchroom .wr-tile-exp{position:absolute;width:24px;height:24px;border-radius:999px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:3}
+body.watchroom .wr-tile-cam{top:8px;left:8px}
+body.watchroom .wr-tile-exp{top:8px;right:8px;cursor:pointer}
+body.watchroom .wr-tile-cam svg,body.watchroom .wr-tile-exp svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.watchroom #callStrip > div[id^="tile-"] .cam-off{position:static!important;inset:auto!important;background:transparent!important;color:#1a1a1e!important;font-size:0!important;display:none!important}
 body.watchroom #callStrip > div[id^="tile-"] video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:16px!important}
 body.watchroom #callStrip > div[id^="tile-"] > div:not(.wr-tile-av):not(.cam-off){display:none!important}
-body.watchroom .wr-tile-av{width:34px;height:34px;border-radius:999px;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+body.watchroom .wr-tile-av{width:72px!important;height:72px!important;border-radius:999px;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 body.watchroom .wr-tile-av img,body.watchroom .wr-tile-av svg{width:100%!important;height:100%!important;border-radius:999px;display:block}
-body.watchroom .wr-tile-name{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:500;line-height:1;padding:4px 8px;border-radius:8px}
+body.watchroom .wr-tile-name{position:absolute;left:8px!important;bottom:8px!important;transform:none!important;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:500;line-height:1;padding:4px 8px;border-radius:8px}
 /* the sheet behind one control */
 #wrScrim{display:none;position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.55)}
 body.watchsheet #wrScrim{display:block}
