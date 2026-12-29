@@ -2483,6 +2483,7 @@ function watchToolsSync(on) {
     muteB.setAttribute('aria-pressed', isM ? 'true' : 'false');
   }
   if (typeof watchPlayBigSync === 'function') watchPlayBigSync();
+  if (typeof wrPlatformPaint === 'function') wrPlatformPaint();
   var nowCC = Date.now();
   if (!watchToolsSync.__cc || nowCC - watchToolsSync.__cc > 1500) { watchToolsSync.__cc = nowCC; watchCCSync(); }
   if (big) big.classList.add('hidden');   // the size cycler is the only size control now
@@ -4143,6 +4144,31 @@ if ($('wrSizeSeg')) {
     wrSizePaint();
   });
 }
+// what this device can really do: a button that cannot work is not shown at all
+var CAN_ROTATE = (function () {
+  try {
+    if (!screen.orientation || typeof screen.orientation.lock !== 'function') return false;
+    if (!(navigator.maxTouchPoints > 0)) return false;                  // a laptop screen does not turn
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return false;     // Safari has no lock
+    if (navigator.userAgent.indexOf('Macintosh') >= 0 && navigator.maxTouchPoints > 1) return false;
+    return true;
+  } catch (e) { return false; }
+})();
+var CAN_PIP = (function () {
+  try {
+    if (document.pictureInPictureEnabled) return true;
+    var v = document.createElement('video');
+    return typeof v.webkitSetPresentationMode === 'function';
+  } catch (e) { return false; }
+})();
+function wrPlatformPaint() {
+  var rot = $('wrRotate'), pip = $('wrPip');
+  if (rot) rot.classList.toggle('hidden', !CAN_ROTATE);
+  // a YouTube movie is a cross-origin frame: its picture in picture belongs to the player,
+  // so the button only exists for the phone's own video
+  var localPip = !!(CAN_PIP && watchSource() === 'local');
+  if (pip) pip.classList.toggle('hidden', !localPip);
+}
 // rotate: the orientation API where the browser has it, an honest answer where it does not
 if ($('wrRotate')) $('wrRotate').onclick = function () {
   var so = screen.orientation;
@@ -4165,11 +4191,14 @@ if ($('wrPip')) $('wrPip').onclick = function () {
   // a YouTube embed is a cross-origin iframe: its picture in picture is the player's own
   // control, and nothing on this page can ask for it. Say so instead of pretending.
   if (src === 'yt') { wrToast('Picture in picture is not available here. Use the player\u2019s own full screen.'); return; }
-  var v = document.querySelector('#watchStage video');
+  var v = $('watchLocalVideo') || document.querySelector('#watchStage video');
   if (v && v.requestPictureInPicture && document.pictureInPictureEnabled) {
     var p = v.requestPictureInPicture();
     if (p && p.catch) p.catch(function () { wrToast('Picture in picture was refused for this video.'); });
     return;
+  }
+  if (v && typeof v.webkitSetPresentationMode === 'function') {
+    try { v.webkitSetPresentationMode('picture-in-picture'); return; } catch (e) {}
   }
   wrToast('Picture in picture is not available on this phone.');
 };
@@ -4294,7 +4323,9 @@ function watchPlayBigSync() {
   var mediaOn = !!(w.video || (W.p && W.ready));
   var can = !!(S.state && S.state.host === S.playerId) || (w.mode === 'everyone');
   var playing = watchPlayingNow();
-  var show = !!(mediaOn && can && !playing && !W.localPaused);
+  var poster = $('watchPoster');
+  var posterUp = !!(poster && !poster.classList.contains('hidden'));
+  var show = !!(mediaOn && can && !playing && !W.localPaused && !posterUp);
   b.classList.toggle('hidden', !show);
   b.textContent = '\u25B6';
 }
