@@ -3158,13 +3158,31 @@ function startWatchRoom() {
 }
 // Watch Together is its own door and its own screen: the games never lead into it and it never
 // leads into a game. Its lobby lists watch rooms only.
+function watchTeardown() {
+  try { if (CALL.on) endCall(); } catch (e) {}
+  try { if (W.p && W.p.destroy) W.p.destroy(); } catch (e) {}
+  W.p = null; W.ready = false; W.video = ''; W.seenRev = 0;
+}
 function watchRoute() {
-  var on = location.hash === '#watch';
+  var h = location.hash || '';
+  var on = h.indexOf('#watch') === 0;
+  // #watch/CODE is the shareable link for a watch room
+  var deep = (h.indexOf('#watch/') === 0) ? h.slice(7).toUpperCase() : '';
   var lb = $('watchLobby');
   if (lb) lb.classList.toggle('hidden', !(on && !S.code));
   var jv = $('joinView');
   if (jv && !S.code) jv.classList.toggle('hidden', on);
-  if (on && !S.code) watchRoomsLoad();
+  if (on && !S.code) {
+    if (deep && $('watchCode')) $('watchCode').value = deep;
+    watchRoomsLoad();
+    var saved = '';
+    try { saved = (JSON.parse(localStorage.getItem('fingers-watch-name') || '""') || ''); } catch (e) { saved = ''; }
+    if (saved && $('watchName') && !$('watchName').value) $('watchName').value = saved;
+    if (deep && saved) { $('watchJoin').click(); }
+  } else if (S.code && S.roomGame === 'watch' && !on && !location.search) {
+    // leaving a watch room by any route tears the call and the player down
+    watchTeardown();
+  }
 }
 function watchRoomsLoad() {
   var box = $('watchRooms');
@@ -3194,6 +3212,7 @@ $('watchStart').onclick = function () {
   var nm = ($('watchName').value || '').trim();
   if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
   $('watchLobbyErr').textContent = '';
+  try { localStorage.setItem('fingers-watch-name', JSON.stringify(nm)); } catch (e) {}
   $('name').value = nm;
   setGame('watch');
   $('createBtn').click();
@@ -3204,6 +3223,7 @@ $('watchJoin').onclick = function () {
   if (!nm) { $('watchLobbyErr').textContent = ccT('Type a name first.', 'اكتب اسمك اول.'); $('watchName').focus(); return; }
   if (cd.length < 4) { $('watchLobbyErr').textContent = ccT('Type the room code.', 'اكتب كود الغرفة.'); return; }
   $('watchLobbyErr').textContent = '';
+  try { localStorage.setItem('fingers-watch-name', JSON.stringify(nm)); } catch (e) {}
   $('name').value = nm; $('code').value = cd;
   $('joinBtn').click();
 };
@@ -5244,6 +5264,7 @@ $('leaveBtn').onclick = function () {
 };
 if ($('roomLostHome')) $('roomLostHome').onclick = function () { leaveToHome(); };
 $('homeBtn').onclick = function () {
+  try { watchTeardown(); } catch (e) {}
   if (W.screen) stopScreenShare();
   if (CALL.on) endCall();
   if (S.es) S.es.close();
