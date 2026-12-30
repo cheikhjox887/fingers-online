@@ -698,6 +698,7 @@ function render(st) {
   if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
   try { customReviewSync(st); } catch (e) {}
+  try { if (window.SP) { window.SP.step(94); window.SP.leave(); } } catch (e) {}
   // the turn clock is the server's: keep the offset from this phone's clock so a phone that is
   // a few seconds fast or slow still shows the real time left
   if (st && typeof st.now === 'number' && st.now > 0) S.skew = st.now - Date.now();
@@ -11784,3 +11785,246 @@ langSet(LANG);
 
 
 window.__fingersBooted = true;
+try { if (window.SP) window.SP.step(72); } catch (e) {}
+
+
+/* ================= design: splash, New Year, home ================= */
+(function () {
+  var SP = { p: 0, gone: false };
+  function step(p) {
+    if (SP.gone) return;
+    SP.p = Math.max(SP.p, Math.min(100, p));
+    var b = document.getElementById('spBar');
+    if (b) b.style.width = SP.p + '%';
+  }
+  function leave() {
+    if (SP.gone) return;
+    SP.gone = true;
+    step(100);
+    var sp = document.getElementById('splash');
+    if (!sp) return;
+    // the mark and the wordmark travel into the home header instead of just fading
+    try {
+      var mark = document.getElementById('spMark'), tMark = document.querySelector('#joinView .brandmark');
+      var word = document.getElementById('spWord'), tWord = document.getElementById('brandWord');
+      if (mark && tMark) {
+        var a = mark.getBoundingClientRect(), b = tMark.getBoundingClientRect();
+        if (a.width && b.width) {
+          mark.style.transform = 'translate(' + ((b.left + b.width / 2) - (a.left + a.width / 2)).toFixed(1) + 'px,' +
+            ((b.top + b.height / 2) - (a.top + a.height / 2)).toFixed(1) + 'px) scale(' + (b.width / a.width).toFixed(3) + ')';
+        }
+      }
+      if (word && tWord) {
+        var w = word.getBoundingClientRect(), tw = tWord.getBoundingClientRect();
+        if (w.height && tw.height) {
+          word.style.transform = 'translate(' + ((tw.left + tw.width / 2) - (w.left + w.width / 2)).toFixed(1) + 'px,' +
+            ((tw.top + tw.height / 2) - (w.top + w.height / 2)).toFixed(1) + 'px) scale(' + (tw.height / w.height).toFixed(3) + ')';
+        }
+      }
+      var tag = sp.querySelector('.sp-tag'); if (tag) tag.style.opacity = '0';
+      var ny = document.getElementById('spNy'); if (ny) ny.style.opacity = '0';
+      var load = sp.querySelector('.sp-load'); if (load) load.style.opacity = '0';
+    } catch (e) {}
+    setTimeout(function () { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 430);
+  }
+  window.SP = { step: step, leave: leave };
+  step(14);
+  setTimeout(function () { step(36); }, 50);
+  // a splash must never hold the app hostage
+  setTimeout(function () { step(88); leave(); }, 2400);
+
+  // ---- the New Year line lives only around the holiday
+  function nyInfo() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var on = (now.getMonth() === 11 && now.getDate() >= 26) || (now.getMonth() === 0 && now.getDate() <= 2);
+    var target = (now.getMonth() === 0) ? new Date(y, 0, 1) : new Date(y + 1, 0, 1);
+    if (!on) target = new Date(y + 1, 0, 1);
+    return { on: on, year: target.getFullYear(), ms: target - now };
+  }
+  var ny = nyInfo();
+  var spNy = document.getElementById('spNy');
+  if (spNy) {
+    spNy.classList.toggle('hidden', !ny.on);
+    var yr = document.getElementById('spNyYear'); if (yr) yr.textContent = String(ny.year);
+  }
+  function nyTick() {
+    var i = nyInfo();
+    var b = document.getElementById('dhBanner');
+    if (b) b.classList.toggle('hidden', !i.on);
+    if (!i.on) return;
+    var s = Math.max(0, Math.floor(i.ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var el = document.getElementById('dhClock');
+    if (el) el.textContent = pad(h) + ':' + pad(m) + ':' + pad(sec);
+    var d = document.getElementById('dhBnDay'); if (d) d.textContent = 'to ' + i.year;
+  }
+  setInterval(nyTick, 1000); nyTick();
+
+  // ---- profile chip
+  function chip() {
+    var nm = (window.S && S.name) || (document.getElementById('name') && document.getElementById('name').value) || '';
+    nm = String(nm || '').trim();
+    var nameEl = document.getElementById('dhName');
+    if (nameEl) nameEl.textContent = nm || ccT('Set your name', '\u062d\u0637 \u0627\u0633\u0645\u0643');
+    var metaEl = document.getElementById('dhMeta');
+    if (metaEl) metaEl.textContent = nm ? ccT('ready to play', '\u062c\u0627\u0647\u0632 \u0646\u0644\u0639\u0628') : ccT('tap to set your name', '\u062f\u0648\u0633 \u0648\u062d\u0637 \u0627\u0633\u0645\u0643');
+    var av = document.getElementById('dhAv');
+    if (av) {
+      var photo = (window.S && S.photo) || '';
+      if (!photo) { try { photo = localStorage.getItem('fingers-photo') || ''; } catch (e) {} }
+      if (photo) { av.style.backgroundImage = 'url("' + photo + '")'; av.textContent = ''; }
+      else { av.style.backgroundImage = ''; av.textContent = nm ? nm.slice(0, 1).toUpperCase() : '?'; }
+    }
+  }
+  chip(); setInterval(chip, 1200);
+
+  // ---- the big card: the game, and a room waiting for you
+  var META = {
+    nhie: '2\u201312 players \u00b7 cards', tod: '2\u201312 players \u00b7 cards', xo: '2 players \u00b7 quick',
+    hang: '2 players \u00b7 words', odd: '2\u201310 players \u00b7 bluff', cc: '2\u20136 players \u00b7 about 5 min',
+    ccp: '2\u20136 players \u00b7 plus rules', ludo: '2\u20134 players \u00b7 board', sl: '2\u20134 players \u00b7 board',
+    c4: '2 players \u00b7 board', prop: '2\u20134 players \u00b7 board', bb: '2 players \u00b7 blocks',
+    ihj: '2\u201310 players \u00b7 words', escape: '2 players \u00b7 story', watch: 'one video, both phones'
+  };
+  function card() {
+    // the design home carries its own create and join, so the old bottom bar stays away
+    var hb = document.getElementById('homeBar');
+    if (hb && !document.body.classList.contains('inroom')) hb.classList.add('hidden');
+    var g = (window.GAME || 'nhie');
+    var nm = document.getElementById('dhGameName');
+    if (nm) {
+      var label = (typeof gameLabel === 'function') ? gameLabel(g) : g;
+      if (typeof LANG !== 'undefined' && LANG === 'ar') label = langLookup(label) || label;
+      nm.textContent = label;
+    }
+    var meta = document.getElementById('dhGameMeta');
+    if (meta) meta.textContent = ccT(META[g] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646');
+    var rooms = (typeof myRooms === 'function') ? myRooms() : [];
+    var gbox = document.getElementById('dhGames');
+    if (gbox && typeof GP_GAMES !== 'undefined' && !gbox.childNodes.length) {
+      GP_GAMES.forEach(function (g) {
+        if (g[0] === (window.GAME || 'nhie')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'dh-game'; b.textContent = g[1];
+        b.onclick = function () { try { setGame(g[0]); } catch (e) {} window.scrollTo(0, 0); };
+        gbox.appendChild(b);
+      });
+      var gn = document.getElementById('dhGamesNote');
+      if (gn) gn.textContent = (gbox.childNodes.length) + ' more';
+    }
+    var box = document.getElementById('dhRooms');
+    if (box) {
+      box.innerHTML = '';
+      rooms.slice(0, 3).forEach(function (r) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'dh-room';
+        var nm = (typeof gameLabel === 'function') ? gameLabel(r.game || 'nhie') : 'room';
+        row.innerHTML = '<b>' + String(r.code || '') + '</b><i>' + (r.name || nm) + '</i>';
+        row.onclick = function () { if (typeof openMyRoom === 'function') openMyRoom(r); };
+        box.appendChild(row);
+      });
+      var note = document.getElementById('dhRoomsNote');
+      if (note) note.textContent = rooms.length ? (rooms.length + (rooms.length === 1 ? ' room' : ' rooms')) : ccT('nothing yet', '\u0644\u0633\u0651\u0627\u062a \u0641\u064a\u0648\u0644\u0627');
+      var sec = document.getElementById('dhRoomsSec');
+      if (sec) sec.classList.toggle('hidden', !rooms.length);
+    }
+    var r = rooms && rooms.length ? rooms[0] : null;
+    var ret = document.getElementById('dhReturn'), acts = document.getElementById('dhActions');
+    if (ret && acts) {
+      ret.classList.toggle('hidden', !r);
+      acts.classList.toggle('hidden', !!r);
+      if (r) {
+        var code = document.getElementById('dhReturnCode'); if (code) code.textContent = r.code;
+        var rm = document.getElementById('dhReturnMeta');
+        if (rm) rm.textContent = ccT('your room is still open', '\u063a\u0631\u0641\u062a\u0643 \u0644\u0633\u0651\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629');
+        var back = document.getElementById('dhBack');
+        if (back && !back.__wired) { back.__wired = true; back.onclick = function () { var l = myRooms(); if (l.length) openMyRoom(l[0]); }; }
+      }
+    }
+  }
+  card(); setInterval(card, 1500);
+
+  // ---- the old home controls live behind the tabs, not on the first screen
+  function legacyBox() {
+    var jv = document.getElementById('joinView');
+    if (!jv) return null;
+    var box = document.getElementById('dhLegacy');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'dhLegacy';
+      box.className = 'dh-legacy hidden';
+      var keepIds = { dhBanner: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesSec: 1 };
+      var keepCls = { 'dh-top': 1, 'dh-banner': 1, 'dh-card': 1, 'dh-more': 1, 'dh-tabs': 1, 'dh-sec': 1, brand: 1 };
+      Array.prototype.slice.call(jv.children).forEach(function (el) {
+        if (!el) return;
+        if (keepIds[el.id]) return;
+        var cl = String(el.className || '');
+        if (cl) {
+          var parts = cl.split(/\s+/);
+          for (var i = 0; i < parts.length; i++) if (keepCls[parts[i]]) return;
+        }
+        box.appendChild(el);
+      });
+      jv.appendChild(box);
+    }
+    // the wordmark belongs at the top, above the profile chip
+    var brand = jv.querySelector('.brand');
+    if (brand && jv.firstElementChild !== brand) jv.insertBefore(brand, jv.firstElementChild);
+    return box;
+  }
+  legacyBox();
+  function showLegacy(on) {
+    var box = legacyBox();
+    if (box) box.classList.toggle('hidden', !on);
+  }
+
+  // ---- actions
+  var play = document.getElementById('dhPlay');
+  if (play) play.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
+  var join = document.getElementById('dhJoin');
+  if (join) join.onclick = function () {
+    showLegacy(true);
+    var c = document.getElementById('code');
+    if (!c) return;
+    try { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    setTimeout(function () { try { c.focus(); } catch (e) {} }, 320);
+  };
+  var chipBtn = document.getElementById('dhChip');
+  if (chipBtn) chipBtn.onclick = function () {
+    showLegacy(true);
+    var n = document.getElementById('name');
+    if (!n) return;
+    try { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    setTimeout(function () { try { n.focus(); } catch (e) {} }, 320);
+  };
+  var inv = document.getElementById('dhInvite');
+  if (inv) inv.onclick = function () { if (typeof homeShareNow === 'function') homeShareNow(); };
+  var tw = document.getElementById('dhTWatch');
+  if (tw) tw.onclick = function () { var d = document.getElementById('watchDoorCard'); if (d) d.click(); };
+  var tr = document.getElementById('dhTRooms');
+  if (tr) tr.onclick = function () { showLegacy(true); var m = document.getElementById('myRooms'); if (m) { try { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
+  var tm = document.getElementById('dhTMe');
+  if (tm) tm.onclick = function () { showLegacy(true); var n = document.getElementById('name'); if (n) { try { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
+
+  // ---- the bottom bar
+  function tabTo(id, el) {
+    var tabs = document.querySelectorAll('.dh-tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i] === el);
+    var target = document.getElementById(id);
+    if (!target) return;
+    try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+  var tHome = document.getElementById('tabHome');
+  if (tHome) tHome.onclick = function () { showLegacy(false); window.scrollTo({ top: 0, behavior: 'smooth' }); tabTo('dhCard', tHome); };
+  var tGames = document.getElementById('tabGames');
+  if (tGames) tGames.onclick = function () { showLegacy(true); var p = document.getElementById('pickCard'); if (p) { try { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } tabTo('pickCard', tGames); };
+  var tPlay = document.getElementById('tabPlay');
+  if (tPlay) tPlay.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
+  var tRooms = document.getElementById('tabRooms');
+  if (tRooms) tRooms.onclick = function () { showLegacy(true); tabTo('myRooms', tRooms); };
+  var tMe = document.getElementById('tabMe');
+  if (tMe) tMe.onclick = function () { showLegacy(true); tabTo('name', tMe); };
+})();

@@ -42,8 +42,65 @@
   <span id="upTxt">A new version is ready</span>
   <button id="upBtn" type="button">Update</button>
 </div>
+<div id="splash" aria-hidden="true">
+  <div class="sp-glow"></div>
+  <div class="sp-inner">
+    <svg class="sp-mark" id="spMark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="19" y="27" width="27" height="27" rx="10" fill="#8b5cf6"/>
+      <rect x="19.5" y="13" width="6" height="22" rx="3" fill="#e11d48"/>
+      <rect x="27" y="9" width="6" height="26" rx="3" fill="#f59e0b"/>
+      <rect x="34.5" y="13" width="6" height="22" rx="3" fill="#0d9488"/>
+      <rect x="42" y="18" width="6" height="17" rx="3" fill="#7c3aed"/>
+      <rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/>
+    </svg>
+    <div class="sp-word" id="spWord">Fingroon</div>
+    <div class="sp-tag">party games on your phones</div>
+  </div>
+  <div class="sp-ny hidden" id="spNy"><span id="spNyYear">2027</span><em id="spNyLine">happy new year</em></div>
+  <div class="sp-load"><div class="sp-bar"><i id="spBar"></i></div><span id="spTxt">loading…</span></div>
+</div>
 <div class="wrap">
   <div id="joinView">
+    <div class="dh-top">
+      <button class="dh-chip" id="dhChip" type="button" aria-label="Your profile">
+        <span class="dh-av" id="dhAv">J</span>
+        <span class="dh-who"><b id="dhName">Player</b><i id="dhMeta">tap to set your name</i></span>
+      </button>
+      <button class="dh-ico" id="dhInvite" type="button" aria-label="Invite a friend" title="Invite a friend">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.4"/><path d="M3.6 19.6a6 6 0 0 1 11.8 0"/><path d="M17.5 8v5.6M14.7 10.8h5.6"/></svg>
+      </button>
+    </div>
+    <div class="dh-banner hidden" id="dhBanner">
+      <div class="dh-bn-l"><b id="dhBnTitle">New Year room</b><span id="dhBnSub">countdown together</span></div>
+      <div class="dh-bn-r"><em id="dhClock">00:00:00</em><i id="dhBnDay">to 2027</i></div>
+    </div>
+    <div class="dh-card" id="dhCard">
+      <div class="dh-game">
+        <span class="dh-mini" id="dhMini" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="dh-gtxt"><b id="dhGameName">Last Card</b><i id="dhGameMeta">2–4 players · about 5 min</i></span>
+      </div>
+      <div class="dh-actions" id="dhActions">
+        <button class="dh-btn p" id="dhPlay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg><span>Friendly game</span></button>
+        <button class="dh-btn g" id="dhJoin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h4"/></svg><span>Join a room</span></button>
+      </div>
+      <div class="dh-return hidden" id="dhReturn">
+        <span class="dh-rt"><b id="dhReturnCode">·····</b><i id="dhReturnMeta">your room is still open</i></span>
+        <button class="dh-btn p sm" id="dhBack" type="button"><span>Rejoin</span></button>
+      </div>
+    </div>
+    <div class="dh-more" id="dhMore">
+      <button class="dh-tile" id="dhTWatch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 10.2v3.6l3-1.8z" fill="currentColor" stroke="none"/></svg><span>Watch together</span></button>
+      <button class="dh-tile" id="dhTRooms" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="7" height="7" rx="2"/><rect x="13.5" y="5.5" width="7" height="7" rx="2"/><rect x="3.5" y="15.5" width="7" height="4" rx="2"/><rect x="13.5" y="15.5" width="7" height="4" rx="2"/></svg><span>Open rooms</span></button>
+      <button class="dh-tile" id="dhTMe" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg><span>You</span></button>
+    </div>
+    <div class="dh-sec" id="dhRoomsSec">
+      <div class="dh-sec-h"><b>Your rooms</b><span id="dhRoomsNote"></span></div>
+      <div id="dhRooms"></div>
+    </div>
+    <div class="dh-sec" id="dhGamesSec">
+      <div class="dh-sec-h"><b>More games</b><span id="dhGamesNote"></span></div>
+      <div class="dh-games" id="dhGames"></div>
+    </div>
     <div class="brand">
       <svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true">
         <rect x="19" y="27" width="27" height="27" rx="10" fill="#8b5cf6"/>
@@ -58,6 +115,14 @@
       <button class="langbtn" data-lang-btn type="button" aria-label="Switch to Arabic">EN</button>
     </div>
     <div id="homeToast" class="hidden"></div>
+    <div class="dh-tabs" id="dhTabs">
+      <button class="dh-tab on" id="tabHome" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4.4 20 11v8.2h-5.6V14h-4.8v5.2H4z"/></svg><span>Home</span></button>
+      <button class="dh-tab" id="tabGames" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="5.4" width="7.6" height="7.6" rx="2"/><rect x="13" y="5.4" width="7.6" height="7.6" rx="2"/><rect x="3.4" y="15" width="7.6" height="4.6" rx="2"/><rect x="13" y="15" width="7.6" height="4.6" rx="2"/></svg><span>Games</span></button>
+      <button class="dh-tab mid" id="tabPlay" type="button" aria-label="Play now"><span class="dh-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></span></button>
+      <button class="dh-tab" id="tabRooms" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="11.4" rx="2.6"/><path d="M8.4 20h7.2"/></svg><span>Rooms</span></button>
+      <button class="dh-tab" id="tabMe" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg><span>You</span></button>
+    </div>
+
     <p class="sub" id="heroSub">Party games for friends &amp; couples, online and multiplayer.</p>
     <p class="sub" style="margin-top:10px" id="heroL1">Make a room and send the invite or room code.</p>
     <p class="sub" style="margin-top:6px" id="heroL2">Turn on the video call and enjoy the experience while you play.</p>
