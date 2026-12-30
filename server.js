@@ -295,7 +295,9 @@ function escState(room, pid) {
   const endsAt = escDeadline(room);
   if (!e.wonAt && !e.lostAt && endsAt && Date.now() >= endsAt) e.lostAt = endsAt;
   const stop = e.wonAt || e.lostAt || Date.now();
-  const msLeft = !endsAt ? ch.seconds * 1000 : Math.max(0, endsAt - stop);
+  // a chapter with no started clock has no spare time to report: the screen shows the win
+  // without a figure instead of claiming the full 15 minutes were left
+  const msLeft = !endsAt ? 0 : Math.max(0, endsAt - stop);
   const f = ch.finale;
   let fin;
   if (f.type === 'sequence') {
@@ -349,6 +351,7 @@ function escState(room, pid) {
     loseLine: ch.lose,
     won: !!e.wonAt,
     lost: !!e.lostAt,
+    clockRan: !!e.startedAt,
     timeUsed: e.wonAt && e.startedAt ? Math.round((e.wonAt - e.startedAt) / 1000) : 0
   };
 }
@@ -4975,6 +4978,10 @@ setInterval(function () {
         });
       }
       e.solved.push(st.id);
+      // a pair that skipped Begin can still open locks and win. The clock starts on the first
+      // one, so the chapter is timed from the moment they actually started solving, and the
+      // end screen's spare figure is a real number instead of the untouched 15 minutes.
+      if (!e.startedAt) { e.startedAt = Date.now(); escScheduleEnd(room); }
       broadcast(room);
       return json(res, 200, { ok: true });
     });

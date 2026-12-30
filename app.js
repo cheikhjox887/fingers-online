@@ -9547,7 +9547,9 @@ function renderEscape(st, started) {
   if (LANG === 'ar') placeTxt = langLookup(langKey(placeTxt)) || placeTxt;
   if (pl) pl.textContent = placeTxt;
   var sub = '';
-  if (e.won) sub = ccT('Out with ' + mmss(e.msLeft) + ' to spare.', 'طلعت وباقي ' + mmss(e.msLeft) + '.');
+  if (e.won) sub = (e.clockRan && Number(e.msLeft) > 0)
+    ? ccT('Out with ' + mmss(e.msLeft) + ' to spare.', 'طلعت وباقي ' + mmss(e.msLeft) + '.')
+    : ccT('You got out.', 'طلعت.');
   else if (e.lost) sub = ccT('The clock ran out.', 'خلص الوقت.');
   else if (e.solved.length >= e.total) sub = ccT('Everything is open. ' + (e.finale && e.finale.title ? e.finale.title + ' is waiting.' : ''), 'كل شي انفتح. ' + (e.finale && e.finale.title ? 'باقي ' + ccD(e.finale.title) + '.' : ''));
   else if (e.solved.length) sub = ccT(e.solved.length + ' of ' + e.total + ' open. Keep talking.', e.solved.length + ' من ' + e.total + ' انفتحوا. كمّلوا حكي.');
@@ -9683,10 +9685,12 @@ function renderEscEnd(e) {
   if (!over) return;
   if (e.won) {
     end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#fde68a,#f59e0b 60%,rgba(245,158,11,.15) 72%);box-shadow:0 0 34px rgba(245,158,11,.55)"></div>' +
-      '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('You are out', '\u0637\u0644\u0639\u062a') + '</div>' +
-      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + ccT(escText(ccD(e.winLine || '')) + ' ' + mmss(e.msLeft) + ' to spare.', '\u0628\u0627\u0642\u064a ' + mmss(e.msLeft) + '.') + '</div></div>' +
+      '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('You got out', '\u0637\u0644\u0639\u062a') + '</div>' +
+      '<div style="font-size:13px;color:#c9bfff;margin-top:6px">' + ((e.clockRan && Number(e.msLeft) > 0)
+        ? ccT(escText(ccD(e.winLine || '')) + ' ' + mmss(e.msLeft) + ' to spare.', '\u0628\u0627\u0642\u064a ' + mmss(e.msLeft) + '.')
+        : escText(ccD(e.winLine || ''))) + '</div></div>' +
       '<div style="display:flex;gap:10px;text-align:center;margin-top:6px">' +
-      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + mmss((e.timeUsed || 0) * 1000) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Time', '\u0627\u0644\u0648\u0642\u062a') + '</div></div>' +
+      '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.clockRan ? mmss((e.timeUsed || 0) * 1000) : '\u2014') + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Time used', '\u0627\u0644\u0648\u0642\u062a \u0627\u0644\u0645\u0633\u062a\u0639\u0645\u0644') + '</div></div>' +
       '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Wrong tries', '\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u063a\u0644\u0637') + '</div></div>' +
       '</div>' +
       '<button class="btn primary" id="escAgain" style="margin-top:4px">' + ccT('Play again', '\u0627\u0644\u0639\u0628\u0647\u0627 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u0629') + '</button>';
@@ -11242,6 +11246,8 @@ Object.assign(AR, {
   'Try again': 'جرّب مرة تانية',
   'Out of time': 'خلص الوقت',
   'You are out': 'طلعتم',
+  'You got out': 'طلعتوا',
+  'Time used': 'الوقت المستعمل',
   'Time': 'الوقت',
   'Wrong tries': 'غلطات',
   'Type the answer first.': 'اكتب الجواب أول شي.',
