@@ -12072,19 +12072,19 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
 
   // ---- actions
   var play = document.getElementById('dhPlay');
+  // Create room always opens the create page first: name, room name, public or private, PIN.
+  // Nothing is created from the home card itself.
   if (play) play.onclick = function () {
-    // the old create button lives in the hidden part of the home, so a missing name would
-    // otherwise fail silently: send him to the name field and say why
+    showLegacy(true);
     var nf = document.getElementById('name');
-    if (nf && !nf.value.trim()) {
-      showLegacy(true);
-      if (typeof homeToastShow === 'function') homeToastShow(ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'));
-      try { nf.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-      setTimeout(function () { try { nf.focus(); } catch (e) {} }, 320);
-      return;
-    }
-    var b = document.getElementById('createBtn');
-    if (b) b.click();
+    var page = (nf && nf.closest) ? nf.closest('.card') : null;
+    try { (page || nf).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    setTimeout(function () {
+      try {
+        var next = (nf && nf.value.trim()) ? document.getElementById('roomName') : nf;
+        if (next) next.focus();
+      } catch (e) {}
+    }, 360);
   };
   var join = document.getElementById('dhJoin');
   if (join) join.onclick = function () {
@@ -12129,12 +12129,14 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
           var jb = document.getElementById('joinBtn');
           if (jb) { jb.click(); return; }
         }
-        // nobody open to join: open a public table so the next player can be matched into it
+        // nobody open to join: open a public table so the next player can be matched into it.
+        // the visibility buttons do not exist on this build, so set the flag itself as well
         try { if (typeof setVis === 'function') setVis(true); } catch (e) {}
+        try { CREATE_PUBLIC = true; } catch (e) {}
         var cb = document.getElementById('createBtn');
         if (cb) cb.click();
       })
-      .catch(function () { quick.disabled = false; try { if (typeof setVis === 'function') setVis(true); } catch (e) {} var cb = document.getElementById('createBtn'); if (cb) cb.click(); });
+      .catch(function () { quick.disabled = false; try { if (typeof setVis === 'function') setVis(true); } catch (e) {} try { CREATE_PUBLIC = true; } catch (e) {} var cb = document.getElementById('createBtn'); if (cb) cb.click(); });
   };
   var chipBtn = document.getElementById('dhChip');
   if (chipBtn) chipBtn.onclick = function () {
