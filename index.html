@@ -1136,5 +1136,42 @@
 })();
 </script>
 <script src="/testbar.js?v=__BUILD__"></script>
+
+<div id="createPage" class="dpage hidden" role="dialog" aria-label="Create room">
+  <div class="dp-h"><button class="dp-back" id="cpBack" type="button" aria-label="Back">‹</button><b>Create room</b><span class="dp-game" id="cpGame"></span></div>
+  <div class="dp-body">
+    <label class="dp-l" for="cpName">Room name</label>
+    <input id="cpName" class="dp-in" placeholder="e.g. Friday night" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <label class="dp-l">Who can join</label>
+    <div class="dp-seg" role="group" aria-label="Public or private">
+      <button id="cpPublic" class="on" type="button" aria-pressed="true">Public</button>
+      <button id="cpPrivate" type="button" aria-pressed="false">Private</button>
+    </div>
+    <div id="cpPinWrap" class="hidden">
+      <label class="dp-l" for="cpPin">PIN code</label>
+      <input id="cpPin" class="dp-in" inputmode="numeric" maxlength="6" placeholder="3 to 6 digits" autocomplete="off">
+    </div>
+    <p class="dp-note" id="cpNote">Public rooms show up in Open rooms.</p>
+    <p class="dp-err" id="cpErr"></p>
+    <button class="dp-go" id="cpGo" type="button">Create room</button>
+  </div>
+</div>
+
+<div id="joinPage" class="dpage hidden" role="dialog" aria-label="Join a room">
+  <div class="dp-h"><button class="dp-back" id="jpBack" type="button" aria-label="Back">‹</button><b>Join a room</b></div>
+  <div class="dp-body">
+    <label class="dp-l" for="jpCode">Invite code or link</label>
+    <div class="dp-row"><input id="jpCode" class="dp-in" placeholder="Room id or invite link" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="dp-go sm" id="jpGo" type="button">Join</button></div>
+    <div id="jpPinWrap" class="hidden">
+      <label class="dp-l" for="jpPin">PIN code</label>
+      <div class="dp-row"><input id="jpPin" class="dp-in" inputmode="numeric" maxlength="6" placeholder="Room PIN" autocomplete="off"><button class="dp-go sm" id="jpPinGo" type="button">Enter</button></div>
+      <p class="dp-note" id="jpPinNote">This room needs its PIN.</p>
+    </div>
+    <p class="dp-err" id="jpErr"></p>
+    <div class="dp-sec"><b>Open rooms</b><span id="jpCount"></span></div>
+    <div id="jpList" class="dp-list"><p class="dp-note">Looking for open rooms…</p></div>
+  </div>
+</div>
+
 </body>
 </html>

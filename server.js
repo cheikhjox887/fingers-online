@@ -6008,7 +6008,7 @@ setInterval(function () {
       if (!r.public) return;
       // watch rooms are their own thing and are listed on their own screen
       if (r.kind !== 'game') return;
-      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false });
+      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false, hasPin: !!r.pinHash });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });

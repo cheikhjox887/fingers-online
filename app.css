@@ -2470,3 +2470,38 @@ body.dh-games #dhBanner,body.dh-games #dhCard,body.dh-games #dhMore,body.dh-game
 body:not(.inroom):not(.watchlobby) #homeBar{bottom:calc(79px + env(safe-area-inset-bottom))}
 /* room for the two bottom bars so nothing hides under them on the create page */
 body:not(.inroom):not(.watchlobby) #dhLegacy{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+
+/* design build: the two dedicated pages, Create room and Join room */
+.dpage{position:fixed;inset:0;z-index:9000;background:var(--bg,#08070f);display:flex;flex-direction:column;overflow:hidden}
+.dpage.hidden{display:none}
+.dp-h{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.dp-h b{font-size:17px;font-weight:800;color:var(--ink,#f6f4ff);flex:1}
+.dp-back{width:34px;height:34px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f6f4ff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+.dp-game{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted,#9a93b8)}
+.dp-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.dp-l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted,#9a93b8);font-weight:800;margin-top:4px}
+.dp-in{width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f6f4ff;font-size:15px;font-family:inherit;outline:none}
+.dp-in:focus{border-color:var(--brand,#8b5cf6);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.dp-seg{display:flex;gap:8px}
+.dp-seg button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#cfc7e6;font-weight:800;font-size:14px;font-family:inherit}
+.dp-seg button.on{background:var(--brand,#8b5cf6);border-color:var(--brand,#8b5cf6);color:#fff}
+.dp-note{margin:0;font-size:12px;line-height:1.45;color:var(--muted,#9a93b8)}
+.dp-err{margin:0;min-height:16px;font-size:13px;color:#ff8a8a}
+.dp-go{width:100%;padding:15px;border-radius:16px;border:0;background:var(--brand,#8b5cf6);color:#fff;font-weight:800;font-size:15px;font-family:inherit;box-shadow:0 10px 24px rgba(139,92,246,.3)}
+.dp-go:active{background:var(--brand-press,#7c3aed)}
+.dp-go.sm{width:auto;padding:12px 18px;font-size:14px;border-radius:14px;box-shadow:none;flex:0 0 auto}
+.dp-row{display:flex;gap:8px;align-items:stretch}
+.dp-sec{display:flex;align-items:center;gap:8px;margin-top:8px}
+.dp-sec b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted,#9a93b8);font-weight:800;flex:1}
+.dp-sec span{font-size:11px;color:#7ef0b0;font-weight:800}
+.dp-list{display:flex;flex-direction:column;gap:8px}
+.dp-room{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#241a3c;border:1px solid rgba(255,255,255,.08)}
+.dp-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dp-rt b{font-size:14px;font-weight:800;color:#f6f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-rt i{font-size:11px;font-style:normal;color:var(--muted,#9a93b8)}
+body.dpopen .dh-tabs{display:none}
+
+body.dpopen #tbOpen{display:none}
+.dp-lock{width:24px;height:24px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--muted,#9a93b8)}
+.dp-lock svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dp-lock.closed{color:#ffd166}

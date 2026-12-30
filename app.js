@@ -48,7 +48,7 @@ function handMark(ring) {
     '</svg></div>';
 }
 // pre-rendered 3D characters (Mixamo rigs rendered to sprites): a few KB each instead of a model
-var AV_CHARS = ['mic', 'sol', 'xbot'];
+var AV_CHARS = ['w1','w3','wp','wf','wr','m1','m3','mc','mb','mo'];
 var AV_ANGLES = ['front', 'left', 'right'];
 function avChar(p) {
   var st = (typeof S !== 'undefined' && S.state) ? S.state : null;
@@ -61,7 +61,7 @@ function avChar(p) {
     for (var j = 0; j < key.length; j++) h = (h * 31 + key.charCodeAt(j)) & 0xffff;
     seat = h;
   }
-  return { char: AV_CHARS[seat % AV_CHARS.length], angle: AV_ANGLES[Math.floor(seat / AV_CHARS.length) % AV_ANGLES.length] };
+  return { char: AV_CHARS[seat % AV_CHARS.length], angle: '' };
 }
 function avatarImg(p) {
   var ring = avColour(p);
@@ -72,8 +72,35 @@ function avatarImg(p) {
   // no photo: one of the 3D characters, sitting on the seat's colour
   var pick = avChar(p);
   return '<div class="av3d" style="width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(60% 60% at 50% 34%,' + ring + '33,transparent 70%),#171129;box-shadow:0 0 0 2px ' + ring + '">' +
-    '<img src="/av/' + pick.char + '_bust.webp" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block">' +
+    '<img src="/av/p_' + pick.char + '_' + avPoseFor(p) + '.webp" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block">' +
     '</div>';
+}
+// four pre-rendered poses per character, from the low-poly CC0 pack: idle, laugh, wave, lose
+var AV_POSE = {};      // playerId -> pose
+var AV_POSE_T = {};    // playerId -> when it falls back to idle
+var AV_SCORE = {};     // playerId -> last score seen, so a score bump plays the laugh
+function avSetPose(pid, pose, ms) {
+  if (!pid) return;
+  AV_POSE[pid] = pose;
+  AV_POSE_T[pid] = Date.now() + (ms || 2600);
+}
+window.avPose = avSetPose;
+function avPoseFor(p) {
+  var pid = p && p.id;
+  var st = (typeof S !== 'undefined' && S.state) ? S.state : null;
+  if (pid) {
+    var now = Date.now();
+    if (AV_POSE[pid] && AV_POSE_T[pid] && now < AV_POSE_T[pid]) return AV_POSE[pid];
+    if (AV_POSE[pid]) { delete AV_POSE[pid]; delete AV_POSE_T[pid]; }
+    var sc = Number(p.score) || 0;
+    if (AV_SCORE[pid] !== undefined && sc > AV_SCORE[pid]) { avSetPose(pid, 'laugh', 2600); return 'laugh'; }
+    AV_SCORE[pid] = sc;
+    if (st && st.winner) {
+      if (st.winner === pid) return 'laugh';
+      if (p.id && p.id !== st.winner) return 'lose';
+    }
+  }
+  return 'idle';
 }
 var AV_COLOURS = ['#FF4D5E', '#FFB020', '#2DD4BF', '#9B6BFF'];
 function avColour(p) {
@@ -1936,7 +1963,7 @@ $('createBtn').onclick = function () {
   var roomName = $('roomName').value.trim();
   // a watch room started from its own lobby is listed on that lobby, so it is public by default
   var isPublic = (GAME === 'watch') ? true : CREATE_PUBLIC;
-  post('/api/create', { dob: storedDob(), device: deviceId(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: '', roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
+  post('/api/create', { dob: storedDob(), device: deviceId(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: (typeof CREATE_PIN === 'string' ? CREATE_PIN : ''), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needAge) { needAge(function () { $('createBtn').click(); }); return; }
       $('err').textContent = r.body.error || 'Could not create the room.'; return;
@@ -10046,6 +10073,7 @@ $('cqDare').onclick = function () { setCqKind('dare'); };
 
 // ---- rooms around you -------------------------------------------------
 var CREATE_PUBLIC = false;
+var CREATE_PIN = '';
 function setVis(pub) {
   CREATE_PUBLIC = pub;
   $('pubBtn').setAttribute('aria-pressed', pub ? 'true' : 'false');
@@ -12179,4 +12207,189 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   if (tRooms) tRooms.onclick = function () { gamesView(false); showLegacy(true); tabTo('myRooms', tRooms); };
   var tMe = document.getElementById('tabMe');
   if (tMe) tMe.onclick = function () { gamesView(false); showLegacy(true); tabTo('name', tMe); };
+})();
+
+/* ---- design build: the two pages Joey specified, Create room and Join room ---- */
+(function () {
+  function boot() {
+  var cp = document.getElementById('createPage');
+  var jp = document.getElementById('joinPage');
+  if (!cp || !jp) return;
+  var isPublic = true;
+
+  function nameNow() {
+    var n = document.getElementById('name');
+    var v = n ? String(n.value || '').trim() : '';
+    if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
+    if (!v) { var d = document.getElementById('dhName'); v = d ? String(d.textContent || '').trim() : ''; }
+    if (!v || v === 'Player') v = 'Host';
+    if (n) n.value = v;
+    return v;
+  }
+  function el(id) { return document.getElementById(id); }
+  function setPub(v) {
+    isPublic = !!v;
+    el('cpPublic').classList.toggle('on', isPublic);
+    el('cpPrivate').classList.toggle('on', !isPublic);
+    el('cpPublic').setAttribute('aria-pressed', isPublic ? 'true' : 'false');
+    el('cpPrivate').setAttribute('aria-pressed', isPublic ? 'false' : 'true');
+    el('cpPinWrap').classList.toggle('hidden', isPublic);
+    el('cpNote').textContent = isPublic ? 'Public rooms show up in Open rooms.' : 'A private room is not listed: only people with the code and this PIN get in.';
+  }
+  function openPage(which) {
+    cp.classList.toggle('hidden', which !== 'create');
+    jp.classList.toggle('hidden', which !== 'join');
+    document.body.classList.toggle('dpopen', which === 'create' || which === 'join');
+    if (which === 'create') {
+      var g = document.getElementById('dhGameName');
+      el('cpGame').textContent = g ? String(g.textContent || '').trim() : '';
+      el('cpErr').textContent = '';
+      setPub(isPublic);
+      setTimeout(function () { try { el('cpName').focus(); } catch (e) {} }, 120);
+    } else if (which === 'join') {
+      el('jpErr').textContent = '';
+      el('jpPinWrap').classList.add('hidden');
+      el('jpPin').value = '';
+      loadRooms();
+      setTimeout(function () { try { el('jpCode').focus(); } catch (e) {} }, 120);
+    }
+  }
+  function closePage() {
+    cp.classList.add('hidden');
+    jp.classList.add('hidden');
+    document.body.classList.remove('dpopen');
+  }
+  window.dhOpenCreate = function () { openPage('create'); };
+  window.dhOpenJoin = function () { openPage('join'); };
+
+  el('cpBack').onclick = closePage;
+  el('jpBack').onclick = closePage;
+  el('cpPublic').onclick = function () { setPub(true); };
+  el('cpPrivate').onclick = function () { setPub(false); };
+  el('cpPin').oninput = function () { this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6); };
+
+  function watchCreate() {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var e = document.getElementById('err');
+      if (typeof S !== 'undefined' && S && S.code) {
+        clearInterval(iv);
+        closePage();
+        if (typeof avPose === 'function') avPose(S.playerId, 'wave', 3000);
+        return;
+      }
+      if (e && String(e.textContent || '').trim()) {
+        clearInterval(iv);
+        el('cpErr').textContent = String(e.textContent || '').trim();
+        e.textContent = '';
+        return;
+      }
+      if (tries > 60) clearInterval(iv);
+    }, 150);
+  }
+  el('cpGo').onclick = function () {
+    var err = el('cpErr');
+    err.textContent = '';
+    var room = String(el('cpName').value || '').trim();
+    var pin = isPublic ? '' : String(el('cpPin').value || '').trim();
+    if (!isPublic && !/^\d{3,6}$/.test(pin)) { err.textContent = 'Pick a PIN of 3 to 6 digits, or switch to Public.'; try { el('cpPin').focus(); } catch (e) {} return; }
+    nameNow();
+    var rn = document.getElementById('roomName');
+    if (rn) rn.value = room;
+    CREATE_PUBLIC = isPublic;
+    CREATE_PIN = pin;
+    var cb = document.getElementById('createBtn');
+    if (!cb) { err.textContent = 'Could not start a room on this build.'; return; }
+    cb.click();
+    watchCreate();
+  };
+
+  function watchJoin(pinTried) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var e = document.getElementById('err');
+      var wrap = document.getElementById('joinPinWrap');
+      if (typeof S !== 'undefined' && S && S.code) {
+        clearInterval(iv);
+        closePage();
+        if (typeof avPose === 'function') avPose(S.playerId, 'wave', 3000);
+        return;
+      }
+      if (wrap && !wrap.classList.contains('hidden')) {
+        clearInterval(iv);
+        el('jpPinWrap').classList.remove('hidden');
+        var note = document.getElementById('joinPinNote');
+        el('jpPinNote').textContent = (note && String(note.textContent || '').indexOf('Wrong') > -1) ? 'Wrong PIN for that room. Try again.' : 'This room needs its PIN.';
+        el('jpErr').textContent = '';
+        try { el('jpPin').focus(); } catch (x) {}
+        return;
+      }
+      if (e && String(e.textContent || '').trim()) {
+        clearInterval(iv);
+        el('jpErr').textContent = String(e.textContent || '').trim();
+        e.textContent = '';
+        return;
+      }
+      if (tries > 60) clearInterval(iv);
+    }, 150);
+  }
+  function startJoin() {
+    var raw = String(el('jpCode').value || '').trim();
+    var c = raw.toUpperCase();
+    var m = raw.match(/[?&]room=([A-Za-z0-9]+)/) || raw.match(/#watch\/([A-Za-z0-9]+)/);
+    if (m) c = m[1].toUpperCase();
+    if (c.length < 4) { el('jpErr').textContent = 'Paste the invite link or the room id.'; return; }
+    el('jpErr').textContent = '';
+    nameNow();
+    var codeEl = document.getElementById('code');
+    if (codeEl) codeEl.value = c;
+    var pinEl = document.getElementById('joinPin');
+    if (pinEl) pinEl.value = String(el('jpPin').value || '').trim();
+    var jb = document.getElementById('joinBtn');
+    if (!jb) { el('jpErr').textContent = 'Could not join on this build.'; return; }
+    jb.click();
+    watchJoin();
+  }
+  el('jpGo').onclick = startJoin;
+  el('jpPinGo').onclick = startJoin;
+  el('jpPin').oninput = function () { this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6); };
+
+  var GNAMES = { nhie: 'Never Have I Ever', tod: 'Truth or Dare', xo: 'Tic Tac Toe', hang: 'Hangman', odd: 'Odd One Out', cc: 'Categories', ludo: 'Ludo', sl: 'Snakes & Ladders', c4: 'Connect Four', prop: 'Would You Rather', bb: 'Battleship', ihj: 'I Have Jever', escape: 'Escape' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function loadRooms() {
+    var list = el('jpList');
+    list.innerHTML = '<p class="dp-note">Looking for open rooms…</p>';
+    fetch('/api/public', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.json(); }).then(function (d) {
+      var rooms = (d && d.rooms) || [];
+      var cnt = el('jpCount');
+      if (cnt) cnt.textContent = rooms.length ? (rooms.length + (rooms.length === 1 ? ' open' : ' open')) : '';
+      if (!rooms.length) { list.innerHTML = '<p class="dp-note">No open rooms right now. Start one and it shows up here.</p>'; return; }
+      list.innerHTML = rooms.map(function (r) {
+        var g = GNAMES[r.game] || String(r.game || '').toUpperCase();
+        var lock = r.hasPin
+          ? '<span class="dp-lock closed" title="Needs a PIN" aria-label="Needs a PIN"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.4"/><path d="M8.2 11V8.4a3.8 3.8 0 0 1 7.6 0V11"/></svg></span>'
+          : '<span class="dp-lock" title="No PIN needed" aria-label="No PIN needed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.4"/><path d="M8.2 11V8.4a3.8 3.8 0 0 1 7.1-2"/></svg></span>';
+        return '<div class="dp-room"><div class="dp-rt"><b>' + esc(r.name) + '</b><i>' + esc(g) + ' \u00b7 ' + (Number(r.players) || 0) + ' in</i></div>' + lock +
+          '<button class="dp-go sm" type="button" data-code="' + esc(r.code) + '">Join</button></div>';
+      }).join('');
+      Array.prototype.forEach.call(list.querySelectorAll('button[data-code]'), function (b) {
+        b.onclick = function () {
+          el('jpCode').value = b.getAttribute('data-code');
+          el('jpPin').value = '';
+          startJoin();
+        };
+      });
+    }).catch(function () { list.innerHTML = '<p class="dp-note">Could not load the list. Try again.</p>'; });
+  }
+
+  var play = document.getElementById('dhPlay');
+  if (play) play.onclick = function () { openPage('create'); };
+  var join = document.getElementById('dhJoin');
+  if (join) join.onclick = function () { openPage('join'); };
+  var tRooms = document.getElementById('dhTRooms');
+  if (tRooms) tRooms.onclick = function () { openPage('join'); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
