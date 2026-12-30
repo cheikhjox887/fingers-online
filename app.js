@@ -11983,7 +11983,20 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
 
   // ---- actions
   var play = document.getElementById('dhPlay');
-  if (play) play.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
+  if (play) play.onclick = function () {
+    // the old create button lives in the hidden part of the home, so a missing name would
+    // otherwise fail silently: send him to the name field and say why
+    var nf = document.getElementById('name');
+    if (nf && !nf.value.trim()) {
+      showLegacy(true);
+      if (typeof homeToastShow === 'function') homeToastShow(ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'));
+      try { nf.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      setTimeout(function () { try { nf.focus(); } catch (e) {} }, 320);
+      return;
+    }
+    var b = document.getElementById('createBtn');
+    if (b) b.click();
+  };
   var join = document.getElementById('dhJoin');
   if (join) join.onclick = function () {
     showLegacy(true);
