@@ -2128,9 +2128,14 @@ function dbPool() {
   if (DB_POOL) return DB_POOL;
   try {
     const { Pool } = require('pg');
+    // Supabase hands out a chain Node does not trust by default; the sslmode in the URL also
+    // overrides an explicit ssl option, so take it out of the string first
+    let cs = String(process.env.DATABASE_URL);
+    let local = /localhost|127\.0\.0\.1/.test(cs);
+    try { const pu = new URL(cs); pu.searchParams.delete('sslmode'); cs = pu.toString(); } catch (e) {}
     DB_POOL = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false },
+      connectionString: cs,
+      ssl: local ? false : { rejectUnauthorized: false },
       max: 4
     });
   } catch (e) { DB_POOL = null; }
