@@ -2196,7 +2196,7 @@ function publicState(room, forPid) {
       };
     })() : null,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam, live: p.live || false };
+      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
     }),
     done: room.game === 'nhie' && started && room.index >= room.deck.length,
     escape: room.game === 'escape' ? escState(room, forPid) : null,
@@ -5710,10 +5710,9 @@ setInterval(function () {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (me.age18 !== true) return json(res, 403, { error: '18+ only for calls', underage: true });
       const kind = String(b.kind || '');
-      if (kind === 'join') { me.inCall = true; me.cam = false; me.live = false; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
-      if (kind === 'leave') { me.inCall = false; me.cam = false; me.live = false; broadcast(room); return json(res, 200, { ok: true }); }
+      if (kind === 'join') { me.inCall = true; me.cam = false; broadcast(room); return json(res, 200, { ok: true, peers: room.players.filter(function (p) { return p.inCall && p.id !== me.id; }).map(function (p) { return p.id; }) }); }
+      if (kind === 'leave') { me.inCall = false; me.cam = false; broadcast(room); return json(res, 200, { ok: true }); }
       if (kind === 'cam') { me.cam = !!b.on; broadcast(room); return json(res, 200, { ok: true, cam: me.cam }); }
-      if (kind === 'live') { me.live = b.on ? (b.mode === 'camera' ? 'camera' : 'screen') : false; if (b.on) me.cam = true; broadcast(room); return json(res, 200, { ok: true, live: me.live }); }
       if (kind !== 'offer' && kind !== 'answer' && kind !== 'ice') return json(res, 400, { error: 'bad kind' });
       const to = String(b.to || '');
       const target = room.players.find(function (x) { return x.id === to; });
@@ -5918,11 +5917,12 @@ setInterval(function () {
       const game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : b.game === 'nhie' ? 'nhie' : null;
       if (game === 'cc') { room.ccPlus = b.game === 'ccp'; room.ccStack = !!room.ccPlus; }
       if (!game) return json(res, 400, { error: 'unknown game' });
-      // Watch Together is not a game: a game room cannot turn into a watch room and a watch
-      // room cannot turn into a game
-      if ((room.game === 'watch') !== (game === 'watch')) {
+      // a game room can switch into Watch together from its menu: the same players and the same
+      // code stay, the room just stops being a game room. A watch room cannot go back to a game.
+      if (room.game === 'watch' && game !== 'watch') {
         return json(res, 400, { error: 'watch rooms and game rooms are separate' });
       }
+      if (game === 'watch') { room.kind = 'watch'; room.game = 'watch'; room.started = true; room.watch = room.watch || {}; }
       propResetGame(room, game);
       broadcast(room);
       return json(res, 200, { ok: true, game: room.game, started: !!room.started });

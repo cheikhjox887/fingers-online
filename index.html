@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="build" content="__BUILD__">
+<meta name="build" content="c848fb9e67dd">
 <title>Fingroon — party games with friends, on your own phones</title>
-<meta name="description" content="Fingroon: __GAMECOUNT__ party games on your phones, plus watch together and a video call in the room.">
+<meta name="description" content="Fingroon: 13 party games on your phones, plus watch together and a video call in the room.">
 <meta name="google-site-verification" content="qZTg4Me3iWbXPEi8Su2JPC4tQbYxfPyxuLm_z9sMpL8">
 <link rel="canonical" href="https://fingroon.onrender.com/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fingroon">
-<meta property="og:title" content="Fingroon: __GAMECOUNT__ party games on your phones">
-<meta property="og:description" content="__GAMECOUNT__ party games on your phones, plus watch together and a video call in the room.">
+<meta property="og:title" content="Fingroon: 13 party games on your phones">
+<meta property="og:description" content="13 party games on your phones, plus watch together and a video call in the room.">
 <meta property="og:url" content="https://fingroon.onrender.com/">
 <meta property="og:image" content="https://fingroon.onrender.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Fingroon party games on your phones, with the hand logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Fingroon: __GAMECOUNT__ party games on your phones">
-<meta name="twitter:description" content="__GAMECOUNT__ party games on your phones, plus watch together and a video call in the room.">
+<meta name="twitter:title" content="Fingroon: 13 party games on your phones">
+<meta name="twitter:description" content="13 party games on your phones, plus watch together and a video call in the room.">
 <meta name="twitter:image" content="https://fingroon.onrender.com/share.png">
 <meta name="theme-color" content="#08070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -323,14 +323,6 @@
       <div class="rg-help">You must finish reading the rules to join.</div>
       <button id="rulesAgree" type="button" disabled>Agree and Finish</button>
     </div>
-    <div id="liveCount" class="hidden"></div>
-    <div id="liveShare" class="hidden">
-      <div class="ls-top"><span class="ls-dot"></span><span id="lsTop">Live</span></div>
-      <div class="ls-title" id="lsTitle">You're sharing your screen!</div>
-      <div class="ls-note" id="lsNote">You can switch to other apps for your friends to see.</div>
-      <button id="lsStop" type="button">Stop sharing</button>
-      <button id="lsBack" type="button">Back to the room</button>
-    </div>
     <div id="roomLost" class="hidden" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.4);color:#ffd166;font-size:12.5px;font-weight:700">
       <span id="roomLostTxt" style="flex:1"></span>
       <button class="btn ghost" id="roomLostHome" type="button" style="padding:6px 10px;font-size:12px">Home</button>
@@ -488,7 +480,6 @@
       <button class="btn ghost" id="micBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="camBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="fsBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
-      <button class="btn ghost" id="liveBtn" style="padding:7px 11px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"></button>
       <button class="btn ghost" id="hangBtn" style="padding:8px 12px;font-size:12px;white-space:nowrap">Leave call</button>
       <div id="callStatus" style="font-size:12px;color:#9a93b8"></div>
     </div>
@@ -1063,5 +1054,6 @@
   }, 14000);
 })();
 </script>
+<script src="/testbar.js?v=__BUILD__"></script>
 </body>
 </html>

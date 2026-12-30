@@ -603,15 +603,12 @@ function watchRoomOrder(st) {
     if (!document.getElementById('callRows') && cb) {
       var rows = document.createElement('div');
       rows.id = 'callRows';
-      rows.innerHTML = '<div class="cr hidden" id="crVol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/></svg><input type="range" id="crVolRange" min="0" max="100" value="100" aria-label="Stream volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.5v13L7.4 14.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg></div>' +
-        '<button class="cr" id="crShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16.5V20"/></svg><span>Screen Share</span></button>' +
+      rows.innerHTML = 
         '<button class="cr" id="crDeafen" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v5H5.5A1.5 1.5 0 0 1 4 17.5z"/><path d="M20 14h-3v5h1.5a1.5 1.5 0 0 0 1.5-1.5z"/><path d="M3 3l18 18"/></svg><span>Deafen</span></button>' +
         '<button class="cr" id="crInvite" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3.5 20a6 6 0 0 1 12 0"/><path d="M17 8v6"/><path d="M14 11h6"/></svg><span>Invite</span><span class="cr-arrow">\u203a</span></button>';
       if (cb.nextSibling) sheet.insertBefore(rows, cb.nextSibling); else sheet.appendChild(rows);
-      if ($('crShare')) $('crShare').onclick = function () { if (CALL.live) stopLive(); else startLive(); };
       if ($('crDeafen')) $('crDeafen').onclick = function () { toggleDeafen(); };
       if ($('crInvite')) $('crInvite').onclick = function () { copyInvite(); };
-      if ($('crVolRange')) $('crVolRange').oninput = function () { setStreamVolume(Number(this.value) / 100); };
     }
     ['watchBig', 'watchFull', 'watchCams', 'watchModeBtn', 'watchSound', 'watchRejoin'].forEach(function (id) {
       var el = $(id);
@@ -622,11 +619,9 @@ function watchRoomOrder(st) {
     actSync(st);
     rulesSync(st);
     document.body.classList.toggle('incall', !!(typeof CALL !== 'undefined' && CALL.on));
-    var liveRow = (st.players || []).filter(function (p) { return p.live; })[0] || null;
-    if ($('crVol')) $('crVol').classList.toggle('hidden', !liveRow || liveRow.id === S.playerId);
     if ($('wrTitle')) $('wrTitle').textContent = '# ' + (st.name || 'Watch Together');
     var on = (st.players || []).length;
-    if ($('wrOnline')) $('wrOnline').textContent = on + (on === 1 ? ' Online' : ' Online');
+    if ($('wrOnline')) $('wrOnline').textContent = on + ccT(' Online', ' أونلاين');
     if ($('wrCode')) $('wrCode').textContent = st.code || S.code || '';
     if ($('wrLockBtn')) {
       // the host is the one who switches it, the same rule the games room follows
@@ -669,38 +664,6 @@ function watchRoomOrder(st) {
       var nm = t.querySelector('.wr-tile-name');
       if (!nm) { nm = document.createElement('span'); nm.className = 'wr-tile-name'; t.appendChild(nm); }
       nm.textContent = p.name || 'Player';
-      // the person who is live takes the big surface; watchers keep their small tiles
-      t.classList.toggle('wr-live', !!p.live);
-      var pill = t.querySelector('.wr-live-pill');
-      if (p.live) {
-        if (!pill) {
-          pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = 'wr-live-pill';
-          pill.textContent = 'Watch Stream';
-          pill.onclick = function (ev) { ev.stopPropagation(); liveFull(t); };
-          t.appendChild(pill);
-        }
-        if (!t.querySelector('.wr-live-badge')) {
-          var bd = document.createElement('span');
-          bd.className = 'wr-live-badge';
-          bd.textContent = 'Live';
-          t.appendChild(bd);
-        }
-        if (!t.querySelector('.wr-live-exit')) {
-          var lx = document.createElement('button');
-          lx.type = 'button';
-          lx.className = 'wr-live-exit';
-          lx.setAttribute('aria-label', 'Close the stream');
-          lx.textContent = '\u2715';
-          lx.onclick = function (ev) { ev.stopPropagation(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} t.classList.remove('wr-live-zoom'); };
-          t.appendChild(lx);
-        }
-      } else if (pill) {
-        pill.remove();
-        var bd2 = t.querySelector('.wr-live-badge'); if (bd2) bd2.remove();
-        var lx2 = t.querySelector('.wr-live-exit'); if (lx2) lx2.remove();
-      }
     });
   } else {
     if (cc.__chatHome && cc.parentNode !== cc.__chatHome.p) cc.__chatHome.p.insertBefore(cc, cc.__chatHome.n || null);
@@ -946,7 +909,7 @@ function render(st) {
     $('waitNote').textContent = watchNow
       ? 'The screen opens as soon as a second player is in.'
       : escNow
-      ? 'The clock starts as soon as a second player is in. This one is for two players.'
+      ? ccT('The clock starts as soon as a second player is in. This one is for two players.', 'الوقت بيبلّش أول ما يدخل لاعب تاني. هي للاعبين تنين.')
       : boardGame
         ? 'The board opens as soon as a second player is in.'
         : 'The first card opens as soon as a second player is in.';
@@ -1086,7 +1049,7 @@ function render(st) {
       if (st.host === S.playerId) {
         var kb = document.createElement('button');
         kb.type = 'button'; kb.textContent = '\u00d7';
-        kb.setAttribute('aria-label', 'Remove ' + p.name);
+        kb.setAttribute('aria-label', ccT('Remove ', 'طلّع ') + p.name);
         kb.style.cssText = 'width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,16,34,.9);color:#ffd166;font-size:11px;line-height:1;padding:0';
         kb.onclick = function (ev) {
           ev.stopPropagation();
@@ -1097,7 +1060,7 @@ function render(st) {
       }
       var rb = document.createElement('button');
       rb.type = 'button'; rb.textContent = '\u2691';
-      rb.setAttribute('aria-label', 'Report ' + p.name);
+      rb.setAttribute('aria-label', ccT('Report ', 'بلّغ عن ') + p.name);
       rb.style.cssText = 'width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,16,34,.9);color:#ff8fa3;font-size:10px;line-height:1;padding:0';
       rb.onclick = function (ev) {
         ev.stopPropagation();
@@ -1501,7 +1464,7 @@ function renderChat(list) {
   box.innerHTML = '';
   if (!list.length) {
     var e = document.createElement('div');
-    if (discord) { e.className = 'wr-empty'; e.textContent = 'No messages yet. This chat is just for the room.'; }
+    if (discord) { e.className = 'wr-empty'; e.textContent = ccT('No messages yet. This chat is just for the room.', 'ما في رسائل بعد. هالشات للغرفة بس.'); }
     else { e.style.cssText = 'font-size:12px;color:var(--muted)'; e.textContent = 'No messages yet. This is just for the room.'; }
     box.appendChild(e);
   }
@@ -1574,6 +1537,7 @@ function renderChat(list) {
 function sendChat() {
   var v = $('chatInput').value.trim();
   if (!v || !S.code) return;
+  emojiRecentFrom(v);
   $('chatInput').value = '';
   document.body.classList.remove('chattyping');
   post('/api/chat', { code: S.code, playerId: S.playerId, text: v });
@@ -1605,10 +1569,22 @@ var EMOJI_CATS = [
   {id:'food', name:'Food & drink', icon:'🍏', list:'🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶 🌽 🫒 🥜 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🥪 🌭 🥫 🍝 🍠 🧆 🍜 🍲 🍛 🍣 🍤 🍱 🍘 🍙 🍚 🍢 🍧 🍨 🍦 🥧 🍰 🧁 🍮 🍭 🍬 🍫 🍿 🧊 ☕ 🍵 🍶 🍺 🍻 🍷 🍸 🍹 🍾 🥂 🥃 🥤 🧋 🧃 🍼 🥛 🧂 🧉'},
   {id:'animals', name:'Animals & nature', icon:'🐶', list:'🐶 🐕 🐩 🐺 🐱 🐈 🐟 🐬 🐳 🐋 🐙 🦑 🦐 🦀 🦞 🦪 🐌 🐛 🐜 🐝 🪰 🪱 🐞 🦟 🪲 🪳 🕷 🕸 🦂 🐢 🐍 🦎 🦕 🦖 🦗 🦙 🦘 🦧 🦔 🦇 🐻 🐨 🐼 🦥 🦦 🦨 🦩 🦡 🦢 🦉 🐦 🐤 🐥 🐣 🦤 🕊 🦅 🦆 🐸 🐊 🐯 🦁 🐫 🦬 🐘 🦣 🐮 🐂 🐃 🐄 🐗 🐖 🐷 🐽 🐭 🐹 🐰 🐇 🐿 🦫 🦭 🐚 🐎 🐴 🦄 🦓 🦍 🐪 🦊 🦝 🐾 🌱 🌲 🌳 🌴 🌵 🌾 🌿 🍀 🍁 🍂 🍃 🍄 🌷 🌸 🌹 🌺 🌻 🌼 💐 💮 🥀'},
   {id:'sport', name:'Sport & games', icon:'⚽', list:'⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🏓 🏒 🏑 🥍 🏏 🥊 🥋 🧩 🎣 🤿 🛹 🛼 ⛸ 🎿 🏂 🏃 🏄 🏊 🤽 🚣 🚴 🚵 🤸 🤼 🤹 🏋 🏌 🏇 🎽 🕹'},
+  {id:'symbols', name:'Symbols & signs', icon:'✅', list:'✅ ❌ ❎ ✔️ ✖️ ➕ ➖ ➗ ✳️ ✴️ ❇️ ‼️ ⁉️ ❓ ❔ ❕ ❗ 〰️ ➰ ➿ 🔃 🔄 🔁 🔀 ▶️ ⏸️ ⏹️ ⏺️ ⏭️ ⏮️ ⏩ ⏪ ⏫ ⏬ ⏯️ 🆗 🆕 🆒 🆓 🆔 🆖 🆘 🆙 🆚 🈁 🔤 🔡 🔠 ™️ ©️ ®️ ⚠️ ☢️ ☣️ ⛔ 🚫 ♻️ ⚜️ 🔱 📛 🔰 ⭕ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔺 🔻 🔸 🔹 🔶 🔷 🔳 🔲 ▪️ ▫️ ◾ ◽ ◼️ ◻️ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🟫 💠 🔆 🔅 🔱'},
+  {id:'weather', name:'Weather & sky', icon:'☀️', list:'☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 🌪️ 🌫️ 🌈 ☂️ ☔ 💧 💦 🌊 🌙 🌛 🌜 🌚 🌝 🌞 🌟 ⭐ 🌠 ☄️ 🌌 🌍 🌎 🌏 🪐 🌑 🌒 🌓 🌔 🌕 🌖 🌗 🌘 🔥 💥 ⚡ 🌡️ 🧭 🕯️ 🔭 🔬'},
+  {id:'clothes', name:'Clothes & things', icon:'👕', list:'👕 👖 👔 👗 👘 👙 🩱 🩲 🩳 👚 👛 👜 👝 🎒 👞 👟 🥾 🥿 👠 👡 🩰 👢 👑 👒 🎩 🎓 🧢 ⛑️ 💄 💍 💎 📿 👓 🕶️ 🥽 🥼 🦺 🧥 🧦 🧤 🧣 🧶 🧵 🪡 🪢 🪞 🪥 🧴 🧷 🧹 🧺 🧻 🧼 🪒'},
+  {id:'flags', name:'Flags', icon:'🏁', list:'🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🏴‍☠️ 🇱🇧 🇸🇦 🇦🇪 🇪🇬 🇯🇴 🇰🇼 🇶🇦 🇧🇭 🇴🇲 🇮🇶 🇸🇾 🇵🇸 🇲🇦 🇩🇿 🇹🇳 🇱🇾 🇸🇩 🇾🇪 🇫🇷 🇬🇧 🇺🇸 🇨🇦 🇩🇪 🇮🇹 🇪🇸 🇵🇹 🇳🇱 🇧🇪 🇨🇭 🇸🇪 🇳🇴 🇩🇰 🇫🇮 🇮🇪 🇬🇷 🇹🇷 🇷🇺 🇺🇦 🇵🇱 🇨🇿 🇦🇹 🇭🇺 🇷🇴 🇧🇬 🇭🇷 🇷🇸 🇦🇺 🇳🇿 🇯🇵 🇨🇳 🇰🇷 🇮🇳 🇵🇰 🇮🇩 🇲🇾 🇸🇬 🇹🇭 🇻🇳 🇵🇭 🇧🇷 🇦🇷 🇲🇽 🇨🇱 🇨🇴 🇵🇪 🇿🇦 🇳🇬 🇰🇪 🇪🇹 🇬🇭'},
   {id:'travel', name:'Travel & objects', icon:'🚗', list:'🚗 🚕 🚙 🚌 🚎 🏎 🚓 🚑 🚒 🚐 🚚 🚛 🚜 🚲 🛴 🛵 🏍 🏁 🚨 🚥 🚦 🚧 🛑 🚩 ⛵ 🛶 🚤 🛳 ⛴ 🛥 🛷 🛸 ✈ 🛫 🛬 🚁 🚂 🚃 🚄 🚅 🚆 🚇 🚈 🚉 🚊 🚝 🚞 🚟 🚠 🚡 🚢 🛩 🛰 🚀 🗺 🗿 🗽 🏔 🏕 🏖 🏗 🏘 🏙 🏚 🏛 🏜 🏝 🏞 🏟 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗻 🗼 🗾 ⛪ ⛩ 🛤 🛣 💻 📱 📲 💽 💾 💿 📀 📷 📸 📹 🎥 📽 📺 📻 🔈 🔉 🔊 📯 💡 🔦 🔌 🔋 🔍 🔒 🔓 🔑 🗝 🔨 🛠 🗜 📜 📄 📃 📅 📆 🗓 📇 📈 📉 📊 📋 📌 📍 📏 📐 ✂ ✉ 🗂 🗃 🗄 📚 📖 🔖 🔗 📑 📁 📂 🗁 🗒 🗑 📦 📧 📨 📩 📪 📫 📬 📭 📮 🗳 🕰 ⌛ ⏳ ⏰ ⌚ 📞 ☎ 📟 📠 📡'},
 ];
 
 var EMOJI_RECENT_KEY = 'fg-emoji-recent';
+// every emoji in the text he sends lands in Recent, whether it came from the picker or the keyboard
+function emojiRecentFrom(txt) {
+  try {
+    var m = String(txt || '').match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/gu);
+    if (!m) return;
+    m.forEach(function (e) { emojiRecentAdd(e); });
+  } catch (err) {}
+}
 function emojiRecentGet() {
   try {
     var a = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || '[]');
@@ -1890,8 +1866,6 @@ if ($('rulesGate')) {
   });
 }
 if ($('rulesBack')) $('rulesBack').onclick = function () { RULES_DISMISSED = true; var g = $('rulesGate'); if (g) g.classList.add('hidden'); };
-if ($('lsStop')) $('lsStop').onclick = function () { stopLive(); };
-if ($('lsBack')) $('lsBack').onclick = function () { hideShare(); };
 if ($('wrBack')) $('wrBack').onclick = function () {
   if (document.body.classList.contains('watchsheet')) { document.body.classList.remove('watchsheet'); return; }
   var h = $('homeBtn'); if (h) h.click();
@@ -2134,7 +2108,6 @@ function callLabels() {
   var m = $('micBtn'), c = $('camBtn');
   if (m) m.innerHTML = callIcon(CALL.muted ? 'mic-off' : 'mic') + '<span>' + (CALL.muted ? 'Mic off' : 'Mic on') + '</span>';
   if (c) c.innerHTML = callIcon(CALL.camOff ? 'cam-off' : 'cam') + '<span>' + (CALL.camOff ? 'Camera off' : 'Camera on') + '</span>';
-  liveLabel();
   var f = $('fsBtn');
   if (f) {
     var zoomed = !!document.querySelector('.zoomed-tile');
@@ -2799,38 +2772,6 @@ function markTileCam(pid, on, label) {
   ph.style.display = on ? 'none' : 'flex';
   if (v) v.style.visibility = on ? 'visible' : 'hidden';
 }
-// Go Live: the same peer connections the call already uses, so nothing is renegotiated.
-// The screen (or the camera where the browser has no screen share) takes over the outgoing
-// video track and the room marks that person as live.
-function liveLabel() {
-  var b = $('liveBtn');
-  if (!b) return;
-  b.classList.toggle('wr-live-on', !!CALL.live);
-  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.9 4.9a10 10 0 0 0 0 14.2"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>' + (CALL.live ? 'Stop live' : 'Go Live') + '</span>';
-}
-function liveBegin(done, mode) {
-  var ov = $('liveCount');
-  if (!ov) { done(); showShare(mode); return; }
-  var n = 3;
-  ov.classList.remove('hidden');
-  var tick = function () {
-    if (n <= 0) { ov.classList.add('hidden'); done(); showShare(mode); return; }
-    ov.textContent = String(n);
-    n--;
-    setTimeout(tick, 800);
-  };
-  tick();
-}
-function showShare(mode) {
-  var sh = $('liveShare');
-  if (!sh) return;
-  var cam = mode === 'camera';
-  if ($('lsTitle')) $('lsTitle').textContent = cam ? "You're live!" : "You're sharing your screen!";
-  if ($('lsNote')) $('lsNote').textContent = cam ? 'Your camera is going out to everyone in the room.' : 'You can switch to other apps for your friends to see.';
-  if ($('lsTop')) $('lsTop').textContent = cam ? 'Live' : 'Sharing your screen';
-  sh.classList.remove('hidden');
-}
-function hideShare() { var sh = $('liveShare'); if (sh) sh.classList.add('hidden'); }
 var CALL_DEAF = false;
 function toggleDeafen() {
   CALL_DEAF = !CALL_DEAF;
@@ -2842,66 +2783,12 @@ function toggleDeafen() {
   }
   callNote(CALL_DEAF ? 'Deafened: you cannot hear anyone.' : 'You can hear everyone again.');
 }
-function setStreamVolume(v) {
-  Array.prototype.forEach.call(document.querySelectorAll('#callStrip video'), function (el) {
-    try { el.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
-  });
-}
 function copyInvite() {
   var link = location.origin + '/#watch/' + S.code;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { callNote('Invite link copied.'); }, function () { callNote(link); });
     else callNote(link);
   } catch (e) { callNote(link); }
-}
-function livePublish(track) {
-  if (track) Object.keys(CALL.vsend || {}).forEach(function (k) { try { CALL.vsend[k].replaceTrack(track); } catch (e) {} });
-}
-function startLive() {
-  if (!CALL.on) return;
-  var go = function (stream, mode) {
-    CALL.live = true; CALL.liveMode = mode; CALL.liveStream = stream || null;
-    livePublish(stream ? stream.getVideoTracks()[0] : CALL.cam);
-    if (CALL.local && CALL.cam) markTileCam(S.playerId, true);
-    post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'live', on: true, mode: mode });
-    liveLabel();
-    callNote(mode === 'screen' ? 'Live: your screen' : 'Live: your camera');
-  };
-  var camera = function () {
-    if (!CALL.cam) {
-      setCam(true);
-      setTimeout(function () { liveBegin(function () { go(null, 'camera'); }, 'camera'); }, 700);
-    } else liveBegin(function () { go(null, 'camera'); }, 'camera');
-  };
-  try {
-    if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
-      navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (st) {
-        var t = st.getVideoTracks()[0];
-        if (t && t.addEventListener) t.addEventListener('ended', function () { stopLive(); });
-        liveBegin(function () { go(st, 'screen'); }, 'screen');
-      }).catch(function () { camera(); });
-      return;
-    }
-  } catch (e) {}
-  camera();
-}
-function stopLive() {
-  if (CALL.liveStream) { CALL.liveStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); CALL.liveStream = null; }
-  CALL.live = false; CALL.liveMode = '';
-  livePublish(CALL.cam || null);
-  post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'live', on: false });
-  post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'cam', on: !!CALL.cam });
-  liveLabel();
-  hideShare();
-  callNote('You stopped going live.');
-}
-function liveFull(el) {
-  if (!el) return;
-  try {
-    if (el.requestFullscreen) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); return; }
-  } catch (e) {}
-  el.classList.add('wr-live-zoom');
-  el.addEventListener('click', function () { el.classList.remove('wr-live-zoom'); }, { once: true });
 }
 function setCam(on) {
   if (!CALL.local) return;
@@ -3040,7 +2927,6 @@ function callTileHide() {
   if (strip) Array.prototype.forEach.call(strip.children, function (t) { if (t.classList) t.classList.remove('tile-sel'); });
 }
 function endCall() {
-  try { if (CALL.live) stopLive(); } catch (e) {}
   setTimeout(watchFloatTick, 300);
   Object.keys(CALL.peers).forEach(function (k) { try { CALL.peers[k].close(); } catch (e) {} });
   CALL.peers = {};
@@ -3064,7 +2950,6 @@ function endCall() {
 
 $('callBtn').onclick = callToggle;
 $('hangBtn').onclick = endCall;
-$('liveBtn').onclick = function () { if (CALL.live) stopLive(); else startLive(); };
 $('micBtn').onclick = function () {
   if (!CALL.local) return;
   CALL.muted = !CALL.muted;
@@ -6774,8 +6659,8 @@ function callPaint() {
   Array.prototype.forEach.call(document.querySelectorAll('.call-toggle'), function (b) {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.setAttribute('aria-label', on ? 'End the call' : 'Start the call');
-    b.title = on ? 'End the call' : 'Start the call';
+    b.setAttribute('aria-label', on ? (LANG === 'ar' ? 'خلص المكالمة' : 'End the call') : (LANG === 'ar' ? 'بلّش المكالمة' : 'Start the call'));
+    b.title = on ? (LANG === 'ar' ? 'خلص المكالمة' : 'End the call') : (LANG === 'ar' ? 'بلّش المكالمة' : 'Start the call');
   });
 }
 function callViewVisible() {
@@ -7173,7 +7058,9 @@ document.addEventListener('click', function (ev) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'pick-ico';
+      b.setAttribute('data-gm', nm ? nm.textContent : '');
       b.setAttribute('aria-label', (nm ? nm.textContent : 'Game') + ', open it');
+      langGameIcons();
       b.title = nm ? nm.textContent : '';
       b.innerHTML = ico ? ico.innerHTML : '';
       // each tile wears its own game's colour, the same one the card uses
@@ -7192,7 +7079,7 @@ document.addEventListener('click', function (ev) {
       pickG.classList.toggle('hidden', !open);
       pickG.style.display = open ? '' : 'none';
       pickT.setAttribute('aria-expanded', open ? 'true' : 'false');
-      pickT.setAttribute('aria-label', open ? 'Pick a game, hide the list' : 'Pick a game, show the list');
+      pickT.setAttribute('aria-label', open ? (LANG === 'ar' ? 'اختار لعبة، خبّي اللستة' : 'Pick a game, hide the list') : (LANG === 'ar' ? 'اختار لعبة، اعرض اللستة' : 'Pick a game, show the list'));
       // folded: the bar and the marks, nothing else - no description, no empty panel
       if (pickCard) pickCard.classList.toggle('pick-closed', !open);
       if (gameNote) gameNote.classList.toggle('hidden', !open);
@@ -8902,6 +8789,17 @@ document.addEventListener('click', function (ev) {
 // ---- blast: 8x8 block puzzle with attack --------------------------------
 var BB_SEL = -1, BB_DRAG = false, BB_GHOST = null, BB_BUSY = false, BB_OPPJUNK = null, BB_OVER = false, BB_TIMER = 0;
 var BB_PREV = null, BB_LASTSCORE = -1;
+function langGameIcons() {
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  var ar = langIsAr();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gm]'), function (el) {
+    var en = el.getAttribute('data-gm') || 'Game';
+    if (!ar) { el.setAttribute('aria-label', en + ', open it'); return; }
+    var t = langLookup(langKey(en)) || (en === 'Game' ? 'لعبة' : en);
+    el.setAttribute('aria-label', t + '، افتحها');
+  });
+}
+function langIsAr() { try { if (typeof LANG !== 'undefined' && LANG === 'ar') return true; return localStorage.getItem('fingers-lang') === 'ar'; } catch (e) { return false; } }
 function bbCellClass(v) { return v === 9 ? 'bb-cell junk' : (v > 0 ? 'bb-cell on c' + v : 'bb-cell'); }
 function bbWash(col) {
   var old = document.getElementById('bbWash');
@@ -10948,7 +10846,43 @@ var AR = {
   'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
   'One video for both phones. Paste a video link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك فيديو، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
   'READY': 'جاهز',
-  'WAITING': 'ناطر'
+  'WAITING': 'ناطر',
+  'Watch Together': 'شاهدوا سوا',
+  'Last Card Plus': 'الكرت الأخير بلس',
+  'Your card comes up on the next draw. Your name stays on it.': 'كرتك بتيجي على السحبة الجاية. اسمك بيضل عليها.',
+  'It is the next card drawn from that pile. Your name stays on it.': 'بتبقى أول كرت بينسحب من هالكومة. اسمك بيضل عليها.',
+  'The clock starts as soon as a second player is in. This one is for two players.': 'الوقت بيبلّش أول ما يدخل لاعب تاني. هي للاعبين تنين.',
+  'No messages yet. This chat is just for the room.': 'ما في رسائل بعد. هالشات للغرفة بس.',
+  'Watch big': 'كبّر الفيديو',
+  'Subs': 'الترجمة',
+  'Audio': 'الصوت',
+  'Small': 'صغير',
+  'Big': 'كبير',
+  'Back': 'رجوع',
+  'Queue, add a video and room controls': 'الطابور، زيد فيديو وأدوات الغرفة',
+  'YouTube video player': 'مشغّل يوتيوب',
+  'Seek': 'تنقيل',
+  'Subtitles he adds himself': 'ترجمة يزيدها هو',
+  'Audio track he adds himself': 'صوت بيزيده هو',
+  'Video size': 'حجم الفيديو',
+  'Rotate to landscape': 'دوّر التلفون بالعرض',
+  'Add a video': 'زيد فيديو',
+  'Message this room': 'اكتب للغرفة',
+  'Emoji': 'إيموجي',
+  'Switch to English': 'بدّل للإنجليزي',
+  'Switch to Arabic': 'بدّل للعربي',
+  'Pick a game, show the list': 'اختار لعبة، اعرض اللستة',
+  'Pick a game, hide the list': 'اختار لعبة، خبّي اللستة',
+  'Games in this room': 'ألعاب هالغرفة',
+  'Start the call': 'بلّش المكالمة',
+  'End the call': 'خلص المكالمة',
+  ', open it': '، افتحها',
+  'Watch Together, open the watch lobby': 'شاهدوا سوا، افتح ردهة المشاهدة',
+  'Games in this room': 'ألعاب هالغرفة',
+  'Add a video': 'زيد فيديو',
+  ' Online': ' أونلاين',
+  'Remove ': 'طلّع ',
+  'Report ': 'بلّغ عن '
 };
 // the game descriptions, and the category label inside the never-have-i-ever room
 Object.assign(AR, {
@@ -10989,6 +10923,7 @@ function langDir() { return LANG === 'ar' ? 'rtl' : 'ltr'; }
 // exact key first, then the pattern table for lines the game builds out of names and numbers
 function langLookup(k) {
   if (!k) return null;
+  if (typeof AR === 'undefined' || !AR) return null;
   if (AR[k]) return AR[k];
   if (!/[A-Za-z]/.test(k)) return null;
   for (var i = 0; i < LANG_PATS.length; i++) {
@@ -11038,7 +10973,8 @@ function langApplyAttrs(el) {
     if (!v || !v.trim()) continue;
     if (LANG === 'ar') {
       var ar = langLookup(langKey(v));
-      if (ar && !el.getAttribute('data-en-' + a)) { el.setAttribute('data-en-' + a, v); el.setAttribute(a, ar); }
+      // a label the app rewrites on every render comes back in English: translate it again
+      if (ar && el.getAttribute(a) !== ar) { el.setAttribute('data-en-' + a, v); el.setAttribute(a, ar); }
     } else if (el.getAttribute('data-en-' + a)) {
       el.setAttribute(a, el.getAttribute('data-en-' + a));
       el.removeAttribute('data-en-' + a);
@@ -11117,11 +11053,12 @@ function langSet(next) {
   document.body.classList.toggle('ar', LANG === 'ar');
   if (LANG === 'ar') langLoadCards();
   langWalk(document.body);
+  langGameIcons();
   langAttrs(document);
   document.querySelectorAll('[data-lang-btn]').forEach(function (b) {
     // the button reads the language the site is in right now: AR in Arabic, EN in English
     b.textContent = LANG === 'ar' ? 'AR' : 'EN';
-    b.setAttribute('aria-label', LANG === 'ar' ? 'Switch to English' : 'Switch to Arabic');
+    b.setAttribute('aria-label', LANG === 'ar' ? 'بدّل للإنجليزي' : 'Switch to Arabic');
   });
   propFitNames(document);
   if (LAST_RES_CARD) drawResultCard(LAST_RES_CARD);

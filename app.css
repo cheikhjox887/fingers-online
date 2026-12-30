@@ -1638,40 +1638,19 @@ body.watchroom .wr-tile-av{width:72px!important;height:72px!important;border-rad
 body.watchroom .wr-tile-av img,body.watchroom .wr-tile-av svg{width:100%!important;height:100%!important;border-radius:999px;display:block}
 body.watchroom .wr-tile-name{position:absolute;z-index:6!important;left:8px!important;bottom:8px!important;transform:none!important;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:500;line-height:1;padding:4px 8px;border-radius:8px}
 /* Go Live: the streamer takes the content area, everyone else keeps a small tile */
-body.watchroom #callStrip > div[id^="tile-"].wr-live{grid-column:1/-1!important;aspect-ratio:16/9!important;order:-1!important}
-body.watchroom #callStrip > div[id^="tile-"].wr-live video{object-fit:contain!important;background:#000!important}
-body.watchroom .wr-live-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;height:40px;padding:0 22px;border:0;border-radius:20px;background:#fff;color:#1a1a1e;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-body.watchroom .wr-live-badge{position:absolute;top:8px;left:8px;z-index:7;background:#d22d39;color:#fff;font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:6px}
-body.watchroom .wr-live-exit{display:none;position:absolute;top:10px;right:10px;z-index:9;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;align-items:center;justify-content:center}
 body.watchroom #callStrip > div[id^="tile-"]:fullscreen{background:#000!important;border-radius:0!important;aspect-ratio:auto!important;width:100vw!important;height:100vh!important}
-body.watchroom #callStrip > div[id^="tile-"]:fullscreen .wr-live-exit{display:flex}
-body.watchroom #callStrip > div[id^="tile-"]:fullscreen .wr-live-pill{display:none}
-body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom{position:fixed!important;inset:0!important;z-index:900!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;border-radius:0!important;grid-column:auto!important}
-body.watchroom #callStrip > div[id^="tile-"].wr-live-zoom .wr-live-exit{display:flex}
 /* Go Live: the countdown and the sharing screen, Discord's flow */
-#liveCount{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;background:rgba(8,8,10,.86);color:#fbfbfb;font-size:104px;font-weight:700;letter-spacing:-.02em}
-#liveCount.hidden,#liveShare.hidden{display:none!important}
-#liveShare{position:fixed;inset:0;z-index:320;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 24px calc(28px + env(safe-area-inset-bottom,0px));background:#1a1a1e;text-align:center}
-#liveShare .ls-top{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#abacb2;letter-spacing:.06em;text-transform:uppercase}
-#liveShare .ls-dot{width:8px;height:8px;border-radius:999px;background:#d22d39}
-#liveShare .ls-title{font-size:22px;font-weight:700;color:#fbfbfb;margin-top:2px}
-#liveShare .ls-note{font-size:15px;color:#abacb2;max-width:290px;line-height:1.35}
-#liveShare #lsStop{margin-top:16px;height:44px;padding:0 22px;border:0;border-radius:22px;background:#3f3f46;color:#fbfbfb;font-size:15px;font-weight:600}
-#liveShare #lsBack{margin-top:4px;background:none;border:0;color:#abacb2;font-size:13px;font-weight:600;text-decoration:underline;padding:10px}
 /* the four call controls, 42 circles, 80 between centres, end call the only red */
 body.watchroom #watchSheet #callBar #fsBtn{display:none!important}
 body.watchroom #watchSheet #watchQueueCard{display:none!important}
 body.watchroom #watchSheet #watchSheetTools #watchModeBtn{display:none!important}
 body.watchroom:not(.incall) #watchSheet #watchBig,body.watchroom:not(.incall) #watchSheet #watchFull,body.watchroom:not(.incall) #watchSheet #watchCams,body.watchroom:not(.incall) #watchSheet #watchModeBtn{display:none!important}
 body.watchroom #watchSheet #callBar #camBtn{order:1}
-body.watchroom #watchSheet #callBar #liveBtn{order:2}
 body.watchroom #watchSheet #callBar #micBtn{order:3}
 body.watchroom #watchSheet #callBar #hangBtn{order:4}
 body.watchroom #watchSheet #callBar:not(.hidden){gap:38px!important;justify-content:center!important}
 body.watchroom #watchSheet #callBar .btn{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;border-radius:999px!important}
 body.watchroom #watchSheet #callBar .btn svg{width:20px!important;height:20px!important}
-body.watchroom #watchSheet #callBar #liveBtn.wr-live-on{background:#fbfbfb!important;color:#1a1a1e!important}
-body.watchroom #watchSheet #callBar #liveBtn.wr-live-on svg{stroke:#1a1a1e!important}
 body.watchroom #watchSheet #callBar #hangBtn{width:42px!important;height:42px!important;border-radius:12px!important}
 /* the in-call rows under the controls */
 body.watchroom #callRows{order:1;display:flex;flex-direction:column;margin:4px 2px 0}
@@ -1681,8 +1660,6 @@ body.watchroom #callRows .cr svg{width:22px;height:22px;fill:none;stroke:#abacb2
 body.watchroom #callRows .cr.on{color:#fbfbfb}
 body.watchroom #callRows .cr.on svg{stroke:#d22d39}
 body.watchroom #callRows .cr-arrow{margin-inline-start:auto;color:#abacb2;font-size:18px}
-body.watchroom #callRows #crVol{gap:10px;border-top:0}
-body.watchroom #callRows #crVol input[type=range]{flex:1 1 auto;min-width:0;accent-color:#5865f2}
 body.watchroom #callRows .cr.hidden{display:none!important}
 /* the sheet behind one control */
 #wrScrim{display:none;position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.55)}
@@ -1702,7 +1679,6 @@ body.watchroom #watchSheet #callBar .btn{width:54px!important;height:54px!import
 body.watchroom #watchSheet #callBar .btn span{display:none!important}
 body.watchroom #watchSheet #callBar .btn svg{width:22px!important;height:22px!important;flex:0 0 auto}
 body.watchroom #watchSheet #callBar #callStatus{display:none!important}
-body.watchroom #watchSheet #callBar #liveBtn{background:#242429!important}
 body.watchroom #watchSheet #callBar #hangBtn{background:#d22d39!important;color:#fff!important;border-radius:12px!important;align-self:center!important;margin:0!important;transform:none!important;box-shadow:none!important;vertical-align:middle!important}
 body.watchroom #watchSheet #callBar #hangBtn::before{content:'';width:22px;height:22px;background:#fff;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3.6 14.4c4.6-4.6 12.2-4.6 16.8 0l-2.6 2.6c-.5.5-1.2.6-1.8.3l-2.2-1.1a1.6 1.6 0 0 1-.9-1.5v-1.3a9.6 9.6 0 0 0-4.2 0v1.3c0 .6-.3 1.2-.9 1.5l-2.2 1.1c-.6.3-1.3.2-1.8-.3z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3.6 14.4c4.6-4.6 12.2-4.6 16.8 0l-2.6 2.6c-.5.5-1.2.6-1.8.3l-2.2-1.1a1.6 1.6 0 0 1-.9-1.5v-1.3a9.6 9.6 0 0 0-4.2 0v1.3c0 .6-.3 1.2-.9 1.5l-2.2 1.1c-.6.3-1.3.2-1.8-.3z'/></svg>") center/contain no-repeat}
 body.watchroom #watchSheetTools{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px}
@@ -2030,7 +2006,6 @@ body.callview #callStatus,body.callfull #callStatus{display:block!important;flex
   text-align:center!important;font-size:12px!important;color:#9a93b8!important}
 
 /* Go Live belongs to Watch Together: a game room's call keeps mic, camera, full screen and end */
-body.callview #callStrip #callBar #liveBtn,body.callfull #callStrip #callBar #liveBtn{display:none!important}
 /* the chat button steps aside while the call square is in its corner */
 body.callview #roomChatBtn,body.callfull #roomChatBtn{display:none!important}
 
