@@ -12520,6 +12520,20 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     el('mpGallery').onclick = function () { tap('galleryBtn'); setTimeout(fillMe, 2500); };
     el('mpHand').onclick = function () { tap('selfieClear'); setTimeout(fillMe, 800); };
     el('mpAgeBtn').onclick = function () { tap('ageEdit'); setTimeout(fillMe, 2500); };
+    function paintGender() {
+      var g = '';
+      try { g = localStorage.getItem('fingers-gender') || ''; } catch (e) {}
+      var m = document.getElementById('mpMale'), f = document.getElementById('mpFemale');
+      if (m) { m.classList.toggle('on', g === 'm'); m.setAttribute('aria-pressed', g === 'm' ? 'true' : 'false'); }
+      if (f) { f.classList.toggle('on', g === 'f'); f.setAttribute('aria-pressed', g === 'f' ? 'true' : 'false'); }
+    }
+    function pickGender(g) { try { localStorage.setItem('fingers-gender', g); } catch (e) {} paintGender(); }
+    if (document.getElementById('mpMale')) {
+      document.getElementById('mpMale').onclick = function () { pickGender('m'); };
+      document.getElementById('mpFemale').onclick = function () { pickGender('f'); };
+      paintGender();
+    }
+    window.dhPaintGender = paintGender;
     el('mpCardsClear').onclick = function () {
       try { localStorage.removeItem('fingers-custom'); } catch (e) {}
       fillMe();
@@ -12552,6 +12566,18 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       el('apPass').setAttribute('autocomplete', m === 'in' ? 'current-password' : 'new-password');
       el('apErr').textContent = '';
     }
+    var gender = '';
+    function setGender(g) {
+      gender = g;
+      el('apMale').classList.toggle('on', g === 'm');
+      el('apFemale').classList.toggle('on', g === 'f');
+      el('apMale').setAttribute('aria-pressed', g === 'm' ? 'true' : 'false');
+      el('apFemale').setAttribute('aria-pressed', g === 'f' ? 'true' : 'false');
+      try { localStorage.setItem('fingers-gender', g); } catch (e) {}
+    }
+    el('apMale').onclick = function () { setGender('m'); };
+    el('apFemale').onclick = function () { setGender('f'); };
+    try { setGender(localStorage.getItem('fingers-gender') || ''); } catch (e) {}
     el('apIn').onclick = function () { setMode('in'); };
     el('apUp').onclick = function () { setMode('up'); };
     el('apBack').onclick = function () { ap.classList.add('hidden'); document.body.classList.remove('dpopen'); };
@@ -12573,7 +12599,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       if (mode === 'up') {
         body.name = String(el('apName').value || '').trim();
         body.dob = String(el('apDob').value || '');
-        body.avatar = (typeof avChar === 'function' && window.S) ? '' : '';
+        body.gender = gender;
       }
       el('apErr').textContent = '';
       el('apGo').disabled = true;

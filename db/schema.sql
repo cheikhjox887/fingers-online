@@ -11,6 +11,7 @@ create table if not exists users (
   avatar        text not null default '',      -- character key, e.g. w1
   photo         text,                          -- data url or storage path
   dob           date,                          -- age comes from this, never stored as a number
+  gender        text not null default '' check (gender in ('', 'm', 'f')),
   bio           text not null default '',      -- the one line a player writes about themselves
   profile_public boolean not null default true,-- other players can open the profile from a room
   created_at    timestamptz not null default now(),

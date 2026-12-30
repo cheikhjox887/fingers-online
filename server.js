@@ -6048,8 +6048,8 @@ setInterval(function () {
       if (ageFromDob(dob) === null) return json(res, 403, { error: 'your age is needed to play', needAge: true });
       try {
         const r = await pool.query(
-          'insert into users (email, pass_hash, display_name, avatar, photo, dob) values ($1,$2,$3,$4,$5,$6) returning id, email, display_name',
-          [email, hashPassword(pass), name, String(b.avatar || '').slice(0, 8), b.photo ? String(b.photo).slice(0, 400000) : null, dob]
+          'insert into users (email, pass_hash, display_name, avatar, photo, dob, gender) values ($1,$2,$3,$4,$5,$6,$7) returning id, email, display_name',
+          [email, hashPassword(pass), name, String(b.avatar || '').slice(0, 8), b.photo ? String(b.photo).slice(0, 400000) : null, dob, (b.gender === 'm' || b.gender === 'f') ? b.gender : '']
         );
         const u = r.rows[0];
         const tok = await newSession(pool, u.id, b.device);
