@@ -3503,7 +3503,12 @@ function renderWatch(st) {
   $('watchNowTitle').textContent = w.title || (w.direct ? 'Video' : (w.video ? 'YouTube video' : ccT('Nothing playing yet', 'ما في شي شغّال بعد')));
   $('watchNowBy').textContent = ((w.video || w.direct) && w.byName) ? (ccT('by ', 'من ') + w.byName) : '';
   var off = 0;
-  try { off = (W.p && W.ready) ? Math.abs((W.p.getCurrentTime() || 0) - watchTarget()) : 0; } catch (e) { off = 0; }
+  // a direct file has no embed behind it: its own second is the only honest measure of whether
+  // this phone is on the room's timeline
+  try {
+    if (w.direct) off = Math.abs(dvPos() - watchTarget());
+    else off = (W.p && W.ready) ? Math.abs((W.p.getCurrentTime() || 0) - watchTarget()) : 0;
+  } catch (e) { off = 0; }
   var hasMedia = !!(w.video || w.direct);
   var good = !hasMedia || !w.playing || off < 1.5;
   $('watchDot').classList.toggle('warn', !good);
