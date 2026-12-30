@@ -12040,6 +12040,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var id = b.getAttribute('data-gv');
     if (id) { try { setGame(id); } catch (e) {} }
     gamesView(false);
+    try { card(); } catch (e) {}
     showLegacy(false);
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
     var th = document.getElementById('tabHome'); if (th) { var tabs = document.querySelectorAll('#dhTabs .dh-tab'); for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i] === th); }
