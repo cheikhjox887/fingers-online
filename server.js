@@ -517,7 +517,7 @@ function ccDeck() {
 function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0, turnMs: Number(process.env.CC_TURN_MS || 30000), turnEnds: 0, turnKey: '' }; }
 // Last Card is played to a target: the round that takes someone to it ends the game, and the
 // lowest total takes it. Without this the rounds simply went on forever.
-const CC_TARGET = Number(process.env.CC_TARGET || 100);
+const CC_TARGET = Number(process.env.CC_TARGET || 500);
 function ccRoom(room) { if (!room.cc) room.cc = ccInit(); return room.cc; }
 function ccTop(g) { return g.discard[g.discard.length - 1] || null; }
 function ccName(room, id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }

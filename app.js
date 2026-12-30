@@ -6285,7 +6285,7 @@ function renderCc(st) {
   if (sl) {
     var rows = (g.scores || []).slice().sort(function (a, b) { return a.pts - b.pts; });
     var pts = rows.map(function (x, i) { return (i + 1) + '. ' + x.name + ' ' + x.pts; }).join('  ·  ');
-    var tgt = Number(g.target) || 100;
+    var tgt = Number(g.target) || 500;
     sl.textContent = pts
       ? ccT('Lowest wins · first to ' + tgt + ':  ', 'الأقل بيفوز · أول واحد بيوصل ' + tgt + ':  ') + pts
       : '';
@@ -6443,7 +6443,7 @@ function renderCc(st) {
       kicker: 'Winner',
       name: g.winner === S.playerId ? (g.finalScores ? 'You won' : 'You went out') : (g.winnerName || 'Nobody') + (g.finalScores ? ' won' : ' went out'),
       sub: g.finalScores
-        ? ccT('Lowest total when someone reached ' + (Number(g.target) || 100) + '.', 'الأقل لما حدا وصل ' + (Number(g.target) || 100) + '.')
+        ? ccT('Lowest total when someone reached ' + (Number(g.target) || 500) + '.', 'الأقل لما حدا وصل ' + (Number(g.target) || 500) + '.')
         : (g.winner === S.playerId ? 'Last card called, hand empty.' : 'Hand empty, last card called.'),
       rows: finalRows,
       rematchId: 'ccAgain',
