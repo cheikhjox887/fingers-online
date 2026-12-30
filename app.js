@@ -6811,6 +6811,45 @@ function callShow() {
   if (typeof watchFloatTick === 'function') watchFloatTick();
   callPaint();
 }
+var CALL_TAP_AT = 0, CALL_TAP_T = 0;
+// one tap: the square stays small and the controls come up under it
+function callControlsOpen() {
+  if (typeof CALL === 'undefined') return;
+  document.body.classList.remove('callfull');
+  document.body.classList.add('callview');
+  if (!CALL.on) { startCall(); callCtlShow(); if (window.callSquarePlace) setTimeout(window.callSquarePlace, 60); return; }
+  callShow();
+  var bar = $('callBar'), strip = $('callStrip');
+  if (bar && strip && bar.parentNode !== strip) strip.appendChild(bar);
+  if (bar) bar.classList.remove('hidden');
+  if (strip) strip.classList.remove('hidden');
+  callCtlShow();
+  if (typeof sndApply === 'function') sndApply();
+  if (window.callSquarePlace) window.callSquarePlace();
+  callPaint();
+}
+// double tap: the square fills the screen, and the next double tap puts it back small
+function callFullToggle() {
+  if (typeof CALL === 'undefined') return;
+  if (!CALL.on) { callControlsOpen(); return; }
+  var bar = $('callBar'), strip = $('callStrip');
+  if (document.body.classList.contains('callfull')) {
+    document.body.classList.remove('callfull');
+    document.body.classList.add('callview');
+    if (window.callSquareClean) window.callSquareClean();
+    if (window.callSquarePlace) window.callSquarePlace();
+    callCtlShow();
+    callPaint();
+    return;
+  }
+  if (bar && strip && bar.parentNode !== strip) strip.appendChild(bar);
+  if (bar) bar.classList.remove('hidden');
+  if (strip) strip.classList.remove('hidden');
+  document.body.classList.add('callview');
+  document.body.classList.add('callfull');
+  callCtlShow();
+  callPaint();
+}
 function callStage() {
   if (typeof CALL === 'undefined' || !CALL.on) return 0;
   if (document.body.classList.contains('callfull')) return 2;
@@ -6841,33 +6880,19 @@ function callToggle() {
     callPaint();
     return;
   }
-  // game rooms: hidden -> call with controls -> full screen -> back a step
-  var stage = callStage();
-  if (stage === 0) {
-    document.body.classList.remove('callfull');
-    document.body.classList.add('callview');
-    // a call that is already running but out of sight is brought back, not started twice
-    if (CALL.on) { callShow(); callCtlShow(); if (window.callSquarePlace) window.callSquarePlace(); return; }
-    startCall();
-    callCtlShow();
-    if (window.callSquarePlace) setTimeout(window.callSquarePlace, 60);
+  // game rooms: one tap opens the controls, a double tap is the full screen and back.
+  // The first tap waits 260ms to see whether a second one is coming, so a double tap never
+  // flashes the controls first.
+  var nowT = Date.now();
+  if (nowT - (CALL_TAP_AT || 0) < 300) {
+    CALL_TAP_AT = 0;
+    clearTimeout(CALL_TAP_T);
+    callFullToggle();
     return;
   }
-  if (stage === 1) {
-    var bar = $('callBar'), strip = $('callStrip');
-    if (bar && strip && bar.parentNode !== strip) strip.appendChild(bar);
-    if (bar) bar.classList.remove('hidden');
-    if (strip) strip.classList.remove('hidden');
-    document.body.classList.remove('cam-hidden');
-    document.body.classList.add('callfull');
-    callPaint();
-    return;
-  }
-  document.body.classList.remove('callfull');
-  document.body.classList.add('callview');
-  callCtlShow();
-  if (typeof sndApply === 'function') sndApply();
-  callPaint();
+  CALL_TAP_AT = nowT;
+  clearTimeout(CALL_TAP_T);
+  CALL_TAP_T = setTimeout(function () { CALL_TAP_AT = 0; callControlsOpen(); }, 260);
 }
 // the controls show for three seconds, then the call sits clean; a tap brings them back
 var CALL_CTL_T = 0;
@@ -6889,8 +6914,9 @@ function callCtlShow() {
   var autoCorner = function () {
     // the small square owns the layout; Last Card's old floating strip must not fight it
     strip.classList.remove('floatcall', 'call-tl', 'call-tr', 'call-bl', 'call-br');
-    // in Full the square takes a step down, so it covers less of the picture
-    var sq = document.body.classList.contains('watchfull') ? 88 : 132;
+    // in Full the square takes a step down, and a game room keeps it small so it never covers
+    // the board: only a watch room uses the bigger square
+    var sq = document.body.classList.contains('watchfull') ? 88 : (document.body.classList.contains('watchroom') ? 132 : 96);
     strip.style.setProperty('width', sq + 'px', 'important');
     strip.style.setProperty('height', sq + 'px', 'important');
     strip.style.setProperty('right', '8px', 'important');
@@ -6954,9 +6980,18 @@ function callCtlShow() {
   window.callSquarePlace = function () {
     // the size follows the size row even when a dragged spot is restored, so leaving Full and
     // coming back does not leave the square at the old size
-    var n = document.body.classList.contains('watchfull') ? 88 : 132;
-    strip.style.setProperty('width', n + 'px', 'important');
-    strip.style.setProperty('height', n + 'px', 'important');
+    var n = document.body.classList.contains('watchfull') ? 88 : (document.body.classList.contains('watchroom') ? 132 : 96);
+    // with the controls open the box grows to hold them; closed, it is just the small square, so
+    // it never sits over the play area
+    var barEl = $('callBar');
+    var open = !!(barEl && barEl.parentNode === strip && !barEl.classList.contains('hidden') && document.body.classList.contains('callview') && !document.body.classList.contains('callfull'));
+    if (open) {
+      strip.style.setProperty('width', 'auto', 'important');
+      strip.style.setProperty('height', 'auto', 'important');
+    } else {
+      strip.style.setProperty('width', n + 'px', 'important');
+      strip.style.setProperty('height', n + 'px', 'important');
+    }
     try { if (localStorage.getItem('fingers-callsq')) restore(); else autoCorner(); } catch (e) { autoCorner(); }
   };
 })();
@@ -9138,7 +9173,7 @@ function renderBb(st) {
   var comboLine = (g.combo > 1 && !g.over) ? ccT('  ·  combo x' + g.combo, '  ·  كومبو x' + g.combo) : '';
   $('bbLine').textContent = (g.over
     ? ccT('Match over.', 'خلصت المباراة.')
-    : (g.out ? ccT('Your board is jammed.', 'لوحك انسدّ.') : ccT('Fill a row or a column to clear it. A clear pays more than the blocks, and clears in a row multiply.', 'عبي سطر أو عمود تا ينمسح. المسح بيدفع أكتر من القوالب، والمسح المتتالي بيتضاعف.'))) + comboLine + bbAuto;
+    : (g.out ? ccT('Your board is jammed.', 'لوحك انسدّ.') : ccT('Fill a row or a column to clear it. Big clears drop junk on the other board.', 'عبي سطر أو عمود تا ينمسح. المسح الكبير بيبعت قوالب على لوح الخصم.'))) + comboLine + bbAuto;
   var end = $('bbEnd');
   if (end) {
     end.classList.toggle('hidden', !g.over);
