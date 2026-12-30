@@ -76,7 +76,7 @@
     </div>
     <div class="dh-card" id="dhCard">
       <div class="dh-game">
-        <span class="dh-mini" id="dhMini" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="dh-mini" id="dhMini" aria-hidden="true"></span>
         <span class="dh-gtxt"><b id="dhGameName">Last Card</b><i id="dhGameMeta">2–4 players · about 5 min</i></span>
       </div>
       <div class="dh-actions" id="dhActions">
@@ -97,10 +97,6 @@
       <div class="dh-sec-h"><b>Your rooms</b><span id="dhRoomsNote"></span></div>
       <div id="dhRooms"></div>
     </div>
-    <div class="dh-sec" id="dhGamesSec">
-      <div class="dh-sec-h"><b>More games</b><span id="dhGamesNote"></span></div>
-      <div class="dh-games" id="dhGames"></div>
-    </div>
     <div class="brand">
       <svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true">
         <rect x="19" y="27" width="27" height="27" rx="10" fill="#8b5cf6"/>
@@ -113,6 +109,10 @@
       <h1 id="brandWord" role="button" tabindex="0" aria-label="Reload Fingroon" title="Reload Fingroon">Fingroon</h1>
       <button class="sharebtn" id="homeShare" type="button" aria-label="Share Fingroon" title="Share Fingroon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4.2"/><path d="M8.2 8 12 4.2 15.8 8"/><path d="M5.5 13.5v4.8A1.7 1.7 0 0 0 7.2 20h9.6a1.7 1.7 0 0 0 1.7-1.7v-4.8"/></svg></button>
       <button class="langbtn" data-lang-btn type="button" aria-label="Switch to Arabic">EN</button>
+    </div>
+    <div class="dh-gv hidden" id="dhGamesView">
+      <div class="dh-gv-h"><b>Games</b><span id="dhGvNote"></span></div>
+      <div class="dh-gv-grid" id="dhGvGrid"></div>
     </div>
     <div id="homeToast" class="hidden"></div>
     <div class="dh-tabs" id="dhTabs">

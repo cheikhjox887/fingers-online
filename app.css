@@ -2433,3 +2433,24 @@ body:not(.inroom):not(.watchlobby) #homeBar.hidden{display:none!important}
 .dh-game{flex:0 0 auto;background:#171129;border:1px solid rgba(255,255,255,.10);border-radius:999px;padding:10px 15px;
   font:inherit;font-size:12.5px;font-weight:700;color:#d9d3ef;cursor:pointer;white-space:nowrap}
 .dh-game:active{background:#221838}
+/* each game's own icon on the card, in the same tile it used to be */
+.dh-mini{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:16px;
+  background:linear-gradient(160deg,#2a1f4a,#1d1533);border:1px solid rgba(255,255,255,.12);color:#cbb8ff}
+.dh-mini svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* the Games tab: every game, and nothing but the games */
+body.dh-games #dhBanner,body.dh-games #dhCard,body.dh-games #dhMore,body.dh-games #dhRoomsSec{display:none!important}
+.dh-gv{margin:2px 0 16px}
+.dh-gv.hidden{display:none!important}
+.dh-gv-h{display:flex;align-items:baseline;justify-content:space-between;padding:2px 2px 10px}
+.dh-gv-h b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.dh-gv-h span{font-size:11px;color:#7d759c}
+.dh-gv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dh-gcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;color:inherit;
+  background:#171129;border:1px solid rgba(255,255,255,.10);border-radius:18px;padding:14px 14px 12px;cursor:pointer}
+.dh-gcard:active{background:#221838;transform:scale(.99)}
+.dh-gico{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:13px;margin-bottom:8px;
+  background:linear-gradient(160deg,#2a1f4a,#1d1533);color:#cbb8ff}
+.dh-gico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dh-gname{font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.dh-gmeta{font-size:11px;color:#a49cc4;line-height:1.3}

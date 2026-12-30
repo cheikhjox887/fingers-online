@@ -9878,7 +9878,7 @@ function setChapter(id) {
 }
 function gameLabel(g) {
   if (g === 'cc' && S.state && S.state.cc && S.state.cc.plus) return 'Last Card Plus';
-  return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever';
+  return g === 'watch' ? 'Watch together' : g === 'tod' ? 'Truth or Dare' : g === 'escape' ? 'Escape Room' : g === 'xo' ? 'XO' : g === 'hang' ? 'Hangman' : g === 'odd' ? 'Imposter' : g === 'ccp' ? 'Last Card Plus' : g === 'cc' ? 'Last Card' : g === 'ludo' ? 'Ludo' : g === 'sl' ? 'Snakes & Ladders' : g === 'c4' ? '4 in a Row' : g === 'prop' ? 'Beyti' : g === 'bb' ? 'Blast' : g === 'ihj' ? 'Insan Hayawan Jamad' : 'Never Have I Ever';
 }
 // one description per game, so no game ever shows another game's cards or rules
 var GAME_NOTE = {
@@ -11888,6 +11888,38 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     c4: '2 players \u00b7 board', prop: '2\u20134 players \u00b7 board', bb: '2 players \u00b7 blocks',
     ihj: '2\u201310 players \u00b7 words', escape: '2 players \u00b7 story', watch: 'one video, both phones'
   };
+  // game id -> its own icon key, from the picker list the live page uses
+  var ICON = {};
+  (function () {
+    var list = (typeof GP_GAMES !== 'undefined') ? GP_GAMES : [];
+    for (var i = 0; i < list.length; i++) ICON[list[i][0]] = (typeof PICK_ICONS !== 'undefined' && PICK_ICONS[list[i][2]]) || '';
+    if (!ICON.watch) ICON.watch = '<rect x="3" y="5.5" width="18" height="13" rx="3.2"/><path d="M10.4 9.4l4.6 2.6-4.6 2.6z" fill="currentColor" stroke="none"/>';
+  })();
+  var GV_ON = false;
+  function gamesView(on) {
+    GV_ON = !!on;
+    document.body.classList.toggle('dh-games', GV_ON);
+    var gv = document.getElementById('dhGamesView');
+    if (gv) gv.classList.toggle('hidden', !GV_ON);
+    var grid = document.getElementById('dhGvGrid');
+    if (GV_ON && grid && !grid.firstChild) {
+      var list = (typeof GP_GAMES !== 'undefined') ? GP_GAMES : [];
+      list.forEach(function (g) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dh-gcard';
+        b.setAttribute('data-gv', g[0]);
+        var label = (typeof gameLabel === 'function') ? gameLabel(g[0]) : g[1];
+        if (typeof LANG !== 'undefined' && LANG === 'ar') label = (typeof langLookup === 'function' && langLookup(label)) || label;
+        b.innerHTML = '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
+          '<span class="dh-gname">' + label + '</span>' +
+          '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646') + '</span>';
+        grid.appendChild(b);
+      });
+      var note = document.getElementById('dhGvNote');
+      if (note) note.textContent = list.length + ccT(' games', ' \u0644\u0639\u0628\u0629');
+    }
+  }
   function card() {
     // the design home carries its own create and join, so the old bottom bar stays away
     var hb = document.getElementById('homeBar');
@@ -11901,19 +11933,15 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     }
     var meta = document.getElementById('dhGameMeta');
     if (meta) meta.textContent = ccT(META[g] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646');
-    var rooms = (typeof myRooms === 'function') ? myRooms() : [];
-    var gbox = document.getElementById('dhGames');
-    if (gbox && typeof GP_GAMES !== 'undefined' && !gbox.childNodes.length) {
-      GP_GAMES.forEach(function (g) {
-        if (g[0] === (window.GAME || 'nhie')) return;
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'dh-game'; b.textContent = g[1];
-        b.onclick = function () { try { setGame(g[0]); } catch (e) {} window.scrollTo(0, 0); };
-        gbox.appendChild(b);
-      });
-      var gn = document.getElementById('dhGamesNote');
-      if (gn) gn.textContent = (gbox.childNodes.length) + ' more';
+    // every game wears its own icon, the same set the live page uses
+    var mini = document.getElementById('dhMini');
+    if (mini && !mini.firstChild) {
+      mini.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[g] || '') + '</svg>';
+    } else if (mini && mini.getAttribute('data-g') !== g) {
+      mini.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[g] || '') + '</svg>';
     }
+    if (mini) mini.setAttribute('data-g', g);
+    var rooms = (typeof myRooms === 'function') ? myRooms() : [];
     var box = document.getElementById('dhRooms');
     if (box) {
       box.innerHTML = '';
@@ -11956,8 +11984,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       box = document.createElement('div');
       box.id = 'dhLegacy';
       box.className = 'dh-legacy hidden';
-      var keepIds = { dhBanner: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesSec: 1 };
-      var keepCls = { 'dh-top': 1, 'dh-banner': 1, 'dh-card': 1, 'dh-more': 1, 'dh-tabs': 1, 'dh-sec': 1, brand: 1 };
+      var keepIds = { dhBanner: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1 };
+      var keepCls = { 'dh-top': 1, 'dh-banner': 1, 'dh-card': 1, 'dh-more': 1, 'dh-tabs': 1, 'dh-sec': 1, 'dh-gv': 1, brand: 1 };
       Array.prototype.slice.call(jv.children).forEach(function (el) {
         if (!el) return;
         if (keepIds[el.id]) return;
@@ -12005,6 +12033,17 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     try { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
     setTimeout(function () { try { c.focus(); } catch (e) {} }, 320);
   };
+  var gvGrid = document.getElementById('dhGvGrid');
+  if (gvGrid) gvGrid.onclick = function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-gv]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-gv');
+    if (id) { try { setGame(id); } catch (e) {} }
+    gamesView(false);
+    showLegacy(false);
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    var th = document.getElementById('tabHome'); if (th) { var tabs = document.querySelectorAll('#dhTabs .dh-tab'); for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i] === th); }
+  };
   var chipBtn = document.getElementById('dhChip');
   if (chipBtn) chipBtn.onclick = function () {
     showLegacy(true);
@@ -12031,13 +12070,13 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   }
   var tHome = document.getElementById('tabHome');
-  if (tHome) tHome.onclick = function () { showLegacy(false); window.scrollTo({ top: 0, behavior: 'smooth' }); tabTo('dhCard', tHome); };
+  if (tHome) tHome.onclick = function () { gamesView(false); showLegacy(false); window.scrollTo({ top: 0, behavior: 'smooth' }); tabTo('dhCard', tHome); };
   var tGames = document.getElementById('tabGames');
-  if (tGames) tGames.onclick = function () { showLegacy(true); var p = document.getElementById('pickCard'); if (p) { try { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } tabTo('pickCard', tGames); };
+  if (tGames) tGames.onclick = function () { showLegacy(false); gamesView(true); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} tabTo('dhGamesView', tGames); };
   var tPlay = document.getElementById('tabPlay');
   if (tPlay) tPlay.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
   var tRooms = document.getElementById('tabRooms');
-  if (tRooms) tRooms.onclick = function () { showLegacy(true); tabTo('myRooms', tRooms); };
+  if (tRooms) tRooms.onclick = function () { gamesView(false); showLegacy(true); tabTo('myRooms', tRooms); };
   var tMe = document.getElementById('tabMe');
-  if (tMe) tMe.onclick = function () { showLegacy(true); tabTo('name', tMe); };
+  if (tMe) tMe.onclick = function () { gamesView(false); showLegacy(true); tabTo('name', tMe); };
 })();
