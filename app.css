@@ -2509,3 +2509,15 @@ body.dpopen #tbOpen{display:none}
 #dhTRooms,#dhTMe{display:none!important}
 #dhMore{display:flex!important;gap:10px}
 #dhMore #dhTWatch{flex:1 1 auto;width:100%}
+.dp-go.g2{background:rgba(255,255,255,.06);color:#f6f4ff;border:1px solid rgba(255,255,255,.12);box-shadow:none;font-weight:700}
+.dp-val{flex:1;display:flex;align-items:center;font-size:14px;color:#cfc7e6;padding:10px 0}
+.dp-me{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:#241a3c;border:1px solid rgba(255,255,255,.08)}
+.dp-me-top{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.dp-face{width:64px;height:64px;flex:0 0 auto;border-radius:50%;overflow:hidden;background:#171129}
+.dp-me-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dp-me-txt b{font-size:18px;font-weight:800;color:#f6f4ff}
+.dp-me-txt i{font-size:12px;font-style:normal;color:var(--muted,#9a93b8)}
+.dp-wins{display:flex;gap:10px}
+.dp-wins div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.dp-wins b{font-size:24px;font-weight:800;color:#ffd166}
+.dp-wins i{font-size:11px;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--muted,#9a93b8);font-weight:800}

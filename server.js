@@ -5987,6 +5987,30 @@ setInterval(function () {
     return json(res, 200, { ok: true, counts: counts, match: match });
   }
 
+  // a player's own wins: this week and everything the store still holds
+  if (req.method === 'GET' && p === '/api/my-wins') {
+    const pid = String(u.searchParams.get('pid') || '');
+    const nm = String(u.searchParams.get('name') || '').trim();
+    const wk = weekKey();
+    let week = 0, total = 0;
+    const perGame = {};
+    Object.keys(weekly).forEach(function (w) {
+      const games = weekly[w] || {};
+      Object.keys(games).forEach(function (g) {
+        const rows = games[g] || {};
+        Object.keys(rows).forEach(function (k) {
+          const r = rows[k];
+          if (!r || !r.wins) return;
+          const hit = pid ? (k === pid) : (nm && r.name === nm);
+          if (!hit) return;
+          total += r.wins;
+          if (w === wk) { week += r.wins; perGame[g] = (perGame[g] || 0) + r.wins; }
+        });
+      });
+    });
+    return json(res, 200, { ok: true, week: week, total: total, perGame: perGame });
+  }
+
   // the week's wins per game
   if (req.method === 'GET' && p === '/api/weekly') {
     const one = String(u.searchParams.get('game') || '').toLowerCase();

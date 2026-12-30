@@ -12393,3 +12393,142 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- design build: the Rooms tab and the You tab open their own pages ---- */
+(function () {
+  function boot() {
+    var rp = document.getElementById('roomsPage');
+    var mp = document.getElementById('mePage');
+    if (!rp || !mp) return;
+    function el(id) { return document.getElementById(id); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+    var GNAMES = { nhie: 'Never Have I Ever', tod: 'Truth or Dare', xo: 'Tic Tac Toe', hang: 'Hangman', odd: 'Odd One Out', cc: 'Categories', ludo: 'Ludo', sl: 'Snakes & Ladders', c4: 'Connect Four', prop: 'Would You Rather', bb: 'Battleship', ihj: 'I Have Jever', escape: 'Escape' };
+    function nameNow() {
+      var n = document.getElementById('name');
+      var v = n ? String(n.value || '').trim() : '';
+      if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
+      if (!v) { var d = document.getElementById('dhName'); v = d ? String(d.textContent || '').trim() : ''; }
+      if (!v || v === 'Player') v = 'Host';
+      return v;
+    }
+    function openPage(which) {
+      rp.classList.toggle('hidden', which !== 'rooms');
+      mp.classList.toggle('hidden', which !== 'me');
+      document.body.classList.toggle('dpopen', which === 'rooms' || which === 'me');
+      if (which === 'rooms') loadMine(), loadPublic();
+      if (which === 'me') fillMe();
+    }
+    function closePage() {
+      rp.classList.add('hidden'); mp.classList.add('hidden');
+      document.body.classList.remove('dpopen');
+    }
+    window.dhOpenRooms = function () { openPage('rooms'); };
+    window.dhOpenMe = function () { openPage('me'); };
+    el('rpBack').onclick = closePage;
+    el('mpBack').onclick = closePage;
+
+    // ---- my room: the last room this phone was in
+    function loadMine() {
+      var box = el('rpMine');
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem('fingers-rooms') || '[]'); } catch (e) { list = []; }
+      var r = list && list[0];
+      if (!r || !r.code) { box.innerHTML = '<p class="dp-note">No room on this phone yet. Start one from the home card.</p>'; return; }
+      var g = GNAMES[r.game] || String(r.game || '').toUpperCase();
+      box.innerHTML = '<div class="dp-room"><div class="dp-rt"><b>' + esc(r.name || 'Room') + '</b><i>' + esc(g) + ' \u00b7 code ' + esc(r.code) + '</i></div>' +
+        '<button class="dp-go sm" id="rpRejoin" type="button">Rejoin</button></div>';
+      el('rpRejoin').onclick = function () {
+        var c = document.getElementById('code');
+        if (c) c.value = r.code;
+        var n = document.getElementById('name');
+        if (n && !String(n.value || '').trim()) n.value = nameNow();
+        var b = document.getElementById('joinBtn');
+        if (b) b.click();
+        setTimeout(function () { if (typeof S !== 'undefined' && S && S.code) closePage(); }, 1500);
+      };
+    }
+    function loadPublic() {
+      var box = el('rpList');
+      box.innerHTML = '<p class="dp-note">Looking for open rooms…</p>';
+      fetch('/api/public', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.json(); }).then(function (d) {
+        var rooms = (d && d.rooms) || [];
+        el('rpCount').textContent = rooms.length ? rooms.length + ' open' : '';
+        if (!rooms.length) { box.innerHTML = '<p class="dp-note">No open rooms right now.</p>'; return; }
+        box.innerHTML = rooms.map(function (r) {
+          var g = GNAMES[r.game] || String(r.game || '').toUpperCase();
+          var lock = r.hasPin
+            ? '<span class="dp-lock closed" title="Needs a PIN" aria-label="Needs a PIN"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.4"/><path d="M8.2 11V8.4a3.8 3.8 0 0 1 7.6 0V11"/></svg></span>'
+            : '<span class="dp-lock" title="No PIN needed" aria-label="No PIN needed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.4"/><path d="M8.2 11V8.4a3.8 3.8 0 0 1 7.1-2"/></svg></span>';
+          return '<div class="dp-room"><div class="dp-rt"><b>' + esc(r.name) + '</b><i>' + esc(g) + ' \u00b7 ' + (Number(r.players) || 0) + ' in</i></div>' + lock +
+            '<button class="dp-go sm" type="button" data-code="' + esc(r.code) + '">Join</button></div>';
+        }).join('');
+        Array.prototype.forEach.call(box.querySelectorAll('button[data-code]'), function (b) {
+          b.onclick = function () {
+            closePage();
+            var jp = document.getElementById('joinPage');
+            if (jp && window.dhOpenJoin) { window.dhOpenJoin(); el('jpCode').value = b.getAttribute('data-code'); }
+          };
+        });
+      }).catch(function () { box.innerHTML = '<p class="dp-note">Could not load the list. Try again.</p>'; });
+    }
+
+    // ---- you: name, face, age, saved cards, wins
+    function fillMe() {
+      var nm = nameNow();
+      el('mpNameIn').value = nm;
+      el('mpName').textContent = nm;
+      var face = el('mpFace');
+      try {
+        face.innerHTML = (typeof avatarImg === 'function') ? avatarImg({ id: (typeof S !== 'undefined' && S && S.playerId) || 'me', name: nm }) : '';
+      } catch (e) { face.innerHTML = ''; }
+      var dob = ''; try { dob = localStorage.getItem('fingers-dob') || ''; } catch (e) {}
+      if (dob) {
+        var d = new Date(dob);
+        if (!isNaN(d.getTime())) {
+          var a = new Date(); var age = a.getFullYear() - d.getFullYear();
+          var m = a.getMonth() - d.getMonth();
+          if (m < 0 || (m === 0 && a.getDate() < d.getDate())) age--;
+          el('mpAge').textContent = age + ' years old';
+        } else el('mpAge').textContent = 'Not set';
+      } else el('mpAge').textContent = 'Not set';
+      var cards = 0;
+      try {
+        var v = JSON.parse(localStorage.getItem('fingers-custom') || '{}');
+        cards = (v.nhie || []).length + (v.truth || []).length + (v.dare || []).length;
+      } catch (e) {}
+      el('mpCards').textContent = cards + (cards === 1 ? ' card saved' : ' cards saved');
+      var pid = (typeof S !== 'undefined' && S && S.playerId) || '';
+      fetch('/api/my-wins?pid=' + encodeURIComponent(pid) + '&name=' + encodeURIComponent(nm), { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          el('mpWeek').textContent = String((d && d.week) || 0);
+          el('mpTotal').textContent = String((d && d.total) || 0);
+          el('mpNote').textContent = (d && d.total) ? 'Counted from the finished games this phone has won.' : 'No wins counted yet.';
+        }).catch(function () { el('mpNote').textContent = 'Could not load your wins.'; });
+    }
+    el('mpSave').onclick = function () {
+      var v = String(el('mpNameIn').value || '').trim();
+      if (!v) { el('mpNameIn').focus(); return; }
+      try { localStorage.setItem('fingers-name', v); } catch (e) {}
+      var n = document.getElementById('name'); if (n) n.value = v;
+      var d = document.getElementById('dhName'); if (d) d.textContent = v;
+      el('mpName').textContent = v;
+      fillMe();
+    };
+    function tap(id) { var b = document.getElementById(id); if (b) b.click(); }
+    el('mpSelfie').onclick = function () { tap('selfieBtn'); setTimeout(fillMe, 2500); };
+    el('mpGallery').onclick = function () { tap('galleryBtn'); setTimeout(fillMe, 2500); };
+    el('mpHand').onclick = function () { tap('selfieClear'); setTimeout(fillMe, 800); };
+    el('mpAgeBtn').onclick = function () { tap('ageEdit'); setTimeout(fillMe, 2500); };
+    el('mpCardsClear').onclick = function () {
+      try { localStorage.removeItem('fingers-custom'); } catch (e) {}
+      fillMe();
+    };
+
+    var tRooms = document.getElementById('tabRooms');
+    if (tRooms) tRooms.onclick = function () { openPage('rooms'); };
+    var tMe = document.getElementById('tabMe');
+    if (tMe) tMe.onclick = function () { openPage('me'); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
