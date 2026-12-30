@@ -592,7 +592,7 @@ function ccPlayable(card, g, hand) {
   // with stacking on, a pile has to be answered: a draw two takes a draw two or a wild four,
   // a wild four takes only another wild four
   if (g.stackOn && g.pending > 0) {
-    // Jawaker's OONO Plus: a draw two is answered by a draw two, a wild draw four by a wild draw
+    // Jawaker's published Plus rules: a draw two is answered by a draw two, a wild draw four by a wild draw
     // four, and nothing else
     if (g.pendingKind === 'wild4') return card.v === 'wild4';
     return card.v === 'draw2';
@@ -2167,6 +2167,7 @@ function publicState(room, forPid) {
     hasPin: !!room.pinHash,
     decks: room.decks || DECKS.slice(),
     customCount: (room.custom || []).length,
+    pendingCustom: (room.pendingCustom || []).slice(0, 8).map(function (x) { return { id: x.id, text: x.text, by: x.by, byId: x.byId, kind: x.kind }; }),
     dare: room.game === 'tod' && room.current && room.current.kind === 'dare' ? (function () {
       const votes = room.dareVotes || {};
       const ids = Object.keys(votes);
@@ -4111,6 +4112,9 @@ function ccAuto(room) {
   const meId = g.order[g.turn];
   if (!meId) return false;
   const hand = g.hands[meId] || [];
+  // the clock plays their card, so it says the call for them: running out of time must not
+  // cost them the two-card penalty as well as the turn
+  if (hand.length === 2) g.called[meId] = true;
   const card = hand.filter(function (c) { return ccPlayable(c, g, hand); })[0];
   let did = '';
   if (card) {
@@ -4217,7 +4221,7 @@ setInterval(function () {
       if (room.game !== 'cc') return json(res, 400, { error: 'not a card room' });
       const g = ccRoom(room);
       const n = (g.hands[me.id] || []).length;
-      if (n > 2) return json(res, 400, { error: 'you can only call on your last two cards' });
+      if (n !== 2) return json(res, 400, { error: 'you can only call on your last two cards' });
       g.called[me.id] = true;
       broadcast(room);
       return json(res, 200, { ok: true, called: true });
@@ -5154,6 +5158,21 @@ setInterval(function () {
       let text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
       text = text.replace(/^never\s+have\s+i\s+ever,?\s*/i, '');
       if (text.length < 6) return json(res, 400, { error: 'a bit longer, please' });
+      // a public room is strangers: the first card from a player the host has not approved yet
+      // waits for the host. Once approved, that player's cards go straight in. Private rooms as before.
+      if (room.public) {
+        room.customOk = room.customOk || {};
+        if (!room.customOk[me.id]) {
+          room.pendingCustom = room.pendingCustom || [];
+          if (room.pendingCustom.length >= 8) return json(res, 400, { error: 'the host has cards waiting' });
+          const item = { id: 'pcu' + Date.now() + Math.floor(Math.random() * 1000), text: text,
+            kind: room.game === 'tod' ? (b.kind === 'dare' ? 'dare' : 'truth') : 'nhie',
+            by: me.name || '', byId: me.id, at: Date.now() };
+          room.pendingCustom.push(item);
+          broadcast(room);
+          return json(res, 200, { ok: true, pending: true, id: item.id });
+        }
+      }
       if (room.game === 'tod') {
         const kind = b.kind === 'dare' ? 'dare' : 'truth';
         if (!room.piles) room.piles = { truth: [], dare: [] };
@@ -5167,6 +5186,36 @@ setInterval(function () {
       insertCustomNext(room, text, me.name, me.id);
       broadcast(room);
       return json(res, 200, { ok: true, total: room.deck.length, position: Math.min((Number(room.index) || 0) + 1, room.deck.length) });
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/custom/review') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      if (room.host !== me.id) return json(res, 403, { error: 'only the host decides' });
+      const list = room.pendingCustom || [];
+      const at = list.findIndex(function (x) { return x.id === String(b.id || ''); });
+      if (at < 0) return json(res, 404, { error: 'that card is gone' });
+      const item = list.splice(at, 1)[0];
+      if (b.ok) {
+        room.customOk = room.customOk || {};
+        room.customOk[item.byId] = true;
+        if (room.game === 'tod') {
+          if (!room.piles) room.piles = { truth: [], dare: [] };
+          const kind = item.kind === 'dare' ? 'dare' : 'truth';
+          if (!room.piles[kind]) room.piles[kind] = [];
+          room.piles[kind].unshift({ text: item.text, by: item.by, byId: item.byId });
+          room.custom = room.custom || [];
+          room.custom.push({ text: item.text, by: item.by, kind: kind, byId: item.byId });
+        } else {
+          insertCustomNext(room, item.text, item.by, item.byId);
+        }
+      }
+      broadcast(room);
+      return json(res, 200, { ok: true, approved: !!b.ok });
     });
   }
 

@@ -917,6 +917,15 @@
       <button class="btn ghost" id="skipBtn">Skip</button>
     </div>
 
+    <div class="card hidden" style="padding:14px" id="customReview">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:8px">A player added a card</div>
+      <p id="crText" style="margin:0 0 8px;font-size:15px;line-height:1.35"></p>
+      <p id="crBy" style="margin:0 0 10px;font-size:12px;color:var(--muted)"></p>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary grow" id="crYes" type="button">Approve</button>
+        <button class="btn ghost grow" id="crNo" type="button">No</button>
+      </div>
+    </div>
     <div class="card" style="padding:14px" id="cqCard">
       <div id="cqTitle" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:8px">Add your own question</div>
       <div id="cqKind" class="hidden" style="display:flex;gap:8px;margin-bottom:8px">

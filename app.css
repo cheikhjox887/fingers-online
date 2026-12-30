@@ -1005,7 +1005,7 @@ html[dir="rtl"] #pickWatchBtn .chev{transform:translateY(-1px) scaleX(-1)}
 #ccPickBox{left:10px;right:10px;bottom:74px;top:auto;transform:none;display:block;padding:12px 12px 10px;z-index:40;
   border-radius:18px;background:rgba(11,8,22,.995);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.7)}
 
-/* ===== OONO design system: charcoal environment, gold table, real cards ===== */
+/* ===== Last Card design system: charcoal environment, gold table, real cards ===== */
 #ccStage{background-color:#151515!important;background-image:radial-gradient(120% 92% at 50% 16%,#202020 0%,#161616 55%,#0B0B0B 100%)!important}
 #ccMid{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:66px 0 0!important;margin:0!important}
 #ccRing{width:280px!important;max-width:82vw!important;aspect-ratio:1/1;border-radius:50%!important;
@@ -2301,3 +2301,11 @@ body.chrome-hidden #watchAudioMenu{opacity:0;pointer-events:none}
 #subsPick.hidden,#audioPick.hidden{display:none!important}
 #subsPick .sa-pick,#audioPick .sa-pick{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
   background:#22222a;color:#fbfbfb;font-size:13px;font-weight:700;text-align:start;cursor:pointer}
+
+/* a player's first card in a public room: the host decides, and the ask stays on screen */
+#customReview{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;
+  z-index:9000!important;display:flex!important;flex-direction:column!important;gap:6px!important;
+  background:#1d1730!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:16px!important;
+  box-shadow:0 16px 44px rgba(0,0,0,.62)!important;padding:14px!important}
+#customReview.hidden{display:none!important}
+#customReview #crText{font-size:15px!important;font-weight:600!important;color:#fbfbfb!important}

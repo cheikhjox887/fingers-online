@@ -697,6 +697,7 @@ function render(st) {
   }
   if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
+  try { customReviewSync(st); } catch (e) {}
   // the turn clock is the server's: keep the offset from this phone's clock so a phone that is
   // a few seconds fast or slow still shows the real time left
   if (st && typeof st.now === 'number' && st.now > 0) S.skew = st.now - Date.now();
@@ -1425,6 +1426,28 @@ function toggleDeck(deck) {
   if (i > -1) { if (cur.length === 1) return; cur.splice(i, 1); } else { cur.push(deck); }
   post('/api/decks', { code: S.code, playerId: S.playerId, decks: cur });
 }
+var CR_ID = null;
+// in a public room the host sees a player's first card here and lets it in or not
+function customReviewSync(st) {
+  var box = $('customReview');
+  if (!box) return;
+  var list = (st && st.pendingCustom) || [];
+  var host = !!(st && st.host && st.host === S.playerId);
+  var item = host && list.length ? list[0] : null;
+  box.classList.toggle('hidden', !item);
+  if (!item) { CR_ID = null; return; }
+  CR_ID = item.id;
+  if ($('crText')) $('crText').textContent = item.text;
+  if ($('crBy')) $('crBy').textContent = ccT('From ' + (item.by || 'a player') + (list.length > 1 ? ' \u00b7 ' + list.length + ' waiting' : ''), '\u0645\u0646 ' + (item.by || '\u0644\u0627\u0639\u0628') + (list.length > 1 ? ' \u00b7 ' + list.length + ' \u0628\u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631' : ''));
+}
+function customReview(id, ok) {
+  if (!id || !S.code) return;
+  post('/api/custom/review', { code: S.code, playerId: S.playerId, id: id, ok: !!ok }).then(function (r) {
+    if (!r.ok) { var e = $('cqErr'); if (e) e.textContent = (r.body && r.body.error) || ''; }
+  });
+}
+if ($('crYes')) $('crYes').onclick = function () { customReview(CR_ID, true); };
+if ($('crNo')) $('crNo').onclick = function () { customReview(CR_ID, false); };
 function addCustom() {
   var v = $('cqInput').value.trim();
   if (!v || !S.code) return;
@@ -1432,6 +1455,11 @@ function addCustom() {
   post('/api/custom', { code: S.code, playerId: S.playerId, text: v, kind: (S.state && S.state.game === 'tod') ? CQ_KIND : undefined }).then(function (r) {
     if (!r.ok) { $('cqErr').textContent = r.body.error || 'Could not add it.'; return; }
     $('cqInput').value = '';
+    if (r.body && r.body.pending) {
+      $('cqNote').textContent = ccT('Sent to the host. It goes in when they approve it.', '\u0631\u0627\u062d\u062a \u0644\u0644\u0645\u0636\u064a\u0641. \u0628\u062a\u0646\u0632\u0644 \u0644\u0645\u0627 \u064a\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647\u0627.');
+      setTimeout(function () { $('cqNote').textContent = ccT('In a public room the host approves a player\u2019s first card.', '\u0628\u0627\u0644\u063a\u0631\u0641\u0629 \u0627\u0644\u0639\u0627\u0645\u0629\u060c \u0627\u0644\u0645\u0636\u064a\u0641 \u0628\u064a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0623\u0648\u0644 \u0643\u0631\u062a \u0644\u0644\u0627\u0639\u0628.'); }, 5000);
+      return;
+    }
     $('cqNote').textContent = 'Added. It comes up on the next card.';
     setTimeout(function () { $('cqNote').textContent = 'Your card comes up on the next draw. Your name stays on it.'; }, 4000);
   });
