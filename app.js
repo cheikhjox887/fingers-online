@@ -6285,7 +6285,10 @@ function renderCc(st) {
   if (sl) {
     var rows = (g.scores || []).slice().sort(function (a, b) { return a.pts - b.pts; });
     var pts = rows.map(function (x, i) { return (i + 1) + '. ' + x.name + ' ' + x.pts; }).join('  ·  ');
-    sl.textContent = pts ? ccT('Lowest wins:  ', 'الأقل بيفوز:  ') + pts : '';
+    var tgt = Number(g.target) || 100;
+    sl.textContent = pts
+      ? ccT('Lowest wins · first to ' + tgt + ':  ', 'الأقل بيفوز · أول واحد بيوصل ' + tgt + ':  ') + pts
+      : '';
   }
   $('ccTop').outerHTML = lcCardHtml({ c: g.top ? g.top.c : 'wild', v: g.top ? g.top.v : 'wild' }, { size: 'pile', attrs: 'id="ccTop"' });
   try { var rgw = $('ccRing').getBoundingClientRect().width || 304; var tp = $('ccTop'); if (tp) tp.style.zoom = (rgw / 304).toFixed(3); } catch (e) {}
@@ -6432,12 +6435,17 @@ function renderCc(st) {
   end.classList.toggle('hidden', g.phase !== 'over');
   if (g.phase === 'over') {
     if (!ccScored) { bumpScore(g.winnerName); ccScored = true; }
+    var finalRows = g.finalScores
+      ? (g.scores || []).slice().sort(function (a, b) { return a.pts - b.pts; }).map(function (x) { return { name: x.name, colour: '#8b5cf6', value: ccT(x.pts + ' points', x.pts + ' نقطة') }; })
+      : (g.counts || []).map(function (c) { return { name: c.name, colour: '#8b5cf6', value: ccT(c.n + ' left', 'بقي ' + c.n) }; });
     end.innerHTML = endScreen({
       facePid: g.winner,
       kicker: 'Winner',
-      name: g.winner === S.playerId ? 'You went out' : (g.winnerName || 'Nobody') + ' went out',
-      sub: g.winner === S.playerId ? 'Last card called, hand empty.' : 'Hand empty, last card called.',
-      rows: (g.counts || []).map(function (c) { return { name: c.name, colour: '#8b5cf6', value: ccT(c.n + ' left', 'بقي ' + c.n) }; }),
+      name: g.winner === S.playerId ? (g.finalScores ? 'You won' : 'You went out') : (g.winnerName || 'Nobody') + (g.finalScores ? ' won' : ' went out'),
+      sub: g.finalScores
+        ? ccT('Lowest total when someone reached ' + (Number(g.target) || 100) + '.', 'الأقل لما حدا وصل ' + (Number(g.target) || 100) + '.')
+        : (g.winner === S.playerId ? 'Last card called, hand empty.' : 'Hand empty, last card called.'),
+      rows: finalRows,
       rematchId: 'ccAgain',
       scoreName: g.winnerName
     });

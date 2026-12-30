@@ -515,6 +515,9 @@ function ccDeck() {
   return out;
 }
 function ccInit() { return { deck: [], discard: [], hands: {}, order: [], turn: 0, dir: 1, colour: '', pending: 0, called: {}, phase: 'play', winner: null, log: [], startedAt: 0, turnMs: Number(process.env.CC_TURN_MS || 30000), turnEnds: 0, turnKey: '' }; }
+// Last Card is played to a target: the round that takes someone to it ends the game, and the
+// lowest total takes it. Without this the rounds simply went on forever.
+const CC_TARGET = Number(process.env.CC_TARGET || 100);
 function ccRoom(room) { if (!room.cc) room.cc = ccInit(); return room.cc; }
 function ccTop(g) { return g.discard[g.discard.length - 1] || null; }
 function ccName(room, id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }
@@ -629,6 +632,9 @@ function ccState(room, pid) {
     plus: !!room.ccPlus,
     pending: g.pending || 0,
     lastRound: g.lastRound || null,
+    target: g.target || CC_TARGET,
+    rounds: g.rounds || 0,
+    finalScores: g.finalScores || null,
     colour: g.colour, dir: g.dir,
     top: top ? { c: top.c, v: top.v } : null,
     hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g, g.hands[me] || []) }; }),
@@ -4066,12 +4072,27 @@ function ccDoPlay(room, meId, cardId, wantColour) {
           });
           g.rounds = (g.rounds || 0) + 1;
           g.lastRound = { winner: meId, points: 0, rounds: g.rounds };
-          const keep = Object.assign({}, g.scores);
-          const rounds = g.rounds;
-          ccStart(room);
-          room.cc.scores = keep;
-          room.cc.rounds = rounds;
-          room.cc.log = [{ t: 'round', by: ccName(room, meId), points: round }];
+          const reached = g.order.some(function (id) { return (g.scores[id] || 0) >= CC_TARGET; });
+          if (reached) {
+            // someone is at the target: the game is over and the lowest total wins it
+            let best = g.order[0], bestPts = Infinity;
+            g.order.forEach(function (id) {
+              const pts = g.scores[id] || 0;
+              if (pts < bestPts) { bestPts = pts; best = id; }
+            });
+            g.phase = 'over';
+            g.winner = best;
+            g.target = CC_TARGET;
+            g.finalScores = Object.assign({}, g.scores);
+            g.log = [{ t: 'round', by: ccName(room, meId), points: round }, { t: 'end', winner: ccName(room, best) }];
+          } else {
+            const keep = Object.assign({}, g.scores);
+            const rounds = g.rounds;
+            ccStart(room);
+            room.cc.scores = keep;
+            room.cc.rounds = rounds;
+            room.cc.log = [{ t: 'round', by: ccName(room, meId), points: round }];
+          }
         } else { g.hands[meId] = ccDraw(g, 2); g.called[meId] = false; }
       }
 
