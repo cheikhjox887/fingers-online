@@ -6886,12 +6886,12 @@ var PICK_ICONS = {
 };var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
 var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ccp', 'Last Card Plus', 'gameCcp'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
 function paintHeroCount() {
+  // no number in the copy: it went stale against the picker once already, and a count that is
+  // written by hand or by script is one more thing to keep true
   var el = document.getElementById('heroSub');
   if (!el) return;
-  var n = (window.GP_GAMES && GP_GAMES.length) ? GP_GAMES.length : 0;
-  if (!n) return;
-  el.textContent = ccT(n + ' party games for friends & couples online / multiplayer.',
-    n + ' لعبة للرفقات والأزواج، أونلاين وملتي بلاير.');
+  el.textContent = ccT('Party games for friends & couples, online and multiplayer.',
+    '\u0623\u0644\u0639\u0627\u0628 \u0644\u0644\u0631\u0641\u0642\u0627\u062a \u0648\u0627\u0644\u0623\u0632\u0648\u0627\u062c\u060c \u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0648\u0645\u0644\u062a\u064a \u0628\u0644\u0627\u064a\u0631.');
 }
 paintHeroCount();
 function gpOpen() {
@@ -10691,7 +10691,6 @@ var AR = {
   'Tap for sound': 'دوس للصوت',
   'Play again': 'العب من جديد',
   'Insan Hayawan Jamad': 'إنسان حيوان جماد',
-  '12 party games for friends, each on their own phone': '12 لعبة للشلّة، وكلّ واحد على تلفونه',
   'Make a room and send the invite or room code.': 'افتحوا غرفة وابعتوا الدعوة أو كود الغرفة.',
   'Turn on the video call and enjoy the experience while you play.': 'شغّلوا الفيديو كول وعيشوا الجو وانتو تلعبوا.',
   'Watch together: movie party 🍿 🎥': 'اتفرجوا سوا: سهرة فيلم 🍿 🎥',
