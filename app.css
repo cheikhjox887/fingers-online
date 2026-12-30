@@ -2521,3 +2521,4 @@ body.dpopen #tbOpen{display:none}
 .dp-wins div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
 .dp-wins b{font-size:24px;font-weight:800;color:#ffd166}
 .dp-wins i{font-size:11px;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--muted,#9a93b8);font-weight:800}
+.dp-face.big{width:84px;height:84px}

@@ -12636,3 +12636,41 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- design build: a player's profile, opened from their face in a room ---- */
+(function () {
+  function boot() {
+    var pf = document.getElementById('profPage');
+    if (!pf) return;
+    function el(id) { return document.getElementById(id); }
+    var GNAMES = { nhie: 'Never Have I Ever', tod: 'Truth or Dare', xo: 'Tic Tac Toe', hang: 'Hangman', odd: 'Odd One Out', cc: 'Categories', ludo: 'Ludo', sl: 'Snakes & Ladders', c4: 'Connect Four', prop: 'Would You Rather', bb: 'Battleship', ihj: 'I Have Jever', escape: 'Escape' };
+    el('pfBack').onclick = function () { pf.classList.add('hidden'); };
+    window.dhProfile = function (pid) {
+      if (!pid) return;
+      var st = (typeof S !== 'undefined' && S) ? S.state : null;
+      var list = (st && st.players) || [];
+      var p = null;
+      for (var i = 0; i < list.length; i++) if (list[i].id === pid) p = list[i];
+      if (!p) return;
+      el('pfName').textContent = p.name || 'Player';
+      el('pfRole').textContent = (list[0] && list[0].id === pid) ? 'host of this room' : 'in this room';
+      var face = el('pfFace');
+      try { face.innerHTML = (typeof avatarImg === 'function') ? avatarImg({ id: p.id, name: p.name, photo: p.photo, colour: p.colour }) : ''; } catch (e) { face.innerHTML = ''; }
+      var faceImg = face.querySelector('.av3d'); if (faceImg) { faceImg.removeAttribute('onclick'); faceImg.style.cursor = 'default'; }
+      el('pfWeek').textContent = '0';
+      el('pfTotal').textContent = '0';
+      el('pfGames').textContent = 'Loading their wins…';
+      fetch('/api/my-wins?pid=' + encodeURIComponent(p.id) + '&name=' + encodeURIComponent(p.name || ''), { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.json(); }).then(function (d) {
+          el('pfWeek').textContent = String((d && d.week) || 0);
+          el('pfTotal').textContent = String((d && d.total) || 0);
+          var pg = (d && d.perGame) || {};
+          var parts = Object.keys(pg).map(function (g) { return (GNAMES[g] || g.toUpperCase()) + ' ' + pg[g]; });
+          el('pfGames').textContent = parts.length ? ('Won this week: ' + parts.join(' \u00b7 ')) : 'No wins counted this week.';
+        }).catch(function () { el('pfGames').textContent = 'Could not load their wins.'; });
+      pf.classList.remove('hidden');
+      document.body.classList.add('dpopen');
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
