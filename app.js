@@ -697,6 +697,9 @@ function render(st) {
   }
   if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
+  // the turn clock is the server's: keep the offset from this phone's clock so a phone that is
+  // a few seconds fast or slow still shows the real time left
+  if (st && typeof st.now === 'number' && st.now > 0) S.skew = st.now - Date.now();
   try { if (typeof CALL !== 'undefined' && CALL.on) syncCallState(st); } catch (e) {}
   if (Date.now() - lastSnap > 4000) { lastSnap = Date.now(); saveSnap(); }
   $('joinView').classList.add('hidden');
@@ -5936,13 +5939,35 @@ function ccLayoutHand() {
 }
 
 var ccTimerInt = null;
+// the ring is drawn at the avatar's own size and centred on it, whatever the row CSS says
+function ccFitRing(node, av) {
+  if (!node || !av) return;
+  var r = av.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  var w = Math.round(r.width), h = Math.round(r.height);
+  // the ring is centred on the avatar itself, not on whatever box holds it
+  var box = node.parentNode && node.parentNode.getBoundingClientRect ? node.parentNode.getBoundingClientRect() : r;
+  var dx = Math.round((r.left + r.width / 2) - (box.left + box.width / 2));
+  var dy = Math.round((r.top + r.height / 2) - (box.top + box.height / 2));
+  if (node.__w === w && node.__h === h && node.__dx === dx && node.__dy === dy) return;
+  node.__w = w; node.__h = h; node.__dx = dx; node.__dy = dy;
+  node.style.setProperty('width', w + 'px', 'important');
+  node.style.setProperty('height', h + 'px', 'important');
+  node.style.setProperty('left', 'calc(50% + ' + dx + 'px)', 'important');
+  node.style.setProperty('top', 'calc(50% + ' + dy + 'px)', 'important');
+  node.style.setProperty('margin', (-h / 2) + 'px 0 0 ' + (-w / 2) + 'px', 'important');
+  node.style.setProperty('transform', 'none', 'important');
+}
 function ccPaintTimer() {
   var st = (window.S && S.state && S.state.cc) ? S.state.cc : null;
   var el = document.querySelector('.cc-ro.on .tring');
   var mine = document.getElementById('ccMeTring');
+  if (el) ccFitRing(el, el.parentNode);
+  if (mine) ccFitRing(mine, document.getElementById('ccMeAv'));
   var over = !st || st.phase === 'over' || !st.turnEnds;
   var span = (st && st.turnMs) || 30000;
-  var p = over ? 0 : Math.max(0, Math.min(1, (st.turnEnds - Date.now()) / span));
+  var now = Date.now() + (S.skew || 0);
+  var p = over ? 0 : Math.max(0, Math.min(1, (st.turnEnds - now) / span));
   var deg = (p * 360).toFixed(1) + 'deg';
   function spark(node, rad) {
     var sp = node.querySelector('i');
