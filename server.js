@@ -53,6 +53,11 @@ const GH_REPO = process.env.GH_REPO || 'cheikhjox887/fingers-online';
 const LIVE_DEPLOY_HOOK = process.env.LIVE_DEPLOY_HOOK || '';
 const LIVE_URL = (process.env.LIVE_URL || 'https://fingroon.onrender.com').replace(/\/+$/, '');
 const SELF_COMMIT = process.env.RENDER_GIT_COMMIT || '';
+// the design service builds the design branch, so its button has to move main first:
+// the live service only ever deploys main. Only the design service sets RELEASE_FROM=design.
+const RELEASE_FROM = process.env.RELEASE_FROM || 'test';
+const GH_TOKEN = process.env.GH_TOKEN || '';
+const DESIGN_BRANCH = process.env.DESIGN_BRANCH || 'design';
 let releaseBusy = false;
 const GAME_KEYS = ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'escape', 'ihj', 'watch'];
 // watch is a room of its own, not a game, so it never counts in the games number
@@ -6212,6 +6217,35 @@ setInterval(function () {
       if (!want || want !== BUILD) return json(res, 400, { ok: false, error: 'this page is not on that build any more; reload the test page' });
       if (!SELF_COMMIT) return json(res, 400, { ok: false, error: 'this service does not know its commit (RENDER_GIT_COMMIT missing)' });
       if (!LIVE_DEPLOY_HOOK) return json(res, 400, { ok: false, error: 'no live deploy hook on the test service' });
+      if (RELEASE_FROM === 'design') {
+        if (!GH_TOKEN) return json(res, 400, { ok: false, error: 'no repo token on the design service' });
+        releaseBusy = true;
+        var ghH = { authorization: 'token ' + GH_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'fingroon-design', 'content-type': 'application/json' };
+        fetch('https://api.github.com/repos/' + GH_REPO + '/commits/' + DESIGN_BRANCH, { headers: ghH })
+          .then(function (r) { return r.json(); })
+          .then(function (c) {
+            var head = String((c && c.sha) || '');
+            if (!head) throw new Error('could not read the design branch head');
+            if (head !== SELF_COMMIT) throw new Error('the design branch has moved on since this build; reload the design page and check again');
+            return fetch('https://api.github.com/repos/' + GH_REPO + '/git/refs/heads/main', {
+              method: 'PATCH', headers: ghH, body: JSON.stringify({ sha: SELF_COMMIT, force: true })
+            });
+          })
+          .then(function (r) {
+            if (!r.ok) throw new Error('could not move main to this build (' + r.status + ')');
+            return fetch(LIVE_DEPLOY_HOOK, { method: 'POST' });
+          })
+          .then(function (r) {
+            releaseBusy = false;
+            if (!r.ok) return json(res, 502, { ok: false, error: 'render refused the deploy (' + r.status + ')' });
+            return json(res, 200, { ok: true, build: BUILD, commit: SELF_COMMIT, released: 'design' });
+          })
+          .catch(function (e) {
+            releaseBusy = false;
+            return json(res, 502, { ok: false, error: String((e && e.message) || 'release request failed') });
+          });
+        return;
+      }
       releaseBusy = true;
       // only release when the branch the live service builds is still exactly this commit:
       // a newer push would otherwise go live instead of the build he tested
