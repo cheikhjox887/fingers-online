@@ -12556,6 +12556,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     el('apUp').onclick = function () { setMode('up'); };
     el('apBack').onclick = function () { ap.classList.add('hidden'); document.body.classList.remove('dpopen'); };
     window.dhOpenAuth = function () {
+      el('apMark').innerHTML = '<svg viewBox="0 0 64 64" style="width:100%;height:100%;display:block" aria-hidden="true"><rect x="19" y="27" width="27" height="27" rx="10" fill="#8b5cf6"/><rect x="19.5" y="13" width="6" height="22" rx="3" fill="#e11d48"/><rect x="27" y="9" width="6" height="26" rx="3" fill="#f59e0b"/><rect x="34.5" y="13" width="6" height="22" rx="3" fill="#0d9488"/><rect x="42" y="18" width="6" height="17" rx="3" fill="#7c3aed"/><rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/></svg>';
       ap.classList.remove('hidden');
       document.body.classList.add('dpopen');
       setMode('in');
