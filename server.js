@@ -1940,6 +1940,67 @@ const rooms = new Map();
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const STORE = path.join(DATA_DIR, 'rooms.json');
 const CLOSED_STORE = path.join(DATA_DIR, 'closed.json');
+// ---- weekly leaderboard: a win per game per player, Monday to Sunday -------
+const WEEKLY_STORE = path.join(DATA_DIR, 'weekly.json');
+let weekly = {};
+try { weekly = JSON.parse(fs.readFileSync(WEEKLY_STORE, 'utf8')) || {}; } catch (e) { weekly = {}; }
+let weeklySaveT = null;
+function weekKey(when) {
+  const t = new Date(when || Date.now());
+  const back = (t.getDay() + 6) % 7;
+  const mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back);
+  return mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0');
+}
+function weeklySave() {
+  clearTimeout(weeklySaveT);
+  weeklySaveT = setTimeout(function () {
+    try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(WEEKLY_STORE, JSON.stringify(weekly)); } catch (e) {}
+  }, 500);
+}
+function recordWin(game, name, playerId) {
+  if (!game || !name || game === 'watch') return;
+  const wk = weekKey();
+  if (!weekly[wk]) weekly[wk] = {};
+  if (!weekly[wk][game]) weekly[wk][game] = {};
+  const rows = weekly[wk][game];
+  const key = String(playerId || name);
+  if (!rows[key]) rows[key] = { name: name, wins: 0, last: 0 };
+  rows[key].name = name;
+  rows[key].wins++;
+  rows[key].last = Date.now();
+  weeklySave();
+}
+function weeklyTop(game, n) {
+  const wk = weekKey();
+  const rows = (weekly[wk] && weekly[wk][game]) || {};
+  return Object.keys(rows).map(function (k) { return rows[k]; })
+    .sort(function (a, b) { return b.wins - a.wins || String(a.name).localeCompare(String(b.name)); })
+    .slice(0, n || 10)
+    .map(function (r) { return { name: r.name, wins: r.wins }; });
+}
+// one win counted per finished game: the state object remembers the winner it already counted
+const WIN_SEEN = new WeakMap();
+function scanWins() {
+  rooms.forEach(function (room) {
+    if (!room || !room.game || room.game === 'watch') return;
+    const states = [room.cc, room.ludo, room.sl, room.c4, room.prop, room.xo, room.odd];
+    for (let i = 0; i < states.length; i++) {
+      const st = states[i];
+      if (!st) continue;
+      let w = st.winner;
+      if (st === room.odd && !w && st.matchWinner) w = st.matchWinner;
+      if (!w) { WIN_SEEN.set(st, null); continue; }
+      if (typeof w !== 'string' || w === 'draw') continue;
+      if (WIN_SEEN.get(st) === w) continue;
+      WIN_SEEN.set(st, w);
+      const p = room.players.filter(function (x) { return x.id === w; })[0];
+      if (p) recordWin(room.game === 'ccp' ? 'cc' : room.game, p.name, p.id);
+      break;
+    }
+  });
+}
+setInterval(function () { try { scanWins(); } catch (e) {} }, 4000);
+
 let closedCodes = [];
 let saveTimer = null;
 function loadClosed() {
@@ -5891,6 +5952,51 @@ setInterval(function () {
       broadcast(room);
       return json(res, 200, { ok: true });
     });
+  }
+
+  // test-only: finish a Last Card game for a seat, so the weekly board can be checked end to end
+  if (TEST_MODE && req.method === 'POST' && p === '/api/test/win') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { ok: false, error: 'no room' });
+      const p2 = room.players.filter(function (x) { return x.id === b.playerId; })[0];
+      if (!p2) return json(res, 404, { ok: false, error: 'no player' });
+      room.game = 'cc';
+      room.cc = { winner: p2.id };
+      return json(res, 200, { ok: true });
+    });
+  }
+
+  // open tables per game, and the table a quick match should drop a player into
+  if (req.method === 'GET' && p === '/api/tables') {
+    const want = String(u.searchParams.get('game') || '').toLowerCase();
+    const counts = {};
+    let match = null;
+    let best = -1;
+    rooms.forEach(function (r) {
+      if (r.kind !== 'game' || !r.public) return;
+      const on = r.players.filter(function (x) { return x.connected; }).length;
+      if (!on) return;
+      const g = r.game || 'nhie';
+      counts[g] = (counts[g] || 0) + 1;
+      if (!want || g !== want || r.started) return;
+      const cap = g === 'escape' ? 2 : 12;
+      if (on >= cap) return;
+      if (on > best) { best = on; match = r.code; }
+    });
+    return json(res, 200, { ok: true, counts: counts, match: match });
+  }
+
+  // the week's wins per game
+  if (req.method === 'GET' && p === '/api/weekly') {
+    const one = String(u.searchParams.get('game') || '').toLowerCase();
+    const out = {};
+    if (one) {
+      out[one] = weeklyTop(one, 10);
+    } else {
+      ['nhie', 'tod', 'xo', 'hang', 'odd', 'cc', 'ludo', 'sl', 'c4', 'prop', 'bb', 'ihj', 'escape'].forEach(function (g) { out[g] = weeklyTop(g, 3); });
+    }
+    return json(res, 200, { ok: true, week: weekKey(), games: out });
   }
 
   if (req.method === 'GET' && p === '/api/public') {

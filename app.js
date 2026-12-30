@@ -11913,11 +11913,52 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         if (typeof LANG !== 'undefined' && LANG === 'ar') label = (typeof langLookup === 'function' && langLookup(label)) || label;
         b.innerHTML = '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
           '<span class="dh-gname">' + label + '</span>' +
-          '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646') + '</span>';
+          '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646') + '</span>' +
+          '<span class="dh-gline"><b class="dh-gt" data-tables="' + g[0] + '"></b><span data-lead="' + g[0] + '"></span></span>';
         grid.appendChild(b);
       });
       var note = document.getElementById('dhGvNote');
       if (note) note.textContent = list.length + ccT(' games', ' \u0644\u0639\u0628\u0629');
+      // the cards are built after the first count arrived: ask again so they are never blank
+      TABLES.at = 0;
+      try { paintTables(); } catch (e) {}
+    }
+  }
+  // open tables and the week's board, refreshed on a slow tick so nothing jumps
+  var TABLES = { counts: {}, match: null, at: 0 };
+  var WEEK = { game: '', rows: [], at: 0 };
+  function paintTables() {
+    var now = Date.now();
+    if (now - TABLES.at > 15000) {
+      TABLES.at = now;
+      fetch('/api/tables?game=' + encodeURIComponent(window.GAME || 'nhie'), { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          TABLES.counts = (j && j.counts) || {};
+          TABLES.match = (j && j.match) || null;
+          Array.prototype.forEach.call(document.querySelectorAll('[data-tables]'), function (el) {
+            var g = el.getAttribute('data-tables');
+            var n = TABLES.counts[g] || 0;
+            el.textContent = n ? (n + (n === 1 ? ' table' : ' tables')) : ccT('no tables yet', '\u0645\u0627 \u0641\u064a \u0637\u0627\u0648\u0644\u0627\u062a');
+          });
+        }).catch(function () {});
+    }
+    var g = window.GAME || 'nhie';
+    if (now - WEEK.at > 30000 || WEEK.game !== g) {
+      WEEK.at = now; WEEK.game = g;
+      fetch('/api/weekly?game=' + encodeURIComponent(g), { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          WEEK.rows = (j && j.games && j.games[g]) || [];
+          var box = document.getElementById('dhWeek');
+          var rows = document.getElementById('dhWeekRows');
+          if (rows) {
+            rows.innerHTML = WEEK.rows.slice(0, 3).map(function (r, i) {
+              return '<div class="dh-wrow"><em>' + (i + 1) + '</em><span>' + String(r.name || '').replace(/[<>&]/g, '') + '</span><i>' + r.wins + (r.wins === 1 ? ' win' : ' wins') + '</i></div>';
+            }).join('');
+          }
+          if (box) box.classList.toggle('hidden', !WEEK.rows.length);
+        }).catch(function () {});
     }
   }
   function card() {
@@ -11941,6 +11982,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       mini.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[g] || '') + '</svg>';
     }
     if (mini) mini.setAttribute('data-g', g);
+    try { paintTables(); } catch (e) {}
     var rooms = (typeof myRooms === 'function') ? myRooms() : [];
     var box = document.getElementById('dhRooms');
     if (box) {
@@ -12044,6 +12086,36 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     showLegacy(false);
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
     var th = document.getElementById('tabHome'); if (th) { var tabs = document.querySelectorAll('#dhTabs .dh-tab'); for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i] === th); }
+  };
+  // one tap into an open table: join the busiest open room for this game, or open one
+  var quick = document.getElementById('dhQuick');
+  if (quick) quick.onclick = function () {
+    var nf = document.getElementById('name');
+    if (!nf || !nf.value.trim()) {
+      showLegacy(true);
+      if (typeof homeToastShow === 'function') homeToastShow(ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'));
+      try { nf && nf.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      setTimeout(function () { try { nf && nf.focus(); } catch (e) {} }, 320);
+      return;
+    }
+    quick.disabled = true;
+    fetch('/api/tables?game=' + encodeURIComponent(window.GAME || 'nhie'), { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        quick.disabled = false;
+        var code = (j && j.match) || '';
+        if (code) {
+          var cf = document.getElementById('code');
+          if (cf) cf.value = code;
+          var jb = document.getElementById('joinBtn');
+          if (jb) { jb.click(); return; }
+        }
+        // nobody open to join: open a public table so the next player can be matched into it
+        try { if (typeof setVis === 'function') setVis(true); } catch (e) {}
+        var cb = document.getElementById('createBtn');
+        if (cb) cb.click();
+      })
+      .catch(function () { quick.disabled = false; try { if (typeof setVis === 'function') setVis(true); } catch (e) {} var cb = document.getElementById('createBtn'); if (cb) cb.click(); });
   };
   var chipBtn = document.getElementById('dhChip');
   if (chipBtn) chipBtn.onclick = function () {
