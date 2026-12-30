@@ -2117,6 +2117,7 @@ function migrate(pool) {
       console.log('accounts: schema is in place');
     } catch (e) {
       console.log('accounts: schema failed -', e.message);
+      global.LAST_DB_ERR = String(e.message || e).slice(0, 300);
       DB_READY = null;
     }
   })();
@@ -6074,7 +6075,7 @@ setInterval(function () {
 
   // ---- accounts: off until DATABASE_URL is set on this service ----
   if (p === '/api/accounts' && req.method === 'GET') {
-    return json(res, 200, { ok: true, on: !!dbPool() });
+    return json(res, 200, { ok: true, on: !!dbPool(), schema: DB_READY ? 'running' : 'none', err: global.LAST_DB_ERR || '' });
   }
   if (p === '/api/signup' && req.method === 'POST') {
     return readBody(req, async function (b) {
@@ -6098,7 +6099,7 @@ setInterval(function () {
         return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name } });
       } catch (e) {
         if (String(e.code) === '23505') return json(res, 409, { error: 'that email already has an account' });
-        return json(res, 500, { error: 'could not create the account' });
+        return json(res, 500, { error: 'could not create the account', why: String(e.message || e).slice(0, 200) });
       }
     });
   }
@@ -6117,7 +6118,7 @@ setInterval(function () {
         setSessionCookie(res, tok);
         return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name } });
       } catch (e) {
-        return json(res, 500, { error: 'could not sign in' });
+        return json(res, 500, { error: 'could not sign in', why: String(e.message || e).slice(0, 200) });
       }
     });
   }
