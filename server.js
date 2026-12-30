@@ -2136,14 +2136,37 @@ function tokenFrom(req) {
   if (h.toLowerCase().indexOf('bearer ') === 0) return h.slice(7).trim();
   return '';
 }
+function sha256(s) { return crypto.createHash('sha256').update(String(s)).digest('hex'); }
+const SESSION_COOKIE = 'fg_session';
+function cookieOf(req) {
+  const raw = String(req.headers.cookie || '');
+  const parts = raw.split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const kv = parts[i].trim().split('=');
+    if (kv[0] === SESSION_COOKIE) return decodeURIComponent(kv.slice(1).join('='));
+  }
+  return '';
+}
+function setSessionCookie(res, tok, maxAgeSec) {
+  res.setHeader('Set-Cookie', SESSION_COOKIE + '=' + encodeURIComponent(tok) + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + (maxAgeSec || 7776000));
+}
+function clearSessionCookie(res) {
+  res.setHeader('Set-Cookie', SESSION_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+}
+// Origin check for anything that changes state: same host only
+function sameOrigin(req) {
+  const o = String(req.headers.origin || '');
+  if (!o) return true;                       // same-origin fetches from older browsers may omit it
+  try { return new URL(o).host === String(req.headers.host || ''); } catch (e) { return false; }
+}
 async function newSession(pool, userId, device) {
   const tok = crypto.randomBytes(32).toString('hex');
-  await pool.query('insert into sessions (token, user_id, expires_at, device) values ($1,$2, now() + interval \'90 days\', $3)', [tok, userId, String(device || '').slice(0, 40)]);
+  await pool.query('insert into sessions (token_hash, user_id, expires_at, device) values ($1,$2, now() + interval \'90 days\', $3)', [sha256(tok), userId, String(device || '').slice(0, 40)]);
   return tok;
 }
 async function userFromToken(pool, tok) {
   if (!tok) return null;
-  const r = await pool.query('select u.* from sessions s join users u on u.id = s.user_id where s.token = $1 and s.expires_at > now()', [tok]);
+  const r = await pool.query('select u.* from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()', [sha256(tok)]);
   return r.rows[0] || null;
 }
 
@@ -6053,7 +6076,8 @@ setInterval(function () {
         );
         const u = r.rows[0];
         const tok = await newSession(pool, u.id, b.device);
-        return json(res, 200, { ok: true, token: tok, user: { id: u.id, email: u.email, name: u.display_name } });
+        setSessionCookie(res, tok);
+        return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name } });
       } catch (e) {
         if (String(e.code) === '23505') return json(res, 409, { error: 'that email already has an account' });
         return json(res, 500, { error: 'could not create the account' });
@@ -6072,7 +6096,8 @@ setInterval(function () {
         if (!u || !checkPassword(pass, u.pass_hash)) return json(res, 401, { error: 'wrong email or password' });
         const tok = await newSession(pool, u.id, b.device);
         await pool.query('update users set last_seen_at = now() where id = $1', [u.id]);
-        return json(res, 200, { ok: true, token: tok, user: { id: u.id, email: u.email, name: u.display_name } });
+        setSessionCookie(res, tok);
+        return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name } });
       } catch (e) {
         return json(res, 500, { error: 'could not sign in' });
       }
@@ -6082,7 +6107,7 @@ setInterval(function () {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });
     return (async function () {
-      const u = await userFromToken(pool, tokenFrom(req));
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
       if (!u) return json(res, 401, { error: 'not signed in' });
       const wins = await pool.query('select count(*)::int as total, count(*) filter (where won_at >= date_trunc(\'week\', now()))::int as week from wins where user_id = $1', [u.id]);
       const cards = await pool.query('select count(*)::int as n from custom_cards where user_id = $1', [u.id]);
@@ -6093,8 +6118,9 @@ setInterval(function () {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });
     return readBody(req, async function (b) {
-      const t = String(b.token || tokenFrom(req) || '');
-      if (t) { try { await pool.query('delete from sessions where token = $1', [t]); } catch (e) {} }
+      const t = String(b.token || (cookieOf(req) || tokenFrom(req)) || '');
+      if (t) { try { await pool.query('delete from sessions where token_hash = $1', [sha256(t)]); } catch (e) {} }
+      clearSessionCookie(res);
       return json(res, 200, { ok: true });
     });
   }
@@ -6102,7 +6128,7 @@ setInterval(function () {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });
     return readBody(req, async function (b) {
-      const u = await userFromToken(pool, String(b.token || tokenFrom(req) || ''));
+      const u = await userFromToken(pool, String(b.token || (cookieOf(req) || tokenFrom(req)) || ''));
       if (!u) return json(res, 401, { error: 'not signed in' });
       if (!checkPassword(String(b.password || ''), u.pass_hash)) return json(res, 403, { error: 'wrong password' });
       await pool.query('delete from users where id = $1', [u.id]);   // sessions, cards and wins cascade

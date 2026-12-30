@@ -12540,8 +12540,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if (!ap) return;
     function el(id) { return document.getElementById(id); }
     var mode = 'in';
-    function token() { try { return localStorage.getItem('fg-token') || ''; } catch (e) { return ''; } }
-    function setTok(t) { try { if (t) localStorage.setItem('fg-token', t); else localStorage.removeItem('fg-token'); } catch (e) {} }
+    // the session lives in an HttpOnly cookie set by the server; the page only asks whether it is signed in
+    function token() { return ''; }
+    function setTok(t) { try { localStorage.setItem('fg-signedin', t ? '1' : ''); } catch (e) {} }
     function setMode(m) {
       mode = m;
       el('apIn').classList.toggle('on', m === 'in');
@@ -12614,14 +12615,14 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       me.querySelector('.dp-body').appendChild(row);
       el('mpAcctGo').onclick = function () { if (window.dhOpenAuth) window.dhOpenAuth(); };
       el('mpSignOut').onclick = function () {
-        fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token() }) }).catch(function () {});
+        fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(function () {});
         setTok('');
         refreshAcct();
       };
       el('mpDelete').onclick = function () {
         var pw = window.prompt('Type your password to delete the account. Everything you made goes with it.');
         if (!pw) return;
-        fetch('/api/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token(), password: pw }) })
+        fetch('/api/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }) })
           .then(function (r) { return r.json(); }).then(function (j) {
             if (j && j.ok) { setTok(''); try { localStorage.removeItem('fingers-custom'); } catch (e) {} refreshAcct(); }
             else el('mpAcctState').textContent = (j && j.error) || '';
@@ -12632,9 +12633,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     function refreshAcct() {
       var who = el('mpAcctWho'), st = el('mpAcctState'), row2 = el('mpAcctRow'), go = el('mpAcctGo');
       if (!who) return;
-      var t = token();
+      var t = '1';
       if (!t) { who.textContent = 'Not signed in'; st.textContent = ''; if (row2) row2.classList.add('hidden'); if (go) go.classList.remove('hidden'); return; }
-      fetch('/api/me', { headers: { authorization: 'Bearer ' + t } }).then(function (r) { return r.json(); }).then(function (d) {
+      fetch('/api/me').then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.user) {
           who.textContent = d.user.email;
           st.textContent = (d.wins ? d.wins.week + ' this week \u00b7 ' + d.wins.total + ' all time' : '');

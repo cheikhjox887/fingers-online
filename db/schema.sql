@@ -12,6 +12,7 @@ create table if not exists users (
   photo         text,                          -- data url or storage path
   dob           date,                          -- age comes from this, never stored as a number
   gender        text not null default '' check (gender in ('', 'm', 'f')),
+  recovery_hash text,                          -- sha256 of a one-time recovery code, shown once
   bio           text not null default '',      -- the one line a player writes about themselves
   profile_public boolean not null default true,-- other players can open the profile from a room
   created_at    timestamptz not null default now(),
@@ -19,7 +20,7 @@ create table if not exists users (
 );
 
 create table if not exists sessions (
-  token       text primary key,                -- random 32 bytes, hex; the phone keeps this
+  token_hash  text primary key,                -- sha256 of the token; the token itself only lives in the cookie
   user_id     uuid not null references users(id) on delete cascade,
   created_at  timestamptz not null default now(),
   expires_at  timestamptz not null,
@@ -56,3 +57,12 @@ create or replace view wins_weekly as
 create or replace function delete_account(p_user uuid) returns void language sql as $$
   delete from users where id = p_user;   -- sessions, custom_cards and wins go with it
 $$;
+
+-- moving an account to another phone: a short-lived single-use code
+create table if not exists transfer_codes (
+  code_hash   text primary key,
+  user_id     uuid not null references users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null,
+  used_at     timestamptz
+);
