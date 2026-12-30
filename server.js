@@ -2105,6 +2105,23 @@ function newPublicCode() {
 function cleanRoomName(v) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
 // ---- accounts plumbing ----
 let DB_POOL = null;
+let DB_READY = null;
+function migrate(pool) {
+  if (DB_READY) return DB_READY;
+  DB_READY = (async function () {
+    try {
+      const fs2 = require('fs');
+      const path2 = require('path');
+      const sql = fs2.readFileSync(path2.join(__dirname, 'db', 'schema.sql'), 'utf8');
+      await pool.query(sql);
+      console.log('accounts: schema is in place');
+    } catch (e) {
+      console.log('accounts: schema failed -', e.message);
+      DB_READY = null;
+    }
+  })();
+  return DB_READY;
+}
 function dbPool() {
   if (!process.env.DATABASE_URL) return null;
   if (DB_POOL) return DB_POOL;
@@ -2116,6 +2133,7 @@ function dbPool() {
       max: 4
     });
   } catch (e) { DB_POOL = null; }
+  if (DB_POOL) migrate(DB_POOL);
   return DB_POOL;
 }
 function hashPassword(pass) {
@@ -6388,7 +6406,11 @@ setInterval(function () {
     });
   }
 
-  if (p === '/api/version') return json(res, 200, { build: BUILD, test: TEST_MODE });
+  if (p === '/api/version') {
+    // keep the free Postgres project awake: the same ping that hits the app touches the database
+    try { const pool = dbPool(); if (pool) pool.query('select 1').catch(function () {}); } catch (e) {}
+    return json(res, 200, { build: BUILD, test: TEST_MODE });
+  }
 
   // the test page drops Claude into the room it is in
   if (TEST_MODE && req.method === 'POST' && p === '/api/test/bot/add') {
