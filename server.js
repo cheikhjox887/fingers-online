@@ -2703,7 +2703,7 @@ function bbState(room, pid) {
 // so a phone that buffers catches up instead of drifting away.
 const WATCH_QUEUE_MAX = 40;
 function watchInit() {
-  return { video: '', title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null, search: null };
+  return { video: '', direct: null, title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null, search: null };
 }
 // the rules a watch room asks everyone to read and agree to before they can talk
 const ROOM_RULES = [
@@ -2753,6 +2753,63 @@ function watchVideoId(str) {
 }
 function watchTitleClean(t) {
   return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+// a direct file link: mp4/webm played in our own element, or an HLS playlist.
+// the link is asked what it answers with, so a page is refused in one line
+// instead of showing a broken player to the room
+function watchDirectName(u) {
+  try {
+    const parts = new URL(u).pathname.split('/').filter(Boolean);
+    const base = decodeURIComponent(parts[parts.length - 1] || '');
+    let clean = watchTitleClean(base.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_+]+/g, ' '));
+    // a playlist called index or master names its folder, not itself
+    if (/^(index|master|playlist|manifest|prog_index|stream)$/i.test(clean) && parts.length > 1) {
+      clean = watchTitleClean(decodeURIComponent(parts[parts.length - 2] || '').replace(/[_+]+/g, ' ')) || clean;
+    }
+    return clean || 'Video';
+  } catch (e) { return 'Video'; }
+}
+function watchDirectProbe(raw, cb) {
+  let u;
+  try { u = new URL(String(raw || '').trim()); } catch (e) { return cb({ error: 'That is not a link.' }); }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return cb({ error: 'That is not a link.' });
+  const url = u.toString();
+  const ext = (u.pathname.match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '';
+  const extKind = /^m3u8$/i.test(ext) ? 'hls' : (/^(mp4|m4v|webm|ogv|ogg|mov|mp3|m4a|aac)$/i.test(ext) ? 'file' : '');
+  let done = false;
+  const finish = function (r) { if (done) return; done = true; cb(r); };
+  const go = function (target, hops) {
+    let lib = https;
+    try { lib = new URL(target).protocol === 'http:' ? http : https; } catch (e) { return finish({ error: 'That is not a link.' }); }
+    let rq;
+    try {
+      rq = lib.request(target, { method: 'GET', timeout: 8000, headers: {
+        range: 'bytes=0-1',
+        accept: '*/*',
+        'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+      } }, function (resp2) {
+        if (resp2.statusCode >= 300 && resp2.statusCode < 400 && resp2.headers.location && hops < 4) {
+          let nx = resp2.headers.location;
+          try { nx = new URL(nx, target).toString(); } catch (e) {}
+          try { resp2.resume(); } catch (e) {}
+          return go(nx, hops + 1);
+        }
+        const ct = String(resp2.headers['content-type'] || '').toLowerCase().split(';')[0].trim();
+        try { resp2.destroy(); } catch (e) {}
+        const hls = /mpegurl|vnd\.apple/.test(ct) || extKind === 'hls';
+        if (hls) return finish({ url: url, kind: 'hls', type: ct || 'application/vnd.apple.mpegurl', name: watchDirectName(url) });
+        if (/^text\/html|^application\/xhtml/.test(ct)) return finish({ error: 'That link is a page, not a video file.' });
+        if (/^video\/|^audio\//.test(ct) || extKind === 'file') return finish({ url: url, kind: 'file', type: ct || 'video/mp4', name: watchDirectName(url) });
+        if (!ct || /octet-stream|binary/.test(ct)) return finish({ url: url, kind: 'file', type: ct || 'video/mp4', name: watchDirectName(url) });
+        return finish({ error: 'That link is not a video file.' });
+      });
+    } catch (e) { return finish({ error: 'Could not open that link.' }); }
+    rq.on('timeout', function () { try { rq.destroy(); } catch (e) {} finish({ error: 'That link did not answer.' }); });
+    rq.on('error', function () { finish({ error: 'Could not open that link.' }); });
+    rq.end();
+  };
+  go(url, 0);
 }
 // the room's start: everyone ready (or 4s gone by), then one instant both phones play at
 function watchStart(room) {
@@ -2964,6 +3021,7 @@ function watchState(room) {
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
     share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
     local: w.local ? { sound: w.local.sound !== false, pid: w.local.pid, name: w.local.name || 'Video', dur: w.local.dur || 0, playing: !!w.local.playing, at: Math.round((w.local.at || 0) * 1000) / 1000, atMs: w.local.atMs || 0, seq: w.local.seq || 0, cmd: w.local.cmd || '', byName: w.local.byName || '' } : null,
+    direct: w.direct ? { url: w.direct.url, kind: w.direct.kind || 'file', type: w.direct.type || '', name: w.direct.name || 'Video', pid: w.direct.pid || '', byName: w.direct.byName || '' } : null,
     link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null,
     search: (w.search && w.search.items && w.search.items.length) ? { q: w.search.q || '', items: w.search.items.slice(0, 8), byName: w.search.byName || '' } : null
   };
@@ -2972,6 +3030,7 @@ function watchSetVideo(room, me, video, title, t) {
   const w = watchRoom(room);
   w.link = null;
   w.local = null;
+  w.direct = null;
   w.video = video;
   w.title = watchTitleClean(title);
   // a video that is put on the stage is not playing yet: both phones sit paused on its first
@@ -5136,7 +5195,35 @@ setInterval(function () {
       if (!me) return json(res, 403, { error: 'not in room' });
       if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
       const video = watchVideoId(b.video || b.url || '');
-      if (!video) return json(res, 400, { error: 'That is not a YouTube link.' });
+      if (!video) {
+        // the same field takes a direct file link: mp4 or webm in our own element, or an HLS playlist
+        return watchDirectProbe(b.direct || b.video || b.url || '', function (info) {
+          if (info.error) return json(res, 400, { error: info.error });
+          const wd = watchRoom(room);
+          wd.link = null;
+          wd.local = null;
+          wd.video = '';
+          wd.title = info.name || 'Video';
+          wd.channel = '';
+          wd.dur = 0;
+          wd.playing = false;
+          wd.state = 'PAUSED';
+          wd.startAt = 0;
+          wd.at = 0;
+          wd.atMs = Date.now();
+          wd.anchorPos = 0;
+          wd.anchorAt = wd.atMs;
+          wd.mediaTime = 0;
+          wd.rev = (wd.rev || 0) + 1;
+          wd.seq = (wd.seq || 0) + 1;
+          wd.by = me.id;
+          wd.byName = me.name || '';
+          wd.direct = { url: info.url, kind: info.kind, type: info.type, name: info.name || 'Video', pid: me.id, byName: me.name || '' };
+          wd.queue = [];
+          broadcast(room);
+          return json(res, 200, { ok: true, direct: info.url, kind: info.kind, name: wd.direct.name });
+        });
+      }
       watchSetVideo(room, me, video, b.title, b.t);
       const wset = watchRoom(room);
       wset.channel = watchTitleClean(b.channel);
@@ -5207,7 +5294,7 @@ setInterval(function () {
       const w = watchRoom(room);
       // a room driven by the browser extension has no YouTube video of its own;
       // its page-driven sync must still be accepted
-      if (!w.video && !b.page) return json(res, 400, { error: 'no video' });
+      if (!w.video && !w.direct && !b.page) return json(res, 400, { error: 'no video' });
       // a beat is the host's own second, not a command: it moves the timeline's anchor and nothing
       // re-applies, so a host that buffered pulls the room back to where it actually is
       // a beat, and a play or a pause from our own transport, come in here: the room's state is
@@ -5215,6 +5302,13 @@ setInterval(function () {
       // buffering straight to paused without ever firing playing, and then a tap would be lost.
       const tnow = Date.now();
       const reason = String(b.reason || '');
+      // the phone that holds the direct file reports its length once, so the room's scrubber and
+      // time readout have a real end instead of 0:00. It is not a command: no new revision.
+      if (reason === 'dur') {
+        if (w.direct && Number(b.dur) > 0) w.dur = Math.max(0, Math.min(86400, Number(b.dur)));
+        broadcast(room);
+        return json(res, 200, { ok: true, dur: w.dur || 0 });
+      }
       if (reason === 'beat' || reason === 'play' || reason === 'pause') {
         if (room.host !== me.id && String(w.mode || 'host') !== 'everyone') {
           return json(res, 200, { ok: false, error: 'not host' });

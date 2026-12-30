@@ -2311,7 +2311,7 @@ function watchIsPlaying() {
   var w = (S.state && S.state.watch) || {};
   var v = $('watchLocalVideo');
   var localOn = !!(v && v.style.display !== 'none');
-  return !!(w.video || w.local || localOn);
+  return !!(w.video || w.direct || w.local || localOn);
 }
 function callFloat(on) {
   var strip = $('callStrip'), bar = $('callBar');
@@ -2605,10 +2605,11 @@ function watchToolsSync(on) {
   // the tap layer also sits over the YouTube embed: its own play/pause overlay would
   // otherwise pause one phone and leave the room behind
   var w0 = watchNow(S.state);
-  var ytOn = !!(w0 && w0.video && !w0.local && W.p);
+  var ytOn = !!(w0 && ((w0.video && !w0.local && W.p) || (w0.direct && !w0.local)));
   if (tap) tap.classList.toggle('on', !!(localOn || ytOn));
   var back = $('watchBack'), fwd = $('watchFwd');
-  var mediaOn = !!(playing || localOn || watchNow(S.state).video);
+  var wms = watchNow(S.state);
+  var mediaOn = !!(playing || localOn || wms.video || wms.direct);
   var muteB = $('watchMute');
   if (muteB) {
     muteB.classList.toggle('hidden', !mediaOn);
@@ -2625,7 +2626,7 @@ function watchToolsSync(on) {
   if (mb) {
     var stw = watchNow(S.state);
     var isHost = !!(S.state && S.state.host === S.playerId);
-    mb.classList.toggle('hidden', !isHost || !stw.video);
+    mb.classList.toggle('hidden', !isHost || !(stw.video || stw.direct));
     var lockOn = (String(stw.mode || 'host') === 'everyone');
     mb.innerHTML = (lockOn
       ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6"/></svg>'
@@ -3185,12 +3186,13 @@ function watchTarget() {
 function watchCmd(type, pos) {
   if (!S.code || !S.playerId) return;
   var w = watchNow(S.state);
-  if (!w.video && type !== 'add') return;
+  if (!w.video && !w.direct && type !== 'add') return;
   if (type === 'play' || type === 'pause') {
     // the room follows the tap, not this phone's player: a player that buffers and then sits
     // paused would otherwise never tell the room anything
     var cur = 0;
-    try { cur = W.p ? (W.p.getCurrentTime() || 0) : 0; } catch (e) { cur = 0; }
+    if (w.direct) cur = dvPos();
+    else { try { cur = W.p ? (W.p.getCurrentTime() || 0) : 0; } catch (e) { cur = 0; } }
     if (type === 'pause' && Number(w.mediaTime) > cur) cur = Number(w.mediaTime) || cur;
     post('/api/watch/sync', { code: S.code, playerId: S.playerId, mediaTime: cur, playing: type === 'play', reason: type });
     return;
@@ -3210,9 +3212,11 @@ function watchPost(reason, t) {
   if (reason === 'beat') {
     // the host's own second, not a clock running away from it: a host that buffers for two
     // seconds used to leave the room two seconds ahead with no way back
-    if (!S.code || !S.playerId || !W.p) return;
+    var wb = watchNow(S.state);
+    if (!S.code || !S.playerId || (!W.p && !(wb && wb.direct))) return;
     var cur = 0;
-    try { cur = W.p.getCurrentTime() || 0; } catch (e) { cur = 0; }
+    if (wb && wb.direct) cur = dvPos();
+    else { try { cur = W.p.getCurrentTime() || 0; } catch (e) { cur = 0; } }
     W.lastPost = Date.now();
     post('/api/watch/sync', { code: S.code, playerId: S.playerId, mediaTime: cur, playing: true, reason: 'beat' });
   }
@@ -3347,7 +3351,14 @@ function watchTransportSync() {
   var row = $('watchScrub'), lab = $('watchTime');
   if (!row || !lab) return;
   var cur = 0, dur = 0;
-  try { cur = W.p.getCurrentTime() || 0; dur = W.p.getDuration() || 0; } catch (e) { return; }
+  if (watchSource() === 'direct') {
+    // a direct file has its own clock and its own length
+    var dvt = $('directVideo');
+    cur = dvPos();
+    dur = dvt ? (dvt.duration || 0) : 0;
+  } else {
+    try { cur = W.p.getCurrentTime() || 0; dur = W.p.getDuration() || 0; } catch (e) { return; }
+  }
   if (!W.scrubbing && dur > 0) row.value = String(Math.round(Math.min(1, cur / dur) * 1000));
   lab.textContent = watchClock(cur) + ' / ' + watchClock(dur);
 }
@@ -3454,9 +3465,11 @@ function watchTick() {
 }
 // the host keeps the room's timeline fresh while it plays, and checks itself
 setInterval(function () {
-  if (!S.state || S.state.game !== 'watch' || !W.ready || !W.p) return;
+  if (!S.state || S.state.game !== 'watch') return;
   var w = watchNow(S.state);
-  if (!w.video || !watchIsHost()) return;
+  if (!w.video && !w.direct) return;
+  if (!watchIsHost()) return;
+  if (!W.ready || (!W.p && !w.direct)) return;
   if (W.playing && !W.startT && Date.now() - (W.lastPost || 0) > 2000) watchPost('beat');
 }, 2000);
 setTimeout(wcJoin, 500);
@@ -3469,26 +3482,30 @@ function renderWatch(st) {
   W.playing = !!w.playing;
   W.recvAt = Date.now();
   // a beat only moves the reference; only a real action (video, play/pause, a start instant) applies
-  var sig = [w.video, w.playing ? 1 : 0, w.startAt || 0, (w.reason === 'beat' ? '' : w.seq)].join('|');
+  var sig = [w.video, (w.direct && w.direct.url) || '', w.playing ? 1 : 0, w.startAt || 0, (w.reason === 'beat' ? '' : w.seq)].join('|');
   if (W.sig !== sig) { W.sig = sig; watchApply(false); }
-  $('watchEmpty').classList.toggle('hidden', !!(w.video || w.local));
+  $('watchEmpty').classList.toggle('hidden', !!(w.video || w.local || w.direct));
   var en = document.querySelector('#watchEmpty .watch-empty-note');
-  if (en && !w.video) {
+  if (en && !w.video && !w.direct) {
     var here = (st.players || []).filter(function (x) { return x.connected; }).length;
     en.textContent = here > 1
       ? ccT("Everyone's here. Pick a video and both phones start on the same second.", 'الكل موجود. اختار فيديو والتلفونين بيبلشوا بنفس الثانية.')
-      : ccT('Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.', 'حط لينك يوتيوب. التشغيل والوقف والتنقيل بيضلوا مع بعض، والتلفون يلي بيعمل بفر يلحق ما بيضل ورا.');
+      : ccT('Paste a video link. A YouTube link plays in the embed; an mp4, webm or m3u8 plays in our own player. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.', 'حط لينك فيديو. لينك يوتيوب بيشتغل بالإمبيد، والـmp4 أو webm أو m3u8 بيشتغل بمشغّلنا. التشغيل والوقف والتنقيل بيضلوا مع بعض، والتلفون يلي بيعمل بفر يلحق ما بيضل ورا.');
   }
   var lvv = $('watchLocalVideo');
   if (lvv) lvv.style.display = w.local ? 'block' : 'none';
+  var dvel = $('directVideo');
+  if (dvel) dvel.style.display = w.direct ? 'block' : 'none';
+  if (dvel && w.direct) dvSrc(w);
   var ytp = $('ytPlayer');
-  if (ytp) ytp.style.display = w.local ? 'none' : '';
+  if (ytp) ytp.style.display = (w.local || w.direct) ? 'none' : '';
   renderWatchSearch(w);
-  $('watchNowTitle').textContent = w.title || (w.video ? 'YouTube video' : ccT('Nothing playing yet', 'ما في شي شغّال بعد'));
-  $('watchNowBy').textContent = (w.video && w.byName) ? (ccT('by ', 'من ') + w.byName) : '';
+  $('watchNowTitle').textContent = w.title || (w.direct ? 'Video' : (w.video ? 'YouTube video' : ccT('Nothing playing yet', 'ما في شي شغّال بعد')));
+  $('watchNowBy').textContent = ((w.video || w.direct) && w.byName) ? (ccT('by ', 'من ') + w.byName) : '';
   var off = 0;
   try { off = (W.p && W.ready) ? Math.abs((W.p.getCurrentTime() || 0) - watchTarget()) : 0; } catch (e) { off = 0; }
-  var good = !w.video || !w.playing || off < 1.5;
+  var hasMedia = !!(w.video || w.direct);
+  var good = !hasMedia || !w.playing || off < 1.5;
   $('watchDot').classList.toggle('warn', !good);
   var roomIsHost = (String(w.mode || 'host') !== 'everyone');
   var whoName = '';
@@ -3498,14 +3515,14 @@ function renderWatch(st) {
   }
   $('watchSyncText').textContent = w.reason === 'cap'
     ? ccT('The 3-hour limit is up', 'خلصت الـ3 ساعات')
-    : !w.video
+    : !hasMedia
     ? ccT('Nothing playing', 'ما في شي شغّال')
     : (w.playing
       ? (good ? ccT('Playing', 'عم يشتغل') : ccT('Catching up…', 'عم يلحق…'))
       : ccT('Paused', 'موقّف'));
   var who = $('watchWho');
   if (who) {
-    who.textContent = !w.video ? ''
+    who.textContent = !hasMedia ? ''
       : (roomIsHost
         ? (whoName ? ccT(whoName + ' controls playback', whoName + ' بيتحكم بالتشغيل') : ccT('Host controls playback', 'المضيف بيتحكم بالتشغيل'))
         : ccT('Anyone can control', 'الكل بيقدر يتحكم'));
@@ -3562,7 +3579,18 @@ function renderWatch(st) {
 function watchAdd() {
   var v = ($('watchUrl') && $('watchUrl').value || '').trim();
   var id = watchVideoId(v);
-  if (!id) { watchErr(ccT('That is not a YouTube link.', 'هيدا مو لينك يوتيوب.')); return; }
+  if (!id) {
+    // the same field takes a direct file link: mp4 or webm, or an HLS playlist
+    if (!/^https?:\/\//i.test(v)) { watchErr(ccT('That is not a link.', 'هيدا مو لينك.')); return; }
+    watchErr('');
+    $('watchAddBtn').disabled = true;
+    post('/api/watch/set', { code: S.code, playerId: S.playerId, video: v }).then(function (r) {
+      $('watchAddBtn').disabled = false;
+      if (!r.ok) { watchErr((r.body && r.body.error) || ccT('Could not add that link.', 'ما قدرنا نزيد اللينك.')); return; }
+      if ($('watchUrl')) $('watchUrl').value = '';
+    }).catch(function () { $('watchAddBtn').disabled = false; });
+    return;
+  }
   watchErr('');
   $('watchAddBtn').disabled = true;
   fetch('/api/watch/meta?v=' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
@@ -4381,10 +4409,101 @@ $('watchFull').onclick = function () {
 };
 // one player surface for both sources: the phone video and the YouTube embed
 // answer the same row of controls, the same tap and the same rotation
+// ---- a direct file link: our own video element, driven by the room's clock ----
+// mp4 and webm play in the element itself; an m3u8 playlist goes through hls.js, which is served
+// from this app, not from a CDN at runtime. Either way the room's timeline is the clock.
+var DV = { url: '', kind: '', hls: null, loading: false, queue: [], note: '' };
+function dvEl() { return $('directVideo'); }
+function dvOn() { var w = (S.state && S.state.watch) || {}; return !!(w.direct && w.direct.url); }
+function dvPos() { var v = dvEl(); var t = 0; try { t = Number(v && v.currentTime) || 0; } catch (e) { t = 0; } return isFinite(t) && t > 0 ? t : 0; }
+function dvLoadHls(cb) {
+  if (window.Hls) return cb();
+  if (DV.loading) { DV.queue.push(cb); return; }
+  DV.loading = true; DV.queue = [cb];
+  var s = document.createElement('script');
+  s.src = '/hls.min.js?v=__BUILD__';
+  s.onload = function () { DV.loading = false; var q = DV.queue || []; DV.queue = []; q.forEach(function (f) { try { f(); } catch (e) {} }); };
+  s.onerror = function () { DV.loading = false; DV.queue = []; DV.note = ccT('The playlist player did not load.', 'مشغّل البلاي ليست ما تحمّل.'); };
+  document.head.appendChild(s);
+}
+function dvSrc(w) {
+  var v = dvEl();
+  if (!v) return;
+  var d = (w || {}).direct || {};
+  var url = String(d.url || '');
+  if (!url) return;
+  var kind = String(d.kind || 'file');
+  if (DV.url === url && DV.kind === kind && (v.src || DV.hls)) return;
+  DV.url = url; DV.kind = kind; DV.note = '';
+  if (DV.hls) { try { DV.hls.destroy(); } catch (e) {} DV.hls = null; }
+  var native = '';
+  try { native = v.canPlayType('application/vnd.apple.mpegurl') || v.canPlayType('application/x-mpegurl') || ''; } catch (e) { native = ''; }
+  if (kind === 'hls' && !native) {
+    dvLoadHls(function () {
+      if (DV.url !== url) return;
+      var v2 = dvEl();
+      if (!v2) return;
+      if (!window.Hls || !window.Hls.isSupported()) { v2.src = url; return; }
+      var h = new window.Hls({ maxBufferLength: 24, liveSyncDurationCount: 3 });
+      DV.hls = h;
+      h.on(window.Hls.Events.ERROR, function (ev, data) {
+        if (data && data.fatal) {
+          try { h.destroy(); } catch (e) {}
+          DV.hls = null;
+          DV.note = ccT('That playlist would not play.', 'هالبلاي ليست ما اشتغلت.');
+        }
+      });
+      h.loadSource(url);
+      h.attachMedia(v2);
+    });
+    return;
+  }
+  v.src = url;
+  try { v.load(); } catch (e) {}
+}
+// the element follows the room, not the other way round: the room's second is the target
+function dvTick() {
+  if (!S.state || S.state.game !== 'watch') return;
+  var w = watchNow(S.state);
+  var v = dvEl();
+  if (!v) return;
+  if (!w.direct) { if (DV.url) { DV.url = ''; DV.kind = ''; if (DV.hls) { try { DV.hls.destroy(); } catch (e) {} DV.hls = null; } try { v.removeAttribute('src'); v.load(); } catch (e) {} } return; }
+  dvSrc(w);
+  // the length of the file is the room's length too: the scrubber and the clock need it
+  if (v.duration > 0 && Math.abs((Number(w.dur) || 0) - v.duration) > 0.5 && DV.durFor !== DV.url) {
+    DV.durFor = DV.url;
+    post('/api/watch/sync', { code: S.code, playerId: S.playerId, reason: 'dur', dur: v.duration });
+  }
+  var target = watchPosServer(w);
+  var playing = String(w.state || '') === 'PLAYING';
+  var cur = dvPos();
+  // a pause lands both phones on the same frame, not on whatever second each one stopped at
+  var tol = playing ? 0.45 : 0.3;
+  if (Math.abs(cur - target) > tol) { try { v.currentTime = target; } catch (e) {} }
+  // both phones say they are ready, so the room picks one start instant instead of waiting out
+  // its fallback: the picture moves on the same beat
+  if (playing && !w.startAt && v.readyState >= 3 && DV.readyFor !== (w.seq || 0)) {
+    DV.readyFor = w.seq || 0;
+    post('/api/watch/ready', { code: S.code, playerId: S.playerId });
+  }
+  if (playing && v.paused) {
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () {
+      // a phone that has not tapped anything yet cannot start with sound: start muted, and the
+      // room's own Mute control is what turns it back on
+      if (!v.muted) { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () {}); }
+    });
+  } else if (!playing && !v.paused) { try { v.pause(); } catch (e) {} }
+  // the transport's clock and scrubber follow this element, since there is no embed to ask
+  watchTransportSync();
+}
+setInterval(dvTick, 400);
 function watchSource() {
   var v = $('watchLocalVideo');
   if (v && v.style.display !== 'none' && (v.srcObject || v.src)) return 'local';
   var w = (S.state && S.state.watch) || {};
+  var dv = $('directVideo');
+  if (w.direct && w.direct.url && dv && dv.style.display !== 'none') return 'direct';
   if (w.video && W.p) return 'yt';
   return '';
 }
@@ -4407,7 +4526,7 @@ function watchPlayingNow() {
   // tap sends the opposite command. A phone whose own player never came up still follows the
   // room, so its button tells the truth and its tap pauses as well as plays.
   var w = watchNow(S.state);
-  if (src === 'yt' || w.video) {
+  if (src === 'yt' || w.video || w.direct) {
     var opt = watchOptNow();
     if (opt !== null) return opt;
     var s = String(w.state || '');
@@ -4419,6 +4538,12 @@ function watchPlayingNow() {
 }
 function watchSeekTo(t) {
   var src = watchSource();
+  if (src === 'direct') {
+    var dv = dvEl();
+    if (dv) { try { dv.currentTime = Math.max(0, Number(t) || 0); } catch (e) {} }
+    watchCmd('seek', Math.max(0, Number(t) || 0));
+    return;
+  }
   if (src === 'local') {
     var v = $('watchLocalVideo');
     if (!v) return;
@@ -4433,6 +4558,14 @@ function watchSeekTo(t) {
 }
 function watchNudge(by) {
   var src = watchSource();
+  if (src === 'direct') {
+    var dvv = dvEl();
+    var dd = dvv ? (dvv.duration || 0) : 0;
+    var tt = dvPos() + by;
+    if (dd) tt = Math.min(tt, dd - 0.3);
+    watchSeekTo(Math.max(0, tt));
+    return;
+  }
   if (src === 'local') {
     var v = $('watchLocalVideo');
     if (!v) return;
@@ -4450,6 +4583,17 @@ function watchNudge(by) {
 }
 function watchTogglePlay() {
   var src = watchSource();
+  if (src === 'direct') {
+    // the tap commands the room; the element moves at once so the picture answers the tap
+    var dvt = dvEl();
+    var was = watchPlayingNow();
+    var at = dvPos();
+    if (dvt) { try { if (was) dvt.pause(); else { var dp = dvt.play(); if (dp && dp.catch) dp.catch(function () {}); } } catch (e) {} }
+    watchOptSet(!was);
+    watchToolsSync();
+    post('/api/watch/sync', { code: S.code, playerId: S.playerId, mediaTime: at, playing: !was, reason: was ? 'pause' : 'play' });
+    return;
+  }
   if (src === 'local') {
     var v = $('watchLocalVideo');
     if (!v) return;
@@ -4461,7 +4605,7 @@ function watchTogglePlay() {
   // YouTube player had not loaded swallowed the tap completely, so Play did nothing for the
   // host and the room never started. The picture follows once the player is ready.
   var w = watchNow(S.state);
-  if (!w.video) return;
+  if (!w.video && !w.direct) return;
   var wasPlaying = watchPlayingNow();
   // the picture moves first, the label moves with it, the command goes after
   if (W.p) { try { if (wasPlaying) W.p.pauseVideo(); else W.p.playVideo(); } catch (e) {} }
@@ -4499,7 +4643,7 @@ function watchPlayBigSync() {
   var b = $('watchPlayBig');
   if (!b) return;
   var w = watchNow(S.state);
-  var mediaOn = !!(w.video || (W.p && W.ready));
+  var mediaOn = !!(w.video || w.direct || (W.p && W.ready));
   var can = !!(S.state && S.state.host === S.playerId) || (w.mode === 'everyone');
   var playing = watchPlayingNow();
   var poster = $('watchPoster');
@@ -4522,7 +4666,8 @@ $('watchPosterPlay').onclick = function (ev) {
   row.addEventListener('pointerup', function () { W.scrubbing = false; });
   row.addEventListener('input', function () {
     var dur = 0;
-    try { dur = W.p.getDuration() || 0; } catch (e) { dur = 0; }
+    if (watchSource() === 'direct') { var dv1 = $('directVideo'); dur = dv1 ? (dv1.duration || 0) : 0; }
+    else { try { dur = W.p.getDuration() || 0; } catch (e) { dur = 0; } }
     if (!dur) return;
     var t = (Number(row.value) / 1000) * dur;
     var lab = $('watchTime');
@@ -4531,14 +4676,14 @@ $('watchPosterPlay').onclick = function (ev) {
   });
   row.addEventListener('change', function () {
     var dur = 0;
-    try { dur = W.p.getDuration() || 0; } catch (e) { dur = 0; }
+    if (watchSource() === 'direct') { var dv2 = $('directVideo'); dur = dv2 ? (dv2.duration || 0) : 0; }
+    else { try { dur = W.p.getDuration() || 0; } catch (e) { dur = 0; } }
     W.scrubbing = false;
     if (!dur || W.scrubTo == null) return;
     var t = Math.max(0, Math.min(dur - 0.5, W.scrubTo));
     W.scrubTo = null;
-    try { W.p.seekTo(t, true); } catch (e) {}
     W.seekUntil = Date.now() + 1200;
-    watchCmd('seek', t);
+    watchSeekTo(t);
   });
 })();
 $('watchRejoin').onclick = function () {
@@ -4567,6 +4712,8 @@ function watchMutedNow() {
   try {
     var lvv = $('watchLocalVideo');
     if (lvv && lvv.style.display !== 'none') return !!lvv.muted;
+    var dvm = $('directVideo');
+    if (dvm && dvm.style.display !== 'none') return !!dvm.muted;
     if (W.p && W.p.isMuted) return !!W.p.isMuted();
   } catch (e) {}
   return false;
@@ -4574,6 +4721,8 @@ function watchMutedNow() {
 function watchMuteSet(on) {
   var lvv = $('watchLocalVideo');
   if (lvv && lvv.style.display !== 'none') lvv.muted = !!on;
+  var dvm = $('directVideo');
+  if (dvm && dvm.style.display !== 'none') dvm.muted = !!on;
   try { if (W.p) { if (on) W.p.mute(); else { W.p.unMute(); W.p.setVolume(100); } } } catch (e) {}
   watchToolsSync();
 }
@@ -4730,6 +4879,12 @@ function subsRoomPos() {
   // player's own second is what he is looking at. The room's anchor is the fallback for the
   // moment before the player is up.
   try {
+    if (typeof dvOn === 'function' && dvOn()) {
+      var dt = dvPos();
+      if (isFinite(dt) && dt >= 0) return dt;
+    }
+  } catch (e) {}
+  try {
     if (W.p && W.ready && W.p.getCurrentTime) {
       var t = Number(W.p.getCurrentTime());
       if (isFinite(t) && t >= 0) return t;
@@ -4750,6 +4905,8 @@ function subsLayer() {
 }
 function subsPlace(el) {
   var yt = $('ytPlayer');
+  var dvp = $('directVideo');
+  if (dvp && dvp.style.display !== 'none') yt = dvp;
   var r = yt ? yt.getBoundingClientRect() : null;
   var box = (r && r.width > 40) ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight, bottom: innerHeight, right: innerWidth };
   // above the transport row, and above the call square when it sits in that band
@@ -9765,7 +9922,7 @@ var GAME_NOTE = {
   prop: 'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.',
   bb: 'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.',
   ihj: 'A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.',
-  watch: 'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.'
+  watch: 'One video for both phones. Paste a video link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.'
 };
 // leaving the watch stage has to hand the phone back: a full-screen video on Android can leave the
 // app rotated and still in full screen, which is what put ordinary screens on their side
@@ -10137,7 +10294,7 @@ if ('serviceWorker' in navigator) {
   if (!strip || !btn) return;
   var meta = document.querySelector('meta[name="build"]');
   var MY = meta ? String(meta.getAttribute('content') || '') : '';
-  if (!MY || MY === '__BUILD__') return;
+  if (!MY || MY === '987eabe04f97') return;
   var showing = false, told = false;
   function hideStrip() {
     showing = false;
@@ -10585,7 +10742,7 @@ var AR = {
   'Open on both phones': 'افتحو على التلفونين',
   'Pick a screen or a tab, and tick Share audio.': 'اختار شاشة أو تبويب، وفعّل مشاركة الصوت.',
   'Not a game': 'مش لعبة',
-  'One video for both phones, with the call and the room chat. Paste a YouTube link in the room; for Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين، مع المكالمة وشات الغرفة. حط لينك يوتيوب جوّا الغرفة؛ ولنتفليكس أو شاهد، شارك الشاشة.',
+  'One video for both phones, with the call and the room chat. Paste a video link in the room; for Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين، مع المكالمة وشات الغرفة. حط لينك فيديو جوّا الغرفة؛ ولنتفليكس أو شاهد، شارك الشاشة.',
   'Start a watch room': 'افتح غرفة تفرّج',
   'One video, both phones': 'فيديو واحد، على التلفونين',
   'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
@@ -10618,6 +10775,9 @@ var AR = {
   '+10': '١٠+',
   'YouTube link': 'لينك يوتيوب',
   'Paste a YouTube link': 'حط لينك يوتيوب',
+  'Paste a video link': 'حط لينك فيديو',
+  'Video link': 'لينك فيديو',
+  'That is not a link.': 'هيدا مو لينك.',
   'The first link starts for both of you. The rest wait in the queue.': 'أول لينك بيبلّش على التلفونين. الباقي بينتظر بالطابور.',
   'Up next': 'بعدها',
   'Nothing queued.': 'ما في شي بالطابور.',
@@ -10631,6 +10791,7 @@ var AR = {
   'Screen': 'شاشة',
   'Video · 2+ players': 'فيديو · ٢ لاعبين أو أكتر',
   'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
+  'One video for both phones. Paste a video link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك فيديو، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
   'READY': 'جاهز',
   'WAITING': 'ناطر'
 };
