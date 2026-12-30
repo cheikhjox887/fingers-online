@@ -47,14 +47,33 @@ function handMark(ring) {
       '<g transform="translate(20 20) scale(.58) translate(-28 -31.5)">' + HAND_RECTS + '</g>' +
     '</svg></div>';
 }
+// pre-rendered 3D characters (Mixamo rigs rendered to sprites): a few KB each instead of a model
+var AV_CHARS = ['mic', 'sol', 'xbot'];
+var AV_ANGLES = ['front', 'left', 'right'];
+function avChar(p) {
+  var st = (typeof S !== 'undefined' && S.state) ? S.state : null;
+  var list = st && st.players ? st.players : null;
+  var seat = -1;
+  if (list && p && p.id) { for (var i = 0; i < list.length; i++) if (list[i].id === p.id) seat = i; }
+  if (seat < 0) {
+    var key = String((p && (p.id || p.name)) || 'player');
+    var h = 0;
+    for (var j = 0; j < key.length; j++) h = (h * 31 + key.charCodeAt(j)) & 0xffff;
+    seat = h;
+  }
+  return { char: AV_CHARS[seat % AV_CHARS.length], angle: AV_ANGLES[Math.floor(seat / AV_CHARS.length) % AV_ANGLES.length] };
+}
 function avatarImg(p) {
   var ring = avColour(p);
   if (p && p.photo) {
     var warm = 'filter:saturate(' + (1 + Math.min(Number(p.have) || 0, 8) * 0.03).toFixed(2) + ');';
     return '<div style="width:100%;height:100%;aspect-ratio:1/1;border-radius:50%;box-shadow:0 0 0 2px ' + ring + ';overflow:hidden"><img src="' + p.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;' + warm + '"></div>';
   }
-  // no photo: the Fingers hand, same mark and same finger colours as the wordmark
-  return handMark(ring);
+  // no photo: one of the 3D characters, sitting on the seat's colour
+  var pick = avChar(p);
+  return '<div class="av3d" style="width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(60% 60% at 50% 34%,' + ring + '33,transparent 70%),#171129;box-shadow:0 0 0 2px ' + ring + '">' +
+    '<img src="/av/' + pick.char + '_bust.webp" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block">' +
+    '</div>';
 }
 var AV_COLOURS = ['#FF4D5E', '#FFB020', '#2DD4BF', '#9B6BFF'];
 function avColour(p) {
