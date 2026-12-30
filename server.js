@@ -3410,7 +3410,12 @@ const server = http.createServer(function (req, res) {
       if (!room.started) return json(res, 400, { error: 'not started' });
       if (b.answer !== 'have' && b.answer !== 'not') return json(res, 400, { error: 'bad answer' });
       me.answer = b.answer;
-      if (b.answer === 'have') me.have = (me.have || 0) + 1; else me.not = (me.not || 0) + 1;
+      // a confession is the point this game counts: the scoreboard pill is the running total, so
+      // answering has to move it, not only the hidden per-deck tally
+      if (b.answer === 'have') {
+        me.have = (me.have || 0) + 1;
+        if (room.game === 'nhie') me.score = (me.score || 0) + 1;
+      } else me.not = (me.not || 0) + 1;
       bump(room, tierOf(room, room.index), b.answer, me.id);
       broadcast(room);
       return json(res, 200, { ok: true });
