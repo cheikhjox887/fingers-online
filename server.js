@@ -114,6 +114,7 @@ const CHAPTERS = {
         keeper: 'Four dials on the radio. The paint is worn off two of them: dial 2 reads I, dial 3 reads D.',
         visitor: 'A card taped under the chart: "The word is what the moon does to the sea, twice a day. Dials 2 and 3 hold its middle letters."',
         answer: 'المد',
+        alt: ['TIDE'],
         hint: 'The moon pulls the sea twice a day. Dials 2 and 3 already hold the middle of the word.',
         hintAr: 'القمر بيشد البحر مرتين بالنهار. الدواليب ٢ و٣ عندهم نص الكلمة.',
         slot: '4 letters',
@@ -4951,7 +4952,10 @@ setInterval(function () {
       if (e.solved.indexOf(st.id) > -1) return json(res, 200, { ok: true, already: true });
       const escNorm = function (x) { return String(x || '').toUpperCase().replace(/[^\p{L}\p{N}]/gu, ''); };
       const given = escNorm(b.answer);
-      if (given !== escNorm(st.answer)) {
+      // a lock can hold more than one spelling of its answer: the radio's clue is written in
+      // English and names TIDE, while the stored word is the Arabic one
+      const accepted = [st.answer].concat(st.alt || []).map(escNorm);
+      if (accepted.indexOf(given) === -1) {
         e.wrong = (e.wrong || 0) + 1;
         e.tries = e.tries || {};
         e.tries[st.id] = (e.tries[st.id] || 0) + 1;
