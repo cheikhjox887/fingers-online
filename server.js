@@ -2114,6 +2114,14 @@ function insertCustom(room, text, by, byId) {
   room.deck.push(card);
   return card;
 }
+// a question someone adds while a card is on the table is the next card, not the last one
+function insertCustomNext(room, text, by, byId) {
+  const card = { text: text, tier: 'yours', by: by };
+  room.custom.push({ text: text, by: by, byId: byId || null });
+  const at = Math.min(Math.max(0, (Number(room.index) || 0) + 1), room.deck.length);
+  room.deck.splice(at, 0, card);
+  return card;
+}
 function connectedIds(room) {
   return room.players.filter(function (p) { return p.connected; }).map(function (p) { return p.id; });
 }
@@ -4987,6 +4995,25 @@ setInterval(function () {
     });
   }
 
+  if (req.method === 'POST' && p === '/api/escape/next-chapter') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room' });
+      if (room.game !== 'escape') return json(res, 400, { error: 'not an escape room' });
+      const me = room.players.find(function (x) { return x.id === b.playerId; });
+      if (!me) return json(res, 403, { error: 'not in room' });
+      const e = escRoom(room);
+      if (!e.wonAt) return json(res, 400, { error: 'this chapter is not finished' });
+      const at = CHAPTER_ORDER.indexOf(chapterOf(e.chapter).id);
+      if (at < 0 || at >= CHAPTER_ORDER.length - 1) return json(res, 200, { ok: true, done: true });
+      if (room.escTimer) { clearTimeout(room.escTimer); room.escTimer = null; }
+      // the same room, the same two players, the next chapter from its first second
+      room.esc = escInit(CHAPTER_ORDER[at + 1]);
+      broadcast(room);
+      return json(res, 200, { ok: true, chapter: CHAPTER_ORDER[at + 1] });
+    });
+  }
+
   if (req.method === 'POST' && p === '/api/escape/finale') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
@@ -5095,7 +5122,6 @@ setInterval(function () {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
       if (!room) return json(res, 404, { error: 'no room' });
-      if (room.public) return json(res, 403, { error: 'custom cards are off in public rooms', noCustom: true });
       const me = room.players.find(function (x) { return x.id === b.playerId; });
       if (!me) return json(res, 403, { error: 'not in room' });
       let text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -5105,15 +5131,15 @@ setInterval(function () {
         const kind = b.kind === 'dare' ? 'dare' : 'truth';
         if (!room.piles) room.piles = { truth: [], dare: [] };
         if (!room.piles[kind]) room.piles[kind] = [];
-        room.piles[kind].push({ text: text, by: me.name, byId: me.id });
+        room.piles[kind].unshift({ text: text, by: me.name, byId: me.id });
         room.custom = room.custom || [];
         room.custom.push({ text: text, by: me.name, kind: kind, byId: me.id });
         broadcast(room);
         return json(res, 200, { ok: true, kind: kind, total: room.piles.truth.length + room.piles.dare.length });
       }
-      insertCustom(room, text, me.name, me.id);
+      insertCustomNext(room, text, me.name, me.id);
       broadcast(room);
-      return json(res, 200, { ok: true, total: room.deck.length, position: room.deck.length });
+      return json(res, 200, { ok: true, total: room.deck.length, position: Math.min((Number(room.index) || 0) + 1, room.deck.length) });
     });
   }
 

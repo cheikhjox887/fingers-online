@@ -903,14 +903,14 @@
       <button class="btn yes" id="dareBtn">Dare</button>
     </div>
     <div class="hidden" id="pickNote" style="font-size:12px;color:#9a93b8;text-align:center"></div>
+    <div class="vote" id="voteRow">
+      <button class="btn no" id="noBtn">I have not</button>
+      <button class="btn yes" id="yesBtn">I have</button>
+    </div>
     <div class="card hidden" id="guessRow" style="padding:12px;gap:8px">
       <div style="font-size:12px;color:var(--muted);font-weight:800">How many will say "I have"?</div>
       <div id="guessBtns" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:6px"></div>
       <div id="guessNote" style="font-size:11px;color:#9a93b8"></div>
-    </div>
-    <div class="vote" id="voteRow">
-      <button class="btn no" id="noBtn">I have not</button>
-      <button class="btn yes" id="yesBtn">I have</button>
     </div>
     <div class="card hidden" id="dareRow" style="padding:12px;gap:8px">
       <div id="dareHead" style="font-size:12px;color:#ffd166;font-weight:800"></div>
@@ -937,7 +937,7 @@
         <button class="btn primary" id="cqBtn" style="padding:10px 16px;font-size:14px">Add</button>
       </div>
       <p class="err" id="cqErr" style="margin:8px 0 0"></p>
-      <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">It joins this room's deck, after the deck you are playing now. Your name stays on it.</p>
+      <p id="cqNote" style="margin:8px 0 0;font-size:12px;color:var(--muted)">Your card comes up on the next draw. Your name stays on it.</p>
     </div>
 
     <div class="card" id="chatCard" style="padding:0;overflow:hidden">

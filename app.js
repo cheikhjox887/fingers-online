@@ -807,7 +807,9 @@ function render(st) {
   $('waitCard').classList.toggle('hidden', started);
   $('qcard').classList.toggle('hidden', !started || escNow || boardGame || ihjNow);
   var needGuess = started && st.game !== 'tod' && !escNow && !boardGame && !ihjNow && (nh0.guess === null || nh0.guess === undefined) && !(st.nhie || {}).all;
-  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame || ihjNow || needGuess);
+  // the answer buttons are never held back behind the guess: a card asks for an answer, and the
+  // guess sits under them as the optional extra it is
+  $('voteRow').classList.toggle('hidden', !started || st.game === 'tod' || escNow || boardGame || ihjNow);
   var nh = st.nhie || {};
   var showGuess = started && st.game !== 'tod' && !escNow && !boardGame && !ihjNow && !nh.all;
   $('guessRow').classList.toggle('hidden', !showGuess);
@@ -871,10 +873,9 @@ function render(st) {
   var pubRoom = !!st.public;
   $('cqCard').classList.toggle('hidden', escNow || boardGame || ihjNow);
   var cqIn = $('cqInput'), cqBt = $('cqBtn'), cqN = $('cqNote');
-  if (cqIn) cqIn.disabled = pubRoom;
-  if (cqBt) cqBt.disabled = pubRoom;
-  if (cqN && pubRoom) cqN.textContent = ccT('Public room: your own cards are off here. Make a private room to add them.', '\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629: \u0643\u0631\u0648\u062a\u0643 \u0645\u0646 \u0639\u0646\u062f\u0643 \u0645\u0633\u0643\u0631\u0629 \u0647\u0648\u0646. \u0627\u0639\u0645\u0644 \u063a\u0631\u0641\u0629 \u062e\u0627\u0635\u0629 \u062a\u0627 \u062a\u0636\u064a\u0641\u0647\u0646.');
-  if (pubRoom && !escNow && !boardGame) $('roomFoot').textContent = 'Public room: your own cards are off here. Make a private room to add your own.';
+  if (cqIn) cqIn.disabled = false;
+  if (cqBt) cqBt.disabled = false;
+  if (cqN) cqN.textContent = ccT("Your card comes up on the next draw. Your name stays on it.", "\u0643\u0631\u062a\u0643 \u0628\u062a\u062c\u064a \u0639\u0644\u0649 \u0627\u0644\u0633\u062d\u0628\u0629 \u0627\u0644\u062c\u0627\u064a\u0629. \u0627\u0633\u0645\u0643 \u0628\u064a\u0636\u0644 \u0639\u0644\u064a\u0647\u0627.");
   $('roomFoot').classList.toggle('hidden', escNow || boardGame);
   $('roomFoot').textContent = (escNow || ihjNow) ? '' : 'Every answer shows on every phone. The card moves on when everyone has answered.';
   $('closeBtn').classList.remove('hidden');
@@ -918,11 +919,9 @@ function render(st) {
   if (typeof LANG !== 'undefined' && LANG === 'ar') cqPh = langLookup(cqPh) || cqPh;
   $('cqInput').placeholder = cqPh;
   $('cqKind').classList.toggle('hidden', !isTod);
-  $('cqNote').textContent = pubRoom
-    ? ccT('Public room: your own cards are off here. Make a private room to add them.', '\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629: \u0643\u0631\u0648\u062a\u0643 \u0645\u0646 \u0639\u0646\u062f\u0643 \u0645\u0633\u0643\u0631\u0629 \u0647\u0648\u0646. \u0627\u0639\u0645\u0644 \u063a\u0631\u0641\u0629 \u062e\u0627\u0635\u0629 \u062a\u0627 \u062a\u0636\u064a\u0641\u0647\u0646.')
-    : (isTod
-      ? 'It goes into that pile for this room. Your name stays on it.'
-      : "It joins this room's deck, after the deck you are playing now. Your name stays on it.");
+  $('cqNote').textContent = isTod
+    ? 'It is the next card drawn from that pile. Your name stays on it.'
+    : 'Your card comes up on the next draw. Your name stays on it.';
   $('pickRow').classList.toggle('hidden', !(isTod && started));
   $('pickNote').classList.toggle('hidden', !(isTod && started));
   if (isTod && started) {
@@ -1468,8 +1467,8 @@ function addCustom() {
   post('/api/custom', { code: S.code, playerId: S.playerId, text: v, kind: (S.state && S.state.game === 'tod') ? CQ_KIND : undefined }).then(function (r) {
     if (!r.ok) { $('cqErr').textContent = r.body.error || 'Could not add it.'; return; }
     $('cqInput').value = '';
-    $('cqNote').textContent = 'Added. It plays after the current deck.';
-    setTimeout(function () { $('cqNote').textContent = "It joins this room's deck, after the deck you are playing now. Your name stays on it."; }, 4000);
+    $('cqNote').textContent = 'Added. It comes up on the next card.';
+    setTimeout(function () { $('cqNote').textContent = 'Your card comes up on the next draw. Your name stays on it.'; }, 4000);
   });
 }
 $('cqBtn').onclick = addCustom;
@@ -9693,7 +9692,15 @@ function renderEscEnd(e) {
       '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.clockRan ? mmss((e.timeUsed || 0) * 1000) : '\u2014') + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Time used', '\u0627\u0644\u0648\u0642\u062a \u0627\u0644\u0645\u0633\u062a\u0639\u0645\u0644') + '</div></div>' +
       '<div style="flex:1"><div style="font-size:22px;font-weight:800">' + (e.wrong || 0) + '</div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">' + ccT('Wrong tries', '\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u063a\u0644\u0637') + '</div></div>' +
       '</div>' +
-      '<button class="btn primary" id="escAgain" style="margin-top:4px">' + ccT('Play again', '\u0627\u0644\u0639\u0628\u0647\u0627 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u0629') + '</button>';
+      (function () {
+        // the next chapter, in the same room with the same two players
+        var order = ['lighthouse', 'train', 'attic'];
+        var at = order.indexOf(((e.chapter || {}).id) || '');
+        var nx = (at >= 0 && at < order.length - 1) ? CHAPTER_META[at + 1] : null;
+        if (!nx) return '';
+        return '<button class="btn primary" id="escNextChapter" style="margin-top:4px">' + ccT('Next chapter: ' + nx.title, '\u0627\u0644\u0641\u0635\u0644 \u0627\u0644\u062c\u0627\u064a: ' + ccD(nx.title)) + '</button>';
+      })() +
+      '<button class="btn ghost" id="escAgain" style="margin-top:4px">' + ccT('Play again', '\u0627\u0644\u0639\u0628\u0647\u0627 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u0629') + '</button>';
   } else {
     end.innerHTML = '<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:#1b1830;border:1px solid rgba(255,255,255,.16)"></div>' +
       '<div style="font-size:24px;font-weight:800;margin-top:10px">' + ccT('Out of time', '\u062e\u0644\u0635 \u0627\u0644\u0648\u0642\u062a') + '</div>' +
@@ -9761,6 +9768,13 @@ document.addEventListener('click', function (ev) {
     post('/api/escape/begin', { code: S.code, playerId: S.playerId });
     t.disabled = true;
     t.textContent = 'Waiting for your partner…';
+    return;
+  }
+  if (t && t.id === 'escNextChapter') {
+    escNotes = {};
+    escTyped = {};
+    post('/api/escape/next-chapter', { code: S.code, playerId: S.playerId });
+    t.disabled = true;
     return;
   }
   if (t && t.id === 'escAgain') {
