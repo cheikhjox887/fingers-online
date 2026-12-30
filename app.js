@@ -9010,9 +9010,49 @@ function bbFlash() {
   board.classList.add('clearflash');
   setTimeout(function () { board.classList.remove('clearflash'); }, 380);
 }
+// paint the piece and start the clear on the phone at once: waiting for the server's answer made
+// every line clear land a round trip late, which is what made it feel slow
+function bbOptimistic(piece, r, c) {
+  var board = $('bbBoard');
+  var g = S.state && S.state.bb;
+  if (!board || !g || !piece) return false;
+  var n = g.n || 8;
+  var hit = {};
+  piece.cells.forEach(function (cl) {
+    var i = (r + cl[0]) * n + (c + cl[1]);
+    hit[i] = 1;
+    var el = board.children[i];
+    if (el) {
+      el.className = 'bb-cell on c' + (piece.col || 1);
+      el.classList.add('pop');
+      setTimeout(function () { el.classList.remove('pop'); }, 200);
+    }
+  });
+  var marked = {};
+  for (var rr = 0; rr < n; rr++) {
+    var full = true;
+    for (var cc = 0; cc < n; cc++) { var e1 = board.children[rr * n + cc]; if (!e1 || !(e1.classList.contains('on') || e1.classList.contains('junk'))) { full = false; break; } }
+    if (full) for (var cc2 = 0; cc2 < n; cc2++) marked[rr * n + cc2] = 1;
+  }
+  for (var c3 = 0; c3 < n; c3++) {
+    var full2 = true;
+    for (var r3 = 0; r3 < n; r3++) { var e2 = board.children[r3 * n + c3]; if (!e2 || !(e2.classList.contains('on') || e2.classList.contains('junk'))) { full2 = false; break; } }
+    if (full2) for (var r4 = 0; r4 < n; r4++) marked[r4 * n + c3] = 1;
+  }
+  var any = false;
+  Object.keys(marked).forEach(function (k) {
+    var el = board.children[Number(k)];
+    if (el) { el.classList.add('clearing'); any = true; }
+  });
+  return any;
+}
 function bbPlace(pieceIdx, r, c) {
   if (BB_BUSY) return;
   BB_BUSY = true;
+  var gp = S.state && S.state.bb;
+  var pc = gp && gp.pieces ? gp.pieces[pieceIdx] : null;
+  var clearing = pc ? bbOptimistic(pc, r, c) : false;
+  var go = function () {
   post('/api/bb/place', { code: S.code, playerId: S.playerId, pieceIdx: pieceIdx, r: r, c: c }).then(function (res) {
     BB_BUSY = false;
     var b = (res && res.body) || {};
@@ -9033,6 +9073,9 @@ function bbPlace(pieceIdx, r, c) {
     if (b.revived) { bbBanner(ccT('Saved!', 'نجيت!')); $('bbMsg').textContent = ccT('One save per run. Three rows cleared, combo reset.', 'نجاة وحدة بالجولة. تلات سطور انمسحوا والكومبو رجع صفر.'); }
     if (b.out) { var bd = $('bbBoard'); bd.classList.remove('shake'); void bd.offsetWidth; bd.classList.add('shake'); }
   });
+  };
+  // a clear gets its 130ms on screen before the board is rebuilt from the server's answer
+  if (clearing) setTimeout(go, 130); else go();
 }
 function renderBb(st) {
   var g = st.bb;
@@ -9095,7 +9138,7 @@ function renderBb(st) {
   var comboLine = (g.combo > 1 && !g.over) ? ccT('  ·  combo x' + g.combo, '  ·  كومبو x' + g.combo) : '';
   $('bbLine').textContent = (g.over
     ? ccT('Match over.', 'خلصت المباراة.')
-    : (g.out ? ccT('Your board is jammed.', 'لوحك انسدّ.') : ccT('Fill a row or a column to clear it. Big clears drop junk on the other board.', 'عبي سطر أو عمود تا ينمسح. المسح الكبير بيبعت قوالب على لوح الخصم.'))) + comboLine + bbAuto;
+    : (g.out ? ccT('Your board is jammed.', 'لوحك انسدّ.') : ccT('Fill a row or a column to clear it. A clear pays more than the blocks, and clears in a row multiply.', 'عبي سطر أو عمود تا ينمسح. المسح بيدفع أكتر من القوالب، والمسح المتتالي بيتضاعف.'))) + comboLine + bbAuto;
   var end = $('bbEnd');
   if (end) {
     end.classList.toggle('hidden', !g.over);
@@ -9157,12 +9200,31 @@ setInterval(function () {
   if (!v || v.classList.contains('hidden')) return;
   if (S.state && S.state.bb) bbTick(S.state.bb);
 }, 500);
+var BB_RQ = 0, BB_PT = { x: 0, y: 0 }, BB_CS = 38, BB_SNAP = null;
+function bbCellSize() {
+  var b = $('bbBoard');
+  if (b && b.children.length) {
+    var w = b.children[0].getBoundingClientRect().width;
+    if (w > 4) return w;
+  }
+  return 34;
+}
+function bbCellBox(r, c) {
+  var board = $('bbBoard');
+  if (!board) return null;
+  var box = board.getBoundingClientRect();
+  var pad = 8, gap = 3;
+  var size = (box.width - pad * 2 - gap * 7) / 8;
+  return { x: box.left + pad + c * (size + gap), y: box.top + pad + r * (size + gap), s: size };
+}
 function bbDragMake(piece, x, y) {
   bbDragKill();
+  var cs = Math.round(bbCellSize());
+  BB_CS = cs;
   var el = document.createElement('div');
   el.className = 'bb-drag lift';
   el.id = 'bbDrag';
-  el.style.gridTemplateColumns = 'repeat(' + piece.w + ',38px)';
+  el.style.gridTemplateColumns = 'repeat(' + piece.w + ',' + cs + 'px)';
   var tiles = '';
   for (var r = 0; r < piece.h; r++) {
     for (var c = 0; c < piece.w; c++) {
@@ -9173,15 +9235,49 @@ function bbDragMake(piece, x, y) {
   }
   el.innerHTML = tiles;
   document.body.appendChild(el);
-  bbDragMove(x, y);
+  bbDragMove(x, y, true);
   return el;
 }
-function bbDragMove(x, y) {
+// the piece is moved on its own layer with a transform, once per frame, so a fast finger never
+// queues a layout: the old code wrote left/top on every pointer event
+function bbDragMove(x, y, immediate) {
+  BB_PT.x = x; BB_PT.y = y;
+  if (immediate) { bbDragPaint(); return; }
+  if (BB_RQ) return;
+  BB_RQ = requestAnimationFrame(function () { BB_RQ = 0; bbDragPaint(); });
+}
+function bbDragPaint() {
   var el = document.getElementById('bbDrag');
   if (!el) return;
+  var g = S.state && S.state.bb;
+  var piece = (g && BB_SEL >= 0) ? g.pieces[BB_SEL] : null;
   var w = el.offsetWidth, h = el.offsetHeight;
-  el.style.left = Math.round(x - w / 2) + 'px';
-  el.style.top = Math.round(y - h - 72) + 'px';
+  // the finger holds the piece just above itself, so the board under it stays visible
+  var left = BB_PT.x - w / 2;
+  var top = BB_PT.y - h - BB_CS * 0.9;
+  BB_SNAP = null;
+  if (piece && g) {
+    var anchor = bbCellFromPoint(left + BB_CS / 2, top + BB_CS / 2);
+    if (anchor && bbFitsLocal(g.board, piece, anchor.r, anchor.c)) {
+      var cb = bbCellBox(anchor.r, anchor.c);
+      if (cb) {
+        // it locks onto the cell it would land in, the way the original does
+        left = cb.x; top = cb.y;
+        BB_SNAP = anchor;
+      }
+    }
+  }
+  el.style.transform = 'translate3d(' + Math.round(left) + 'px,' + Math.round(top) + 'px,0)';
+  el.classList.toggle('snap', !!BB_SNAP);
+}
+function bbFitsLocal(board, piece, r0, c0) {
+  if (!board || !piece) return false;
+  for (var i = 0; i < piece.cells.length; i++) {
+    var r = r0 + piece.cells[i][0], c = c0 + piece.cells[i][1];
+    if (r < 0 || c < 0 || r > 7 || c > 7) return false;
+    if (board[r * 8 + c]) return false;
+  }
+  return true;
 }
 function bbDragKill() {
   var el = document.getElementById('bbDrag');
@@ -9200,6 +9296,7 @@ document.addEventListener('pointerdown', function (ev) {
   var tray = $('bbTray');
   if (tray) for (var i = 0; i < tray.children.length; i++) tray.children[i].classList.toggle('sel', i === idx);
   bbDragMake(g.pieces[idx], ev.clientX, ev.clientY);
+  try { if (pc.setPointerCapture) pc.setPointerCapture(ev.pointerId); } catch (e) {}
   if (ev.preventDefault) ev.preventDefault();
 });
 document.addEventListener('pointermove', function (ev) {
@@ -9208,28 +9305,20 @@ document.addEventListener('pointermove', function (ev) {
   if (!g || !g.pieces || !g.pieces[BB_SEL]) return;
   bbDragMove(ev.clientX, ev.clientY);
   var piece = g.pieces[BB_SEL];
-  var drag = document.getElementById('bbDrag');
-  var anchor = null;
-  if (drag) {
-    var box = drag.getBoundingClientRect();
-    anchor = bbCellFromPoint(box.left + 19, box.top + 19);
-  }
   bbGhostClear();
   BB_GHOST = null;
-  if (anchor) { bbGhostPaint(anchor.r, anchor.c, piece); BB_GHOST = anchor; }
+  if (BB_SNAP && bbFitsLocal(g.board, piece, BB_SNAP.r, BB_SNAP.c)) { bbGhostPaint(BB_SNAP.r, BB_SNAP.c, piece); BB_GHOST = BB_SNAP; }
 });
 document.addEventListener('pointerup', function (ev) {
   if (!BB_DRAG) return;
   BB_DRAG = false;
-  var drag = document.getElementById('bbDrag');
-  var anchor = null;
-  if (drag) {
-    var box = drag.getBoundingClientRect();
-    anchor = bbCellFromPoint(box.left + 19, box.top + 19);
-  }
+  var anchor = BB_SNAP;
+  if (BB_RQ) { cancelAnimationFrame(BB_RQ); BB_RQ = 0; }
   bbDragKill();
   bbGhostClear();
+  BB_SNAP = null;
   if (anchor && BB_SEL >= 0) bbPlace(BB_SEL, anchor.r, anchor.c);
+  else if (BB_SEL >= 0) { BB_SEL = -1; var tr = $('bbTray'); if (tr) for (var i2 = 0; i2 < tr.children.length; i2++) tr.children[i2].classList.remove('sel'); }
 });
 document.addEventListener('click', function (ev) {
   var view = document.getElementById('bbView');

@@ -2588,18 +2588,9 @@ function bbPlace(room, pid, pieceIdx, r, c) {
     gained += linePts * comboNow;
     p.lines += cleared.n;
     if (p.board.every(function (v) { return !v; })) gained += 300;
-    let cells = BB_ATTACK[Math.min(cleared.n, 4)];
-    cells += Math.min(3, Math.max(0, p.streak - 1));
-    cells = Math.min(BB_ATTACK_CAP, cells);
-    const cancel = Math.min(cells, p.pending);
-    p.pending -= cancel;
-    cells -= cancel;
-    const opp = bbOther(room, pid);
-    if (cells > 0 && opp) {
-      opp.p.pending = Math.min(BB_MAX_PENDING, opp.p.pending + cells);
-      p.sent += cells;
-      attack = cells;
-    }
+    // Block Blast is one board and your own score: a clear pays points and nothing is sent to
+    // the other player, so no junk ever lands on a board
+    p.pending = 0;
   } else {
     p.dry += 1;
     if (p.dry >= 3) { p.streak = 0; p.dry = 0; }
@@ -2611,18 +2602,8 @@ function bbPlace(room, pid, pieceIdx, r, c) {
   // right here instead of leaving the player with a board and nothing to do
   if (p.used.every(Boolean) || !bbUnusedFit(p)) {
     if (p.used.every(Boolean)) junkIn = bbRefill(room, p);
-    if (!bbUnusedFit(p)) {
-      // nothing left in hand fits: that is the jam. one rescue, then it is over.
-      if (p.revive) {
-        p.revive = false;
-        bbRevive(p);
-        p.streak = 0;
-        p.dry = 0;
-        revived = true;
-        if (p.used.every(Boolean) || !bbUnusedFit(p)) { if (p.used.every(Boolean)) junkIn += bbRefill(room, p); }
-      }
-      if (!bbUnusedFit(p)) { p.out = true; outNow = true; }
-    }
+    // nothing left in hand fits: the run is over, the way it is in the original
+    if (!bbUnusedFit(p)) { p.out = true; outNow = true; }
     dealt = true;
   }
   p.last = { gained: gained, lines: cleared.n, attack: attack, junkIn: junkIn, streak: p.streak, revived: revived };

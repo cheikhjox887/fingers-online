@@ -175,10 +175,10 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .c5{--hi:#9dbbff;--mid:#5b7cfa;--lo:#4058d9;--edge:#29379a}
 .c6{--hi:#e6a8ff;--mid:#b566f2;--lo:#9143d1;--edge:#5f2792}
 .bb-cell.ghost{border-radius:22%;background:var(--mid,#7c3aed);opacity:.42;box-shadow:0 6px 12px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.25);filter:saturate(.9)}
-.bb-cell.pop{animation:bbPop .26s cubic-bezier(.2,.9,.3,1.4)}
+.bb-cell.pop{animation:bbPop .18s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes bbPop{0%{transform:scale(1.22,.86)}60%{transform:scale(.98,1.04)}100%{transform:scale(1)}}
-.bb-cell.clearing{animation:bbClear .24s ease-out forwards}
-@keyframes bbClear{0%{filter:brightness(1.9)}55%{transform:scale(1.16);opacity:.85}100%{transform:scale(.2);opacity:0}}
+.bb-cell.clearing{animation:bbClear .17s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes bbClear{0%{filter:brightness(2.4);transform:scale(1.08)}45%{filter:brightness(1.6);transform:scale(1.02);opacity:.9}100%{transform:scale(.15);opacity:0;filter:brightness(1)}}
 .bb-board.shake{animation:bbShake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes bbShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 .bb-particle{position:absolute;width:7px;height:7px;border-radius:2px;pointer-events:none;z-index:5;animation:bbFly .52s cubic-bezier(.2,.7,.3,1) forwards}
@@ -194,7 +194,8 @@ input:focus{border-color:rgba(167,139,250,.75)}
 .bb-piece{display:grid;gap:2px}
 .bb-tile{width:22px;height:22px;border-radius:22%;background:radial-gradient(120% 70% at 28% 6%,rgba(255,255,255,.45),transparent 55%),linear-gradient(180deg,var(--hi) 0%,var(--mid) 42%,var(--lo) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 var(--edge),0 2px 2px rgba(8,4,20,.5)}
 .bb-tile.off{background:transparent;box-shadow:none}
-.bb-drag{position:fixed;z-index:9400;pointer-events:none;display:grid;gap:3px;filter:drop-shadow(0 14px 16px rgba(0,0,0,.45));transform-origin:50% 50%}
+.bb-drag{position:fixed;left:0;top:0;z-index:9400;pointer-events:none;display:grid;gap:3px;filter:drop-shadow(0 14px 16px rgba(0,0,0,.45));transform-origin:50% 50%;will-change:transform;transition:transform .055s linear}
+.bb-drag.snap{transition:transform .07s cubic-bezier(.2,.9,.3,1.05);filter:drop-shadow(0 10px 12px rgba(0,0,0,.5)) brightness(1.06)}
 .bb-drag .bb-tile{width:38px;height:38px;border-radius:22%}
 .bb-drag.lift{animation:bbLift .12s cubic-bezier(.2,1.4,.4,1)}
 @keyframes bbLift{0%{transform:scale(.6)}100%{transform:scale(1)}}
