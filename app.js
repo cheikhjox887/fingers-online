@@ -12222,7 +12222,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var v = n ? String(n.value || '').trim() : '';
     if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
     if (!v) { var d = document.getElementById('dhName'); v = d ? String(d.textContent || '').trim() : ''; }
-    if (!v || v === 'Player') v = 'Host';
+    if (/^(player|set your name|tap to set your name)$/i.test(String(v).trim())) v = '';
     if (n) n.value = v;
     return v;
   }
@@ -12408,7 +12408,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       var v = n ? String(n.value || '').trim() : '';
       if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
       if (!v) { var d = document.getElementById('dhName'); v = d ? String(d.textContent || '').trim() : ''; }
-      if (!v || v === 'Player') v = 'Host';
+      if (/^(player|set your name|tap to set your name)$/i.test(String(v).trim())) v = '';
       return v;
     }
     function openPage(which) {
