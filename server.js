@@ -592,8 +592,10 @@ function ccPlayable(card, g, hand) {
   // with stacking on, a pile has to be answered: a draw two takes a draw two or a wild four,
   // a wild four takes only another wild four
   if (g.stackOn && g.pending > 0) {
+    // Jawaker's OONO Plus: a draw two is answered by a draw two, a wild draw four by a wild draw
+    // four, and nothing else
     if (g.pendingKind === 'wild4') return card.v === 'wild4';
-    return card.v === 'draw2' || card.v === 'wild4';
+    return card.v === 'draw2';
   }
   if (card.v === 'wild4') return true;
   if (card.c === 'wild') return true;
