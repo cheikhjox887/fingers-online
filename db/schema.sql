@@ -1,0 +1,55 @@
+-- Fingroon accounts, v1. Postgres (Supabase free tier).
+-- Everything a player makes hangs off one users row, so deleting the account is one DELETE.
+
+create extension if not exists pgcrypto;
+
+create table if not exists users (
+  id            uuid primary key default gen_random_uuid(),
+  email         text unique not null,
+  pass_hash     text not null,                 -- scrypt, salt and params inside the string
+  display_name  text not null default '',
+  avatar        text not null default '',      -- character key, e.g. w1
+  photo         text,                          -- data url or storage path
+  dob           date,                          -- age comes from this, never stored as a number
+  created_at    timestamptz not null default now(),
+  last_seen_at  timestamptz not null default now()
+);
+
+create table if not exists sessions (
+  token       text primary key,                -- random 32 bytes, hex; the phone keeps this
+  user_id     uuid not null references users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null,
+  device      text
+);
+create index if not exists sessions_user on sessions(user_id);
+
+create table if not exists custom_cards (
+  id          bigserial primary key,
+  user_id     uuid not null references users(id) on delete cascade,
+  game        text not null,                   -- nhie | tod
+  kind        text not null default '',        -- truth | dare | '' for nhie
+  text        text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists custom_cards_user on custom_cards(user_id, game);
+
+create table if not exists wins (
+  id          bigserial primary key,
+  user_id     uuid not null references users(id) on delete cascade,
+  game        text not null,
+  room_code   text,
+  won_at      timestamptz not null default now()
+);
+create index if not exists wins_user_time on wins(user_id, won_at desc);
+create index if not exists wins_game_time on wins(game, won_at desc);
+
+-- the weekly board reads this view; all-time is the same table without the week filter
+create or replace view wins_weekly as
+  select date_trunc('week', won_at) as week_start, game, user_id, count(*)::int as wins
+  from wins group by 1, 2, 3;
+
+-- delete an account and everything it made
+create or replace function delete_account(p_user uuid) returns void language sql as $$
+  delete from users where id = p_user;   -- sessions, custom_cards and wins go with it
+$$;
