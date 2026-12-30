@@ -12475,8 +12475,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     // ---- you: name, face, age, saved cards, wins
     function fillMe() {
       var nm = nameNow();
-      el('mpNameIn').value = nm;
-      el('mpName').textContent = nm;
+      el('mpName').textContent = nm || '\u2014';
+      if (el('mpNameRow')) el('mpNameRow').textContent = nm || '\u2014';
       var face = el('mpFace');
       try {
         face.innerHTML = (typeof avatarImg === 'function') ? avatarImg({ id: (typeof S !== 'undefined' && S && S.playerId) || 'me', name: nm }) : '';
@@ -12506,7 +12506,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
           el('mpNote').textContent = (d && d.total) ? 'Counted from the finished games this phone has won.' : 'No wins counted yet.';
         }).catch(function () { el('mpNote').textContent = 'Could not load your wins.'; });
     }
-    el('mpSave').onclick = function () {
+    if (el('mpSave')) el('mpSave').onclick = function () {
       var v = String(el('mpNameIn').value || '').trim();
       if (!v) { el('mpNameIn').focus(); return; }
       try { localStorage.setItem('fingers-name', v); } catch (e) {}
