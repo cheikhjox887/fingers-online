@@ -2723,7 +2723,7 @@ function bbState(room, pid) {
 // so a phone that buffers catches up instead of drifting away.
 const WATCH_QUEUE_MAX = 40;
 function watchInit() {
-  return { video: '', direct: null, title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], share: null, link: null, search: null };
+  return { video: '', direct: null, title: '', playing: false, at: 0, atMs: Date.now(), seq: 0, by: '', byName: '', queue: [], link: null, search: null };
 }
 // the rules a watch room asks everyone to read and agree to before they can talk
 const ROOM_RULES = [
@@ -3039,7 +3039,6 @@ function watchState(room) {
     dur: w.dur || 0,
     capAt: w.capAt || 0,
     queue: (w.queue || []).slice(0, WATCH_QUEUE_MAX),
-    share: w.share ? { pid: w.share.pid, name: w.share.name, at: w.share.at } : null,
     local: w.local ? { sound: w.local.sound !== false, pid: w.local.pid, name: w.local.name || 'Video', dur: w.local.dur || 0, playing: !!w.local.playing, at: Math.round((w.local.at || 0) * 1000) / 1000, atMs: w.local.atMs || 0, seq: w.local.seq || 0, cmd: w.local.cmd || '', byName: w.local.byName || '' } : null,
     direct: w.direct ? { url: w.direct.url, kind: w.direct.kind || 'file', type: w.direct.type || '', name: w.direct.name || 'Video', pid: w.direct.pid || '', byName: w.direct.byName || '' } : null,
     link: (w.link && w.link.url) ? { url: w.link.url, title: w.link.title || '', byName: w.link.byName || '', openAt: w.link.openAt || 0 } : null,
@@ -5631,20 +5630,6 @@ setInterval(function () {
     });
   }
 
-  if (req.method === 'POST' && p === '/api/watch/share') {
-    return readBody(req, function (b) {
-      const room = rooms.get(String(b.code || '').toUpperCase());
-      if (!room) return json(res, 404, { error: 'no room' });
-      const me = room.players.find(function (x) { return x.id === b.playerId; });
-      if (!me) return json(res, 403, { error: 'not in room' });
-      if (room.game !== 'watch') return json(res, 400, { error: 'not a watch room' });
-      const w = watchRoom(room);
-      if (b.on) w.share = { pid: me.id, name: me.name || '', at: Date.now() };
-      else if (!w.share || w.share.pid === me.id) w.share = null;
-      broadcast(room);
-      return json(res, 200, { ok: true, share: w.share });
-    });
-  }
 
   if (req.method === 'GET' && p === '/api/watch/meta') {
     const id = watchVideoId(u.searchParams.get('v') || '');
@@ -5717,7 +5702,7 @@ setInterval(function () {
       const to = String(b.to || '');
       const target = room.players.find(function (x) { return x.id === to; });
       if (!target) return json(res, 404, { error: 'no such player' });
-      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data, scope: (b.scope === 'screen' ? 'screen' : (b.scope === 'local' ? 'local' : 'call')) } });
+      sendTo(room, to, { rtc: { from: me.id, name: me.name, kind: kind, data: b.data, scope: (b.scope === 'local' ? 'local' : 'call') } });
       return json(res, 200, { ok: true });
     });
   }
@@ -5982,7 +5967,6 @@ setInterval(function () {
       room.players = room.players.filter(function (x) { return x.id !== me.id; });
       if (room.turnId === me.id) room.turnId = room.players[0] ? room.players[0].id : null;
       if (room.host === me.id && room.players[0]) room.host = room.players[0].id;
-      if (room.watch && room.watch.share && room.watch.share.pid === me.id) room.watch.share = null;
       // a watch room lives until the last person leaves; then it is gone like a closed one
       if ((room.kind === 'watch' || room.game === 'watch') && !room.players.length) {
         rooms.delete(room.code);

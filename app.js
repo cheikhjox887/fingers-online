@@ -831,7 +831,6 @@ function render(st) {
   $('watchView').classList.toggle('hidden', !(started && watchNow));
   $('roomView').classList.toggle('watchmode', !!(started && watchNow));
   if ($('resetBtn')) $('resetBtn').classList.toggle('hidden', !(started && watchNow));
-  if (!watchNow && W.screen) stopScreenShare();
   $('propView').classList.toggle('hidden', !(started && propNow));
   var pubRoom = !!st.public;
   $('cqCard').classList.toggle('hidden', escNow || boardGame || ihjNow);
@@ -2838,7 +2837,6 @@ function syncCallState(st) {
   });
 }
 function handleRtc(m) {
-  if (m.scope === 'screen') { screenReceive(m); return; }
   if (m.scope === 'local') { lvReceive(m); return; }
   if (!CALL.on) return;
   var pc = CALL.peers[m.from] || connectPeer(m.from, false);
@@ -2978,8 +2976,7 @@ $('fsBtn').onclick = function () {
 // and pulls itself back to that second, so a phone that buffers catches up
 // instead of drifting away.
 var W = { p: null, ready: false, video: '', seq: -1, applying: false, applyAt: 0, lastLocal: 0, appliedSeq: -1, med: [], lead: 300, seekLead: 700, lastPost: 0,
-  at: 0, playing: false, recvAt: 0, lastCur: 0, lastTick: 0, drift: 0, blocked: 0, sig: '',
-  screen: null, peers: {}, remote: null, remoteFrom: '' };
+  at: 0, playing: false, recvAt: 0, lastCur: 0, lastTick: 0, drift: 0, blocked: 0, sig: '', };
 
 function watchVideoId(str) {
   var s = String(str || '').trim();
@@ -3445,23 +3442,6 @@ function renderWatch(st) {
     });
   }
   $('watchQueueEmpty').classList.toggle('hidden', q.length > 0);
-  var share = w.share;
-  var mine = !!(share && share.pid === S.playerId);
-  var _sb = $('watchShareBtn');
-  if (_sb) _sb.textContent = W.screen ? ccT('Stop sharing', 'وقّف المشاركة') : ccT('Share my screen', 'شارك شاشتك');
-  if (share && !mine) {
-    if ($('watchShareStage')) $('watchShareStage').classList.remove('hidden');
-    $('watchShareWho').textContent = (share.name || 'They') + ccT(' is sharing', ' عم يشارك');
-  } else if (mine && W.screen) {
-    if ($('watchShareStage')) $('watchShareStage').classList.remove('hidden');
-    $('watchShareWho').textContent = ccT('You are sharing', 'انت عم تشارك');
-  } else if (!W.screen) {
-    closeRemoteShare();
-    if ($('watchShareStage')) $('watchShareStage').classList.add('hidden');
-  }
-  if (W.screen && mine) {
-    (st.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
-  }
   renderWatchLocal(st, w);
   watchFloatTick();
 }
@@ -3498,106 +3478,6 @@ function watchAdd() {
   }).catch(function () { $('watchAddBtn').disabled = false; });
 }
 
-// ---- screen share into the room --------------------------------------
-function showShareStage(stream, who, mine) {
-  var v = $('watchShareVideo');
-  if (!$('watchShareStage')) return;
-  if (!v) return;
-  if (v.srcObject !== stream) { try { v.srcObject = stream; } catch (e) {} }
-  $('watchShareStage').classList.remove('hidden');
-  $('watchShareWho').textContent = who;
-  $('watchShareSound').classList.add('hidden');
-  v.muted = true;
-  var p = v.play();
-  if (p && p.catch) p.catch(function () {});
-  if (mine) return;
-  v.muted = false;
-  var q = v.play();
-  if (q && q.catch) q.catch(function () {
-    v.muted = true;
-    var r = v.play();
-    if (r && r.catch) r.catch(function () {});
-    $('watchShareSound').classList.remove('hidden');
-  });
-}
-function screenConnect(pid, initiator) {
-  if (W.peers[pid]) return W.peers[pid];
-  if (!W.screen) return null;
-  var pc = new RTCPeerConnection(rtcConfig());
-  W.peers[pid] = pc;
-  W.screen.getTracks().forEach(function (t) { pc.addTrack(t, W.screen); });
-  pc.onicecandidate = function (e) {
-    if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: pid, data: e.candidate, scope: 'screen' });
-  };
-  pc.onconnectionstatechange = function () {
-    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
-      try { pc.close(); } catch (e) {}
-      delete W.peers[pid];
-    }
-  };
-  if (initiator) {
-    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
-      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'offer', to: pid, data: pc.localDescription, scope: 'screen' });
-    }).catch(function () {});
-  }
-  return pc;
-}
-function screenReceive(m) {
-  if (m.kind === 'end') { closeRemoteShare(); return; }
-  // the sharer's own answer and candidates come back to its outgoing connection
-  if (m.kind !== 'offer') {
-    var minePc = W.peers[m.from] || W.remote;
-    if (!minePc) return;
-    if (m.kind === 'answer') { minePc.setRemoteDescription(m.data).catch(function () {}); }
-    else if (m.kind === 'ice') { minePc.addIceCandidate(m.data).catch(function () {}); }
-    return;
-  }
-  var pc = W.remote;
-  if (!pc) {
-    pc = new RTCPeerConnection(rtcConfig());
-    W.remote = pc;
-    W.remoteFrom = m.from;
-    pc.onicecandidate = function (e) {
-      if (e.candidate) post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'ice', to: m.from, data: e.candidate, scope: 'screen' });
-    };
-    pc.ontrack = function (e) {
-      var stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
-      var nm = nameOf(m.from);
-      showShareStage(stream, nm + ccT(' is sharing', ' عم يشارك'), false);
-    };
-    pc.onconnectionstatechange = function () {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeRemoteShare();
-    };
-  }
-  if (m.kind === 'offer') {
-    pc.setRemoteDescription(m.data).then(function () { return pc.createAnswer(); }).then(function (a) {
-      return pc.setLocalDescription(a);
-    }).then(function () {
-      post('/api/rtc', { code: S.code, playerId: S.playerId, kind: 'answer', to: m.from, data: pc.localDescription, scope: 'screen' });
-    }).catch(function () {});
-  } else if (m.kind === 'answer') {
-    pc.setRemoteDescription(m.data).catch(function () {});
-  } else if (m.kind === 'ice') {
-    pc.addIceCandidate(m.data).catch(function () {});
-  }
-}
-function closeRemoteShare() {
-  if (W.remote) { try { W.remote.close(); } catch (e) {} }
-  W.remote = null;
-  W.remoteFrom = '';
-  var v = $('watchShareVideo');
-  if (v && !W.screen) { try { v.srcObject = null; } catch (e) {} }
-  if (!W.screen && $('watchShareStage')) $('watchShareStage').classList.add('hidden');
-}
-function stopScreenShare() {
-  if (W.screen) W.screen.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-  W.screen = null;
-  Object.keys(W.peers).forEach(function (k) { try { W.peers[k].close(); } catch (e) {} });
-  W.peers = {};
-  if (S.code && S.playerId) post('/api/watch/share', { code: S.code, playerId: S.playerId, on: false });
-  closeRemoteShare();
-  if ($('watchShareBtn')) $('watchShareBtn').textContent = ccT('Share my screen', 'شارك شاشتك');
-}
 $('watchAddBtn').onclick = watchAdd;
 
 // ---- a video from your own phone, streamed to the room ----------------
@@ -5248,48 +5128,6 @@ document.addEventListener('click', function (ev) {
   }, 1500);
 })();
 
-if ($('watchShareSound')) $('watchShareSound').onclick = function () {
-  var v = $('watchShareVideo');
-  if (v) { v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-  $('watchShareSound').classList.add('hidden');
-};
-if ($('watchShareStop')) $('watchShareStop').onclick = function () { stopScreenShare(); };
-var CAN_SHARE_SCREEN = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
-(function () {
-  if (CAN_SHARE_SCREEN) return;
-  ['watchShareBtn', 'watchShareHint', 'watchShareErr'].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.classList.add('hidden');
-  });
-})();
-function requestShare(c) {
-  return navigator.mediaDevices.getDisplayMedia(c).catch(function (e) {
-    if (!c.audio || (e && e.name === 'NotAllowedError')) throw e;
-    return navigator.mediaDevices.getDisplayMedia({ video: c.video, audio: false }).then(function (stream) {
-      var err = $('watchShareErr');
-      if (err) err.textContent = ccT('Sharing without sound: this browser would not capture the audio.', 'عم تشارك بلا صوت: هالمتصفح ما قدر ياخد الصوت.');
-      return stream;
-    });
-  });
-}
-if ($('watchShareBtn')) $('watchShareBtn').onclick = function () {
-  if (W.screen) { stopScreenShare(); return; }
-  if (!CAN_SHARE_SCREEN) return;
-  $('watchShareErr').textContent = '';
-  requestShare({ video: { frameRate: 15 }, audio: true }).then(function (stream) {
-    W.screen = stream;
-    var mine = ccT('You are sharing', 'انت عم تشارك');
-    showShareStage(stream, mine, true);
-    $('watchShareBtn').textContent = ccT('Stop sharing', 'وقّف المشاركة');
-    post('/api/watch/share', { code: S.code, playerId: S.playerId, on: true });
-    (S.state.players || []).forEach(function (p) { if (p.id !== S.playerId && p.connected) screenConnect(p.id, true); });
-    var vt = stream.getVideoTracks()[0];
-    if (vt) vt.addEventListener('ended', function () { stopScreenShare(); });
-  }).catch(function (e) {
-    var msg = (e && e.name === 'NotAllowedError') ? ccT('Screen sharing was cancelled.', 'ما اخترت شاشة.') : ccT('Could not share the screen on this device.', 'ما قدرنا نشارك الشاشة على هالجهاز.');
-    $('watchShareErr').textContent = msg;
-  });
-};
 setInterval(watchTick, 500);
 
 $('resetBtn').onclick = function () {
@@ -5322,7 +5160,6 @@ $('leaveBtn').onclick = function () {
 if ($('roomLostHome')) $('roomLostHome').onclick = function () { leaveToHome(); };
 $('homeBtn').onclick = function () {
   try { watchTeardown(); } catch (e) {}
-  if (W.screen) stopScreenShare();
   if (CALL.on) endCall();
   if (S.es) S.es.close();
   try { if (S.code) localStorage.removeItem('fingers-snap-' + S.code); } catch (e) {}
@@ -9975,7 +9812,7 @@ var GAME_NOTE = {
   prop: 'Beyti: roll, buy places across Beirut, charge rent when they land on yours, and the fullest wallet wins.',
   bb: 'Blast: drop the pieces on your own 8x8 board, clear rows and columns for points, and every big clear drops junk on the other board.',
   ihj: 'A letter is drawn, everyone fills the categories on their own phone, and the first to finish calls stop. Ten for an answer nobody else wrote, five if you match.',
-  watch: 'One video for both phones. Paste a video link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.'
+  watch: 'One video for both phones. Paste a video link, and play, pause and seek stay together. '
 };
 // leaving the watch stage has to hand the phone back: a full-screen video on Android can leave the
 // app rotated and still in full screen, which is what put ordinary screens on their side
@@ -10795,7 +10632,6 @@ var AR = {
   'Open on both phones': 'افتحو على التلفونين',
   'Pick a screen or a tab, and tick Share audio.': 'اختار شاشة أو تبويب، وفعّل مشاركة الصوت.',
   'Not a game': 'مش لعبة',
-  'One video for both phones, with the call and the room chat. Paste a video link in the room; for Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين، مع المكالمة وشات الغرفة. حط لينك فيديو جوّا الغرفة؛ ولنتفليكس أو شاهد، شارك الشاشة.',
   'Start a watch room': 'افتح غرفة تفرّج',
   'One video, both phones': 'فيديو واحد، على التلفونين',
   'Paste a YouTube link. Play, pause and seek stay together, and a phone that buffers catches up instead of drifting.': 'حط لينك يوتيوب. التشغيل والوقف والتقديم والتأخير بيمشوا سوا، والتلفون اللي بيتأخر بيلحق ما بيضيع.',
@@ -10835,16 +10671,11 @@ var AR = {
   'Up next': 'بعدها',
   'Nothing queued.': 'ما في شي بالطابور.',
   'Other sites': 'مواقع تانية',
-  'Netflix, Shahid and other sites cannot play inside this page. Share your screen with sound instead, and your partner sees it on their phone.': 'نتفليكس وشاهد والمواقع التانية ما بيشتغلوا جوّا هالصفحة. شارك شاشتك مع الصوت، وشريكك بيشوفها على تلفونو.',
-  'Share my screen': 'شارك شاشتك',
   'From your phone': 'من تلفونك',
   'Pick a video from this phone': 'اختار فيديو من هالتلفون',
   'No video from a phone yet.': 'ما في فيديو من تلفون بعد.',
-  'Stop sharing': 'وقّف المشاركة',
   'Screen': 'شاشة',
   'Video · 2+ players': 'فيديو · ٢ لاعبين أو أكتر',
-  'One video for both phones. Paste a YouTube link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك يوتيوب، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
-  'One video for both phones. Paste a video link, and play, pause and seek stay together. For Netflix or Shahid, share a screen.': 'فيديو واحد على التلفونين. حط لينك فيديو، والتشغيل والوقف والتقديم بيمشوا سوا. لنتفليكس أو شاهد، شارك الشاشة.',
   'READY': 'جاهز',
   'WAITING': 'ناطر',
   'Watch Together': 'شاهدوا سوا',

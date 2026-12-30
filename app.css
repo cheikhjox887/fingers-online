@@ -840,7 +840,6 @@ body.up-on .homebar{bottom:calc(60px + env(safe-area-inset-bottom))}
 #watchQueue .wq-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px}
 #watchQueue .wq-play{flex:1;min-width:0;text-align:start;background:none;border:0;color:#fff;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0}
 #watchQueue .wq-x{background:none;border:0;color:#fda4af;font-size:16px;font-weight:800;padding:0 4px;line-height:1}
-#watchShareStage{display:flex;flex-direction:column;gap:8px}
 /* in a watch room the call comes first: tiles, then the call controls,
    then the movie, then the chat at the bottom */
 #roomView.watchmode .rhead{order:-10}
@@ -904,9 +903,6 @@ body.watchzoom #callStrip.floatcall > div[id^="tile-"]{width:64px!important;heig
 #roomView.watchplaying.callbig #callStrip.floatcall .cam-off{font-size:9.5px!important}
 #roomView.watchplaying.callbig #callStrip.floatcall #callStatus{display:block}
 #roomView.watchplaying.callbig #watchStage{height:20vh;min-height:130px;aspect-ratio:auto}
-#watchShareHead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9a93b8;font-weight:800}
-#watchShareVideo{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;object-fit:contain;display:block}
-#watchShareSound{font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.92);color:#ffd166;align-self:flex-start}
 #gameC4{--gc:#06b6d4}#gameProp{--gc:#d946ef}#gameEsc{--gc:#6366f1}
 #pickWatchBtn{background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.45);color:#8fd6ff;border-radius:999px;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:800;line-height:1.1;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}
 #pickWatchBtn .chev{font-size:13px;line-height:1;display:inline-block;transform:translateY(-1px)}
