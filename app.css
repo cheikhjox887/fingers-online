@@ -2309,3 +2309,13 @@ body.chrome-hidden #watchAudioMenu{opacity:0;pointer-events:none}
   box-shadow:0 16px 44px rgba(0,0,0,.62)!important;padding:14px!important}
 #customReview.hidden{display:none!important}
 #customReview #crText{font-size:15px!important;font-weight:600!important;color:#fbfbfb!important}
+
+/* share the app from the home header, beside the name */
+.sharebtn{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#efe9ff;width:34px;height:34px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:0 0 auto}
+.sharebtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sharebtn:active{background:rgba(255,255,255,.22)}
+#homeToast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9500;
+  background:rgba(24,18,38,.96);border:1px solid rgba(255,255,255,.16);color:#fbfbfb;font-size:13.5px;font-weight:700;
+  padding:10px 16px;border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.5);pointer-events:none}
+#homeToast.hidden{display:none!important}

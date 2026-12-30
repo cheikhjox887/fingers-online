@@ -6885,6 +6885,36 @@ var PICK_ICONS = {
   gameWatch: '<rect x="2.8" y="4.5" width="18.4" height="12.4" rx="2.4"/><path d="M10.4 8.2v5.2l4.6-2.6z" fill="currentColor" stroke="none"/><path d="M8 20.2h8"/>'
 };var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7"/></svg>';
 var GP_GAMES = [['nhie', 'Never Have I Ever', 'gameNhie'], ['tod', 'Truth or Dare', 'gameTod'], ['xo', 'XO', 'gameXo'], ['hang', 'Hangman', 'gameHang'], ['odd', 'Imposter', 'gameOdd'], ['cc', 'Last Card', 'gameCc'], ['ccp', 'Last Card Plus', 'gameCcp'], ['ludo', 'Ludo', 'gameLudo'], ['sl', 'Snakes & Ladders', 'gameSl'], ['c4', '4 in a Row', 'gameC4'], ['prop', 'Beyti', 'gameProp'], ['bb', 'Blast', 'gameBb'], ['ihj', 'Insan Hayawan Jamad', 'gameIhj'], ['escape', 'Escape Room', 'gameEsc']];
+var homeToastT = null;
+function homeToastShow(msg) {
+  var el = $('homeToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(homeToastT);
+  homeToastT = setTimeout(function () { el.classList.add('hidden'); }, 1900);
+}
+function homeCopyLink(v) {
+  try {
+    var t = document.createElement('textarea');
+    t.value = v; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t); t.select();
+    document.execCommand('copy');
+    document.body.removeChild(t);
+  } catch (e) {}
+}
+// one tap puts the link on the clipboard: no share sheet
+function homeShareNow() {
+  var url = location.origin + '/';
+  var text = ccT('Party games for friends & couples, online and multiplayer.',
+    '\u0623\u0644\u0639\u0627\u0628 \u0644\u0644\u0631\u0641\u0642\u0627\u062a \u0648\u0627\u0644\u0623\u0632\u0648\u0627\u062c\u060c \u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0648\u0645\u0644\u062a\u064a \u0628\u0644\u0627\u064a\u0631.');
+  var done = function () { homeToastShow(ccT('Link copied', '\u0627\u0644\u0644\u064a\u0646\u0643 \u0645\u0646\u0633\u0648\u062e')); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, function () { homeCopyLink(url); done(); });
+  } else { homeCopyLink(url); done(); }
+}
+if ($('homeShare')) $('homeShare').onclick = homeShareNow;
 function paintHeroCount() {
   // no number in the copy: it went stale against the picker once already, and a count that is
   // written by hand or by script is one more thing to keep true
@@ -10588,6 +10618,8 @@ var AR = {
   'Next deck': 'الكروت اللي بعدها',
   'Play again': 'العب مرة تانية',
   'Share as image': 'شارك كصورة',
+  'Share Fingroon': 'شارك فنغرون',
+  'Link copied': 'اللينك منسوخ',
   'Pick truth or dare': 'اختار صدق ولا تحدي',
   'Your turn': 'دورك',
   'waiting': 'ناطر',
