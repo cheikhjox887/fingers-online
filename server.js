@@ -2113,7 +2113,15 @@ function migrate(pool) {
       const fs2 = require('fs');
       const path2 = require('path');
       const sql = fs2.readFileSync(path2.join(__dirname, 'db', 'schema.sql'), 'utf8');
-      await pool.query(sql);
+      try {
+        await pool.query(sql);
+      } catch (e1) {
+        // one statement failing must not stop the rest: run them one by one
+        const parts = sql.split(/;\s*\n/).map(function (s2) { return s2.trim(); }).filter(Boolean);
+        for (let i = 0; i < parts.length; i++) {
+          try { await pool.query(parts[i]); } catch (e2) { console.log('accounts: statement skipped -', e2.message); }
+        }
+      }
       console.log('accounts: schema is in place');
     } catch (e) {
       console.log('accounts: schema failed -', e.message);

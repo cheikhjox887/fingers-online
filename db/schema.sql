@@ -1,7 +1,7 @@
 -- Fingroon accounts, v1. Postgres (Supabase free tier).
 -- Everything a player makes hangs off one users row, so deleting the account is one DELETE.
 
-create extension if not exists pgcrypto;
+-- gen_random_uuid() is built into Postgres 13 and later, so no extension is needed
 
 create table if not exists users (
   id            uuid primary key default gen_random_uuid(),
