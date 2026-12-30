@@ -2466,3 +2466,7 @@ body.dh-games #dhBanner,body.dh-games #dhCard,body.dh-games #dhMore,body.dh-game
 .dh-gline{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10.5px;color:#9a93b8;flex-wrap:wrap}
 .dh-gline b{font-weight:800;color:#c9c1e6}
 .dh-gline .dh-gt{color:#8b5cf6}
+/* the create page keeps the old bottom bar, lifted above the design tabs so both stay usable */
+body:not(.inroom):not(.watchlobby) #homeBar{bottom:calc(79px + env(safe-area-inset-bottom))}
+/* room for the two bottom bars so nothing hides under them on the create page */
+body:not(.inroom):not(.watchlobby) #dhLegacy{padding-bottom:calc(150px + env(safe-area-inset-bottom))}

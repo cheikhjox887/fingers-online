@@ -11982,8 +11982,14 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   function card() {
     // the design home carries its own create and join, so the old bottom bar stays away
+    // the old bottom bar stays away on the design home, but the create page needs it:
+    // its "Create a room" button is the only way to finish creating from that page
     var hb = document.getElementById('homeBar');
-    if (hb && !document.body.classList.contains('inroom')) hb.classList.add('hidden');
+    if (hb && !document.body.classList.contains('inroom')) {
+      var lg = document.getElementById('dhLegacy');
+      var legacyOpen = !!(lg && !lg.classList.contains('hidden'));
+      hb.classList.toggle('hidden', !legacyOpen);
+    }
     var g = (window.GAME || 'nhie');
     var nm = document.getElementById('dhGameName');
     if (nm) {
