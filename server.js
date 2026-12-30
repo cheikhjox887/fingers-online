@@ -6028,8 +6028,8 @@ setInterval(function () {
     rooms.forEach(function (r) {
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
-      // a private room is not listed at all: the code or the invite link is the only way in
-      if (!r.public) return;
+      // a private room stays listed, with a lock: the PIN is what keeps people out
+      // (Joey's call: a locked room is visible, the code and the PIN get you in)
       // watch rooms are their own thing and are listed on their own screen
       if (r.kind !== 'game') return;
       list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false, hasPin: !!r.pinHash });

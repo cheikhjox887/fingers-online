@@ -12234,7 +12234,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     el('cpPublic').setAttribute('aria-pressed', isPublic ? 'true' : 'false');
     el('cpPrivate').setAttribute('aria-pressed', isPublic ? 'false' : 'true');
     el('cpPinWrap').classList.toggle('hidden', isPublic);
-    el('cpNote').textContent = isPublic ? 'Public rooms show up in Open rooms.' : 'A private room is not listed: only people with the code and this PIN get in.';
+    el('cpNote').textContent = isPublic ? 'Public rooms show up in Open rooms.' : 'Private rooms show up in Open rooms with a lock: the PIN is what gets people in.';
   }
   function openPage(which) {
     cp.classList.toggle('hidden', which !== 'create');
