@@ -2103,6 +2103,50 @@ function newPublicCode() {
   return rooms.has(c) ? newPublicCode() : c;
 }
 function cleanRoomName(v) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+// ---- accounts plumbing ----
+let DB_POOL = null;
+function dbPool() {
+  if (!process.env.DATABASE_URL) return null;
+  if (DB_POOL) return DB_POOL;
+  try {
+    const { Pool } = require('pg');
+    DB_POOL = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false },
+      max: 4
+    });
+  } catch (e) { DB_POOL = null; }
+  return DB_POOL;
+}
+function hashPassword(pass) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const key = crypto.scryptSync(String(pass), salt, 32).toString('hex');
+  return 'scrypt$' + salt + '$' + key;
+}
+function checkPassword(pass, stored) {
+  try {
+    const parts = String(stored || '').split('$');
+    if (parts.length !== 3) return false;
+    const key = crypto.scryptSync(String(pass), parts[1], 32).toString('hex');
+    return crypto.timingSafeEqual(Buffer.from(key, 'hex'), Buffer.from(parts[2], 'hex'));
+  } catch (e) { return false; }
+}
+function tokenFrom(req) {
+  const h = String(req.headers.authorization || '');
+  if (h.toLowerCase().indexOf('bearer ') === 0) return h.slice(7).trim();
+  return '';
+}
+async function newSession(pool, userId, device) {
+  const tok = crypto.randomBytes(32).toString('hex');
+  await pool.query('insert into sessions (token, user_id, expires_at, device) values ($1,$2, now() + interval \'90 days\', $3)', [tok, userId, String(device || '').slice(0, 40)]);
+  return tok;
+}
+async function userFromToken(pool, tok) {
+  if (!tok) return null;
+  const r = await pool.query('select u.* from sessions s join users u on u.id = s.user_id where s.token = $1 and s.expires_at > now()', [tok]);
+  return r.rows[0] || null;
+}
+
 function pinHash(pin) {
   if (!pin) return null;
   return crypto.createHash('sha256').update(String(pin).trim()).digest('hex');
@@ -5985,6 +6029,85 @@ setInterval(function () {
       if (on > best) { best = on; match = r.code; }
     });
     return json(res, 200, { ok: true, counts: counts, match: match });
+  }
+
+  // ---- accounts: off until DATABASE_URL is set on this service ----
+  if (p === '/api/accounts' && req.method === 'GET') {
+    return json(res, 200, { ok: true, on: !!dbPool() });
+  }
+  if (p === '/api/signup' && req.method === 'POST') {
+    return readBody(req, async function (b) {
+      const pool = dbPool();
+      if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+      const email = String(b.email || '').trim().toLowerCase();
+      const pass = String(b.password || '');
+      const name = cleanName(b.name) || 'Player';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: 'that email does not look right' });
+      if (pass.length < 8) return json(res, 400, { error: 'use at least 8 characters for the password' });
+      const dob = String(b.dob || '');
+      if (ageFromDob(dob) === null) return json(res, 403, { error: 'your age is needed to play', needAge: true });
+      try {
+        const r = await pool.query(
+          'insert into users (email, pass_hash, display_name, avatar, photo, dob) values ($1,$2,$3,$4,$5,$6) returning id, email, display_name',
+          [email, hashPassword(pass), name, String(b.avatar || '').slice(0, 8), b.photo ? String(b.photo).slice(0, 400000) : null, dob]
+        );
+        const u = r.rows[0];
+        const tok = await newSession(pool, u.id, b.device);
+        return json(res, 200, { ok: true, token: tok, user: { id: u.id, email: u.email, name: u.display_name } });
+      } catch (e) {
+        if (String(e.code) === '23505') return json(res, 409, { error: 'that email already has an account' });
+        return json(res, 500, { error: 'could not create the account' });
+      }
+    });
+  }
+  if (p === '/api/signin' && req.method === 'POST') {
+    return readBody(req, async function (b) {
+      const pool = dbPool();
+      if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+      const email = String(b.email || '').trim().toLowerCase();
+      const pass = String(b.password || '');
+      try {
+        const r = await pool.query('select id, email, display_name, pass_hash from users where email = $1', [email]);
+        const u = r.rows[0];
+        if (!u || !checkPassword(pass, u.pass_hash)) return json(res, 401, { error: 'wrong email or password' });
+        const tok = await newSession(pool, u.id, b.device);
+        await pool.query('update users set last_seen_at = now() where id = $1', [u.id]);
+        return json(res, 200, { ok: true, token: tok, user: { id: u.id, email: u.email, name: u.display_name } });
+      } catch (e) {
+        return json(res, 500, { error: 'could not sign in' });
+      }
+    });
+  }
+  if (p === '/api/me' && req.method === 'GET') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return (async function () {
+      const u = await userFromToken(pool, tokenFrom(req));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const wins = await pool.query('select count(*)::int as total, count(*) filter (where won_at >= date_trunc(\'week\', now()))::int as week from wins where user_id = $1', [u.id]);
+      const cards = await pool.query('select count(*)::int as n from custom_cards where user_id = $1', [u.id]);
+      return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob }, wins: wins.rows[0], cards: cards.rows[0].n });
+    })();
+  }
+  if (p === '/api/signout' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const t = String(b.token || tokenFrom(req) || '');
+      if (t) { try { await pool.query('delete from sessions where token = $1', [t]); } catch (e) {} }
+      return json(res, 200, { ok: true });
+    });
+  }
+  if (p === '/api/account/delete' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, String(b.token || tokenFrom(req) || ''));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      if (!checkPassword(String(b.password || ''), u.pass_hash)) return json(res, 403, { error: 'wrong password' });
+      await pool.query('delete from users where id = $1', [u.id]);   // sessions, cards and wins cascade
+      return json(res, 200, { ok: true, deleted: true });
+    });
   }
 
   // a player's own wins: this week and everything the store still holds

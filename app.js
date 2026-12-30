@@ -12532,3 +12532,106 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- design build: Fingroon accounts, Jawaker shape. Off until DATABASE_URL exists. ---- */
+(function () {
+  function boot() {
+    var ap = document.getElementById('authPage');
+    if (!ap) return;
+    function el(id) { return document.getElementById(id); }
+    var mode = 'in';
+    function token() { try { return localStorage.getItem('fg-token') || ''; } catch (e) { return ''; } }
+    function setTok(t) { try { if (t) localStorage.setItem('fg-token', t); else localStorage.removeItem('fg-token'); } catch (e) {} }
+    function setMode(m) {
+      mode = m;
+      el('apIn').classList.toggle('on', m === 'in');
+      el('apUp').classList.toggle('on', m === 'up');
+      el('apUpFields').classList.toggle('hidden', m !== 'up');
+      el('apTitle').textContent = m === 'in' ? 'Sign in' : 'Sign up';
+      el('apGo').textContent = m === 'in' ? 'Sign in' : 'Create account';
+      el('apPass').setAttribute('autocomplete', m === 'in' ? 'current-password' : 'new-password');
+      el('apErr').textContent = '';
+    }
+    el('apIn').onclick = function () { setMode('in'); };
+    el('apUp').onclick = function () { setMode('up'); };
+    el('apBack').onclick = function () { ap.classList.add('hidden'); document.body.classList.remove('dpopen'); };
+    window.dhOpenAuth = function () {
+      ap.classList.remove('hidden');
+      document.body.classList.add('dpopen');
+      setMode('in');
+      fetch('/api/accounts').then(function (r) { return r.json(); }).then(function (d) {
+        el('apNote').textContent = (d && d.on) ? '' : 'Accounts are being set up. Rooms and cards stay on this phone until they are live.';
+        el('apGo').disabled = !(d && d.on);
+      }).catch(function () { el('apNote').textContent = ''; });
+      setTimeout(function () { try { el('apEmail').focus(); } catch (e) {} }, 150);
+    };
+    el('apGo').onclick = function () {
+      var email = String(el('apEmail').value || '').trim();
+      var pass = String(el('apPass').value || '');
+      var body = { email: email, password: pass, device: (typeof deviceId === 'function' ? deviceId() : '') };
+      if (mode === 'up') {
+        body.name = String(el('apName').value || '').trim();
+        body.dob = String(el('apDob').value || '');
+        body.avatar = (typeof avChar === 'function' && window.S) ? '' : '';
+      }
+      el('apErr').textContent = '';
+      el('apGo').disabled = true;
+      fetch(mode === 'up' ? '/api/signup' : '/api/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          el('apGo').disabled = false;
+          if (!res.ok) { el('apErr').textContent = (res.j && res.j.error) || 'That did not work.'; return; }
+          setTok(res.j.token);
+          if (res.j.user && res.j.user.name) { try { localStorage.setItem('fingers-name', res.j.user.name); } catch (e) {} }
+          ap.classList.add('hidden');
+          document.body.classList.remove('dpopen');
+          if (window.dhOpenMe) window.dhOpenMe();
+        }).catch(function () { el('apGo').disabled = false; el('apErr').textContent = 'Could not reach the server.'; });
+    };
+    // the You page carries the account row
+    var me = document.getElementById('mePage');
+    if (me && !document.getElementById('mpAccount')) {
+      var row = document.createElement('div');
+      row.id = 'mpAccount';
+      row.className = 'dp-me';
+      row.style.marginTop = '10px';
+      row.innerHTML = '<div class="dp-sec" style="margin:0"><b>Account</b><span id="mpAcctState"></span></div>' +
+        '<div class="dp-row"><div class="dp-val" id="mpAcctWho">Not signed in</div><button class="dp-go sm" id="mpAcctGo" type="button">Sign in</button></div>' +
+        '<div class="dp-row hidden" id="mpAcctRow"><button class="dp-go sm g2" id="mpSignOut" type="button">Sign out</button><button class="dp-go sm g2" id="mpDelete" type="button">Delete account</button></div>';
+      me.querySelector('.dp-body').appendChild(row);
+      el('mpAcctGo').onclick = function () { if (window.dhOpenAuth) window.dhOpenAuth(); };
+      el('mpSignOut').onclick = function () {
+        fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token() }) }).catch(function () {});
+        setTok('');
+        refreshAcct();
+      };
+      el('mpDelete').onclick = function () {
+        var pw = window.prompt('Type your password to delete the account. Everything you made goes with it.');
+        if (!pw) return;
+        fetch('/api/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token(), password: pw }) })
+          .then(function (r) { return r.json(); }).then(function (j) {
+            if (j && j.ok) { setTok(''); try { localStorage.removeItem('fingers-custom'); } catch (e) {} refreshAcct(); }
+            else el('mpAcctState').textContent = (j && j.error) || '';
+          }).catch(function () {});
+      };
+      window.refreshAcct = refreshAcct;
+    }
+    function refreshAcct() {
+      var who = el('mpAcctWho'), st = el('mpAcctState'), row2 = el('mpAcctRow'), go = el('mpAcctGo');
+      if (!who) return;
+      var t = token();
+      if (!t) { who.textContent = 'Not signed in'; st.textContent = ''; if (row2) row2.classList.add('hidden'); if (go) go.classList.remove('hidden'); return; }
+      fetch('/api/me', { headers: { authorization: 'Bearer ' + t } }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.user) {
+          who.textContent = d.user.email;
+          st.textContent = (d.wins ? d.wins.week + ' this week \u00b7 ' + d.wins.total + ' all time' : '');
+          if (row2) row2.classList.remove('hidden');
+          if (go) go.classList.add('hidden');
+        } else { who.textContent = 'Not signed in'; setTok(''); }
+      }).catch(function () {});
+    }
+    var origOpen = window.dhOpenMe;
+    window.dhOpenMe = function () { if (origOpen) origOpen(); setTimeout(refreshAcct, 60); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

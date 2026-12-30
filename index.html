@@ -1204,5 +1204,29 @@
   </div>
 </div>
 
+
+<div id="authPage" class="dpage hidden" role="dialog" aria-label="Account">
+  <div class="dp-h"><button class="dp-back" id="apBack" type="button" aria-label="Back">‹</button><b id="apTitle">Sign in</b></div>
+  <div class="dp-body">
+    <div class="dp-me">
+      <div class="dp-me-top"><div class="dp-face" id="apMark"></div><div class="dp-me-txt"><b>Fingroon account</b><i>your rooms, cards and wins follow you</i></div></div>
+      <div class="dp-seg" role="group" aria-label="Sign in or sign up"><button id="apIn" class="on" type="button" aria-pressed="true">Sign in</button><button id="apUp" type="button" aria-pressed="false">Sign up</button></div>
+      <label class="dp-l" for="apEmail">Email</label>
+      <input id="apEmail" class="dp-in" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+      <label class="dp-l" for="apPass">Password</label>
+      <input id="apPass" class="dp-in" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+      <div id="apUpFields" class="hidden">
+        <label class="dp-l" for="apName">Name</label>
+        <input id="apName" class="dp-in" maxlength="16" autocomplete="nickname" placeholder="Your name" autocapitalize="words" spellcheck="false">
+        <label class="dp-l" for="apDob">Birthday</label>
+        <input id="apDob" class="dp-in" type="date">
+      </div>
+      <p class="dp-err" id="apErr"></p>
+      <button class="dp-go" id="apGo" type="button">Sign in</button>
+      <p class="dp-note" id="apNote"></p>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
