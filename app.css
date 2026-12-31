@@ -3617,5 +3617,6 @@ body.pgopen .dh-tabs{display:none}
 body.inroom #xoView,body.inroom #c4View,body.inroom #slView,body.inroom #ludoView{flex:1 1 auto!important;min-height:0!important}
 #xoGrid{flex:1 1 auto;min-height:0;align-self:center;aspect-ratio:1/1;width:auto;max-width:100%;max-height:100%;margin:0 auto}
 #xoGrid>button{min-height:0!important}
-#c4Board{flex:1 1 auto;min-height:0;align-self:center;aspect-ratio:7/6.6;width:auto;max-width:100%;max-height:100%;margin:0 auto;box-sizing:border-box}
-#c4Board .c4-grid{height:100%}
+/* the connect four board keeps its own width; it is the one board whose columns must never
+   be squeezed, so it stays inside the screen and the block above it takes the free space */
+#c4Board{width:100%!important;max-width:100%!important;box-sizing:border-box;margin:0 auto}
