@@ -2051,9 +2051,26 @@ function remember() {
   try { localStorage.setItem('fingers', JSON.stringify({ code: S.code, playerId: S.playerId, avatar: S.avatar })); } catch (e) {}
 }
 
+// no name yet: say so where it can be seen, and take them to the field. The old
+// message went into a box on a page that is not on screen, so nothing appeared to happen.
+function askNameFirst() {
+  try {
+    if (window.NOTIFY && NOTIFY.info) {
+      NOTIFY.info(
+        (typeof ccT === 'function') ? ccT('Your name first', '\u0627\u0633\u0645\u0643 \u0623\u0648\u0644') : 'Your name first',
+        (typeof ccT === 'function') ? ccT('Everyone in the room sees your name. Type one, then press Create.', '\u0643\u0644 \u0627\u0644\u063a\u0631\u0641\u0629 \u0628\u062a\u0634\u0648\u0641 \u0627\u0633\u0645\u0643. \u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u0627\u0636\u063a\u0637 \u0623\u0646\u0634\u0626.') : 'Everyone in the room sees your name. Type one, then press Create.'
+      );
+    }
+  } catch (e) {}
+  try { if (window.dhOpenMe) window.dhOpenMe(); } catch (e) {}
+  setTimeout(function () {
+    var f = document.getElementById('name');
+    if (f) { try { f.focus(); f.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  }, 260);
+}
 $('createBtn').onclick = function () {
   var n = $('name').value.trim();
-  if (!n) { $('err').textContent = 'Type a name first.'; return; }
+  if (!n) { try { $('err').textContent = 'Type a name first.'; } catch (e) {} askNameFirst(); return; }
   if (!storedDob()) { needAge(function () { $('createBtn').click(); }); return; }
   $('err').textContent = '';
   var roomName = $('roomName').value.trim();
@@ -10325,7 +10342,7 @@ function joinCode(code) {
   $('code').value = code;
   $('joinPinWrap').classList.add('hidden');
   $('joinPin').value = '';
-  if (!$('name').value.trim()) { $('err').textContent = ccT('Type your name first, then tap Join.', 'اكتب اسمك أول، بعدين كبوس انضم.'); $('name').focus(); return; }
+  if (!$('name').value.trim()) { try { $('err').textContent = ccT('Type your name first, then tap Join.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0623\u0648\u0644\u060c \u0628\u0639\u062f\u064a\u0646 \u0643\u0628\u0648\u0633 \u0627\u0646\u0636\u0645.'); } catch (e) {} askNameFirst(); return; }
   $('err').textContent = '';
   $('joinBtn').click();
 }
@@ -13917,6 +13934,9 @@ window.PG = (function () {
       if (window.FGSheetPlaceInto) window.FGSheetPlaceInto(body, name);
       var band = body.querySelector('.dp-band');
       if (bandGuard) { try { bandGuard.disconnect(); } catch (e) {} bandGuard = null; }
+      try {
+        if (window.FGLangPass) { window.FGLangPass(); setTimeout(window.FGLangPass, 400); setTimeout(window.FGLangPass, 1400); }
+      } catch (e) {}
       if (band && typeof MutationObserver !== 'undefined') {
         bandGuard = new MutationObserver(function () {
           if (!openName) return;
