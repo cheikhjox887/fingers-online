@@ -3131,3 +3131,4 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .nym-num{font-size:136px;margin-top:6px}
 .nym-zero{gap:8px}
 .nym-hint:empty{display:none}
+.nym-frame.done::before{display:none}

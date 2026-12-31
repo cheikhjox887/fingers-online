@@ -13060,6 +13060,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     running = true;
     seconds = Math.max(1, Math.round(seconds || 10));
     zero.classList.add('hidden');
+    var fr0 = box.querySelector('.nym-frame'); if (fr0) fr0.classList.remove('done');
     num.classList.remove('hidden');
     num.textContent = String(seconds);
     hint.style.display = '';
@@ -13083,6 +13084,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       }
       clearInterval(ticker);
       num.classList.add('hidden');
+      var fr = box.querySelector('.nym-frame'); if (fr) fr.classList.add('done');
       zero.classList.remove('hidden');
       hint.textContent = '';
       hint.style.display = 'none';
