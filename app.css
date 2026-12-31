@@ -3286,3 +3286,5 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .pf-empty{padding:2px 12px 12px;line-height:1.5}
 /* a card keeps its own height: the profile column must not squeeze it and clip its last line */
 #profPage .dp-body.pf > *{flex-shrink:0}
+/* the card in the profile column keeps its own height at phone widths (the column is display:contents there) */
+#profPage .pf-col-b > *, #profPage .pf-main > *{flex-shrink:0}
