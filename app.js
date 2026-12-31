@@ -13026,7 +13026,11 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     };
 
     var tRooms = document.getElementById('tabRooms');
-    if (tRooms) tRooms.onclick = function () { openPage('rooms'); };
+    // the rooms page is its own surface: close any page panel first, or it stays on top
+    if (tRooms) tRooms.onclick = function () {
+      try { if (window.PG && window.PG.isOpen()) window.PG.close(); } catch (e) {}
+      openPage('rooms');
+    };
     var tMe = document.getElementById('tabMe');
     if (tMe) tMe.onclick = function () { openPage('me'); };
   }
