@@ -14315,9 +14315,9 @@ window.PG = (function () {
       .then(function (res) {
         if (res.ok && res.j && res.j.ok) {
           wallet.tokens = res.j.tokens;
+          paintLevel(); paint();
           var note = sheet && sheet.querySelector('#gsNote');
           if (note) note.textContent = (GIFT_LABEL[key] || key) + ' sent to ' + seatName(who[0]) + '. ' + res.j.tokens + ' tokens left.';
-          paintLevel(); paint();
         } else {
           var n2 = sheet && sheet.querySelector('#gsNote');
           if (n2) n2.textContent = (res.j && res.j.error) || 'The gift did not go through.';
