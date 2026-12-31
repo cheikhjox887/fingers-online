@@ -1988,6 +1988,12 @@ function scanWins() {
       const st = states[i];
       if (!st) continue;
       let w = st.winner;
+      // xo stores its winner as the mark, X or O; the ledger needs the seat behind the mark
+      if (st === room.xo && (w === 'X' || w === 'O')) {
+        const marks = xoMarks(room);
+        const seat = Object.keys(marks).filter(function (k) { return marks[k] === w; })[0];
+        if (seat) w = seat;
+      }
       if (st === room.odd && !w && st.matchWinner) w = st.matchWinner;
       if (!w) { WIN_SEEN.set(st, null); continue; }
       if (typeof w !== 'string' || w === 'draw') continue;
