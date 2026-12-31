@@ -14418,7 +14418,7 @@ window.PG = (function () {
   }
 
   function stacks(x, baseY, W, o) {
-    var H = W * 0.92;
+    var H = W * 0.80;
     var big = 'M' + x + ' ' + baseY +
       ' C' + (x - W * 0.04) + ' ' + (baseY - H * 0.30) + ' ' + (x + W * 0.02) + ' ' + (baseY - H * 0.62) + ' ' + (x + W * 0.13) + ' ' + (baseY - H * 0.80) +
       ' C' + (x + W * 0.22) + ' ' + (baseY - H * 0.93) + ' ' + (x + W * 0.40) + ' ' + (baseY - H * 0.99) + ' ' + (x + W * 0.56) + ' ' + (baseY - H * 0.97) +
@@ -14451,8 +14451,8 @@ window.PG = (function () {
 
     // the water seen through the arch, and the inner wall that bounces its light
     out += '<path fill="' + o.arch + '" d="' + arch + '"/>';
-    out += '<g clip-path="url(#' + A.clip + ')"><path fill="none" stroke="' + o.bounce + '" stroke-width="' + (W * 0.05).toFixed(1) +
-      '" stroke-opacity="0.5" d="' + arch + '"/></g>';
+    out += '<g clip-path="url(#' + A.clip + ')"><path fill="none" stroke="' + o.bounce + '" stroke-width="' + (W * 0.030).toFixed(1) +
+      '" stroke-opacity="0.30" d="' + arch + '"/></g>';
 
     // a broken glint on the top edge only, never a border
     out += '<g clip-path="url(#' + A.clip + ')">' +
@@ -14477,17 +14477,20 @@ window.PG = (function () {
   // the Corniche: a low cluster of warm window light, not an even dotted line
   function shoreGlow(x0, x1, y, w, seed) {
     var s = '';
-    var n = 4;
-    for (var i = 0; i < n; i++) {
-      var t = (i + 0.5) / n;
+    // three low banks of light, unevenly placed, each with its own soft halo
+    var banks = [0.16, 0.47, 0.80];
+    banks.forEach(function (t, i) {
       var x = x0 + (x1 - x0) * t;
-      s += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + (w * 0.045).toFixed(1) +
-        '" fill="url(#shG' + seed + ')"/>';
-    }
-    for (var j = 0; j < 7; j++) {
-      var x2 = x0 + (x1 - x0) * ((j + 0.5) / 7) + Math.sin(j * 3.1 + seed) * w * 0.012;
-      s += '<circle cx="' + x2.toFixed(1) + '" cy="' + (y + Math.sin(j * 1.7 + seed) * w * 0.006).toFixed(1) + '" r="' + (w * 0.006).toFixed(1) +
-        '" fill="#ffd79a" opacity="' + (0.45 + ((Math.sin(j * 2.3) + 1) / 2) * 0.4).toFixed(2) + '"/>';
+      s += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (w * (0.07 + i * 0.015)).toFixed(1) +
+        '" ry="' + (w * 0.032).toFixed(1) + '" fill="url(#shG' + seed + ')"/>';
+    });
+    for (var j = 0; j < 9; j++) {
+      var t2 = (j + 0.5) / 9;
+      var x2 = x0 + (x1 - x0) * t2 + Math.sin(j * 4.7 + seed) * w * 0.018;
+      var big = j % 3 === 1;
+      s += '<circle cx="' + x2.toFixed(1) + '" cy="' + (y + Math.sin(j * 2.9 + seed) * w * 0.008).toFixed(1) +
+        '" r="' + (w * (big ? 0.0075 : 0.0045)).toFixed(2) +
+        '" fill="#ffd79a" opacity="' + (0.35 + ((Math.sin(j * 2.3) + 1) / 2) * 0.45).toFixed(2) + '"/>';
     }
     return s;
   }
@@ -14510,7 +14513,7 @@ window.PG = (function () {
     var W = Math.min(w * 0.105, h * 0.165);
     var rockX = w * 0.055, baseY = seaY + h * 0.035;
     var st = stacks(rockX, baseY, W, {
-      warm: '#5d5540', mid: '#1b2a1e', dark: DARK, arch: '#2f7a5a', bounce: '#8fd0ad',
+      warm: '#5d5540', mid: '#1b2a1e', dark: DARK, arch: '#27604a', bounce: '#7cc39f',
       top: '#efe2bd', foam: '#cfe6d6', tag: 'S'
     });
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
@@ -14523,6 +14526,7 @@ window.PG = (function () {
         '<linearGradient id="fgCity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0"/><stop offset="0.55" stop-color="#ffcf8a" stop-opacity="0.16"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></linearGradient>' +
         '<radialGradient id="shGS"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.30"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="fgFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04100b" stop-opacity="0"/><stop offset="1" stop-color="#04100b" stop-opacity="0.92"/></linearGradient>' +
+        '<filter id="fgGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>' +
       '</defs>' +
       '<rect width="' + w + '" height="' + h + '" fill="url(#fgSky)"/>' + stars +
       '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 7) + '" fill="url(#fgHalo)"/>' +
@@ -14533,6 +14537,7 @@ window.PG = (function () {
       '<ellipse cx="' + moonX + '" cy="' + (seaY + h * 0.17) + '" rx="' + (w * 0.13) + '" ry="' + (h * 0.17) + '" fill="url(#fgRefl)"/>' +
       st + shoreGlow(w * 0.42, w * 0.96, seaY + h * 0.004, w, 3) +
       '<rect x="0" y="' + (h * 0.74) + '" width="' + w + '" height="' + (h * 0.26) + '" fill="url(#fgFoot)"/>' +
+      '<rect width="' + w + '" height="' + h + '" filter="url(#fgGrain)" opacity="0.05"/>' +
       '</svg>';
   }
 
@@ -14566,6 +14571,7 @@ window.PG = (function () {
       '<radialGradient id="poRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="poCity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0"/><stop offset="0.5" stop-color="#ffcf8a" stop-opacity="0.18"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></linearGradient>' +
       '<radialGradient id="shGP"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.32"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>' +
+      '<filter id="poGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>' +
       '</defs>');
     out.push('<rect width="' + w + '" height="' + h + '" fill="url(#poSky)"/>');
     out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + (moonR * 3.0).toFixed(1) + '" fill="url(#poHalo)"/>');
@@ -14579,9 +14585,10 @@ window.PG = (function () {
     out.push('<ellipse cx="' + moonX.toFixed(1) + '" cy="' + (seaY + (h - seaY) * 0.55).toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + ((h - seaY) * 0.75).toFixed(1) + '" fill="url(#poRefl)"/>');
     out.push(window.fgShoreGlow(w * 0.55, w * 0.99, seaY + h * 0.008, w, 7));
     out.push(window.fgStacks(rockX, baseY, W, {
-      warm: '#6b6146', mid: '#1d2d20', dark: '#04120c', arch: '#3f9a6e', bounce: '#9adcb6',
+      warm: '#6b6146', mid: '#1d2d20', dark: '#04120c', arch: '#27604a', bounce: '#7cc39f',
       top: '#efe2bd', foam: '#d6ead9', tag: 'P'
     }));
+    out.push('<rect width="' + w + '" height="' + h + '" filter="url(#poGrain)" opacity="0.06"/>');
     out.push('</svg>');
     return out.join('');
   }
