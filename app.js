@@ -13354,12 +13354,12 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       if (el('pfGames')) el('pfGames').textContent = 'Loading their wins…';
       fetch('/api/my-wins?pid=' + encodeURIComponent(p.id) + '&name=' + encodeURIComponent(p.name || ''), { headers: { 'cache-control': 'no-cache' } })
         .then(function (r) { return r.json(); }).then(function (d) {
-          el('pfWeek').textContent = String((d && d.week) || 0);
-          el('pfTotal').textContent = String((d && d.total) || 0);
+          if (el('pfWeek')) el('pfWeek').textContent = String((d && d.week) || 0);
+          if (el('pfTotal')) el('pfTotal').textContent = String((d && d.total) || 0);
           var pg = (d && d.perGame) || {};
           var parts = Object.keys(pg).map(function (g) { return (GNAMES[g] || g.toUpperCase()) + ' ' + pg[g]; });
-          el('pfGames').textContent = parts.length ? ('Won this week: ' + parts.join(' \u00b7 ')) : 'No wins counted this week.';
-        }).catch(function () { el('pfGames').textContent = 'Could not load their wins.'; });
+          if (el('pfGames')) el('pfGames').textContent = parts.length ? ('Won this week: ' + parts.join(' \u00b7 ')) : 'No wins counted this week.';
+        }).catch(function () { if (el('pfGames')) el('pfGames').textContent = 'Could not load their wins.'; });
       pf.classList.remove('hidden');
       document.body.classList.add('dpopen');
     };
