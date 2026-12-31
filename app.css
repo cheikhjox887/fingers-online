@@ -2653,3 +2653,62 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 /* designed empty states, not blank space */
 .fr-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 18px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.55}
 .fr-empty::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.6}
+
+/* ============================================================
+   Heritage layer: an old Lebanese house, quiet, not a theme bar.
+   Mosaic at low opacity, arches as structure, stone and gold,
+   a serif for headings so the Latin reads heritage next to Arabic.
+   ============================================================ */
+:root{
+  --stone:#cfc6b4;
+  --stone-dim:#8e8a7d;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+}
+/* the house wall: a tiled mosaic, barely there */
+body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(217,180,91,.10) 1px, transparent 1.6px),
+    radial-gradient(circle at 9px 9px, rgba(207,198,180,.055) 1px, transparent 1.6px),
+    radial-gradient(120% 70% at 50% -10%, rgba(15,92,63,.30), transparent 62%);
+  background-size:18px 18px, 18px 18px, 100% 100%;
+  background-attachment:fixed;
+}
+/* headings carry the serif, body stays clean */
+h1,h2,.dh-game b,.dp-me-txt b,#tpGame{font-family:var(--serif);letter-spacing:.005em}
+h1{font-weight:600}
+.dh-sec b,.dp-sec b,.dp-l{font-family:var(--serif);text-transform:none;letter-spacing:.06em;font-size:12.5px;color:var(--stone)}
+/* a thin double rule, the way old print separates a section */
+.dh-sec,.dp-sec{border-bottom:1px solid rgba(217,180,91,.18);padding-bottom:8px}
+.dh-sec::after,.dp-sec::after{content:"";display:block}
+/* the arch: structure, not ornament. Cards sit under a soft pointed top. */
+.dh-card,.dp-me,.dp-sheet{
+  position:relative;
+  border-radius:22px 22px var(--r-lg) var(--r-lg);
+  overflow:hidden;
+}
+.dh-card::before,.dp-me::before,.dp-sheet::before{
+  content:"";
+  position:absolute;inset:0 0 auto 0;height:96px;pointer-events:none;
+  background:radial-gradient(120% 150% at 50% 118%, rgba(217,180,91,.10), transparent 62%);
+}
+/* mosaic band under the header, and only there */
+.dp-h{position:relative}
+.dp-h::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(217,180,91,.45) 0 3px, transparent 3px 9px),
+    repeating-linear-gradient(90deg, rgba(207,198,180,.18) 0 1px, transparent 1px 9px);
+  opacity:.5;
+}
+/* stone for the quiet text, gold kept for numbers and one action */
+.dp-note,.fr-t i,.dp-me-txt i,.dh-gtxt i{color:var(--stone-dim)}
+.tp-row,.fr-row,.dp-room{background:linear-gradient(180deg,rgba(20,44,34,.96),rgba(12,28,22,.96))}
+.dp-in{background:rgba(255,255,255,.03);border-color:rgba(217,180,91,.20);color:var(--ink);font-family:inherit}
+.fr-av,.dp-face{box-shadow:0 0 0 1px rgba(217,180,91,.35) inset}
+/* the wordmark: stone-gold, unhurried */
+#brandWord{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink)!important}
+.cedar{filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+/* motion stays soft: no bounce, no neon */
+@keyframes archIn{from{opacity:0;transform:translateY(8px) scale(.995)}to{opacity:1;transform:none}}
+.dpage:not(.hidden){animation:archIn 200ms cubic-bezier(.22,.61,.36,1) both}
