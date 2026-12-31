@@ -8,7 +8,7 @@ var NOTIFY = (function () {
     err: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v4.8M12 16.1h.01"/>',
     info: '<circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.4M12 7.9h.01"/>'
   };
-  var MARK = '<svg class="mark" viewBox="0 0 56 56" fill="none"><rect x="19" y="27" width="27" height="27" rx="10" fill="currentColor" opacity=".9"/><rect x="19.5" y="13" width="6" height="22" rx="3" fill="currentColor"/><rect x="27" y="9" width="6" height="26" rx="3" fill="currentColor"/><rect x="34.5" y="13" width="6" height="22" rx="3" fill="currentColor"/><rect x="42" y="18" width="6" height="17" rx="3" fill="currentColor"/><rect x="11" y="32" width="6" height="16" rx="3" fill="currentColor" transform="rotate(-22 14 40)"/></svg>';
+  var MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.2" cy="8.2" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16.8" cy="8.2" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.2" width="16" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 13.2v6.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
   function box() {
     var b = document.getElementById('ntStack');
     if (!b) { b = document.createElement('div'); b.id = 'ntStack'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
@@ -82,19 +82,14 @@ function ringColor(have) {
   var n = Math.min(Number(have) || 0, 8) / 8;
   return mixHex('#7c4dff', '#f59e0b', n);
 }
-// the hand mark: the same six shapes and the same finger colours as the brandmark in the header
-var HAND_RECTS = '<rect x="19" y="27" width="27" height="27" rx="10" fill="#8b5cf6"/>' +
-  '<rect x="19.5" y="13" width="6" height="22" rx="3" fill="#e11d48"/>' +
-  '<rect x="27" y="9" width="6" height="26" rx="3" fill="#f59e0b"/>' +
-  '<rect x="34.5" y="13" width="6" height="22" rx="3" fill="#0d9488"/>' +
-  '<rect x="42" y="18" width="6" height="17" rx="3" fill="#7c3aed"/>' +
-  '<rect x="11" y="32" width="6" height="16" rx="3" fill="#8b5cf6" transform="rotate(-22 14 40)"/>';
-function handMark(ring) {
-  return '<div style="width:100%;height:100%;aspect-ratio:1/1;border-radius:50%;box-shadow:0 0 0 2px ' + ring + ';overflow:hidden;background:#140f1e">' +
-    '<svg viewBox="0 0 40 40" style="width:100%;height:100%;display:block" aria-hidden="true">' +
-      '<circle cx="20" cy="20" r="20" fill="' + ring + '" fill-opacity=".26"/>' +
-      '<g transform="translate(20 20) scale(.58) translate(-28 -31.5)">' + HAND_RECTS + '</g>' +
-    '</svg></div>';
+// the default avatar: one player, drawn in the same line-art as the site mark.
+// flat shapes, no outline, so the head and shoulders still read at seat size.
+var DEF_AV_SVG = '<svg viewBox="0 0 1024 1024" style="width:100%;height:100%;display:block" aria-hidden="true">' +
+  '<circle cx="512" cy="404" r="184" fill="#F7F1E3"/>' +
+  '<path d="M150 1024c0-206 162-368 362-368s362 162 362 368z" fill="#F7F1E3"/>' +
+  '<path d="M512 656c-62 0-118 18-164 50 42 44 98 72 164 72s122-28 164-72c-46-32-102-50-164-50z" fill="#2F5C48"/></svg>';
+function defAvatar(ring) {
+  return '<div style="width:100%;height:100%;aspect-ratio:1/1;border-radius:50%;box-shadow:0 0 0 2px ' + ring + ';overflow:hidden;background:#12251c">' + DEF_AV_SVG + '</div>';
 }
 // pre-rendered 3D characters (Mixamo rigs rendered to sprites): a few KB each instead of a model
 var AV_CHARS = ['w1','w3','wp','wf','wr','m1','m3','mc','mb','mo'];
@@ -208,9 +203,9 @@ function showSelfie() {
   box.style.borderRadius = '50%';
   box.innerHTML = S.photo
     ? '<img src="' + S.photo + '" alt="" style="width:100%;height:100%;object-fit:cover">'
-    : handMark('#7c4dff');
+    : defAvatar('#7c4dff');
   $('selfieClear').classList.toggle('hidden', !S.photo);
-  $('selfieNote').textContent = S.photo ? 'Looking good. It shows on your tile, in the chat and in the results.' : 'It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.';
+  $('selfieNote').textContent = S.photo ? 'Looking good. It shows on your tile, in the chat and in the results.' : 'It shows on your tile, in the chat and in the results. Skip it and you keep the default player.';
 }
 function post(url, body) {
   return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -10580,7 +10575,7 @@ var AR = {
   'Take a selfie': 'خود سيلفي',
   'From photos': 'من ألبومك',
   'Use the hand': 'خلّي الإيد',
-  'It shows on your tile, in the chat and in the results. Skip it and you keep the hand mark.': 'بتطلع على بلاطتك، بالشات وبالنتايج. ما بدك؟ بتضل علامة الإيد.',
+  'It shows on your tile, in the chat and in the results. Skip it and you keep the default player.': 'بتطلع على بلاطتك، بالشات وبالنتايج. ما بدك؟ بتضل اللاعب الافتراضي.',
   'Room name': 'اسم الغرفة',
   'Choose category': 'اختار الجو',
   'Popular': 'مشهور',
