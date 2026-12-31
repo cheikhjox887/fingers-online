@@ -2712,3 +2712,24 @@ h1{font-weight:600}
 /* motion stays soft: no bounce, no neon */
 @keyframes archIn{from{opacity:0;transform:translateY(8px) scale(.995)}to{opacity:1;transform:none}}
 .dpage:not(.hidden){animation:archIn 200ms cubic-bezier(.22,.61,.36,1) both}
+
+/* heritage layer 2: the last purple surfaces join the house */
+.dh-av{background:linear-gradient(150deg,#136b49,#0b3d2b)!important;color:#f3ecdd!important;box-shadow:0 0 0 1px rgba(217,180,91,.35) inset}
+.dh-ico{background:rgba(255,255,255,.04)!important;border-color:rgba(217,180,91,.22)!important;color:var(--ink)}
+.dh-who i{color:var(--stone-dim)}
+.dh-banner{background:linear-gradient(160deg,#124d38,#0a2c20)!important;border:1px solid rgba(217,180,91,.28)!important;box-shadow:none!important}
+.dh-banner .dh-bn-r em{color:var(--gold)}
+.dh-banner .dh-bn-l b{font-family:var(--serif);font-weight:600}
+.dh-tabs{background:rgba(6,17,12,.96)!important;border-top:1px solid rgba(217,180,91,.18)!important}
+.dh-tab{color:#7d8b80!important}
+.dh-tab.on{color:var(--gold)!important}
+.dh-orb{background:linear-gradient(160deg,#136b49,#0b3d2b)!important;box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 0 1px rgba(217,180,91,.45),0 0 0 5px rgba(6,17,12,.9)!important}
+.dh-orb svg{stroke:#f3ecdd!important}
+.dh-mini{background:linear-gradient(160deg,#123c2c,#0a2419)!important}
+.dh-mini i:nth-child(1){background:#6b3a2a!important}
+.dh-mini i:nth-child(2){background:#146b4a!important}
+.dh-mini i:nth-child(3){background:#8a6a2a!important}
+.dh-wrow em{color:var(--gold)}
+.dh-btn.p span,.dh-btn.g span{letter-spacing:.01em}
+/* the tab bar sits on stone, not on black */
+body:not(.inroom):not(.watchlobby) .wrap{padding-bottom:96px}
