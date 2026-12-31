@@ -12105,6 +12105,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   // ---- profile chip
   function chip() {
     var nm = (window.S && S.name) || (document.getElementById('name') && document.getElementById('name').value) || '';
+    if (!String(nm || '').trim()) { try { nm = localStorage.getItem('fingers-name') || ''; } catch (e) {} }
     nm = String(nm || '').trim();
     var nameEl = document.getElementById('dhName');
     if (nameEl) nameEl.textContent = nm || ccT('Guest', '\u0632\u0627\u0626\u0631');
@@ -12119,6 +12120,21 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     }
   }
   chip(); setInterval(chip, 1200);
+  // a signed-in player already has a name: put it on the device so the chip, Play and the
+  // join form all use it instead of asking again
+  (function seedMe() {
+    try { if (String(localStorage.getItem('fingers-name') || '').trim()) return; } catch (e) {}
+    fetch('/api/me', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var u = d && d.user;
+        if (!u) return;
+        var n = String(u.name || '').trim();
+        if (n) { try { localStorage.setItem('fingers-name', n); } catch (e) {} }
+        if (u.dob) { try { localStorage.setItem('fingers-dob', String(u.dob).slice(0, 10)); } catch (e) {} }
+        if (u.photo) { try { localStorage.setItem('fingers-photo', u.photo); } catch (e) {} }
+        try { chip(); } catch (e) {}
+      }).catch(function () {});
+  })();
 
   // ---- the big card: the game, and a room waiting for you
   var META = {
