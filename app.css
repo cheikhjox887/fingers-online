@@ -3121,3 +3121,13 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   .nym-num.tick{animation:none}
   #nymFx{display:none}
 }
+/* the moment, tuned: a shorter arch, a bigger number, stonework inside it */
+.nym-frame{width:min(80vw,320px);aspect-ratio:.82;
+  background:
+    repeating-linear-gradient(45deg, rgba(237,230,214,.028) 0 1.5px, transparent 1.5px 11px),
+    linear-gradient(180deg,rgba(201,169,97,.08),rgba(201,169,97,0) 56%)}
+.nym-frame::before{content:"2027";position:absolute;top:15%;left:0;right:0;text-align:center;
+  font-size:11px;letter-spacing:.34em;color:rgba(201,169,97,.62);font-weight:600}
+.nym-num{font-size:136px;margin-top:6px}
+.nym-zero{gap:8px}
+.nym-hint:empty{display:none}

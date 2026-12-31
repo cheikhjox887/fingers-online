@@ -13062,6 +13062,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     zero.classList.add('hidden');
     num.classList.remove('hidden');
     num.textContent = String(seconds);
+    hint.style.display = '';
     hint.textContent = seconds > 10 ? 'countdown' : 'the last seconds of the year';
     box.classList.remove('hidden', 'out');
     fit();
@@ -13083,7 +13084,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       clearInterval(ticker);
       num.classList.add('hidden');
       zero.classList.remove('hidden');
-      hint.textContent = 'كل سنة وانت سالم';
+      hint.textContent = '';
+      hint.style.display = 'none';
       if (!reduced) {
         burst(120, true);
         setTimeout(function () { burst(70); }, 220);
