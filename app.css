@@ -3741,3 +3741,7 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-slide{position:relative;overflow:hidden}
 .dh-slide .dh-art{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:46%;max-width:210px;height:auto;opacity:.55;pointer-events:none}
 .dh-slide .dh-bn-l,.dh-slide .dh-bn-r{position:relative;z-index:1}
+
+/* the banner picture fills the right of the slide, and the numbers keep a scrim so they read */
+.dh-slide .dh-art{right:-6px!important;top:50%!important;transform:translateY(-50%)!important;width:58%!important;max-width:230px!important;opacity:.5!important}
+.dh-slide .dh-bn-r{background:linear-gradient(90deg,rgba(7,18,14,0),rgba(7,18,14,.62) 42%)!important;padding-left:14px!important;border-radius:10px}
