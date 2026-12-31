@@ -488,5 +488,57 @@
   "credit": "Amioun and the Koura olives photograph by Nassim Abi Chahine at English Wikipedia, CC BY-SA 3.0, via Wikimedia Commons.",
   "lic": "CC BY-SA 3.0",
   "sa": true
+ },
+ {
+  "id": "tyre",
+  "en": "Tyre",
+  "ar": "صور",
+  "a": "#e6d6a8",
+  "b": "#2f7f96",
+  "glow": "rgba(230,214,168,.32)",
+  "band": "/band-tyre.jpg",
+  "wide": "/scene-tyre.jpg",
+  "credit": "Tyre photograph by RomanDeckert, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
+ },
+ {
+  "id": "ksara",
+  "en": "Ksara, Kefraya and Musar",
+  "ar": "كسارة وكفريا ومساره",
+  "a": "#e0c49a",
+  "b": "#6a4a52",
+  "glow": "rgba(224,196,154,.32)",
+  "band": "/band-ksara.jpg",
+  "wide": "/scene-ksara.jpg",
+  "credit": "Ksara, Kefraya and Musar photograph by Eternalsleeper at English Wikipedia, Public domain, via Wikimedia Commons.",
+  "lic": "Public domain",
+  "sa": false
+ },
+ {
+  "id": "lmt",
+  "en": "Lebanon Mountain Trail",
+  "ar": "درب الجبل اللبناني",
+  "a": "#dcd8b8",
+  "b": "#4a6a4f",
+  "glow": "rgba(220,216,184,.32)",
+  "band": "/band-lmt.jpg",
+  "wide": "/scene-lmt.jpg",
+  "credit": "Lebanon Mountain Trail photograph by Eli+, CC BY 3.0, via Wikimedia Commons.",
+  "lic": "CC BY 3.0",
+  "sa": false
+ },
+ {
+  "id": "cedar",
+  "en": "The cedar",
+  "ar": "الأرز",
+  "a": "#d8dcc0",
+  "b": "#4f6f52",
+  "glow": "rgba(216,220,192,.32)",
+  "band": "/band-cedar.jpg",
+  "wide": "/scene-cedar.jpg",
+  "credit": "The cedar photograph by Olivier BEZES, CC BY 2.5, via Wikimedia Commons.",
+  "lic": "CC BY 2.5",
+  "sa": false
  }
 ]

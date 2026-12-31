@@ -76,6 +76,14 @@ body[data-place="sidonsea"]{--place-a:#e6d0a2;--place-b:#2f7f96;--place-glow:rgb
 body[data-place="sidonsea"] #dhPost{background-image:url(/band-sidonsea.jpg)!important}
 body[data-place="amioun"]{--place-a:#dcd8b0;--place-b:#5f6f4a;--place-glow:rgba(220,216,176,.32)}
 body[data-place="amioun"] #dhPost{background-image:url(/band-amioun.jpg)!important}
+body[data-place="tyre"]{--place-a:#e6d6a8;--place-b:#2f7f96;--place-glow:rgba(230,214,168,.32)}
+body[data-place="tyre"] #dhPost{background-image:url(/band-tyre.jpg)!important}
+body[data-place="ksara"]{--place-a:#e0c49a;--place-b:#6a4a52;--place-glow:rgba(224,196,154,.32)}
+body[data-place="ksara"] #dhPost{background-image:url(/band-ksara.jpg)!important}
+body[data-place="lmt"]{--place-a:#dcd8b8;--place-b:#4a6a4f;--place-glow:rgba(220,216,184,.32)}
+body[data-place="lmt"] #dhPost{background-image:url(/band-lmt.jpg)!important}
+body[data-place="cedar"]{--place-a:#d8dcc0;--place-b:#4f6f52;--place-glow:rgba(216,220,192,.32)}
+body[data-place="cedar"] #dhPost{background-image:url(/band-cedar.jpg)!important}
 
 /* the full plate is for a wide screen. On a phone the band is the window on the
    place, and the cards keep the dark page behind them. */
@@ -118,4 +126,8 @@ body[data-place="amioun"] #dhPost{background-image:url(/band-amioun.jpg)!importa
   body[data-place="sidon"] #fgScene{background-image:url(/scene-sidon.jpg)!important}
   body[data-place="sidonsea"] #fgScene{background-image:url(/scene-sidonsea.jpg)!important}
   body[data-place="amioun"] #fgScene{background-image:url(/scene-amioun.jpg)!important}
+  body[data-place="tyre"] #fgScene{background-image:url(/scene-tyre.jpg)!important}
+  body[data-place="ksara"] #fgScene{background-image:url(/scene-ksara.jpg)!important}
+  body[data-place="lmt"] #fgScene{background-image:url(/scene-lmt.jpg)!important}
+  body[data-place="cedar"] #fgScene{background-image:url(/scene-cedar.jpg)!important}
 }
