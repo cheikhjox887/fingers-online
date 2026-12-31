@@ -1195,31 +1195,21 @@
 
 <div id="createPage" class="dpage hidden" role="dialog" aria-label="Create room">
   <div class="dp-h"><button class="dp-back" id="cpBack" type="button" aria-label="Back">‹</button><b>Create room</b><span class="dp-game" id="cpGame"></span></div>
-  <div class="dp-body pf">
-    <div class="pf-band"><div class="pf-ctl"><button class="pf-ic" id="pfSet" type="button" aria-label="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#EDE6D6" stroke-width="1.4"><path d="M12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/><path d="M12 2.4l1.5 2.3 2.7-.6.6 2.7 2.3 1.5-1.3 2.4 1.3 2.4-2.3 1.5-.6 2.7-2.7-.6L12 21.6l-1.5-2.3-2.7.6-.6-2.7-2.3-1.5L6.2 12 4.9 9.6l2.3-1.5.6-2.7 2.7.6z"/></svg></button><button class="pf-ic" id="pfClose" type="button" aria-label="Close">&#10005;</button></div>
-      <div class="dp-face big pf-face" id="pfFace"></div>
+  <div class="dp-body">
+    <label class="dp-l" for="cpName">Room name</label>
+    <input id="cpName" class="dp-in" placeholder="e.g. Friday night" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <label class="dp-l">Who can join</label>
+    <div class="dp-seg" role="group" aria-label="Public or private">
+      <button id="cpPublic" class="on" type="button" aria-pressed="true">Public</button>
+      <button id="cpPrivate" type="button" aria-pressed="false">Private</button>
     </div>
-    <div class="pf-main">
-      <b class="pf-name" id="pfName">Player</b>
-      <div class="pf-bio" id="pfBio">Write something about yourself&hellip;</div>
-      <div class="pf-cards">
-        <button class="pf-card" type="button" data-pf="gift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><rect x="3" y="8.5" width="18" height="12" rx="1.6"/><path d="M3 12.4h18M12 8.5v12"/><path d="M12 8.5C9.4 8.5 7.2 7.2 7.2 5.6S8.6 3.4 10 4.2s2 4.3 2 4.3zM12 8.5c2.6 0 4.8-1.3 4.8-2.9S15.4 3.4 14 4.2s-2 4.3-2 4.3z"/></svg><span>Send Gift</span></button>
-        <button class="pf-card" type="button" data-pf="items"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><path d="M6 3.5h12l3 6-9 11-9-11z"/><path d="M3 9.5h18M9 3.5l3 6 3-6"/></svg><span>My Items</span></button>
-      </div>
-      <div class="pf-sec"><div class="pf-sec-h"><span class="pf-pill">All badges</span><span class="pf-sec-t">Badges</span><span class="pf-info">i</span></div>
-        <div class="pf-badges"><span class="pf-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><path d="M12 3l2.4 5 5.6.7-4.1 3.9 1 5.5-4.9-2.7-4.9 2.7 1-5.5L4 8.7 9.6 8z"/></svg></span><span class="pf-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><circle cx="12" cy="12" r="7.2"/><path d="M12 7.6v8.8M8.6 10.4h6.8"/></svg></span></div></div>
-      <div class="pf-sec"><div class="pf-sec-h"><span class="pf-pill">Leaderboard</span><span class="pf-sec-t">Gifts</span><span class="pf-info">i</span></div>
-        <div class="pf-two"><button class="pf-btn" type="button">Gifts Wall</button><button class="pf-btn gold" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141B17" stroke-width="1.6"><rect x="3" y="8.5" width="18" height="12" rx="1.6"/><path d="M3 12.4h18M12 8.5v12"/></svg>Send Gift</button></div>
-        <div class="pf-slots"><span class="pf-slot"></span><span class="pf-slot"></span><span class="pf-slot"></span><span class="pf-slot"></span></div>
-        <div class="pf-points"><span class="pf-pt">Points Received:<b>0</b></span><span class="pf-pt">Points Sent:<b>0</b></span></div></div>
-      <div class="pf-num" id="pfGames">Player Number: <b id="pfNum">000481</b><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="#EDE6D6" stroke-opacity=".7" stroke-width="1.2"><rect x="1" y="3" width="10" height="13" rx="2"/><path d="M5 3V2a2 2 0 012-2h6a2 2 0 012 2v11a2 2 0 01-2 2h-1"/></svg></div>
+    <div id="cpPinWrap" class="hidden">
+      <label class="dp-l" for="cpPin">PIN code</label>
+      <input id="cpPin" class="dp-in" inputmode="numeric" maxlength="6" placeholder="3 to 6 digits" autocomplete="off">
     </div>
-    <div class="pf-sub hidden" id="pfCovers"><div class="pf-sub-h"><button class="pf-ic pf-back" type="button" aria-label="Back">&#8249;</button><b>Profile Covers</b></div><div class="pf-grid"><button type="button" class="pf-cover on" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#121A15"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".8" stroke-width="1.2"><path d="M80 26 L98 34 L88 36 L104 44 L92 46 L110 56 L94 58 L104 64 L80 70 L56 64 L66 58 L50 56 L68 46 L56 44 L72 36 L62 34 Z"/><path d="M80 70v16"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#0F1713"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".75" stroke-width="1.1"><path d="M0 62h160"/><path d="M0 74q20-6 40 0t40 0 40 0 40 0"/><path d="M28 62V44h10v18M44 62V38h8v24M58 62V50h12v12"/><path d="M120 62V40h6v22"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#121A15"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".8" stroke-width="1.2"><path d="M18 78V40l62-18 62 18v38"/><path d="M52 78V56a10 10 0 0120 0v22M70 78V56a10 10 0 0120 0v22M88 78V56a10 10 0 0120 0v22"/><path d="M40 78h80"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#0F1713"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".75" stroke-width="1.1"><path d="M0 78l34-34 22 20 26-30 30 34 20-16 28 26"/><path d="M58 78V64h12v14M104 78V66h10v12"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#121A15"/><g stroke-width="1.2"><path d="M0 0h160v16H0zM0 84h160v16H0z" fill="#C9A961" fill-opacity=".18"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".85"><path d="M80 30 L96 38 L86 40 L102 48 L90 50 L106 60 L92 62 L100 68 L80 74 L60 68 L68 62 L54 60 L70 50 L58 48 L74 40 L64 38 Z"/><path d="M80 74v12"/></g></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#0F1713"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".8" stroke-width="1.2"><path d="M30 50 L80 26 L130 50" stroke="#C0705A"/><path d="M30 50h100v34H30z"/><path d="M70 84V64a10 10 0 0120 0v20M44 62h10v10H44zM106 62h10v10h-10z"/></g></svg></button></div><button class="pf-save" type="button">Apply cover</button></div>
-    <div class="pf-sub hidden" id="pfEdit"><div class="pf-sub-h"><button class="pf-ic pf-back" type="button" aria-label="Back">&#8249;</button><b>Edit Profile</b></div>
-      <label class="pf-lab">Name<input id="pfInName" value=""></label>
-      <label class="pf-lab">About you<textarea id="pfInBio"></textarea></label>
-      <label class="pf-lab">Country<input value="Lebanon"></label>
-      <button class="pf-save" id="pfSaveBtn" type="button">Save</button></div>
+    <p class="dp-note" id="cpNote">Public rooms show up in Open rooms.</p>
+    <p class="dp-err" id="cpErr"></p>
+    <button class="dp-go" id="cpGo" type="button">Create room</button>
   </div>
 </div>
 
@@ -1299,12 +1289,35 @@
 
 <div id="profPage" class="dpage hidden" role="dialog" aria-label="Player profile">
   <div class="dp-h"><button class="dp-back" id="pfBack" type="button" aria-label="Back">‹</button><b>Profile</b></div>
-  <div class="dp-body">
-    <div class="dp-me">
-      <div class="dp-me-top"><div class="dp-face big" id="pfFace"></div><div class="dp-me-txt"><b id="pfName">Player</b><i id="pfRole">in this room</i></div></div>
-      <div class="dp-wins"><div><b id="pfWeek">0</b><i>this week</i></div><div><b id="pfTotal">0</b><i>all time</i></div></div>
-      <div id="pfGames" class="dp-note"></div>
+  <div class="dp-body pf">
+    <div class="pf-col-a">
+  <div class="pf-band"><div class="pf-ctl"><button class="pf-ic" id="pfSet" type="button" aria-label="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#EDE6D6" stroke-width="1.4"><path d="M12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/><path d="M12 2.4l1.5 2.3 2.7-.6.6 2.7 2.3 1.5-1.3 2.4 1.3 2.4-2.3 1.5-.6 2.7-2.7-.6L12 21.6l-1.5-2.3-2.7.6-.6-2.7-2.3-1.5L6.2 12 4.9 9.6l2.3-1.5.6-2.7 2.7.6z"/></svg></button><button class="pf-ic" id="pfClose" type="button" aria-label="Close">&#10005;</button></div>
+        <div class="dp-face big pf-face" id="pfFace"></div>
+      </div>
+      <div class="pf-main">
+  <b class="pf-name" id="pfName">Player</b>
+  <div class="pf-bio" id="pfBio">Write something about yourself&hellip;</div>
+  <div class="pf-cards">
+          <button class="pf-card" type="button" data-pf="gift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><rect x="3" y="8.5" width="18" height="12" rx="1.6"/><path d="M3 12.4h18M12 8.5v12"/><path d="M12 8.5C9.4 8.5 7.2 7.2 7.2 5.6S8.6 3.4 10 4.2s2 4.3 2 4.3zM12 8.5c2.6 0 4.8-1.3 4.8-2.9S15.4 3.4 14 4.2s-2 4.3-2 4.3z"/></svg><span>Send Gift</span></button>
+          <button class="pf-card" type="button" data-pf="items"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><path d="M6 3.5h12l3 6-9 11-9-11z"/><path d="M3 9.5h18M9 3.5l3 6 3-6"/></svg><span>My Items</span></button>
+        </div>
+  <div class="pf-num" id="pfGames">Player Number: <b id="pfNum">000481</b><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="#EDE6D6" stroke-opacity=".7" stroke-width="1.2"><rect x="1" y="3" width="10" height="13" rx="2"/><path d="M5 3V2a2 2 0 012-2h6a2 2 0 012 2v11a2 2 0 01-2 2h-1"/></svg></div>
+      </div>
     </div>
+    <div class="pf-col-b">
+  <div class="pf-sec"><div class="pf-sec-h"><span class="pf-pill">All badges</span><span class="pf-sec-t">Badges</span><span class="pf-info">i</span></div>
+          <div class="pf-badges"><span class="pf-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><path d="M12 3l2.4 5 5.6.7-4.1 3.9 1 5.5-4.9-2.7-4.9 2.7 1-5.5L4 8.7 9.6 8z"/></svg></span><span class="pf-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><circle cx="12" cy="12" r="7.2"/><path d="M12 7.6v8.8M8.6 10.4h6.8"/></svg></span></div></div>
+  <div class="pf-sec"><div class="pf-sec-h"><span class="pf-pill">Leaderboard</span><span class="pf-sec-t">Gifts</span><span class="pf-info">i</span></div>
+          <div class="pf-two"><button class="pf-btn" type="button">Gifts Wall</button><button class="pf-btn gold" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141B17" stroke-width="1.6"><rect x="3" y="8.5" width="18" height="12" rx="1.6"/><path d="M3 12.4h18M12 8.5v12"/></svg>Send Gift</button></div>
+          <div class="pf-slots"><span class="pf-slot"></span><span class="pf-slot"></span><span class="pf-slot"></span><span class="pf-slot"></span></div>
+          <div class="pf-points"><span class="pf-pt">Points Received:<b>0</b></span><span class="pf-pt">Points Sent:<b>0</b></span></div></div>
+    </div>
+    <div class="pf-sub hidden" id="pfCovers"><div class="pf-sub-h"><button class="pf-ic pf-back" type="button" aria-label="Back">&#8249;</button><b>Profile Covers</b></div><div class="pf-grid"><button type="button" class="pf-cover on" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#121A15"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".8" stroke-width="1.2"><path d="M80 26 L98 34 L88 36 L104 44 L92 46 L110 56 L94 58 L104 64 L80 70 L56 64 L66 58 L50 56 L68 46 L56 44 L72 36 L62 34 Z"/><path d="M80 70v16"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#0F1713"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".75" stroke-width="1.1"><path d="M0 62h160"/><path d="M0 74q20-6 40 0t40 0 40 0 40 0"/><path d="M28 62V44h10v18M44 62V38h8v24M58 62V50h12v12"/><path d="M120 62V40h6v22"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#121A15"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".8" stroke-width="1.2"><path d="M18 78V40l62-18 62 18v38"/><path d="M52 78V56a10 10 0 0120 0v22M70 78V56a10 10 0 0120 0v22M88 78V56a10 10 0 0120 0v22"/><path d="M40 78h80"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#0F1713"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".75" stroke-width="1.1"><path d="M0 78l34-34 22 20 26-30 30 34 20-16 28 26"/><path d="M58 78V64h12v14M104 78V66h10v12"/></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#121A15"/><g stroke-width="1.2"><path d="M0 0h160v16H0zM0 84h160v16H0z" fill="#C9A961" fill-opacity=".18"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".85"><path d="M80 30 L96 38 L86 40 L102 48 L90 50 L106 60 L92 62 L100 68 L80 74 L60 68 L68 62 L54 60 L70 50 L58 48 L74 40 L64 38 Z"/><path d="M80 74v12"/></g></g></svg></button><button type="button" class="pf-cover" aria-label="cover"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#0F1713"/><g stroke="#EDE6D6" fill="none" stroke-opacity=".8" stroke-width="1.2"><path d="M30 50 L80 26 L130 50" stroke="#C0705A"/><path d="M30 50h100v34H30z"/><path d="M70 84V64a10 10 0 0120 0v20M44 62h10v10H44zM106 62h10v10h-10z"/></g></svg></button></div><button class="pf-save" type="button">Apply cover</button></div>
+    <div class="pf-sub hidden" id="pfEdit"><div class="pf-sub-h"><button class="pf-ic pf-back" type="button" aria-label="Back">&#8249;</button><b>Edit Profile</b></div>
+      <label class="pf-lab">Name<input id="pfInName" value=""></label>
+      <label class="pf-lab">About you<textarea id="pfInBio"></textarea></label>
+      <label class="pf-lab">Country<input value="Lebanon"></label>
+      <button class="pf-save" id="pfSaveBtn" type="button">Save</button></div>
   </div>
 </div>
 
