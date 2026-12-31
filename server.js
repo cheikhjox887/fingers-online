@@ -6054,6 +6054,19 @@ setInterval(function () {
   }
 
   // test-only: finish a Last Card game for a seat, so the weekly board can be checked end to end
+  // design-build only: fill the board with a few wins so the layout can be judged
+  if (TEST_MODE && req.method === 'POST' && p === '/api/test/seed-win') {
+    return readBody(req, function (b) {
+      const game = String(b.game || 'nhie');
+      const rows = Array.isArray(b.rows) ? b.rows.slice(0, 12) : [];
+      rows.forEach(function (r) {
+        const n = Number(r.wins) || 0;
+        for (let i = 0; i < n; i++) recordWin(game, String(r.name || 'Player').slice(0, 16), String(r.name || 'Player').slice(0, 16));
+      });
+      return json(res, 200, { ok: true, seeded: rows.length });
+    });
+  }
+
   if (TEST_MODE && req.method === 'POST' && p === '/api/test/win') {
     return readBody(req, function (b) {
       const room = rooms.get(String(b.code || '').toUpperCase());
