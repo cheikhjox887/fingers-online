@@ -3812,3 +3812,10 @@ html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
 #dhPost{background:#06140f url(/band-raouche.jpg) center 44%/cover no-repeat;border-color:rgba(217,180,91,.24)}
 #dhPost svg{display:none}
 .fg-credit{margin:16px 6px 4px;font-size:10.5px;line-height:1.55;color:#8a9a8d;opacity:.8;text-align:center}
+
+/* the plate stays a presence, never a subject: pushed off to the side, under a scrim,
+   and on a phone the band is the only window on the place */
+#fgScene{background-image:url(/scene-raouche.jpg)!important;background-position:22% center!important;background-size:cover!important}
+#fgScene::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,16,11,.74) 0%,rgba(4,16,11,.80) 45%,rgba(4,16,11,.90) 100%)}
+@media (max-width:899px){#fgScene{background-image:none!important}#fgScene::after{display:none}}
