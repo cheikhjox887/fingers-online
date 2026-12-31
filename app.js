@@ -13059,6 +13059,44 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       }).catch(function () { el('apNote').textContent = ''; });
       setTimeout(function () { try { el('apEmail').focus(); } catch (e) {} }, 150);
     };
+    function finishAuth() {
+      ap.classList.add('hidden');
+      document.body.classList.remove('dpopen');
+      el('apCodeBox').classList.add('hidden');
+      el('apRecBox').classList.add('hidden');
+      el('apGo').classList.remove('hidden');
+      el('apRecover').classList.remove('hidden');
+      if (window.dhOpenMe) window.dhOpenMe();
+    }
+    function showCode(code) {
+      el('apCode').textContent = code;
+      el('apCodeBox').classList.remove('hidden');
+      el('apRecBox').classList.add('hidden');
+      el('apGo').classList.add('hidden');
+      el('apRecover').classList.add('hidden');
+    }
+    el('apCodeDone').onclick = finishAuth;
+    el('apRecover').onclick = function () {
+      el('apRecBox').classList.remove('hidden');
+      el('apErr').textContent = '';
+      setTimeout(function () { try { el('apRecEmail').focus(); } catch (e) {} }, 120);
+    };
+    el('apRecGo').onclick = function () {
+      var email = String(el('apRecEmail').value || el('apEmail').value || '').trim();
+      var code = String(el('apRecCode').value || '').trim();
+      el('apRecErr').textContent = '';
+      if (!email || !code) { el('apRecErr').textContent = 'The email and the code are both needed.'; return; }
+      el('apRecGo').disabled = true;
+      fetch('/api/recover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email, code: code, device: (typeof deviceId === 'function' ? deviceId() : '') }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          el('apRecGo').disabled = false;
+          if (!res.ok) { el('apRecErr').textContent = (res.j && res.j.error) || 'That code did not work.'; return; }
+          setTok('1');
+          el('apRecCode').value = '';
+          showCode(res.j.recoveryCode);
+        }).catch(function () { el('apRecGo').disabled = false; el('apRecErr').textContent = 'Could not reach the server.'; });
+    };
     el('apGo').onclick = function () {
       var email = String(el('apEmail').value || '').trim();
       var pass = String(el('apPass').value || '');
@@ -13067,6 +13105,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         body.name = String(el('apName').value || '').trim();
         body.dob = String(el('apDob').value || '');
         body.gender = gender;
+        body.country = String(el('apCountry').value || '').trim();
       }
       el('apErr').textContent = '';
       el('apGo').disabled = true;
@@ -13077,9 +13116,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
           if (!res.ok) { el('apErr').textContent = (res.j && res.j.error) || 'That did not work.'; return; }
           setTok(res.j.token);
           if (res.j.user && res.j.user.name) { try { localStorage.setItem('fingers-name', res.j.user.name); } catch (e) {} }
-          ap.classList.add('hidden');
-          document.body.classList.remove('dpopen');
-          if (window.dhOpenMe) window.dhOpenMe();
+          if (res.j.recoveryCode) { showCode(res.j.recoveryCode); return; }
+          finishAuth();
         }).catch(function () { el('apGo').disabled = false; el('apErr').textContent = 'Could not reach the server.'; });
     };
     // the You page carries the account row

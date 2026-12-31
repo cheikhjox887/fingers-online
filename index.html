@@ -1402,9 +1402,25 @@
         <input id="apDob" class="dp-in" type="date">
         <label class="dp-l">Gender</label>
         <div class="dp-seg" role="group" aria-label="Gender"><button id="apMale" type="button" aria-pressed="false">Male</button><button id="apFemale" type="button" aria-pressed="false">Female</button></div>
+        <label class="dp-l" for="apCountry">Country</label>
+        <input id="apCountry" class="dp-in" maxlength="40" autocomplete="country-name" placeholder="Where you play from">
       </div>
       <p class="dp-err" id="apErr"></p>
       <button class="dp-go" id="apGo" type="button">Sign in</button>
+      <button class="dp-link" id="apRecover" type="button">I have a recovery code</button>
+      <div id="apRecBox" class="hidden">
+        <label class="dp-l" for="apRecEmail">Email</label>
+        <input id="apRecEmail" class="dp-in" type="email" autocomplete="email" placeholder="you@example.com">
+        <label class="dp-l" for="apRecCode">Recovery code</label>
+        <input id="apRecCode" class="dp-in" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false">
+        <p class="dp-err" id="apRecErr"></p>
+        <button class="dp-go" id="apRecGo" type="button">Use the code</button>
+      </div>
+      <div id="apCodeBox" class="hidden">
+        <p class="dp-note">Write this down. It is the only way back into this account if you forget the password, and it is shown once.</p>
+        <div class="dp-code" id="apCode"></div>
+        <button class="dp-go" id="apCodeDone" type="button">I wrote it down</button>
+      </div>
       <p class="dp-note" id="apNote"></p>
     </div>
   </div>

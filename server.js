@@ -6377,6 +6377,30 @@ setInterval(function () {
       }
     });
   }
+  // ---- getting back in with the code written down at signup. Five tries per fifteen minutes.
+  if (p === '/api/recover' && req.method === 'POST') {
+    return readBody(req, async function (b) {
+      const pool = dbPool();
+      if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+      const email = String(b.email || '').trim().toLowerCase();
+      const code = String(b.code || '').trim().toUpperCase().replace(/\s+/g, '');
+      const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim();
+      if (!recoverAllowed(email + '|' + ip)) return json(res, 429, { error: 'too many tries. wait fifteen minutes and try again' });
+      if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return json(res, 400, { error: 'that code does not look right' });
+      try {
+        const r = await pool.query('select id, recovery_hash from users where email = $1', [email]);
+        const u = r.rows[0];
+        if (!u || !u.recovery_hash || sha256(code) !== u.recovery_hash) return json(res, 401, { error: 'that code does not match this email' });
+        const next = newRecoveryCode();
+        await pool.query('update users set recovery_hash = $2 where id = $1', [u.id, sha256(next)]);
+        const tok = await newSession(pool, u.id, b.device);
+        setSessionCookie(res, tok);
+        return json(res, 200, { ok: true, recoveryCode: next });
+      } catch (e) {
+        return json(res, 500, { error: 'could not use that code' });
+      }
+    });
+  }
   if (p === '/api/me' && req.method === 'GET') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });
@@ -6385,7 +6409,7 @@ setInterval(function () {
       if (!u) return json(res, 401, { error: 'not signed in' });
       const wins = await pool.query('select count(*)::int as total, count(*) filter (where won_at >= date_trunc(\'week\', now()))::int as week from wins where user_id = $1', [u.id]);
       const cards = await pool.query('select count(*)::int as n from custom_cards where user_id = $1', [u.id]);
-      return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob }, xp: xpProgress(u.xp || 0), wins: wins.rows[0], cards: cards.rows[0].n });
+      return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob, country: u.country || '' }, xp: xpProgress(u.xp || 0), wins: wins.rows[0], cards: cards.rows[0].n });
     })();
   }
   if (p === '/api/tokens' && req.method === 'GET') {
