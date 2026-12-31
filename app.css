@@ -3880,3 +3880,11 @@ body[data-place="cedars"] #dhPost{background-image:url(/band-cedars.jpg)!importa
   body[data-place] #fgScene{background-image:none!important}
   body[data-place] #fgScene::after{display:none!important}
 }
+
+/* the wide plate is a full frame now: the scrim does the reading, dark at the head
+   where the header and the shortcuts sit, dark again at the foot, light in the middle */
+@media (min-width:900px){
+  #fgScene::after{background:linear-gradient(180deg,rgba(6,14,20,.92) 0%,rgba(6,14,20,.58) 16%,rgba(6,14,20,.28) 34%,rgba(6,14,20,.34) 60%,rgba(6,14,20,.88) 100%)!important}
+  #fgScene{background-position:50% 42%!important}
+}
+.dh-short{text-shadow:0 1px 6px rgba(2,8,12,.9)}
