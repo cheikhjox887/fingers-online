@@ -3602,8 +3602,10 @@ body.pgopen .dh-tabs{display:none}
 .dh-home-only-hidden{display:none!important}
 /* the hand and the draw pile share one band: the pile sits beside the cards instead of
    floating on its own line under them, which is what made the dead strip */
-#ccPlayRow{display:flex!important;align-items:flex-end;gap:8px;width:100%;flex:1 1 auto;min-height:0}
-#ccPlayRow #ccHandWrap{flex:1 1 auto;min-width:0}
+#ccPlayRow{display:flex!important;align-items:flex-end;gap:8px;width:100%;flex:0 0 auto;min-height:0}
+#ccPlayRow #ccHandWrap{flex:1 1 auto;min-width:0;justify-content:flex-end!important}
+#ccStage #ccMid{flex:1 1 auto!important;min-height:0}
+#ccPlayRow #ccHand{justify-content:center!important;align-items:flex-end!important}
 #ccPlayRow #ccDeckRow{flex:0 0 auto;flex-direction:column;align-items:center;gap:3px;padding:0 2px 4px 0}
 #ccPlayRow #ccDeckRow .lc-drawlbl{display:block!important;font-size:9.5px;font-weight:800;letter-spacing:.08em;
   text-transform:uppercase;color:#B9B7B0}
