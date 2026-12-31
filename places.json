@@ -1,0 +1,8 @@
+[
+ {"id":"raouche","en":"Raouche Rocks","ar":"صخرة الروشة","a":"#e9a95a","b":"#2f9e91","glow":"rgba(233,169,90,.35)",
+  "band":"/band-raouche.jpg","wide":"/scene-raouche.jpg",
+  "credit":"Raouché photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons."},
+ {"id":"cedars","en":"The Cedars of God","ar":"أرز الرب","a":"#cfe4f4","b":"#7fa8c9","glow":"rgba(207,228,244,.30)",
+  "band":"/band-cedars.jpg","wide":"/scene-cedars.jpg",
+  "credit":"Cedars of God photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons."}
+]

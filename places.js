@@ -1,0 +1,1 @@
+window.FG_PLACES=[{"id": "raouche", "en": "Raouche Rocks", "ar": "صخرة الروشة", "credit": "Raouché photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons."}, {"id": "cedars", "en": "The Cedars of God", "ar": "أرز الرب", "credit": "Cedars of God photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons."}];

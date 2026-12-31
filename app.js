@@ -14643,16 +14643,29 @@ window.PG = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
-/* the place the page is wearing: Raouche unless the link says otherwise */
+/* the place the page is wearing. A link can name one, otherwise every load picks a
+   different landmark from the list, so the splash and the home are never the same
+   view twice. The credit line follows whichever place was picked. */
 (function () {
-  function setPlace() {
-    var p = 'raouche';
+  function list() { return (window.FG_PLACES && window.FG_PLACES.length) ? window.FG_PLACES : [{ id: 'raouche', en: 'Raouche Rocks', ar: '\u0635\u062e\u0631\u0629 \u0627\u0644\u0631\u0648\u0634\u0629', credit: 'Raouch\u00e9 photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons.' }]; }
+  function byId(id) { var L = list(); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
+  function pick() {
+    var L = list(), p = null;
     try {
       var q = new URLSearchParams(location.search).get('place');
-      if (q && /^[a-z0-9-]{3,24}$/.test(q)) p = q;
-      else { var saved = localStorage.getItem('fingers-place'); if (saved && /^[a-z0-9-]{3,24}$/.test(saved)) p = saved; }
-    } catch (e) {}
-    document.body.setAttribute('data-place', p);
+      if (q) p = byId(q);
+      if (!p) p = L[Math.floor(Math.random() * L.length)];
+      localStorage.setItem('fingers-place', p.id);
+    } catch (e) { p = p || L[0]; }
+    return p || L[0];
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setPlace); else setPlace();
+  function apply() {
+    var p = pick();
+    document.body.setAttribute('data-place', p.id);
+    var ar = document.documentElement.getAttribute('lang') === 'ar' || document.body.getAttribute('data-lang') === 'ar';
+    var c = document.getElementById('fgCredit');
+    if (c) c.textContent = (ar && p.ar ? p.ar + ' \u2014 ' : '') + p.credit + ' Everything else drawn here.';
+    window.FG_PLACE = p;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
 })();
