@@ -3237,3 +3237,10 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   #profPage .pf-grid{grid-template-columns:repeat(3,1fr)}
   #profPage .pf-save{max-width:320px;margin-left:auto;margin-right:auto;display:block}
 }
+@media (min-width:760px){
+  /* the cards keep their natural height and sit at the top of the sheet */
+  #profPage .pf-col-b{align-items:start}
+  #profPage .pf-col-b .pf-sec{display:block}
+  #profPage .pf-col-b .pf-badges{justify-content:center}
+  #profPage .pf-points{margin-top:0}
+}
