@@ -15062,3 +15062,54 @@ window.PG = (function () {
   document.addEventListener('click', function () { setTimeout(apply, 350); }, true);
   try { new MutationObserver(function () { apply(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-lang'] }); } catch (e) {}
 })();
+
+/* ---- the dead buttons on the home -------------------------------------------
+   A sweep of every button on the home and the bar found these doing nothing:
+   the two promo arrows, the promo "i", the three shortcut tiles, the share button
+   and the gear. Each one now does the thing its label promises. Nothing here
+   charges anybody anything: the "how the pay works" note says the truth, that
+   coins are earned by playing and nothing is for sale. */
+(function () {
+  function boot() {
+    function el(id) { return document.getElementById(id); }
+    function T(en, ar) { try { return (typeof ccT === 'function') ? ccT(en, ar) : en; } catch (e) { return en; } }
+    function slides() { return [].slice.call(document.querySelectorAll('.dh-slide')); }
+    function nowAt() {
+      var s = slides();
+      for (var i = 0; i < s.length; i++) if (s[i].classList.contains('on')) return i;
+      return 0;
+    }
+    function go(n) {
+      var s = slides();
+      if (!s.length) return;
+      var at = ((n % s.length) + s.length) % s.length;
+      s.forEach(function (x, i) { x.classList.toggle('on', i === at); });
+    }
+    var prev = el('dhPrPrev'), next = el('dhPrNext');
+    if (prev) prev.onclick = function () { go(nowAt() - 1); };
+    if (next) next.onclick = function () { go(nowAt() + 1); };
+    if (el('dhPrInfo')) el('dhPrInfo').onclick = function () {
+      try {
+        if (window.NOTIFY && NOTIFY.info) NOTIFY.info(
+          T('How the coins work', '\u0643\u064a\u0641 \u062a\u0634\u062a\u063a\u0644 \u0627\u0644\u0643\u0631\u0645\u0628\u0627\u062a'),
+          T('You earn coins by finishing a game and more by winning one. They buy gifts for the table. Nothing here costs money and there is nothing to subscribe to.', '\u0628\u062a\u0631\u0628\u062d \u0643\u0631\u0645\u0628\u0627\u062a \u0643\u0644 \u0645\u0627 \u062a\u062e\u0644\u0651\u0635 \u0644\u0639\u0628\u0629\u060c \u0648\u0623\u0643\u062a\u0631 \u0643\u0644 \u0645\u0627 \u062a\u0631\u0628\u062d. \u0628\u062a\u0634\u062a\u0631\u064a \u0641\u064a\u0647\u0646 \u0647\u062f\u0627\u064a\u0627 \u0644\u0644\u0637\u0627\u0648\u0644\u0629. \u0645\u0627 \u0641\u064a \u0634\u064a \u0628\u062f\u0641\u0639 \u0645\u0635\u0627\u0631\u064a \u0648\u0644\u0627 \u0627\u0634\u062a\u0631\u0627\u0643.'));
+      } catch (e) {}
+    };
+    if (el('dhGear')) el('dhGear').onclick = function () { try { if (window.dhOpenMe) window.dhOpenMe(); } catch (e) {} };
+    if (el('dhSLive')) el('dhSLive').onclick = function () { var t = el('tabRooms'); if (t) t.click(); };
+    if (el('dhSCount')) el('dhSCount').onclick = function () {
+      var c = el('dhBnDay') || el('dhBanner') || el('dhPost');
+      if (c) { try { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+    };
+    function shareSite() {
+      var link = 'https://fingroon-design.onrender.com/';
+      var msg = T('Come play Qasr El Laab with me.', '\u062a\u0639\u0627 \u0646\u0644\u0639\u0628 \u0642\u0635\u0631 \u0627\u0644\u0644\u0639\u0628 \u0645\u0639\u0628\u0639\u0636.');
+      try { if (navigator.share) { navigator.share({ title: 'Qasr El Laab', text: msg, url: link }).catch(function () {}); return; } } catch (e) {}
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link); } catch (e) {}
+      try { if (window.NOTIFY && NOTIFY.info) NOTIFY.info(T('Link copied', '\u0627\u0644\u0644\u064a\u0646\u0643 \u0645\u0646\u0633\u0648\u062e'), link); } catch (e) {}
+    }
+    if (el('homeShare')) el('homeShare').onclick = shareSite;
+    if (el('dhSInvite')) el('dhSInvite').onclick = shareSite;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
