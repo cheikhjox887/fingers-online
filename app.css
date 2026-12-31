@@ -3750,3 +3750,6 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-slide .dh-art{left:34%!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;
   width:70%!important;max-width:280px!important;opacity:.42!important}
 .dh-slide .dh-bn-l{background:linear-gradient(90deg,rgba(7,18,14,.72),rgba(7,18,14,0))!important;padding-right:16px!important;border-radius:10px}
+
+/* the picture sits between the title and the numbers, so neither sits on it */
+.dh-slide .dh-art{left:26%!important;width:46%!important;max-width:190px!important;opacity:.5!important}
