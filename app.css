@@ -3648,4 +3648,4 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 #ccStage #ccHandWrap{margin-left:12px!important;margin-right:12px!important}
 
 /* the emote row ends clear of the chat button, so the last emote is never under it */
-#reactBar{padding-right:64px!important}
+#reactBar{right:74px!important;padding-right:8px!important}
