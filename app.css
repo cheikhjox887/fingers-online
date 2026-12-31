@@ -3205,3 +3205,4 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .pf-lab{display:block;font-size:11.5px;color:rgba(237,230,214,.62);margin-top:12px;text-align:left}
 .pf-lab input,.pf-lab textarea{width:100%;margin-top:6px;background:#141B17;border:1px solid rgba(237,230,214,.14);border-radius:9px;color:#EDE6D6;font:inherit;font-size:13.5px;padding:11px 12px}
 .pf-lab textarea{height:78px;resize:none}
+#splash .sp-load{top:calc(50% + 77px)}
