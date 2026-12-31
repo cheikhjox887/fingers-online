@@ -3649,3 +3649,6 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 
 /* the emote row ends clear of the chat button, so the last emote is never under it */
 #reactBar{right:74px!important;padding-right:8px!important}
+
+/* a name pill wears the font colour its player bought */
+#ccStage .cc-ro .nm{color:var(--nmc,var(--ink))!important}

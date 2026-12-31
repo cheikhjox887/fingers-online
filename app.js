@@ -152,6 +152,7 @@ function avPoseFor(p) {
 }
 var AV_COLOURS = ['#FF4D5E', '#FFB020', '#2DD4BF', '#9B6BFF'];
 function avColour(p) {
+  if (p && p.colour && /^#/.test(String(p.colour))) return String(p.colour);
   if (p && p.colour && typeof SEAT_C !== 'undefined' && SEAT_C[p.colour]) return SEAT_C[p.colour];
   // seat order first, so two players in a room never share a colour; the ring on the player
   // pill uses the same index, and a hash only covers people who are not in this room
@@ -6016,10 +6017,28 @@ function paintMyTable() {
   for (var i = 0; i < list.length; i++) if (list[i] && (list[i].id === S.playerId || list[i].pid === S.playerId)) me = list[i];
   var tint = me && me.tableSkin;
   var stage = document.getElementById('ccStage') || document.getElementById('ludoView') || document.getElementById('slView') || document.getElementById('c4View');
-  if (!tint || !stage) return;
+  if (!stage) return;
+  if (!tint) {
+    if (stage.getAttribute('data-table')) {
+      stage.removeAttribute('data-table');
+      stage.style.removeProperty('background-image');
+      stage.style.removeProperty('background-color');
+      stage.style.removeProperty('box-shadow');
+    }
+    return;
+  }
   if (stage.getAttribute('data-table') === tint) return;
   stage.setAttribute('data-table', tint);
-  stage.style.setProperty('background-image', 'radial-gradient(120% 92% at 50% 16%, ' + tint + '3a 0%, #161616 55%, #0B0B0B 100%)', 'important');
+  // a cedar table you can see: the whole surface is the colour, with grain across it, a lit
+  // top edge and a shadowed rim, and it runs all the way down behind your hand
+  stage.style.setProperty('background-color', tint, 'important');
+  stage.style.setProperty('background-image',
+    'repeating-linear-gradient(91deg, rgba(0,0,0,.14) 0 2px, rgba(255,255,255,.045) 2px 3px, rgba(0,0,0,0) 3px 9px),' +
+    'repeating-linear-gradient(1deg, rgba(0,0,0,.06) 0 7px, rgba(255,255,255,.03) 7px 8px, rgba(0,0,0,0) 8px 26px),' +
+    'radial-gradient(120% 72% at 50% 4%, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 58%),' +
+    'linear-gradient(180deg, rgba(0,0,0,.34) 0%, rgba(0,0,0,0) 16%, rgba(0,0,0,0) 60%, rgba(0,0,0,.40) 100%)',
+    'important');
+  stage.style.setProperty('box-shadow', 'inset 0 0 0 7px rgba(0,0,0,.30), inset 0 0 70px rgba(0,0,0,.45)', 'important');
 }
 setInterval(function () { try { paintMyTable(); } catch (e) {} }, 1200);
 
@@ -6295,7 +6314,7 @@ function renderCc(st) {
     ringOpp.innerHTML = foes.map(function (f, i) {
       var pl = (st.players || []).filter(function (x) { return x.id === f.id; })[0] || {};
       var face = '';
-      try { face = avatarImg({ id: f.id, name: pl.name || f.name, photo: pl.photo, colour: pl.colour, have: pl.have }); }
+      try { face = avatarImg({ id: f.id, name: pl.name || f.name, photo: pl.photo, colour: (f.seatColour || pl.seatColour) || pl.colour, have: pl.have }); }
       catch (e) { face = '<span class="in">' + escText((f.name || '?').slice(0, 1).toUpperCase()) + '</span>'; }
       var n = Math.min(f.n || 0, 4), backs = '';
       for (var k = 0; k < n; k++) {
@@ -6307,7 +6326,7 @@ function renderCc(st) {
       return '<div class="cc-ro ' + spots[i] + (on ? ' on' : '') + '" data-pid="' + f.id + '">' + pass +
         '<div class="fan">' + backs + '</div>' +
         '<div class="av">' + face + '<span class="tring"' + ((f.seatColour || pl.seatColour) ? ' style="box-shadow:0 0 0 2px ' + (f.seatColour || pl.seatColour) + '"' : '') + '></span></div>' +
-        '<div class="nm"' + ((f.nameColour || pl.nameColour) ? ' style="color:' + (f.nameColour || pl.nameColour) + '"' : '') + '>' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
+        '<div class="nm"' + ((f.nameColour || pl.nameColour) ? ' style="--nmc:' + (f.nameColour || pl.nameColour) + '"' : '') + '>' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
         '<div class="cn">' + f.n + (f.called ? ' \u00b7 LC' : '') + '</div></div>';
     }).join('');
   }
@@ -6381,14 +6400,15 @@ function renderCc(st) {
   ccCb.textContent = g.called ? ccT('Called', 'منادى') : ccT('Last card!', 'آخر كرت!');
   var meAv = $('ccMeAv'), meNm = $('ccMeName');
   var meName = (S.name || (S.me && S.me.name) || 'You');
-  if (meAv && !meAv.querySelector('.av3d') && !meAv.querySelector('img')) {
-    try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo }); } catch (e) {}
+  var myLook = (g.counts || []).filter(function (c) { return c.id === S.playerId; })[0] || {};
+  if (meAv && (meAv.getAttribute('data-look') || '') !== (myLook.seatColour || '') && (!meAv.querySelector('.av3d') && !meAv.querySelector('img') || myLook.seatColour)) {
+    try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo, colour: myLook.seatColour || '' }); meAv.setAttribute('data-look', myLook.seatColour || ''); } catch (e) {}
   }
   if (meNm) meNm.textContent = meName;
   // your own chip wears what you bought: the seat colour on the ring, the font colour on the name
   var mySeat = (g.counts || []).filter(function (c) { return c.id === S.playerId; })[0] || {};
   var meAvR = $('ccMeAv');
-  if (meAvR) meAvR.style.boxShadow = mySeat.seatColour ? ('0 0 0 2px ' + mySeat.seatColour) : '';
+  if (meAvR) meAvR.style.boxShadow = '';
   if (meNm && mySeat.nameColour) meNm.style.color = mySeat.nameColour;
 
   var sndB = $('ccSound'); if (sndB) { sndB.classList.toggle('off', !SND.on); sndB.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off'); }
@@ -10274,7 +10294,7 @@ function openMyRoom(r) {
   if (!r.playerId) { joinCode(r.code); return; }
   post('/api/rejoin', { code: r.code, playerId: r.playerId }).then(function (res) {
     if (res.ok && res.body && res.body.ok) {
-      S.code = r.code; S.playerId = r.playerId; S.name = r.me || r.name || 'Player';
+      S.code = r.code; S.playerId = r.playerId; if (r.me || r.name) S.name = r.me || r.name;
       history.replaceState(null, '', '?room=' + S.code);
       remember(); connect();
       return;
