@@ -15098,9 +15098,18 @@ window.PG = (function () {
     };
     if (el('dhGear')) el('dhGear').onclick = function () { try { if (window.dhOpenMe) window.dhOpenMe(); } catch (e) {} };
     if (el('dhSLive')) el('dhSLive').onclick = function () { var t = el('tabRooms'); if (t) t.click(); };
+    // Countdown: turn the card to the slide that carries the clock and bring it into view
     if (el('dhSCount')) el('dhSCount').onclick = function () {
-      var c = el('dhBnDay') || el('dhBanner') || el('dhPost');
-      if (c) { try { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+      var clock = el('dhClock');
+      var slide = clock ? clock.closest('.dh-slide') : null;
+      if (slide) {
+        var s = slides();
+        var i = s.indexOf(slide);
+        if (i > -1) go(i);
+        try { slide.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        return;
+      }
+      var t = el('dhSRecap'); if (t) t.click();
     };
     function shareSite() {
       var link = 'https://fingroon-design.onrender.com/';
