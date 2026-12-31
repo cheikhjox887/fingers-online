@@ -13744,16 +13744,17 @@ window.PG = (function () {
     (storeItems.categories || []).forEach(function (cat) {
       var head = document.createElement('div');
       head.className = 'st-sec';
-      head.innerHTML = '<b>' + esc(T(cat.name, cat.nameAr)) + '</b><span>' + esc(T('one at a time', 'واحد بالمرة')) + '</span>';
+      head.innerHTML = '<b style="margin-inline-end:8px">' + esc(T(cat.name, cat.nameAr)) + '</b><span style="font-size:11px;opacity:.55">' + esc(T('one at a time', 'واحد بالمرة')) + '</span>';
       wrap.appendChild(head);
       var grid = document.createElement('div');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 14px';
       cat.items.forEach(function (it) {
         var isOn = equipped[cat.slot] === it.id;
         var have = !!owned[it.id];
-        var sw;
+        // a colour shows as a chip and an emote as itself; a table or a badge is its name
+        var sw = '';
         if (it.value && it.value.charAt(0) === '#') sw = '<i style="display:inline-block;width:16px;height:16px;border-radius:5px;background:' + it.value + ';border:1px solid rgba(255,255,255,.25)"></i>';
-        else sw = '<i style="display:inline-block;min-width:16px;font-style:normal">' + esc(it.value || '') + '</i>';
+        else if (cat.id === 'emote') sw = '<i style="display:inline-block;min-width:16px;font-style:normal">' + esc(it.value || '') + '</i>';
         var label = isOn ? T('Equipped', 'متركّب') : (have ? T('Wear', 'ركّب') : T('Buy', 'اشتري') + ' \u00b7 ' + it.price);
         var cell = document.createElement('button');
         cell.type = 'button';
