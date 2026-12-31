@@ -14964,3 +14964,77 @@ window.PG = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- the language pass, last part -------------------------------------------
+   The app translates the strings it writes itself. These are the words that sit in
+   the page as plain markup: the home's offer strip, the shortcut tiles, the game
+   club names, the account's recovery link. Each one is swapped for Arabic when the
+   page is in Arabic, and put back when it is not, so the two languages never mix.
+   Photo credits are left alone on purpose: an author's name and a licence are not
+   ours to translate. */
+(function () {
+  var D = {
+    'Offers': '\u0627\u0644\u0639\u0631\u0648\u0636',
+    'token bundles and table deals': '\u0628\u0627\u0642\u0627\u062a \u0627\u0644\u062a\u0648\u0643\u0646 \u0648\u0635\u0641\u0642\u0627\u062a \u0627\u0644\u0637\u0627\u0648\u0644\u0627\u062a',
+    'LIVE OFFERS': '\u0639\u0631\u0648\u0636 \u0645\u0628\u0627\u0634\u0631\u0629',
+    'Year recap': '\u0645\u0644\u062e\u0651\u0635 \u0627\u0644\u0633\u0646\u0629',
+    'Countdown': '\u0627\u0644\u0639\u062f \u0627\u0644\u062a\u0646\u0627\u0632\u0644\u064a',
+    'Live now': '\u0634\u063a\u0651\u0627\u0644 \u0647\u0644\u0642',
+    'Play': '\u0627\u0644\u0639\u0628',
+    'For a win': '\u0644\u0644\u0631\u0628\u062d',
+    'Entry fee: free': '\u0627\u0644\u062f\u062e\u0648\u0644 \u0645\u062c\u0627\u0646\u064a',
+    'Rules': '\u0627\u0644\u0642\u0648\u0627\u0639\u062f',
+    'Last Card club': '\u0646\u0627\u062f\u064a \u0627\u0644\u0644\u0627\u0633\u062a \u0643\u0627\u0631\u062f',
+    'Weekly tables, your own card back': '\u0637\u0627\u0648\u0644\u0627\u062a \u0623\u0633\u0628\u0648\u0639\u064a\u0629\u060c \u0648\u0634\u0643\u0644 \u0643\u0631\u062a \u062e\u0627\u0635 \u0641\u064a\u0643',
+    'Tawle club': '\u0646\u0627\u062f\u064a \u0627\u0644\u0637\u0627\u0648\u0644\u0629',
+    'Backgammon nights with the regulars': '\u0644\u064a\u0627\u0644\u064a \u0637\u0627\u0648\u0644\u0629 \u0645\u0639 \u0627\u0644\u0631\u0648\u062a\u064a\u0646',
+    'Party club': '\u0646\u0627\u062f\u064a \u0627\u0644\u062d\u0641\u0644\u0627\u062a',
+    'Never Have I Ever and Truth or Dare rooms': '\u063a\u0631\u0641 \u0645\u0627 \u0633\u0628\u0642 \u0648\u062c\u0631\u0623\u0629 \u0623\u0648 \u062d\u0642\u064a\u0642\u0629',
+    'I have a recovery code': '\u0645\u0639\u064a \u0643\u0648\u062f \u0627\u0633\u062a\u0631\u062c\u0627\u0639',
+    'Your name': '\u0627\u0633\u0645\u0643',
+    'Your face': '\u0648\u062c\u0647\u0643',
+    'Take a selfie': '\u062e\u0648\u062f \u0633\u0644\u0641\u064a',
+    'From photos': '\u0645\u0646 \u0627\u0644\u0635\u0648\u0631'
+  };
+  var done = [];
+  function isAr() { try { return document.documentElement.getAttribute('lang') === 'ar' || document.body.getAttribute('data-lang') === 'ar'; } catch (e) { return false; } }
+  function skip(el) {
+    if (!el) return true;
+    try {
+      if (el.closest('#fgCredit') || el.closest('.dp-band-c')) return true;
+      if (el.closest('#players') || el.closest('.lb-nm')) return true;   // a player's own name
+    } catch (e) {}
+    return false;
+  }
+  function restore() {
+    for (var i = done.length - 1; i >= 0; i--) { try { done[i].n.nodeValue = done[i].en; } catch (e) {} }
+    done = [];
+  }
+  function apply() {
+    restore();
+    if (!isAr()) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = w.nextNode())) {
+      var t = (n.nodeValue || '').trim();
+      if (!t || !Object.prototype.hasOwnProperty.call(D, t)) continue;
+      if (skip(n.parentElement)) continue;
+      done.push({ n: n, en: n.nodeValue });
+      n.nodeValue = n.nodeValue.replace(t, D[t]);
+    }
+    var ph = document.querySelectorAll('[placeholder]');
+    for (var k = 0; k < ph.length; k++) {
+      var e = ph[k], p = String(e.getAttribute('placeholder') || '').trim();
+      if (D[p] && !e.getAttribute('data-ph-en')) { e.setAttribute('data-ph-en', p); e.setAttribute('placeholder', D[p]); }
+      else if (D[p]) e.setAttribute('placeholder', D[p]);
+    }
+    var ph2 = document.querySelectorAll('[data-ph-en]');
+    for (var j = 0; j < ph2.length; j++) {
+      if (!isAr()) ph2[j].setAttribute('placeholder', ph2[j].getAttribute('data-ph-en'));
+    }
+  }
+  window.FGLangPass = apply;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+  document.addEventListener('click', function () { setTimeout(apply, 350); }, true);
+  try { new MutationObserver(function () { apply(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-lang'] }); } catch (e) {}
+})();
