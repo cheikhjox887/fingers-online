@@ -13887,7 +13887,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
 /* ---- pages inside the site: leaderboard, rules, store, clubs -----------------
    One full-screen panel with a header, so every page shares the same shell. */
 window.PG = (function () {
-  var host, body, titleEl, tailEl, openName = '';
+  var host, body, titleEl, tailEl, openName = '', bandGuard = null;
   function q(id) { return document.getElementById(id); }
   function T(en, ar) { try { return (typeof ccT === 'function') ? ccT(en, ar) : en; } catch (e) { return en; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
@@ -13904,8 +13904,20 @@ window.PG = (function () {
     titleEl.textContent = title;
     tailEl.textContent = '';
     body.innerHTML = '';
-    // every page wears a place of its own, the way the home and the game tiles do
-    try { if (window.FGSheetPlaceInto) window.FGSheetPlaceInto(body, name); } catch (e) {}
+    // every page wears a place of its own, the way the home and the game tiles do.
+    // a page that repaints its own body would wipe the band, so the band is put back.
+    try {
+      if (window.FGSheetPlaceInto) window.FGSheetPlaceInto(body, name);
+      var band = body.querySelector('.dp-band');
+      if (bandGuard) { try { bandGuard.disconnect(); } catch (e) {} bandGuard = null; }
+      if (band && typeof MutationObserver !== 'undefined') {
+        bandGuard = new MutationObserver(function () {
+          if (!openName) return;
+          if (!body.contains(band)) { try { body.insertBefore(band, body.firstChild); } catch (e) {} }
+        });
+        bandGuard.observe(body, { childList: true });
+      }
+    } catch (e) {}
     body.scrollTop = 0;
     host.classList.remove('hidden');
     host.setAttribute('aria-hidden', 'false');
@@ -13999,13 +14011,34 @@ window.PG = (function () {
   function playGlyph() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11l9-5.5z"/></svg>'; }
   function lockGlyph() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'; }
 
+  // the store is the account's: coins follow a player, so a signed-out visitor is told
+  // that plainly and handed the door, instead of a screen that says it is not ready
+  function storeNeedsAccount() {
+    body.innerHTML = '';
+    var card = document.createElement('div');
+    card.className = 'lb-empty';
+    card.style.cssText = 'display:block;text-align:center;padding:26px 14px 24px';
+    card.innerHTML = '<b style="display:block;font-size:15.5px;margin-bottom:8px">' + esc(T('Sign in to open the store', '\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644\u0643 \u0644\u062a\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631')) + '</b>' +
+      '<span style="display:block;font-size:12.5px;opacity:.72;line-height:1.55;margin-bottom:16px">' +
+      esc(T('Coins are earned by playing, never bought, and they follow your account.', '\u0627\u0644\u0643\u0631\u0645\u0628\u0627\u062a \u062a\u062a\u0631\u0628\u062d \u0628\u0627\u0644\u0644\u0639\u0628\u060c \u0645\u0627 \u062a\u0646\u0634\u0631\u0649\u060c \u0648\u062a\u062a\u0628\u0639 \u062d\u0633\u0627\u0628\u0643.')) + '</span>';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dp-go';
+    b.style.cssText = 'max-width:260px;margin:0 auto';
+    b.textContent = T('Sign in or sign up', '\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644\u0643 \u0623\u0648 \u0627\u0641\u062a\u062d \u062d\u0633\u0627\u0628');
+    b.onclick = function () { close(); if (window.dhOpenAuth) window.dhOpenAuth(); };
+    card.appendChild(b);
+    body.appendChild(card);
+  }
   function store() {
     if (!mount('store', T('Store', '\u0627\u0644\u0645\u062a\u062c\u0631'))) return;
     body.innerHTML = '<div class="lb-empty">' + esc(T('Opening the store...', '\u0639\u0645 \u0646\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631...')) + '</div>';
     fetch('/api/store', { headers: { 'cache-control': 'no-cache' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) {
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }).catch(function () { return { status: r.status, j: null }; }); })
+      .then(function (res) {
         if (openName !== 'store') return;
+        if (res.status === 401) { storeNeedsAccount(); return; }
+        var j = res.j;
         if (!j || !j.ok) { body.innerHTML = '<div class="lb-empty">' + esc(T('The store is not ready yet.', '\u0627\u0644\u0645\u062a\u062c\u0631 \u0644\u0633\u0651\u0627\u062a \u0645\u0627 \u062c\u0627\u0647\u0632.')) + '</div>'; return; }
         storeState = j;
         paintStore();
