@@ -3625,3 +3625,8 @@ body.gameroom #xoView,body.gameroom #c4View,body.gameroom #slView,body.gameroom 
    in the space instead of hugging the top and leaving one band at the bottom */
 body.inroom #c4View,body.gameroom #c4View{justify-content:center}
 body.inroom #c4View #c4Board{margin:0 auto}
+/* a board limited by the width cannot fill the height, so the whole block is centred in the
+   space it has: the free room is split above and below instead of pooling at the bottom */
+body.inroom #xoView,body.gameroom #xoView,
+body.inroom #slView,body.gameroom #slView,
+body.inroom #ludoView,body.gameroom #ludoView{justify-content:center!important}
