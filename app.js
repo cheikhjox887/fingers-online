@@ -12687,3 +12687,117 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- design build: friends and chat, notifications. Structure from Joey's Jawaker screens. ---- */
+(function () {
+  function boot() {
+    var fp = document.getElementById('friendsPage');
+    var np = document.getElementById('notifPage');
+    if (!fp || !np) return;
+    function el(id) { return document.getElementById(id); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+    var filter = 'all', onlineOnly = false;
+
+    // friends live on this phone until accounts are live; the list is real data or empty, never fake rows
+    function friends() { try { return JSON.parse(localStorage.getItem('fg-friends') || '[]'); } catch (e) { return []; } }
+    function requests() { try { return JSON.parse(localStorage.getItem('fg-friend-requests') || '[]'); } catch (e) { return []; } }
+    function saveFriends(v) { try { localStorage.setItem('fg-friends', JSON.stringify(v)); } catch (e) {} }
+    function saveRequests(v) { try { localStorage.setItem('fg-friend-requests', JSON.stringify(v)); } catch (e) {} }
+
+    function initials(n) { return String(n || '?').trim().slice(0, 1).toUpperCase() || '?'; }
+    function row(f) {
+      return '<div class="fr-row"><div class="fr-av">' + esc(initials(f.name)) + '</div>' +
+        '<div class="fr-t"><b>' + esc(f.name || 'Player') + '</b><i>' + (f.unread ? 'New message' : 'Start conversation') + '</i></div>' +
+        '<svg class="fr-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></div>';
+    }
+    function paintFriends() {
+      var list = el('frList');
+      var all = friends();
+      var q = String(el('frSearch').value || '').trim().toLowerCase();
+      var rows = all.filter(function (f) {
+        if (q && String(f.name || '').toLowerCase().indexOf(q) === -1) return false;
+        if (onlineOnly && !f.online) return false;
+        if (filter === 'unread' && !f.unread) return false;
+        if (filter === 'online' && !f.online) return false;
+        if (filter === 'groups' && !f.group) return false;
+        return true;
+      });
+      el('frCount').textContent = all.length ? all.length + ' friends' : '';
+      if (!rows.length) {
+        list.innerHTML = '<div class="fr-empty">' + (all.length ? 'Nobody matches that.' : 'No friends yet. Add a player by their name, or invite one from a room once accounts are live.') + '</div>';
+        return;
+      }
+      list.innerHTML = rows.map(row).join('');
+    }
+    el('frSearch').oninput = paintFriends;
+    el('frOnline').onclick = function () {
+      onlineOnly = !onlineOnly;
+      this.setAttribute('aria-pressed', onlineOnly ? 'true' : 'false');
+      paintFriends();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('#frFilters .fr-f'), function (b) {
+      b.onclick = function () {
+        filter = b.getAttribute('data-f');
+        Array.prototype.forEach.call(document.querySelectorAll('#frFilters .fr-f'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        paintFriends();
+      };
+    });
+    el('frInvite').onclick = function () { if (window.dhOpenRooms) window.dhOpenRooms(); };
+    el('frGroup').onclick = function () {
+      el('frList').insertAdjacentHTML('afterbegin', '<div class="fr-empty">Groups need accounts: a group is a friend list with its own chat. It lands with the accounts work.</div>');
+    };
+    el('frBack').onclick = function () { fp.classList.add('hidden'); document.body.classList.remove('dpopen'); };
+
+    // ---- notifications
+    var tab = 'req';
+    function paintNotif() {
+      el('ntAlerts').setAttribute('aria-pressed', tab === 'alerts' ? 'true' : 'false');
+      el('ntComp').setAttribute('aria-pressed', tab === 'comp' ? 'true' : 'false');
+      el('ntReq').setAttribute('aria-pressed', tab === 'req' ? 'true' : 'false');
+      el('ntAlerts').classList.toggle('on', tab === 'alerts');
+      el('ntComp').classList.toggle('on', tab === 'comp');
+      el('ntReq').classList.toggle('on', tab === 'req');
+      el('ntTitle').textContent = tab === 'req' ? 'Requests' : (tab === 'comp' ? 'Competitions' : 'Alerts');
+      var box = el('ntList');
+      if (tab !== 'req') { box.innerHTML = '<div class="fr-empty">Nothing here yet.</div>'; return; }
+      var rq = requests();
+      if (!rq.length) { box.innerHTML = '<div class="fr-empty">No friend requests.</div>'; return; }
+      box.innerHTML = rq.map(function (r, i) {
+        return '<div class="fr-req"><div class="fr-av">' + esc(initials(r.name)) + '</div>' +
+          '<div class="fr-t"><b>' + esc(r.name || 'Player') + '</b><i>added you as a friend' + (r.when ? ' \u00b7 ' + esc(r.when) : '') + '</i></div>' +
+          '<div class="fr-acts"><button class="fr-yes" data-i="' + i + '">Accept</button><button class="fr-no" data-i="' + i + '">Reject</button></div></div>';
+      }).join('');
+      Array.prototype.forEach.call(box.querySelectorAll('.fr-yes'), function (b) {
+        b.onclick = function () {
+          var i = Number(b.getAttribute('data-i'));
+          var rq2 = requests(); var r = rq2.splice(i, 1)[0];
+          saveRequests(rq2);
+          if (r) { var f = friends(); f.push({ name: r.name, online: false }); saveFriends(f); }
+          paintNotif(); paintFriends();
+        };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('.fr-no'), function (b) {
+        b.onclick = function () {
+          var i = Number(b.getAttribute('data-i'));
+          var rq2 = requests(); rq2.splice(i, 1); saveRequests(rq2); paintNotif();
+        };
+      });
+    }
+    el('ntAlerts').onclick = function () { tab = 'alerts'; paintNotif(); };
+    el('ntComp').onclick = function () { tab = 'comp'; paintNotif(); };
+    el('ntReq').onclick = function () { tab = 'req'; paintNotif(); };
+    el('ntMark').onclick = function () { saveRequests([]); paintNotif(); };
+    el('ntBack').onclick = el('ntClose').onclick = function () { np.classList.add('hidden'); document.body.classList.remove('dpopen'); };
+
+    window.dhOpenFriends = function () {
+      fp.classList.remove('hidden'); document.body.classList.add('dpopen');
+      paintFriends();
+    };
+    window.dhOpenNotif = function () {
+      np.classList.remove('hidden'); document.body.classList.add('dpopen');
+      paintNotif();
+    };
+    paintFriends(); paintNotif();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

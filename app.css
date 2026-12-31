@@ -2522,3 +2522,26 @@ body.dpopen #tbOpen{display:none}
 .dp-wins b{font-size:24px;font-weight:800;color:#ffd166}
 .dp-wins i{font-size:11px;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--muted,#9a93b8);font-weight:800}
 .dp-face.big{width:84px;height:84px}
+/* friends and chat, notifications: Jawaker structure, our look */
+.fr-top{display:flex;gap:8px}
+.fr-pill{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f6f4ff;font-weight:800;font-size:12px;font-family:inherit}
+.fr-pill[aria-pressed="true"]{background:rgba(139,92,246,.22);border-color:var(--brand,#8b5cf6)}
+.fr-dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+.fr-search input{padding:13px 14px}
+.fr-filters{display:flex;gap:8px;margin-top:2px}
+.fr-f{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#cfc7e6;font-weight:800;font-size:12px;font-family:inherit}
+.fr-f[aria-pressed="true"]{background:var(--brand,#8b5cf6);border-color:var(--brand,#8b5cf6);color:#fff}
+.fr-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.fr-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;background:#241a3c;border:1px solid rgba(255,255,255,.08)}
+.fr-av{width:44px;height:44px;flex:0 0 auto;border-radius:50%;overflow:hidden;background:#171129;display:flex;align-items:center;justify-content:center;font-weight:800;color:#f6f4ff}
+.fr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fr-t b{font-size:14px;font-weight:800;color:#f6f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-t i{font-size:12px;font-style:normal;color:var(--muted,#9a93b8)}
+.fr-chev{width:18px;height:18px;flex:0 0 auto;color:#8b86a6}
+.fr-empty{padding:26px 8px;text-align:center;color:var(--muted,#9a93b8);font-size:13px;line-height:1.5}
+.fr-req{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#241a3c;border:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.fr-req .fr-t{flex:1 1 140px}
+.fr-acts{display:flex;gap:8px;width:100%}
+.fr-yes,.fr-no{flex:1;padding:10px;border-radius:12px;border:0;font-weight:800;font-size:13px;font-family:inherit;color:#fff}
+.fr-yes{background:#16a34a}
+.fr-no{background:#e11d48}
