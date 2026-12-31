@@ -3067,3 +3067,8 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .cc-ro .cn{background:var(--raise)!important;color:var(--ink-dim)!important;border:1px solid var(--line)!important;font-weight:600!important}
 #ccTurnBig{color:var(--ink-dim)!important;text-shadow:none!important;font-weight:600!important}
 #ccTurnBig.mine{color:var(--green)!important}
+/* our card back: deep green and a gold hairline, never their red */
+.lc-back{background:linear-gradient(160deg,#1F2F29,#16241F)!important;border:1px solid rgba(201,169,97,.45)!important;
+  box-shadow:inset 0 0 0 3px rgba(15,23,20,.55)!important}
+.lc-back .lc-mono{color:var(--gold)!important;font-weight:600;letter-spacing:.06em}
+.lc-back .lc-mark{background:rgba(201,169,97,.5)!important}
