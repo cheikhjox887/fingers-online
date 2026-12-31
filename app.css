@@ -3143,3 +3143,13 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .sp-load .sp-house-wrap{margin-bottom:10px}
 .sp-load .sp-house-wrap{margin-top:30px}
 .sp-house{width:228px}
+
+/* loading screen: thin single-weight line art on near-black */
+.sp-art{display:flex;justify-content:center;margin:6px 0 0}
+.sp-art .sp-house{width:150px;height:auto;filter:none;opacity:.92}
+.sp-load .sp-la-wrap{margin:0 0 2px}
+.sp-load .sp-la{width:252px;height:auto;display:block}
+.sp-load .sp-ar{font-family:var(--kufi);font-size:14.5px;line-height:2.1;padding:2px 2px 0;color:rgba(237,230,214,.86);letter-spacing:0}
+.sp-load .sp-cap{font-size:10px;letter-spacing:.42em;text-transform:uppercase;color:rgba(237,230,214,.45);margin-top:2px}
+.sp-load .sp-bar{display:block;width:190px;height:1px;border-radius:0;background:rgba(237,230,214,.16);position:relative;overflow:visible;margin-top:10px}
+.sp-load .sp-bar i{position:absolute;left:0;top:0;height:1px;width:0;border-radius:0;background:#C9A961;transition:width .4s ease}
