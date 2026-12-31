@@ -843,7 +843,7 @@ function render(st) {
   if ($('homeBar')) $('homeBar').classList.add('hidden');
   if ($('sndBtn')) $('sndBtn').classList.toggle('hidden', st.game === 'escape');
   $('roomView').classList.remove('hidden');
-  document.title = gameLabel(st.game) + ' · Fingroon';
+  document.title = gameLabel(st.game) + ' · Qasr El Laab';
   $('roomCode').textContent = String(st.code);
   $('roomCode').title = st.code;
   var todNow = st.game === 'tod';
@@ -1515,7 +1515,7 @@ function shareResult() {
     if (!blob) return;
     var file = new File([blob], 'fingroon-' + (S.code || 'room') + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Fingroon results' }).catch(function () {});
+      navigator.share({ files: [file], title: 'Qasr El Laab results' }).catch(function () {});
       return;
     }
     var a = document.createElement('a');
@@ -1989,11 +1989,11 @@ function wrToast(msg) {
   wrToast.t = setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.classList.add('hidden'); }, 250); }, 2200);
 }
 function wrShareLink() { return location.origin + '/#watch/' + S.code; }
-function wrShareText() { return 'Fingroon Watch Together: ' + wrShareLink() + '  (room ' + S.code + ')'; }
+function wrShareText() { return 'Qasr El Laab Watch Together: ' + wrShareLink() + '  (room ' + S.code + ')'; }
 if ($('wrShareBtn')) $('wrShareBtn').onclick = function () {
   var m = $('wrMenu'); if (m) m.classList.add('hidden');
   var link = wrShareLink(), text = wrShareText();
-  if (navigator.share) { navigator.share({ title: 'Fingroon', text: text, url: link }).catch(function () {}); return; }
+  if (navigator.share) { navigator.share({ title: 'Qasr El Laab', text: text, url: link }).catch(function () {}); return; }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () { wrToast('Link and room code copied'); }, function () { wrToast(link); });
     return;
@@ -2244,10 +2244,10 @@ $('selfieClear').onclick = function () {
 
 $('copyBtn').onclick = function () {
   var link = location.origin + '/?room=' + S.code;
-  var text = 'Fingroon: ' + link + '  (room ' + S.code + ')';
-  if (navigator.share) { navigator.share({ title: 'Fingroon', text: text, url: link }).catch(function () {}); return; }
+  var text = 'Qasr El Laab: ' + link + '  (room ' + S.code + ')';
+  if (navigator.share) { navigator.share({ title: 'Qasr El Laab', text: text, url: link }).catch(function () {}); return; }
   if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
-    navigator.share({ title: 'Fingroon', text: 'Join my room', url: text }).catch(function () {});
+    navigator.share({ title: 'Qasr El Laab', text: 'Join my room', url: text }).catch(function () {});
     return;
   }
   if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { $('copyBtn').classList.add('on'); setTimeout(function () { $('copyBtn').classList.remove('on'); }, 1600); }); }
@@ -10303,7 +10303,7 @@ function leaveToHome() {
   dropFullscreen();
   S.watchSticky = false;
   try { var cf = $('code'); if (cf) cf.value = ''; } catch (e) {}
-  document.title = 'Fingroon — party games with friends, on your own phones';
+  document.title = 'Qasr El Laab — party games with friends, on your own phones';
   if (S.es) { try { S.es.close(); } catch (e) {} }
   try { if (S.code) localStorage.removeItem('fingers-snap-' + S.code); } catch (e) {}
   S.code = '';
@@ -10439,7 +10439,7 @@ $('clearRooms').onclick = function () {
 };
 $('waitCopy').onclick = function () {
   var link = S.inviteLink || (location.origin + '/?room=' + S.code);
-  var text = 'Fingroon: ' + link + '  (room ' + S.code + ')';
+  var text = 'Qasr El Laab: ' + link + '  (room ' + S.code + ')';
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(function () {
       $('waitCopy').textContent = 'Copied';
@@ -10693,8 +10693,8 @@ setInterval(checkVersion, 90 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
 // ---- language: English by default, Arabic on request --------------------
 var AR = {
-  'Fingroon: play Never Have I Ever online with friends.': 'فنغرون: العب أنا ولا مرة أونلاين مع أصحابك.',
-  'Fingroon': 'فنغرون',
+  'Qasr El Laab: play Never Have I Ever online with friends.': 'قصر اللعب: العب أنا ولا مرة أونلاين مع أصحابك.',
+  'Qasr El Laab': 'قصر اللعب',
   'Make a room, send the invite, and start. There is a video call inside it if you want faces with it.': 'افتح غرفة، ابعت اللينك، وبلّشو. وفي مكالمة فيديو جوّا إذا بدكن تشوفو بعض.',
   'Pick a game': 'شو بدنا نلعب؟',
   'All': 'كلها',
@@ -10883,7 +10883,7 @@ var AR = {
   'Next deck': 'الكروت اللي بعدها',
   'Play again': 'العب مرة تانية',
   'Share as image': 'شارك كصورة',
-  'Share Fingroon': 'شارك فنغرون',
+  'Share Qasr El Laab': 'شارك قصر اللعب',
   'Link copied': 'اللينك منسوخ',
   'Pick truth or dare': 'اختار صدق ولا تحدي',
   'Your turn': 'دورك',
@@ -11192,7 +11192,7 @@ function langLoadCards() {
 var AR_ATTR = {
   'e.g. Friday night': 'مثلا ليلة الجمعة',
   'one word': 'كلمة وحدة',
-  'Reload Fingroon': 'رجّع تحميل فنغرون',
+  'Reload Qasr El Laab': 'رجّع تحميل قصر اللعب',
   'Refresh the public rooms list': 'حدّث الغرف العامة',
   'Sound': 'الصوت',
   'Video call': 'مكالمة فيديو',
@@ -11319,7 +11319,7 @@ Object.assign(AR, {
   'Sign in': 'سجّل دخول',
   'Sign out': 'اطلع',
   'Delete account': 'امسح الحساب',
-  'Fingroon account': 'حساب Fingroon',
+  'Qasr El Laab account': 'حساب Qasr El Laab',
   'your rooms, cards and wins follow you': 'غرفك وكارتاتك وفوزاتك بيمشوا معك',
   'Sign up': 'اعمل حساب',
   'Email': 'الإيميل',
@@ -12034,7 +12034,7 @@ function ageGate(after) {
     ? ccT('Your age is needed to play', '\u0639\u0645\u0631\u0643 \u0644\u0627\u0632\u0645 \u062a\u0627 \u062a\u0644\u0639\u0628')
     : (AGE_EDIT ? ccT('Change the age saved here', '\u063a\u064a\u0651\u0631 \u0627\u0644\u0639\u0645\u0631 \u0627\u0644\u0645\u062d\u0641\u0648\u0638 \u0647\u0648\u0646') : (forCall ? 'Calls are for adults' : 'This room is open to strangers'));
   if (bd) bd.textContent = AGE_REQUIRED
-    ? ccT('Fingroon asks for your date of birth once, and keeps it on this phone. Enter it to carry on.', '\u0627\u0644\u0641\u0646\u063a\u0631\u0648\u0646 \u0628\u064a\u0633\u0623\u0644 \u0639\u0646 \u062a\u0627\u0631\u064a\u062e \u0645\u064a\u0644\u0627\u062f\u0643 \u0645\u0631\u0629 \u0648\u062d\u062f\u0629\u060c \u0648\u0628\u064a\u062d\u0641\u0638\u0648 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646. \u062d\u0637\u0648 \u062a\u0627 \u062a\u0643\u0645\u0644.')
+    ? ccT('Qasr El Laab asks for your date of birth once, and keeps it on this phone. Enter it to carry on.', '\u0627\u0644\u0641\u0646\u063a\u0631\u0648\u0646 \u0628\u064a\u0633\u0623\u0644 \u0639\u0646 \u062a\u0627\u0631\u064a\u062e \u0645\u064a\u0644\u0627\u062f\u0643 \u0645\u0631\u0629 \u0648\u062d\u062f\u0629\u060c \u0648\u0628\u064a\u062d\u0641\u0638\u0648 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646. \u062d\u0637\u0648 \u062a\u0627 \u062a\u0643\u0645\u0644.')
     : (AGE_EDIT
     ? ccT('This phone remembers the age you put, and the 18+ decks and public rooms check it. Put your date of birth to change it.', '\u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646 \u0628\u064a\u062d\u0641\u0638 \u0627\u0644\u0639\u0645\u0631 \u0644\u0644\u064a \u062d\u0637\u064a\u062a\u0648\u060c \u0648\u0627\u0644\u0643\u0627\u0631\u062a\u0627\u062a \u0661\u0668+ \u0648\u0627\u0644\u063a\u0631\u0641 \u0627\u0644\u0639\u0627\u0645\u0629 \u0628\u064a\u0634\u064a\u0643\u0648\u0627 \u0639\u0644\u064a\u0647. \u062d\u0637 \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0645\u064a\u0644\u0627\u062f \u062a\u0627 \u062a\u063a\u064a\u0631\u0648.')
     : (forCall
@@ -13013,7 +13013,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
-/* ---- design build: Fingroon accounts, Jawaker shape. Off until DATABASE_URL exists. ---- */
+/* ---- design build: Qasr El Laab accounts, Jawaker shape. Off until DATABASE_URL exists. ---- */
 (function () {
   function boot() {
     var ap = document.getElementById('authPage');
@@ -13395,12 +13395,12 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       document.getElementById('fimClose').onclick = closeModals;
       document.getElementById('fimShare').onclick = function () {
         var url = 'https://fingroon.onrender.com/';
-        try { if (navigator.share) { navigator.share({ title: 'Fingroon', text: 'Come play', url: url }); return; } } catch (e) {}
+        try { if (navigator.share) { navigator.share({ title: 'Qasr El Laab', text: 'Come play', url: url }); return; } } catch (e) {}
         try { navigator.clipboard.writeText(url); } catch (e) {}
         this.textContent = 'Link copied';
       };
       document.getElementById('fimWa').onclick = function () {
-        var msg = encodeURIComponent('Come play Fingroon with me: https://fingroon.onrender.com/');
+        var msg = encodeURIComponent('Come play Qasr El Laab with me: https://fingroon.onrender.com/');
         window.open('https://wa.me/?text=' + msg, '_blank');
       };
     }
@@ -13492,8 +13492,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     }
     if (t.closest('#ccShareSend')) {
       var link = shareLink();
-      var msg = ccT('Come play Last Card on Fingroon: ', 'تعا العب آخر كرت ع فينغرون: ') + link;
-      try { if (navigator.share) { navigator.share({ title: 'Fingroon', text: msg, url: link }).catch(function () {}); return; } } catch (e) {}
+      var msg = ccT('Come play Last Card on Qasr El Laab: ', 'تعا العب آخر كرت على قصر اللعب: ') + link;
+      try { if (navigator.share) { navigator.share({ title: 'Qasr El Laab', text: msg, url: link }).catch(function () {}); return; } } catch (e) {}
       try { if (navigator.clipboard) navigator.clipboard.writeText(msg); } catch (e) {}
     }
   });
