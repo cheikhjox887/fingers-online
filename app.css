@@ -3646,3 +3646,6 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 
 /* the hand keeps a margin at both ends, so no card sits against the edge of the screen */
 #ccStage #ccHandWrap{margin-left:12px!important;margin-right:12px!important}
+
+/* the emote row ends clear of the chat button, so the last emote is never under it */
+#reactBar{padding-right:64px!important}
