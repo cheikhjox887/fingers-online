@@ -3350,3 +3350,16 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #ccHead .snd-toggle{color:#FFC21A}
 #ccHead .snd-toggle.off{color:rgba(237,230,214,.45)}
 #ccHead .snd-toggle svg{width:20px;height:20px}
+/* the share sheet is solid: nothing reads through a dialog */
+#ccShare .dp-sheet,#ccShare .cc-share{background:#101815!important;background-image:none!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,255,255,.10)!important;backdrop-filter:none!important}
+/* the play area: a bigger pile card in the circle, no dead band above the deck */
+#ccRing .lc.lc-pile,#ccTop.lc-pile{width:128px!important;height:184px!important}
+#ccRing .lc.lc-pile .lc-num,#ccTop.lc-pile .lc-num{font-size:64px!important}
+#ccHandWrap{flex:0 0 auto!important;min-height:0!important}
+#ccDeckRow{padding:2px 4px 0!important}
+#ccActions{padding:4px 0 0!important}
+@media (min-width:900px){
+  #ccRing .lc.lc-pile,#ccTop.lc-pile{width:150px!important;height:216px!important}
+  #ccRing .lc.lc-pile .lc-num,#ccTop.lc-pile .lc-num{font-size:76px!important}
+}

@@ -461,7 +461,7 @@ function oddSync(room) {
 }
 function oddState(room, pid) {
   const o = oddRoom(room);
-  const ids = room.players.map(function (p) { return p.id; });
+  const ids = seatedPlayers(room).map(function (p) { return p.id; });
   const me = pid || ids[0];
   const isOdd = o.oddId === me;
   const order = (o.order || []).filter(function (id) { return ids.indexOf(id) > -1; });
@@ -645,7 +645,7 @@ function ccState(room, pid) {
     colour: g.colour, dir: g.dir,
     top: top ? { c: top.c, v: top.v } : null,
     hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g, g.hands[me] || []) }; }),
-    counts: live.map(function (id) { return { id: id, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
+    counts: live.filter(function (id) { return !(room.players || []).some(function (p) { return p.id === id && p.watching; }); }).map(function (id) { return { id: id, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
     turnId: turnId, turnName: turnId ? ccName(room, turnId) : '', myTurn: turnId === me,
     called: !!g.called[me],
     mustCall: turnId === me && (g.hands[me] || []).length === 2 && !g.called[me],
@@ -1937,6 +1937,10 @@ function hangState(room, pid) {
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
+// a room seats the game's own count: everyone after that watches the table read-only
+const GAME_SEATS = { cc: 2, xo: 2, c4: 2, hang: 2, bb: 2, escape: 2, ludo: 4, sl: 4, beyti: 4, imposter: 8 };
+function seatCap(game) { return GAME_SEATS[String(game || '')] || 12; }
+function seatedPlayers(room) { return (room.players || []).filter(function (p) { return p && !p.watching; }); }
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const STORE = path.join(DATA_DIR, 'rooms.json');
 const CLOSED_STORE = path.join(DATA_DIR, 'closed.json');
@@ -3529,7 +3533,8 @@ const server = http.createServer(function (req, res) {
       if (room.mature && age !== null && age < 18) return json(res, 403, { error: '18+ only', underage: true });
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
-      room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      const watching = seatedPlayers(room).length >= seatCap(room.game);
+      room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, watching: watching, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
       bindSeat(req, room.players[room.players.length - 1]);
       // a seat accepts the rules on the way in; a phone is asked to read them and tap agree
       if (TEST_MODE && b.botSeat) room.players[room.players.length - 1].agreedRules = room.rulesVersion || 1;
