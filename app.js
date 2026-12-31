@@ -8,7 +8,10 @@ var NOTIFY = (function () {
     err: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v4.8M12 16.1h.01"/>',
     info: '<circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.4M12 7.9h.01"/>'
   };
-  var MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4.4" fill="currentColor" stroke="none"/><circle cx="17" cy="12" r="4.4" fill="currentColor" stroke="none"/></svg>';
+  // the update notice carries a circular refresh arrow, drawn for the 19px it gets inside
+  // the 30px tile: a 3.1 unit ring with a solid arrow head, so it still reads as an arrow
+  // at that size instead of blurring into a doughnut
+  var MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1"/><path d="M20.1 3.6 20.1 8.4 15.3 8.4" stroke-width="2.4"/></svg>';
   function box() {
     var b = document.getElementById('ntStack');
     if (!b) { b = document.createElement('div'); b.id = 'ntStack'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
