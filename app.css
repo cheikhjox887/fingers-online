@@ -3656,3 +3656,9 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 /* the wild card's fan of colours sits on the card face, centred like a suit */
 .lc-hand.c-wild .wildminis,.lc.c-wild .wildminis{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
   transform:translate(-50%,-50%) scale(.92)!important;transform-origin:center center!important}
+
+/* the turn ring is the outer ring: thin, and sitting outside the avatar, so the seat colour
+   on the avatar itself is never covered while it is your turn */
+#ccMeTring{transform:scale(1.18)!important;transform-origin:50% 50%!important;
+  -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))!important;
+  mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))!important}
