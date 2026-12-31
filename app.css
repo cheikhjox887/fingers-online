@@ -3729,3 +3729,15 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-who{display:block!important}
 .dh-lvl{display:inline-block;vertical-align:middle;width:74px;margin-top:5px}
 .dh-lvlp{position:static!important;display:inline-block;vertical-align:middle;margin-left:6px;bottom:auto!important;right:auto!important}
+
+/* the bottom bar is fixed: the page keeps room for it, so the last row is never under it */
+#joinView{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+/* the account row keeps its stack at every width: name, the line under it, then the level row */
+.dh-who{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;min-width:0}
+.dh-lvlrow{display:flex!important;align-items:center!important;gap:6px;margin-top:3px}
+.dh-lvl{display:block!important;width:74px;margin:0!important}
+.dh-lvlp{position:static!important;margin:0!important;white-space:nowrap}
+/* a drawn picture sits behind each banner's words, with the dots still under it */
+.dh-slide{position:relative;overflow:hidden}
+.dh-slide .dh-art{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:46%;max-width:210px;height:auto;opacity:.55;pointer-events:none}
+.dh-slide .dh-bn-l,.dh-slide .dh-bn-r{position:relative;z-index:1}
