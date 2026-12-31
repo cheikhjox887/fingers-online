@@ -1296,6 +1296,7 @@
       </div>
       <div class="pf-main">
   <b class="pf-name" id="pfName">Player</b>
+      <div class="pf-level" id="pfLevel" data-empty="1"><span class="pf-lv" id="pfLvNum">1</span><span class="pf-lv-wrap"><span class="pf-lv-bar"><i id="pfLvFill"></i></span><em id="pfLvTxt">0 / 100 XP</em></span></div>
   <div class="pf-bio" id="pfBio">Write something about yourself&hellip;</div>
   <div class="pf-cards">
           <button class="pf-card" type="button" data-pf="gift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9A961" stroke-width="1.3"><rect x="3" y="8.5" width="18" height="12" rx="1.6"/><path d="M3 12.4h18M12 8.5v12"/><path d="M12 8.5C9.4 8.5 7.2 7.2 7.2 5.6S8.6 3.4 10 4.2s2 4.3 2 4.3zM12 8.5c2.6 0 4.8-1.3 4.8-2.9S15.4 3.4 14 4.2s-2 4.3-2 4.3z"/></svg><span>Send Gift</span></button>
@@ -1397,6 +1398,20 @@ tick();})();
 </script>
 <script>(function(){function q(i){return document.getElementById(i);}
 var page=q('profPage');if(!page)return;
+// the level pill is fed by /api/me: level number, and a thin bar to the next level.
+// it keeps its space before there is any xp, so the layout never jumps when it fills.
+function fillLevel(){
+ try{
+  fetch('/api/me',{credentials:'include'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+   var x=d&&d.xp; if(!x)return; var box=q('pfLevel'); if(!box)return;
+   q('pfLvNum').textContent=String(x.level);
+   q('pfLvFill').style.width=Math.max(0,Math.min(100,x.pct||0))+'%';
+   q('pfLvTxt').textContent=(x.xp||0)+' / '+(x.to||100)+' XP';
+   if(x.xp>0)box.removeAttribute('data-empty');
+  }).catch(function(){});
+ }catch(e){}
+}
+fillLevel();
 function show(sub){['pfCovers','pfEdit'].forEach(function(id){var e=q(id);if(e)e.classList.toggle('hidden',id!==sub);});}
 function open(sub){page.classList.remove('hidden');show(sub||'');}
 document.addEventListener('click',function(ev){var t=ev.target;if(!t||!t.closest)return;

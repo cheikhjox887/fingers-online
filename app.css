@@ -3264,3 +3264,12 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .pf-stat i{font-style:normal;font-size:10.5px;letter-spacing:.02em;color:rgba(237,230,214,.5)}
 .pf-sec-h .pf-sec-t{text-align:left;padding-left:2px;font-size:13px;color:#EDE6D6}
 @media (min-width:760px){#profPage .pf-sec-h{padding:10px 12px}#profPage .pf-empty{padding:0 12px 14px;font-size:12.5px}}
+/* ---------- profile: the level pill and the thin xp bar ---------- */
+.pf-level{display:flex;align-items:center;gap:9px;margin-top:10px;padding:6px 10px;border-radius:999px;background:#0E1411;border:1px solid rgba(201,169,97,.32);width:fit-content;margin-left:auto;margin-right:auto}
+.pf-lv{font-size:13px;font-weight:600;color:#C9A961;min-width:14px;text-align:center;line-height:1}
+.pf-lv-wrap{display:flex;flex-direction:column;gap:4px;min-width:104px}
+.pf-lv-bar{display:block;height:3px;border-radius:2px;background:rgba(237,230,214,.16);overflow:hidden}
+.pf-lv-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C9A961,#E3CB8C);transition:width .3s ease}
+.pf-lv-wrap em{font-style:normal;font-size:9.5px;letter-spacing:.03em;color:rgba(237,230,214,.55)}
+.pf-level[data-empty] .pf-lv,.pf-level[data-empty] .pf-lv-wrap{opacity:.45}
+@media (min-width:760px){#profPage .pf-level{margin-left:0;margin-right:auto;margin-top:12px}}
