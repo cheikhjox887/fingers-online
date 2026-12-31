@@ -15036,11 +15036,13 @@ window.PG = (function () {
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
     var n;
     while ((n = w.nextNode())) {
-      var t = (n.nodeValue || '').trim();
+      // Chrome wraps right-to-left text in bidi isolates; they are not part of the words
+      var raw = n.nodeValue || '';
+      var t = raw.replace(/[\u2066-\u2069\u200e\u200f\u202a-\u202e]/g, '').trim();
       if (!t || !Object.prototype.hasOwnProperty.call(D, t)) continue;
       if (skip(n.parentElement)) continue;
-      done.push({ n: n, en: n.nodeValue });
-      n.nodeValue = n.nodeValue.replace(t, D[t]);
+      done.push({ n: n, en: raw });
+      n.nodeValue = D[t];
     }
     var ph = document.querySelectorAll('[placeholder]');
     for (var k = 0; k < ph.length; k++) {
