@@ -3874,3 +3874,9 @@ body[data-place="cedars"] #dhPost{background-image:url(/band-cedars.jpg)!importa
 @media (prefers-reduced-motion: reduce){
   #fgScene,#fgScene::after,#dhPost{animation:none!important}
 }
+
+/* on a phone the band is the window on the place: no full plate behind the cards */
+@media (max-width:899px){
+  body[data-place] #fgScene{background-image:none!important}
+  body[data-place] #fgScene::after{display:none!important}
+}
