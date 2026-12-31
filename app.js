@@ -11843,6 +11843,11 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     SP.p = Math.max(SP.p, Math.min(100, p));
     var b = document.getElementById('spBar');
     if (b) b.style.width = SP.p + '%';
+    // the three arches light in turn with the bar: a third, two thirds, the end
+    [33, 66, 100].forEach(function (th, i) {
+      var g = document.getElementById('spLit' + (i + 1));
+      if (g && SP.p >= th && g.getAttribute('opacity') !== '1') g.setAttribute('opacity', '1');
+    });
   }
   function leave() {
     if (SP.gone) return;
