@@ -1,4 +1,53 @@
 
+// ---- one notification family for the whole site -------------------------------------
+// same skeleton everywhere: icon tile, title, one line of text, at most one action.
+// kinds: ok | err | info | upd.  upd is sticky and only leaves when it is acted on.
+var NOTIFY = (function () {
+  var ICON = {
+    ok: '<path d="M5 12.6 9.6 17 19 7.4"/>',
+    err: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v4.8M12 16.1h.01"/>',
+    info: '<circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.4M12 7.9h.01"/>'
+  };
+  var MARK = '<svg class="mark" viewBox="0 0 56 56" fill="none"><rect x="19" y="27" width="27" height="27" rx="10" fill="currentColor" opacity=".9"/><rect x="19.5" y="13" width="6" height="22" rx="3" fill="currentColor"/><rect x="27" y="9" width="6" height="26" rx="3" fill="currentColor"/><rect x="34.5" y="13" width="6" height="22" rx="3" fill="currentColor"/><rect x="42" y="18" width="6" height="17" rx="3" fill="currentColor"/><rect x="11" y="32" width="6" height="16" rx="3" fill="currentColor" transform="rotate(-22 14 40)"/></svg>';
+  function box() {
+    var b = document.getElementById('ntStack');
+    if (!b) { b = document.createElement('div'); b.id = 'ntStack'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+    return b;
+  }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function show(o) {
+    o = o || {};
+    var kind = o.kind || 'info';
+    var b = box();
+    // the update notice is the only sticky one, and there is only ever one of it
+    if (kind === 'upd') {
+      var had = b.querySelector('.nt.upd'); if (had) return had;
+    }
+    // two deep at most: the oldest leaves to make room
+    var live = b.querySelectorAll('.nt');
+    if (live.length >= 2) { for (var i = 0; i < live.length - 1; i++) b.removeChild(live[i]); }
+    var el = document.createElement('div');
+    el.className = 'nt ' + kind + ((typeof LANG !== 'undefined' && LANG === 'ar') ? ' ar' : '');
+    var icon = kind === 'upd' ? MARK : '<svg viewBox="0 0 24 24">' + (ICON[kind] || ICON.info) + '</svg>';
+    el.innerHTML = '<span class="ic">' + icon + '</span><span class="bd"><span class="ti">' + esc(o.title || '') + '</span>' +
+      (o.text ? '<span class="tx">' + esc(o.text) + '</span>' : '') + '</span>' +
+      (o.action && o.action.label ? '<button class="ac" type="button">' + esc(o.action.label) + '</button>' : '');
+    b.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('in'); });
+    function close() { el.classList.remove('in'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220); }
+    el.addEventListener('click', function (ev) {
+      if (ev.target.closest && ev.target.closest('.ac')) { try { o.action.onClick && o.action.onClick(); } catch (e) {} close(); return; }
+      close();
+    });
+    if (kind !== 'upd' && !o.sticky) setTimeout(close, o.ms || 4000);
+    return el;
+  }
+  return { show: show, ok: function (t, x, a) { return show({ kind: 'ok', title: t, text: x, action: a }); },
+    err: function (t, x, a) { return show({ kind: 'err', title: t, text: x, action: a }); },
+    info: function (t, x, a) { return show({ kind: 'info', title: t, text: x, action: a }); },
+    update: function (t, x, label, fn) { return show({ kind: 'upd', title: t, text: x, action: { label: label, onClick: fn } }); } };
+})();
+window.NOTIFY = NOTIFY;
 var S = { code: '', playerId: '', name: '', avatar: '', photo: null, es: null, state: null, pin: '' };
 var AVS = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
 var $ = function (id) { return document.getElementById(id); };
@@ -10445,10 +10494,18 @@ function updBusy() {
   return true;
 }
 function showUpd() {
-  // one notice only: the old purple strip is retired here, so a version poll and a service-worker
-  // update can never stack two banners on top of each other
+  // one notice only, and it is the family's update variant: the old purple strip and the old bar
+  // are retired here so a version poll and a service-worker update can never stack two banners
   try { var old = document.getElementById('upStrip'); if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) {}
   UPD_TOLD = true;
+  var ar = (typeof LANG !== 'undefined' && LANG === 'ar');
+  if (window.NOTIFY) {
+    window.NOTIFY.update(ar ? '\u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629' : 'New version',
+      ar ? '\u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629 \u062c\u0627\u0647\u0632\u0629. \u062c\u062f\u0651\u062f \u0648\u0643\u0645\u0651\u0644 \u0644\u0639\u0628\u0643.' : 'Refresh to keep playing.',
+      ar ? '\u062c\u062f\u0651\u062f' : 'Refresh', function () { location.reload(); });
+    var ob = document.getElementById('updBar'); if (ob && ob.parentNode) ob.parentNode.removeChild(ob);
+    return;
+  }
   var el = document.getElementById('updBar');
   if (!el) return;
   if (el.classList.contains('show')) return;   // already up: never show it twice

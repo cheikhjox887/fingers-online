@@ -3432,3 +3432,29 @@ body.homemenu #joinView > :not(#homeMenu){display:none!important}
 .dh-car .dh-dots{display:flex;gap:5px;justify-content:center;margin-top:8px}
 .dh-car .dh-dots i{width:6px;height:6px;border-radius:50%;background:rgba(243,236,221,.25)}
 .dh-car .dh-dots i.on{background:#d9b45b;width:16px;border-radius:4px}
+/* one notification family for the whole site: same skeleton, four accents */
+#ntStack{position:fixed;left:0;right:0;top:calc(8px + var(--sat,0px));z-index:400;display:flex;flex-direction:column;gap:8px;
+  padding:0 14px;pointer-events:none}
+#ntStack .nt{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:16px;position:relative;
+  background:linear-gradient(180deg,#121f19,#0d1814);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 12px 26px rgba(0,0,0,.45);
+  transform:translateY(-14px);opacity:0;transition:transform 200ms ease,opacity 200ms ease}
+#ntStack .nt.in{transform:none;opacity:1}
+#ntStack .nt .ic{width:30px;height:30px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;margin-top:1px}
+#ntStack .nt .ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ntStack .nt .bd{flex:1;min-width:0}
+#ntStack .nt .ti{display:block;font-weight:800;font-size:13.5px;line-height:1.2;color:#f3ecdd}
+#ntStack .nt .tx{display:block;font-size:11.8px;line-height:1.35;color:rgba(243,236,221,.68);margin-top:2px}
+#ntStack .nt .ac{flex:0 0 auto;align-self:center;height:30px;padding:0 12px;border-radius:10px;border:0;font-family:inherit;
+  font-weight:800;font-size:12px;background:#d9b45b;color:#10201a;cursor:pointer}
+#ntStack .nt.ok .ic{background:rgba(123,192,138,.14);color:#8FBF9A}
+#ntStack .nt.err .ic{background:rgba(214,39,60,.16);color:#e88a94}
+#ntStack .nt.info .ic{background:rgba(217,180,91,.14);color:#d9b45b}
+#ntStack .nt.upd{box-shadow:inset 0 0 0 1px rgba(217,180,91,.42),0 12px 26px rgba(0,0,0,.5)}
+#ntStack .nt.upd .ic{background:rgba(217,180,91,.16);color:#f0d089}
+#ntStack .nt .mark{width:18px;height:18px}
+#ntStack .nt.ar{direction:rtl;font-family:'IBM Plex Sans Arabic',Rubik,sans-serif;gap:9px;padding:11px 10px}
+#ntStack .nt.ar .ic{order:1}
+#ntStack .nt.ar .bd{order:2;text-align:right}
+#ntStack .nt.ar .ac{order:3;padding:0 10px;min-width:64px}
+#ntStack .nt.ar .tx{font-size:11.4px;line-height:1.45}
