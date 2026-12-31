@@ -5980,10 +5980,11 @@ function ccLayoutHand() {
   hand.style.overflow = 'visible';
   if (!n) { hand.style.height = '0px'; return; }
   var availW = hand.clientWidth || (window.innerWidth || 390);
-  var cardW = availW < 412 ? 88 : 96;
+  var cardW = availW < 412 ? 88 : (availW >= 1000 ? 132 : 96);
   if (window.innerHeight < 720) cardW = 76;
   var cardH = Math.round(cardW * 134 / 96);
-  var stepOf = function (w) { return n > 1 ? Math.min(50, (availW - w - 6) / (n - 1)) : 0; };
+  var stepCap = availW >= 1000 ? 118 : 50;   // a desktop hand spreads across the width instead of stacking tight
+  var stepOf = function (w) { return n > 1 ? Math.min(stepCap, (availW - w - 6) / (n - 1)) : 0; };
   var step = stepOf(cardW);
   // a big hand still fits: the cards shrink down to 56 before the row is allowed to scroll
   while (n > 1 && step < 26 && cardW > 56) { cardW -= 4; cardH = Math.round(cardW * 134 / 96); step = stepOf(cardW); }

@@ -3337,3 +3337,10 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   #ccActions .btn{flex:1 1 auto!important;min-height:52px!important;font-size:15px!important}
   #ccMe{width:64px}
 }
+#ccRingArt use{fill:#FFC21A!important;fill-opacity:.20!important;stroke:#FFC21A!important;stroke-width:1.5!important;stroke-opacity:.75!important}
+@media (min-width:900px){
+  #ccTurnBig{margin:2px 0 10px!important}
+  #ccMid{padding-top:20px!important}
+  #ccDeckRow{justify-content:center!important}
+  #ccActions .btn{max-width:640px;margin:0 auto}
+}
