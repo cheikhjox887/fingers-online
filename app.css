@@ -3363,3 +3363,13 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   #ccRing .lc.lc-pile,#ccTop.lc-pile{width:150px!important;height:216px!important}
   #ccRing .lc.lc-pile .lc-num,#ccTop.lc-pile .lc-num{font-size:76px!important}
 }
+/* the pile card: one proportion at every width (about half the table), and level */
+#ccRing .lc.lc-pile,#ccTop.lc-pile{width:140px!important;height:196px!important;transform:none!important;rotate:none!important}
+#ccRing .lc.lc-pile .lc-num,#ccTop.lc-pile .lc-num{font-size:70px!important}
+@media (min-width:900px){
+  #ccMid{padding-top:34px!important}
+  #ccRing{--d:min(43vh,400px)!important}
+  #ccRing .lc.lc-pile,#ccTop.lc-pile{width:200px!important;height:280px!important}
+  #ccRing .lc.lc-pile .lc-num,#ccTop.lc-pile .lc-num{font-size:96px!important}
+  .cc-ro.pos-top{top:26px!important}
+}
