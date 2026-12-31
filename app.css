@@ -2575,3 +2575,81 @@ body.dpopen #tbOpen{display:none}
 .dp-x{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#f6f4ff;font-size:17px;line-height:1}
 .fg-photo{width:74px;height:74px;border-radius:50%;background:#241a3c;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .fg-cam{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#191228;font-size:16px}
+
+/* ============================================================
+   Lebanese shell: deep green and warm gold, quiet and confident.
+   Tokens first, then the surfaces the design shell actually uses.
+   ============================================================ */
+:root{
+  --bg:#07120e;
+  --ink:#f3ecdd;
+  --panel:rgba(255,255,255,.045);
+  --line:rgba(226,198,120,.16);
+  --brand:#0f5c3f;
+  --brand-press:#0b4630;
+  --muted:#9aab9d;
+  --gold:#d9b45b;
+  --gold-soft:rgba(217,180,91,.16);
+  --card:#0d231b;
+  --card-2:#102a20;
+  --r-lg:20px;
+  --r-md:14px;
+  --sp-1:6px; --sp-2:10px; --sp-3:14px; --sp-4:20px; --sp-5:28px;
+  --t-fast:160ms cubic-bezier(.22,.61,.36,1);
+}
+body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+/* type scale: one job per size */
+.dh-card,.dh-sec,.dh-more{color:var(--ink)}
+.dh-game b,.dp-me-txt b,.fr-t b,.tp-row b{letter-spacing:.01em}
+.dh-sec b,.dp-l,.dp-sec b{letter-spacing:.16em;color:var(--muted);font-size:10.5px}
+/* surfaces */
+.dh-card,.dp-me,.fr-row,.tp-row,.dp-room,.dp-sheet{
+  background:linear-gradient(180deg,var(--card-2),var(--card));
+  border:1px solid var(--line);
+  border-radius:var(--r-lg);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px -28px rgba(0,0,0,.9);
+}
+/* the one gold accent on a primary action, never a neon fill */
+.dh-btn.p,.dp-go,.tp-pod.first .tp-plate{
+  background:linear-gradient(180deg,#136b49,#0d5138);
+  border:1px solid rgba(217,180,91,.38);
+  color:#f7f1e2;
+  box-shadow:0 10px 26px -18px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.07) inset;
+}
+.dh-btn.p:active,.dp-go:active{background:var(--brand-press);transform:translateY(1px)}
+.dh-btn.g,.dp-go.g2{
+  background:rgba(255,255,255,.045);
+  border:1px solid var(--line);
+  color:var(--ink);
+  box-shadow:none;
+}
+.dp-seg button.on,.fr-f[aria-pressed="true"]{
+  background:linear-gradient(180deg,#136b49,#0d5138);
+  border-color:rgba(217,180,91,.38);
+  color:#f7f1e2;
+}
+.dh-tile,.fr-pill,.dp-in{
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--line);
+  color:var(--ink);
+}
+.dp-in:focus{border-color:rgba(217,180,91,.5);box-shadow:0 0 0 3px rgba(217,180,91,.12)}
+.fr-dot{background:#43b581;box-shadow:0 0 10px rgba(67,181,129,.6)}
+.tp-row i,.tp-plate i,.dp-wins b{color:var(--gold)}
+.tp-me{background:rgba(217,180,91,.08);border:1.5px solid rgba(217,180,91,.45)}
+.tp-pod.first .fr-av{box-shadow:0 0 0 2px var(--gold)}
+.tp-pod.second .tp-plate{border-color:rgba(203,213,225,.5)}
+.tp-pod.third .tp-plate{border-color:rgba(194,135,74,.5)}
+.dp-h{border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(19,107,73,.18),transparent)}
+.dpage{background:radial-gradient(120% 80% at 50% 0%,rgba(15,92,63,.22),transparent 60%),var(--bg)}
+/* the cedar, small, beside the wordmark */
+.cedar{width:18px;height:22px;display:inline-block;vertical-align:-4px;margin-right:7px;opacity:.9}
+.cedar path{fill:var(--gold)}
+/* considered motion: pages rise a touch, controls answer on press */
+.dpage:not(.hidden){animation:dpIn var(--t-fast) both}
+@keyframes dpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dh-btn,.dp-go,.fr-pill,.fr-f,.dh-tile{transition:transform var(--t-fast),background var(--t-fast),border-color var(--t-fast),opacity var(--t-fast)}
+.dh-btn:active,.dh-tile:active,.fr-pill:active,.fr-f:active{transform:scale(.985)}
+/* designed empty states, not blank space */
+.fr-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 18px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.55}
+.fr-empty::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.6}
