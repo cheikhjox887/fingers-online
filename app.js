@@ -14472,8 +14472,7 @@ window.PG = (function () {
       '<path d="' + ridgeFar + '" fill="#0a2118" opacity="0.9"/>' +
       '<path d="' + ridgeNear + '" fill="#07170f"/>' +
       '<rect x="0" y="' + (h * 0.605) + '" width="' + w + '" height="' + (h * 0.395) + '" fill="url(#fgSea)"/>' +
-      '<g opacity="0.9"><rect x="' + (moonX - w * 0.13) + '" y="' + (h * 0.605) + '" width="' + (w * 0.26) + '" height="' + (h * 0.34) + '" fill="url(#fgGlintX)"/>' +
-      '<rect x="' + (moonX - w * 0.055) + '" y="' + (h * 0.605) + '" width="' + (w * 0.11) + '" height="' + (h * 0.33) + '" fill="url(#fgGlint)"/></g>' +
+      '<rect x="' + (moonX - w * 0.15) + '" y="' + (h * 0.605) + '" width="' + (w * 0.30) + '" height="' + (h * 0.34) + '" fill="url(#fgGlintX)" opacity="0.55"/>' +
       raouche(w, h, { sea: sea }) +
       '<rect x="0" y="' + (h * 0.74) + '" width="' + w + '" height="' + (h * 0.26) + '" fill="url(#fgFoot)"/>' +
       '</svg>';
