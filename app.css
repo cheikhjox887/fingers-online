@@ -3830,3 +3830,10 @@ html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
 /* the plate sits further back: smaller in the frame, under a radial scrim, so it reads
    as the sea at night rather than a dark room */
 #fgScene::after{background:radial-gradient(92% 82% at 50% 42%,rgba(4,16,11,.58) 0%,rgba(4,16,11,.86) 62%,rgba(4,16,11,.95) 100%)!important}
+
+/* dusk, not a dark room: the plate keeps its colour, and the scrim is a cool wash
+   rather than a green blanket */
+#fgScene{background-color:#0a1620!important;background-image:url(/scene-raouche.jpg)!important;
+  background-position:50% 46%!important;background-size:cover!important}
+#fgScene::after{background:radial-gradient(95% 85% at 50% 44%,rgba(6,14,20,.42) 0%,rgba(6,14,20,.66) 58%,rgba(6,14,20,.86) 100%)!important}
+#dhPost{background-color:#0b1a24!important;border-color:rgba(217,180,91,.26)!important}
