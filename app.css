@@ -2927,3 +2927,28 @@ html[dir="rtl"] .dh-sec::after,html[dir="rtl"] .dp-sec::after{left:auto;right:0}
 @keyframes tileTurn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
 .sp-load span{font-size:12px;letter-spacing:.12em;text-transform:none;color:var(--ink-dim)}
 @media (prefers-reduced-motion: reduce){.sp-tile-core{animation:none}}
+
+/* house pass 2: the leftovers that still read violet, and the small marks */
+#dhCard .dh-game{background:none!important;border:0!important;padding:0!important;border-radius:0!important}
+#dhCard .dh-game:active{background:none!important}
+.dh-gline .dh-gt{color:var(--ink-dim)!important}
+.dh-gline .dh-gt.has{color:var(--green)!important}
+.fr-chev{color:var(--ink-dim)!important;opacity:.5}
+.fr-row.unread .fr-chev{color:var(--terra)!important;opacity:1}
+.fr-row.unread .fr-t i{color:var(--terra)}
+#ntMark{color:var(--green)!important}
+.dp-face{background:var(--raise)!important;box-shadow:inset 0 0 0 1px var(--line-2)!important}
+.dp-me::before,.dp-sheet::before,.dh-card::before{background:none!important}
+/* the arch frames a face, the way the window frames a room */
+.fr-av,.dh-av{border-radius:50% 50% 30% 30% / 46% 46% 22% 22%!important}
+.dp-face{border-radius:50% 50% 26% 26% / 44% 44% 18% 18%!important}
+.tp-pod .fr-av{border-radius:50% 50% 30% 30% / 46% 46% 22% 22%!important}
+/* the tile mark on a section rule, drawn small enough to read */
+.dh-sec::after,.dp-sec::after{
+  width:12px;height:12px;bottom:-6px;
+  background-size:12px 12px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23A9B3AA' stroke-opacity='.45' stroke-width='1.1'%3E%3Crect x='5.5' y='5.5' width='9' height='9'/%3E%3Crect x='5.5' y='5.5' width='9' height='9' transform='rotate(45 10 10)'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* the header of a pushed page carries the arch's line weight */
+.dp-h{border-bottom:1px solid var(--line)}
+.dp-h .dp-game{letter-spacing:.06em;text-transform:none}

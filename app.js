@@ -11914,7 +11914,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var nm = (window.S && S.name) || (document.getElementById('name') && document.getElementById('name').value) || '';
     nm = String(nm || '').trim();
     var nameEl = document.getElementById('dhName');
-    if (nameEl) nameEl.textContent = nm || ccT('Set your name', '\u062d\u0637 \u0627\u0633\u0645\u0643');
+    if (nameEl) nameEl.textContent = nm || ccT('Guest', '\u0632\u0627\u0626\u0631');
     var metaEl = document.getElementById('dhMeta');
     if (metaEl) metaEl.textContent = nm ? ccT('ready to play', '\u062c\u0627\u0647\u0632 \u0646\u0644\u0639\u0628') : ccT('tap to set your name', '\u062f\u0648\u0633 \u0648\u062d\u0637 \u0627\u0633\u0645\u0643');
     var av = document.getElementById('dhAv');
@@ -11987,6 +11987,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
             var g = el.getAttribute('data-tables');
             var n = TABLES.counts[g] || 0;
             el.textContent = n ? (n + (n === 1 ? ' table' : ' tables')) : ccT('no tables yet', '\u0645\u0627 \u0641\u064a \u0637\u0627\u0648\u0644\u0627\u062a');
+            el.classList.toggle('has', !!n);
           });
         }).catch(function () {});
     }
@@ -12706,7 +12707,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
 
     function initials(n) { return String(n || '?').trim().slice(0, 1).toUpperCase() || '?'; }
     function row(f) {
-      return '<div class="fr-row"><div class="fr-av">' + esc(initials(f.name)) + '</div>' +
+      return '<div class="fr-row' + (f.unread ? ' unread' : '') + '"><div class="fr-av">' + esc(initials(f.name)) + '</div>' +
         '<div class="fr-t"><b>' + esc(f.name || 'Player') + '</b><i>' + (f.unread ? 'New message' : 'Start conversation') + '</i></div>' +
         '<svg class="fr-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></div>';
     }
