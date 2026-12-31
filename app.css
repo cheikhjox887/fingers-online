@@ -2506,7 +2506,7 @@ body.dpopen #tbOpen{display:none}
 .dp-lock svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dp-lock.closed{color:#ffd166}
 /* home: Rooms and You live in the bottom bar, so the row beside Watch together drops them */
-#dhTRooms,#dhTMe{display:none!important}
+#dhTMe{display:none!important}
 #dhMore{display:flex!important;gap:10px}
 #dhMore #dhTWatch{flex:1 1 auto;width:100%}
 .dp-go.g2{background:rgba(255,255,255,.06);color:#f6f4ff;border:1px solid rgba(255,255,255,.12);box-shadow:none;font-weight:700}
