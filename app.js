@@ -12157,6 +12157,11 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     document.body.classList.toggle('dh-games', GV_ON);
     var gv = document.getElementById('dhGamesView');
     if (gv) gv.classList.toggle('hidden', !GV_ON);
+    // the games list is its own screen: the home's carousel, shortcuts and card step aside
+    ['dhCur', 'dhCar', 'dhShort', 'dhCard', 'dhPrize', 'dhMore', 'dhRoomsSec', 'dh-top'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.toggle('dh-home-only-hidden', GV_ON);
+    });
     var grid = document.getElementById('dhGvGrid');
     if (GV_ON && grid && !grid.firstChild) {
       var list = (typeof GP_GAMES !== 'undefined') ? GP_GAMES : [];

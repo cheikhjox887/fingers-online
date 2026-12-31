@@ -3598,3 +3598,5 @@ body.pgopen .dh-tabs{display:none}
 #dhMore{display:flex!important;gap:8px}
 #dhMore .dh-tile{height:70px;font-size:10.5px;padding:0 2px}
 #dhMore .dh-tile svg{width:20px;height:20px}
+/* the games list is a screen of its own: the home's own blocks step aside while it is open */
+.dh-home-only-hidden{display:none!important}
