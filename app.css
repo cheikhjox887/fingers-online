@@ -3077,3 +3077,6 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 /* the deck is a pile of our green backs, not two red ones peeking out */
 #ccDeckRow .lc-back.lc-pile{box-shadow:-6px -4px 0 -1px #1B2A24,-12px -8px 0 -2px #14201C,0 4px 10px rgba(0,0,0,.5)!important}
 #ccDraw .lc-back:before{background:radial-gradient(120% 80% at 20% 0%,rgba(237,230,214,.07),transparent 60%)!important}
+/* the card you can play lifts a little and wears green, not gold */
+#ccHand .lc.playable{box-shadow:0 10px 22px rgba(0,0,0,.55),0 0 0 2px var(--green)!important}
+#ccHand .lc.playable[data-lift]{filter:none}
