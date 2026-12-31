@@ -3394,7 +3394,7 @@ const STORE_CATS = [
   ] },
   { id: 'font', slot: 'font', name: 'Font colours', nameAr: 'ألوان الاسم', items: [
     { id: 'font-gold', name: 'Gold name', nameAr: 'اسم ذهبي', price: 250, value: '#e6c982' },
-    { id: 'font-mint', name: 'Mint name', nameAr: 'اسم نعنع', price: 250, value: '#9fe0c0' },
+    { id: 'font-mint', name: 'Mint name', nameAr: 'اسم نعنع', price: 150, value: '#9fe0c0' },
     { id: 'font-sky', name: 'Sky name', nameAr: 'اسم سماوي', price: 350, value: '#9fd0ff' },
     { id: 'font-rose', name: 'Rose name', nameAr: 'اسم وردي', price: 450, value: '#ffb3c8' },
     { id: 'font-sand', name: 'Sand name', nameAr: 'اسم رملي', price: 500, value: '#f0e0b8' }
