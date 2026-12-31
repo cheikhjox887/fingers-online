@@ -645,7 +645,7 @@ function ccState(room, pid) {
     colour: g.colour, dir: g.dir,
     top: top ? { c: top.c, v: top.v } : null,
     hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g, g.hands[me] || []) }; }),
-    counts: live.filter(function (id) { return !(room.players || []).some(function (p) { return p.id === id && p.watching; }); }).map(function (id) { return { id: id, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
+    counts: live.filter(function (id) { return !(room.players || []).some(function (p) { return p.id === id && p.watching; }); }).map(function (id) { return { id: id, bot: !!(room.players.filter(function (p) { return p.id === id; })[0] || {}).bot, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
     turnId: turnId, turnName: turnId ? ccName(room, turnId) : '', myTurn: turnId === me,
     called: !!g.called[me],
     mustCall: turnId === me && (g.hands[me] || []).length === 2 && !g.called[me],

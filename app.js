@@ -6222,7 +6222,7 @@ function renderCc(st) {
         backs += '<span class="lc-back" style="transform:translateX(-50%) rotate(' + a + 'deg) translateY(' + Math.abs(i - (n - 1) / 2) * 0.8 + 'px)"></span>';
       }
       return '<div class="opp' + (c.id === g.turnId && g.phase !== 'over' ? ' active' : '') + '" data-pid="' + c.id + '"><div class="oppfan">' + backs + '</div>' +
-        '<div class="oppname">' + escText(c.name) + '</div>' +
+        '<div class="oppname">' + escText(c.name) + (c.bot ? '<span class="botmk">BOT</span>' : '') + '</div>' +
         '<div class="oppn">' + c.n + (c.called ? ' \u00b7 called' : '') + '</div></div>';
     }).join('');
   }
@@ -6252,7 +6252,7 @@ function renderCc(st) {
       return '<div class="cc-ro ' + spots[i] + (on ? ' on' : '') + '" data-pid="' + f.id + '">' + pass +
         '<div class="fan">' + backs + '</div>' +
         '<div class="av">' + face + '<span class="tring"></span></div>' +
-        '<div class="nm">' + escText(f.name) + (on ? ' \u25cf' : '') + '</div>' +
+        '<div class="nm">' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
         '<div class="cn">' + f.n + (f.called ? ' \u00b7 LC' : '') + '</div></div>';
     }).join('');
   }
