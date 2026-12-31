@@ -66,3 +66,16 @@ create table if not exists transfer_codes (
   expires_at  timestamptz not null,
   used_at     timestamptz
 );
+
+-- tokens: earned by playing, spent on gifts. The balance is a column, every movement a row.
+alter table users add column if not exists tokens int not null default 0;
+create table if not exists token_ledger (
+  id          bigserial primary key,
+  user_id     uuid not null references users(id) on delete cascade,
+  delta       int not null,                    -- + earned, - spent
+  reason      text not null,                   -- finish | win | gift:<key>
+  game        text,
+  ref         text,                            -- the room code, or who the gift went to
+  created_at  timestamptz not null default now()
+);
+create index if not exists token_ledger_user on token_ledger(user_id, created_at desc);

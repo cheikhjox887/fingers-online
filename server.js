@@ -1994,7 +1994,11 @@ function scanWins() {
       if (WIN_SEEN.get(st) === w) continue;
       WIN_SEEN.set(st, w);
       const p = room.players.filter(function (x) { return x.id === w; })[0];
-      if (p) recordWin(room.game === 'ccp' ? 'cc' : room.game, p.name, p.id);
+      if (p) {
+        const fam = room.game === 'ccp' ? 'cc' : room.game;
+        recordWin(fam, p.name, p.id);
+        payGame(room, w, fam, room.code);
+      }
       break;
     }
   });
@@ -2200,6 +2204,49 @@ async function userFromToken(pool, tok) {
   if (!tok) return null;
   const r = await pool.query('select u.* from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()', [sha256(tok)]);
   return r.rows[0] || null;
+}
+
+// ---- tokens: earned by playing, spent on gifts. One ledger row per movement.
+const TOKEN_RULES = { finish: 5, win: 15 };
+const GIFT_PRICES = { manoushe: 20, knefeh: 25, tabbouleh: 30, cedar: 40, raouche: 50, baalbek: 60, taxi: 80, sticker: 100 };
+async function creditUser(pool, userId, delta, reason, game, ref) {
+  if (!userId || !delta) return null;
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    const u = delta > 0
+      ? await c.query('update users set tokens = tokens + $1 where id = $2 returning tokens', [delta, userId])
+      : await c.query('update users set tokens = tokens + $1 where id = $2 and tokens + $1 >= 0 returning tokens', [delta, userId]);
+    if (!u.rows.length) { await c.query('rollback'); return { short: true }; }
+    await c.query('insert into token_ledger (user_id, delta, reason, game, ref) values ($1,$2,$3,$4,$5)', [userId, delta, reason, game || null, ref || null]);
+    await c.query('commit');
+    return { tokens: u.rows[0].tokens };
+  } catch (e) {
+    try { await c.query('rollback'); } catch (e2) {}
+    console.log('tokens: could not move ' + delta + ' for ' + reason + ' - ' + String(e.message || e).slice(0, 160));
+    return null;
+  } finally { c.release(); }
+}
+// a finished game pays everyone at the table, and the winner a little more
+function payGame(room, winnerId, game, code) {
+  const pool = dbPool();
+  if (!pool) return;
+  const seen = [];
+  (room.players || []).forEach(function (pl) {
+    if (!pl || !pl.userId || seen.indexOf(pl.userId) > -1) return;
+    seen.push(pl.userId);
+    const won = pl.id === winnerId;
+    const delta = TOKEN_RULES.finish + (won ? TOKEN_RULES.win : 0);
+    creditUser(pool, pl.userId, delta, won ? 'win' : 'finish', game, code).catch(function () {});
+  });
+}
+// the seat remembers which account sat in it, so a finished game knows who to pay
+function bindSeat(req, player) {
+  try {
+    const pool = dbPool();
+    if (!pool || !player) return;
+    userFromToken(pool, (cookieOf(req) || tokenFrom(req))).then(function (u) { if (u) player.userId = u.id; }).catch(function () {});
+  } catch (e) {}
 }
 
 function pinHash(pin) {
@@ -3371,6 +3418,7 @@ const server = http.createServer(function (req, res) {
       }
       room.pinHash = isPublic ? null : pinHash(b.pin);
       room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Host', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: room.age === undefined ? null : room.age, age18: (room.age === undefined || room.age === null) ? null : room.age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      bindSeat(req, room.players[room.players.length - 1]);
       rooms.set(code, room);
       saveRooms();
       return json(res, 200, { code: code, playerId: id, token: id });
@@ -3432,6 +3480,7 @@ const server = http.createServer(function (req, res) {
       const id = crypto.randomUUID();
       if (String(b.lang || '').toLowerCase() === 'ar') room.lang = 'ar';
       room.players.push({ id: id, device: String(b.device || '').slice(0, 40), name: cleanName(b.name) || 'Player', avatar: cleanAvatar(b.avatar), photo: cleanPhoto(b.photo), answer: null, score: 0, have: 0, not: 0, connected: false, age: age, age18: age === null ? null : age >= 18, lang: String(b.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en' });
+      bindSeat(req, room.players[room.players.length - 1]);
       // a seat accepts the rules on the way in; a phone is asked to read them and tap agree
       if (TEST_MODE && b.botSeat) room.players[room.players.length - 1].agreedRules = room.rulesVersion || 1;
       if (room.game === 'odd') oddSync(room);
@@ -6158,6 +6207,38 @@ setInterval(function () {
       const cards = await pool.query('select count(*)::int as n from custom_cards where user_id = $1', [u.id]);
       return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob }, wins: wins.rows[0], cards: cards.rows[0].n });
     })();
+  }
+  if (p === '/api/tokens' && req.method === 'GET') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return (async function () {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const rows = await pool.query('select delta, reason, game, ref, created_at from token_ledger where user_id = $1 order by created_at desc limit 20', [u.id]);
+      return json(res, 200, { ok: true, tokens: u.tokens || 0, prices: GIFT_PRICES, earn: TOKEN_RULES, ledger: rows.rows });
+    })();
+  }
+  if (p === '/api/gift/send' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      try {
+        const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+        if (!u) return json(res, 401, { error: 'not signed in' });
+        const key = String(b.gift || '');
+        const price = GIFT_PRICES[key];
+        if (!price) return json(res, 400, { error: 'unknown gift' });
+        const to = String(b.to || '').slice(0, 40);
+        if (!to) return json(res, 400, { error: 'pick who it is for' });
+        if ((u.tokens || 0) < price) return json(res, 402, { error: 'not enough tokens', tokens: u.tokens || 0, price: price });
+        const out = await creditUser(pool, u.id, -price, 'gift:' + key, b.game || null, to);
+        if (!out) return json(res, 500, { error: 'could not send the gift' });
+        if (out.short) return json(res, 402, { error: 'not enough tokens', tokens: u.tokens || 0, price: price });
+        return json(res, 200, { ok: true, tokens: out.tokens, gift: key, price: price, to: to });
+      } catch (e) {
+        return json(res, 500, { error: 'could not send the gift', why: String(e.message || e).slice(0, 160) });
+      }
+    });
   }
   if (p === '/api/signout' && req.method === 'POST') {
     const pool = dbPool();
