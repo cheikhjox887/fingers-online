@@ -13904,6 +13904,8 @@ window.PG = (function () {
     titleEl.textContent = title;
     tailEl.textContent = '';
     body.innerHTML = '';
+    // every page wears a place of its own, the way the home and the game tiles do
+    try { if (window.FGSheetPlaceInto) window.FGSheetPlaceInto(body, name); } catch (e) {}
     body.scrollTop = 0;
     host.classList.remove('hidden');
     host.setAttribute('aria-hidden', 'false');
@@ -14823,4 +14825,77 @@ window.PG = (function () {
     window.FG_PLACE = p;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+
+/* ---- every sheet wears a place of its own ------------------------------------
+   The home carries a landmark behind the wordmark and each game tile wears a band
+   across its top. The other sheets were bare, so each one now opens on a real
+   Lebanese place that means something to what the sheet does: Clubs opens on
+   Batroun after dark, the Store on Hamra Street, the board on the citadel that
+   sits above the city, Rules on Nahr el-Kalb where the decrees were cut. The
+   photograph is the same band crop the tiles use, the name sits on it, and the
+   credit sits under it, because every one of these is somebody's licensed photo. */
+(function () {
+  var MAP = {
+    clubs: 'batroun', store: 'hamra', leaderboard: 'sanjil', rules: 'nahrelkalb',
+    rooms: 'jounieh', you: 'bcharri', profile: 'cedar', friends: 'amioun',
+    notifications: 'corniche', account: 'byblos', create: 'beiteddine', join: 'anjar'
+  };
+  // the sheets that are not PG pages: page id -> what the sheet is
+  var PAGES = {
+    roomsPage: 'rooms', mePage: 'you', profPage: 'profile', friendsPage: 'friends',
+    notifPage: 'notifications', authPage: 'account', createPage: 'create', joinPage: 'join'
+  };
+  var made = [];
+  function list() { return (window.FG_PLACES && window.FG_PLACES.length) ? window.FG_PLACES : []; }
+  function byId(id) { var L = list(); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return L[0] || null; }
+  function isAr() { try { return document.documentElement.getAttribute('lang') === 'ar' || document.body.getAttribute('data-lang') === 'ar'; } catch (e) { return false; } }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function fill(d, p) {
+    var ar = isAr();
+    var nm = (ar && p.ar) ? p.ar : p.en;
+    var cr = p.credit + (p.sa ? ' Cropped and graded, shared under the same licence.' : '');
+    d.setAttribute('data-place', p.id);
+    d.innerHTML = '<div class="dp-band-img" style="background-image:url(/band-' + p.id + '.jpg)">' +
+      '<b class="dp-band-n">' + esc(nm) + '</b></div>' +
+      '<i class="dp-band-c">' + esc(cr) + '</i>';
+  }
+  window.FGSheetPlace = function (key) {
+    var p = byId(MAP[key] || 'raouche') || byId('raouche');
+    var d = document.createElement('div');
+    d.className = 'dp-band';
+    d.setAttribute('data-key', key || '');
+    if (p) fill(d, p);
+    made.push(d);
+    return d;
+  };
+  window.FGSheetPlaceInto = function (el, key) {
+    if (!el || !el.insertBefore) return null;
+    var old = el.querySelector('.dp-band');
+    if (old && old.parentNode === el) old.parentNode.removeChild(old);
+    var d = window.FGSheetPlace(key);
+    el.insertBefore(d, el.firstChild);
+    return d;
+  };
+  function relabel() {
+    for (var i = made.length - 1; i >= 0; i--) {
+      var d = made[i];
+      if (!d.parentNode) { made.splice(i, 1); continue; }
+      var p = byId(MAP[d.getAttribute('data-key')] || 'raouche');
+      if (p) fill(d, p);
+    }
+  }
+  window.FGSheetPlaceRelabel = relabel;
+  function boot() {
+    Object.keys(PAGES).forEach(function (id) {
+      var page = document.getElementById(id);
+      if (!page) return;
+      var body = page.querySelector('.dp-body') || page;
+      window.FGSheetPlaceInto(body, PAGES[id]);
+    });
+    try {
+      new MutationObserver(relabel).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
