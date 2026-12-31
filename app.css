@@ -3080,3 +3080,44 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 /* the card you can play lifts a little and wears green, not gold */
 #ccHand .lc.playable{box-shadow:0 10px 22px rgba(0,0,0,.55),0 0 0 2px var(--green)!important}
 #ccHand .lc.playable[data-lift]{filter:none}
+
+/* ============================================================
+   NEW YEAR: the one moment a year. A night sky over the house,
+   the countdown inside the arch, the flag's own colours at zero.
+   ============================================================ */
+#nyMoment{position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(130% 60% at 50% 112%, rgba(201,169,97,.20), transparent 62%),
+    radial-gradient(90% 55% at 50% -10%, #17281F, #0A1210 72%);
+  opacity:1;transition:opacity .5s var(--ease)}
+#nyMoment.hidden{display:none}
+#nyMoment.out{opacity:0}
+#nymFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nym-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px}
+.nym-frame{position:relative;width:min(74vw,290px);aspect-ratio:.66;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(201,169,97,.38);
+  border-radius:50% 50% 8px 8px / 40% 40% 8px 8px;
+  background:linear-gradient(180deg,rgba(201,169,97,.07),rgba(201,169,97,0) 58%);
+  box-shadow:inset 0 0 60px rgba(201,169,97,.07)}
+.nym-frame::after{content:"";position:absolute;inset:9px;border:1px solid rgba(237,230,214,.07);
+  border-radius:50% 50% 4px 4px / 40% 40% 4px 4px;pointer-events:none}
+.nym-num{font-family:var(--kufi);font-size:104px;line-height:1;font-weight:600;color:var(--ink);
+  font-variant-numeric:tabular-nums;text-shadow:0 12px 40px rgba(0,0,0,.6)}
+.nym-num.tick{animation:nymTick 1s var(--ease) both}
+@keyframes nymTick{0%{opacity:0;transform:scale(1.28)}18%{opacity:1;transform:scale(1)}86%{opacity:1;transform:scale(1)}100%{opacity:.55;transform:scale(.97)}}
+.nym-zero{display:flex;flex-direction:column;align-items:center;gap:6px;animation:nymZero 700ms var(--ease) both}
+.nym-zero.hidden{display:none}
+@keyframes nymZero{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.nym-cedar{width:52px;height:64px}
+.nym-cedar path,.nym-cedar rect{fill:var(--gold)}
+.nym-zero b{font-family:var(--kufi);font-size:56px;font-weight:600;line-height:1;color:var(--gold);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.nym-zero i{font-style:normal;font-size:19px;color:var(--ink);font-family:"IBM Plex Sans Arabic",Rubik,sans-serif}
+.nym-sub{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim)}
+.nym-hint{font-size:12px;color:var(--ink-dim);letter-spacing:.02em;opacity:.75}
+.nym-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:14px;
+  border:1px solid var(--line-2);background:rgba(15,23,20,.6);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+@media (prefers-reduced-motion: reduce){
+  .nym-num.tick{animation:none}
+  #nymFx{display:none}
+}

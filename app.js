@@ -12993,3 +12993,123 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   sync();
 })();
+
+/* ================= New Year: the moment ================= */
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var box = $('nyMoment'), num = $('nymNum'), zero = $('nymZero'), fx = $('nymFx'), hint = $('nymHint');
+  if (!box) return;
+  var ctx = fx && fx.getContext ? fx.getContext('2d') : null;
+  var parts = [], raf = 0, ticker = 0, running = false, playedFor = 0;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the flag's own three colours, and the gold of the night
+  var COLOURS = ['#C9A961', '#C9A961', '#EDE6D6', '#7DB39B', '#D9735A', '#C9A961'];
+
+  function fit() {
+    if (!fx) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.width = Math.round(box.clientWidth * dpr);
+    fx.height = Math.round(box.clientHeight * dpr);
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function burst(n, fromTop) {
+    if (!ctx) return;
+    var w = box.clientWidth, h = box.clientHeight;
+    for (var i = 0; i < n; i++) {
+      var side = Math.random();
+      var x = fromTop ? w * (0.18 + Math.random() * 0.64) : (side < .5 ? w * .06 : w * .94);
+      var y = fromTop ? h * (0.16 + Math.random() * 0.12) : h * (0.45 + Math.random() * 0.35);
+      var ang = fromTop ? Math.PI / 2 + (Math.random() - .5) * 2.4 : (side < .5 ? -0.5 : Math.PI + 0.5) + (Math.random() - .5);
+      var sp = 2.2 + Math.random() * 6.4;
+      parts.push({
+        x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - (fromTop ? 0 : 3.4),
+        g: 0.055 + Math.random() * 0.05, life: 1, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .3,
+        w: 3 + Math.random() * 5, h: 2 + Math.random() * 3, c: COLOURS[(Math.random() * COLOURS.length) | 0]
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  function loop() {
+    raf = 0;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, box.clientWidth, box.clientHeight);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.vy += p.g; p.vx *= .992; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= 0.0055;
+      if (p.life <= 0 || p.y > box.clientHeight + 40) { parts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (parts.length) raf = requestAnimationFrame(loop);
+  }
+  function stop() {
+    parts.length = 0;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (ctx) ctx.clearRect(0, 0, box.clientWidth, box.clientHeight);
+  }
+  function close() {
+    box.classList.add('out');
+    setTimeout(function () { box.classList.add('hidden'); box.classList.remove('out'); stop(); running = false; }, 520);
+  }
+  function play(seconds) {
+    if (running) return;
+    running = true;
+    seconds = Math.max(1, Math.round(seconds || 10));
+    zero.classList.add('hidden');
+    num.classList.remove('hidden');
+    num.textContent = String(seconds);
+    hint.textContent = seconds > 10 ? 'countdown' : 'the last seconds of the year';
+    box.classList.remove('hidden', 'out');
+    fit();
+    var left = seconds;
+    num.classList.remove('tick');
+    void num.offsetWidth;
+    num.classList.add('tick');
+    clearInterval(ticker);
+    ticker = setInterval(function () {
+      left--;
+      if (left > 0) {
+        num.textContent = String(left);
+        num.classList.remove('tick');
+        void num.offsetWidth;
+        num.classList.add('tick');
+        if (left <= 3 && !reduced) burst(26, true);
+        return;
+      }
+      clearInterval(ticker);
+      num.classList.add('hidden');
+      zero.classList.remove('hidden');
+      hint.textContent = 'كل سنة وانت سالم';
+      if (!reduced) {
+        burst(120, true);
+        setTimeout(function () { burst(70); }, 220);
+        setTimeout(function () { burst(70); }, 520);
+        setTimeout(function () { burst(50, true); }, 900);
+      }
+      setTimeout(close, 7200);
+    }, 1000);
+  }
+  window.NY = { play: play, close: close };
+  var x = $('nymClose');
+  if (x) x.onclick = close;
+  // midnight: the last ten seconds arrive on their own
+  setInterval(function () {
+    if (running) return;
+    var now = new Date();
+    var y = now.getFullYear();
+    var t = new Date(y + 1, 0, 1).getTime();
+    var ms = t - now.getTime();
+    if (ms > 0 && ms <= 10500) play(Math.ceil(ms / 1000));
+  }, 500);
+  // and the banner is the way to see it before then
+  var banner = $('dhBanner');
+  if (banner) banner.addEventListener('click', function () {
+    var now = new Date();
+    var t = new Date(now.getFullYear() + 1, 0, 1).getTime();
+    if (t - now.getTime() < 86400000 * 7) play(10);
+  });
+})();
