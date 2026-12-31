@@ -3771,3 +3771,8 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-slide .dh-bn-l span{display:block!important;margin-top:3px!important}
 .dh-slide .dh-bn-r em,.dh-slide .dh-bn-r i{display:inline!important}
 .dh-slide .dh-bn-r{justify-content:flex-start!important;text-align:left!important}
+
+/* the number and its label sit on one line, left, inside the same surface */
+.dh-slide .dh-bn-r{display:block!important;text-align:left!important;justify-content:flex-start!important}
+.dh-slide .dh-bn-r em{display:inline!important;text-align:left!important;margin-right:7px!important}
+.dh-slide .dh-bn-r i{display:inline!important;text-align:left!important}
