@@ -12281,7 +12281,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   // Quick match is the quick match, Room opens the room and join screens.
   (function homeMenuBoot() {
     function menuOn(on) { document.body.classList.toggle('homemenu', !!on); }
-    if (!document.body.classList.contains('gameroom')) menuOn(true);
+    // OFF until the real home container is confirmed: turning this on blanked the home,
+    // so the menu is left out of the boot path rather than shipped broken.
+    // if (!document.body.classList.contains('gameroom')) menuOn(true);
     var g = document.getElementById('hmGames');
     if (g) g.onclick = function () { menuOn(false); try { showLegacy(false); } catch (e) {} try { gamesView(true); } catch (e) {} try { window.scrollTo({ top: 0 }); } catch (e) {} };
     var q = document.getElementById('hmQuick');
