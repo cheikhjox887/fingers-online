@@ -13343,14 +13343,15 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       var p = null;
       for (var i = 0; i < list.length; i++) if (list[i].id === pid) p = list[i];
       if (!p) return;
-      el('pfName').textContent = p.name || 'Player';
-      el('pfRole').textContent = (list[0] && list[0].id === pid) ? 'host of this room' : 'in this room';
+      // the page must open even if one of its labels is not on this build
+      var nmEl = el('pfName'); if (nmEl) nmEl.textContent = p.name || 'Player';
+      var roleEl = el('pfRole'); if (roleEl) roleEl.textContent = (list[0] && list[0].id === pid) ? 'host of this room' : 'in this room';
       var face = el('pfFace');
       try { face.innerHTML = (typeof avatarImg === 'function') ? avatarImg({ id: p.id, name: p.name, photo: p.photo, colour: p.colour }) : ''; } catch (e) { face.innerHTML = ''; }
       var faceImg = face.querySelector('.av3d'); if (faceImg) { faceImg.removeAttribute('onclick'); faceImg.style.cursor = 'default'; }
-      el('pfWeek').textContent = '0';
-      el('pfTotal').textContent = '0';
-      el('pfGames').textContent = 'Loading their wins…';
+      if (el('pfWeek')) el('pfWeek').textContent = '0';
+      if (el('pfTotal')) el('pfTotal').textContent = '0';
+      if (el('pfGames')) el('pfGames').textContent = 'Loading their wins…';
       fetch('/api/my-wins?pid=' + encodeURIComponent(p.id) + '&name=' + encodeURIComponent(p.name || ''), { headers: { 'cache-control': 'no-cache' } })
         .then(function (r) { return r.json(); }).then(function (d) {
           el('pfWeek').textContent = String((d && d.week) || 0);
