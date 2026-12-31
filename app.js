@@ -12789,6 +12789,10 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     el('ntMark').onclick = function () { saveRequests([]); paintNotif(); };
     el('ntBack').onclick = el('ntClose').onclick = function () { np.classList.add('hidden'); document.body.classList.remove('dpopen'); };
 
+    var inv = document.getElementById('dhInvite');
+    if (inv) inv.onclick = function () { window.dhOpenFriends(); };
+    var bell = document.getElementById('dhBell');
+    if (bell) bell.onclick = function () { window.dhOpenNotif(); };
     window.dhOpenFriends = function () {
       fp.classList.remove('hidden'); document.body.classList.add('dpopen');
       paintFriends();
