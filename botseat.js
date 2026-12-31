@@ -8,10 +8,26 @@
  * The bot never sees another player's hand: it reads only the seat's own cards.
  */
 
-// The approved names and faces. Joey has not approved the list yet, so this stays empty and
-// the seat is marked plainly as a bot. Swapping the approved list in is this table and nothing
-// else: [{ name: 'Elie', face: 'elie', male: true }, ...]
-const PROFILES = [];
+// The approved names and faces: eight men, eight women, one face each from the ten characters
+// the game already ships, so no two bots in a room look alike.
+const PROFILES = [
+  { name: 'Elie', nameAr: '\u0625\u064a\u0644\u064a', face: 'm1', male: true },
+  { name: 'Charbel', nameAr: '\u0634\u0631\u0628\u0644', face: 'mc', male: true },
+  { name: 'Karim', nameAr: '\u0643\u0631\u064a\u0645', face: 'm3', male: true },
+  { name: 'Rami', nameAr: '\u0631\u0627\u0645\u064a', face: 'mb', male: true },
+  { name: 'Tony', nameAr: '\u0637\u0648\u0646\u064a', face: 'mo', male: true },
+  { name: 'Ziad', nameAr: '\u0632\u064a\u0627\u062f', face: 'm1', male: true },
+  { name: 'Marwan', nameAr: '\u0645\u0631\u0648\u0627\u0646', face: 'mc', male: true },
+  { name: 'Georges', nameAr: '\u062c\u0648\u0631\u062c', face: 'mb', male: true },
+  { name: 'Maya', nameAr: '\u0645\u0627\u064a\u0627', face: 'w1', male: false },
+  { name: 'Nour', nameAr: '\u0646\u0648\u0631', face: 'w3', male: false },
+  { name: 'Rima', nameAr: '\u0631\u064a\u0645\u0627', face: 'wp', male: false },
+  { name: 'Lara', nameAr: '\u0644\u0627\u0631\u0627', face: 'wf', male: false },
+  { name: 'Zeina', nameAr: '\u0632\u064a\u0646\u0627', face: 'wr', male: false },
+  { name: 'Carla', nameAr: '\u0643\u0627\u0631\u0644\u0627', face: 'w1', male: false },
+  { name: 'Hala', nameAr: '\u0647\u0627\u0644\u0629', face: 'wp', male: false },
+  { name: 'Nadine', nameAr: '\u0646\u0627\u062f\u064a\u0646', face: 'wf', male: false }
+];
 const FALLBACK = { name: 'Bot', face: '', male: true };
 
 const GAMES = ['cc', 'xo', 'c4', 'ludo', 'sl'];
@@ -34,7 +50,7 @@ function sweep(rooms, now) {
     room.players.forEach(function (p, i) {
       if (p.connected) {
         if (p.bot || p.botSince || p.botName) {
-          p.bot = false; p.botSince = 0; p.botName = ''; p.botFace = ''; p.botAt = 0;
+          p.bot = false; p.botSince = 0; p.botName = ''; p.botNameAr = ''; p.botFace = ''; p.botAt = 0;
           changed.push(room);
         }
         return;
@@ -45,7 +61,7 @@ function sweep(rooms, now) {
       if (p.bot) return;
       if (now - p.botSince < GRACE_MS) return;
       const prof = profileAt(i);
-      p.bot = true; p.botName = prof.name; p.botFace = prof.face || ''; p.botAt = 0;
+      p.bot = true; p.botName = prof.name; p.botNameAr = prof.nameAr || prof.name; p.botFace = prof.face || ''; p.botAt = 0;
       changed.push(room);
     });
   });

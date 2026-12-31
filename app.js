@@ -98,7 +98,32 @@ function defAvatar(ring) {
 // pre-rendered 3D characters (Mixamo rigs rendered to sprites): a few KB each instead of a model
 var AV_CHARS = ['w1','w3','wp','wf','wr','m1','m3','mc','mb','mo'];
 var AV_ANGLES = ['front', 'left', 'right'];
+// a seat held by a bot wears the bot's own name and face, never the face of the player who left
+function nameBotSeats(st) {
+  if (!st) return;
+  var done = [];
+  function fix(list) {
+    if (!list || !list.length) return;
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p || !p.bot || done.indexOf(p) > -1) continue;
+      done.push(p);
+      if (p.botName) p.name = (LANG === 'ar' && p.botNameAr) ? p.botNameAr : p.botName;
+      p.photo = null;
+      if (p.botFace) p.face = p.botFace;
+    }
+  }
+  fix(st.players);
+  ['cc', 'ludo', 'sl', 'c4', 'xo'].forEach(function (k) {
+    var g = st[k];
+    if (!g) return;
+    fix(g.counts); fix(g.seats); fix(g.players); fix(g.tokens);
+  });
+}
+
 function avChar(p) {
+  // a bot asks for its own face
+  if (p && p.face && AV_CHARS.indexOf(String(p.face)) > -1) return { char: String(p.face), angle: '' };
   var st = (typeof S !== 'undefined' && S.state) ? S.state : null;
   var list = st && st.players ? st.players : null;
   var seat = -1;
@@ -803,6 +828,7 @@ function render(st) {
   }
   if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
+  try { nameBotSeats(st); } catch (e) {}
   try { if (window.WHORENDER) window.WHORENDER(); } catch (e) {}
   try { customReviewSync(st); } catch (e) {}
   try { if (window.SP) { window.SP.step(94); window.SP.leave(); } } catch (e) {}
@@ -6316,7 +6342,7 @@ function renderCc(st) {
     ringOpp.innerHTML = foes.map(function (f, i) {
       var pl = (st.players || []).filter(function (x) { return x.id === f.id; })[0] || {};
       var face = '';
-      try { face = avatarImg({ id: f.id, name: pl.name || f.name, photo: pl.photo, colour: (f.seatColour || pl.seatColour) || pl.colour, have: pl.have }); }
+      try { face = avatarImg({ id: f.id, name: pl.name || f.name, photo: pl.photo, colour: (f.seatColour || pl.seatColour) || pl.colour, have: pl.have, face: f.botFace || pl.botFace }); }
       catch (e) { face = '<span class="in">' + escText((f.name || '?').slice(0, 1).toUpperCase()) + '</span>'; }
       var n = Math.min(f.n || 0, 4), backs = '';
       for (var k = 0; k < n; k++) {

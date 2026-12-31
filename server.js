@@ -646,7 +646,7 @@ function ccState(room, pid) {
     top: top ? { c: top.c, v: top.v } : null,
     hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g, g.hands[me] || []) }; }),
     counts: live.filter(function (id) { return !(room.players || []).some(function (p) { return p.id === id && p.watching; }); }).map(function (id) { const pl0 = room.players.filter(function (p) { return p.id === id; })[0] || {};
-      return { id: id, bot: !!pl0.bot, seatColour: pl0.seatColour || '', nameColour: pl0.nameColour || '', tableSkin: pl0.tableSkin || '', name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
+      return { id: id, bot: !!pl0.bot, botName: pl0.botName || '', botNameAr: pl0.botNameAr || '', botFace: pl0.botFace || '', seatColour: pl0.seatColour || '', nameColour: pl0.nameColour || '', tableSkin: pl0.tableSkin || '', name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
     turnId: turnId, turnName: turnId ? ccName(room, turnId) : '', myTurn: turnId === me,
     called: !!g.called[me],
     mustCall: turnId === me && (g.hands[me] || []).length === 2 && !g.called[me],
@@ -810,7 +810,7 @@ function ludoState(room, pid) {
     for (let i = 0; i < 4; i++) if (ludoCanMove(g, me, i, seats)) moves.push(i);
   }
   return {
-    seats: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!px.bot, seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '', home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
+    seats: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!px.bot, botName: px.botName || '', botNameAr: px.botNameAr || '', botFace: px.botFace || '', seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '', home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
     tokens: tokens,
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
@@ -869,7 +869,7 @@ function slState(room, pid) {
   const nameOf = function (id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
   const turnSeat = seats[g.turn] || null;
   return {
-    players: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, pos: s.pos, bot: !!px.bot, seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '' }; }),
+    players: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, pos: s.pos, bot: !!px.bot, botName: px.botName || '', botNameAr: px.botNameAr || '', botFace: px.botFace || '', seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '' }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -948,7 +948,7 @@ function c4State(room, pid) {
   const turnSeat = seats[g.turn] || null;
   return {
     board: g.board,
-    seats: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!px.bot, seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '' }; }),
+    seats: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!px.bot, botName: px.botName || '', botNameAr: px.botNameAr || '', botFace: px.botFace || '', seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '' }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -3631,7 +3631,7 @@ const server = http.createServer(function (req, res) {
       code: room.code,
       deck: room.deck,
       index: room.index,
-      players: room.players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0, connected: !!p.connected, bot: !!p.bot, botName: p.botName || '', botSince: p.botSince || 0 }; }),
+      players: room.players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0, connected: !!p.connected, bot: !!p.bot, botName: p.botName || '', botNameAr: p.botNameAr || '', botFace: p.botFace || '', botSince: p.botSince || 0 }; }),
       chat: room.chat || [],
       mode: room.mode || 'fingers',
       lang: room.lang || 'en',
@@ -3737,7 +3737,7 @@ const server = http.createServer(function (req, res) {
     res.write('retry: 2000\n\n');
     me.conns = (me.conns || 0) + 1;
     me.connected = true;
-    if (me.bot || me.botSince || me.botName) { me.bot = false; me.botSince = 0; me.botName = ''; me.botFace = ''; me.botAt = 0; }
+    if (me.bot || me.botSince || me.botName) { me.bot = false; me.botSince = 0; me.botName = ''; me.botNameAr = ''; me.botFace = ''; me.botAt = 0; }
     // what this phone wears comes from its account, so a seat colour is there next time
     try {
       const poolL = dbPool();
