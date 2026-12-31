@@ -3633,3 +3633,9 @@ body.inroom #ludoView,body.gameroom #ludoView{justify-content:center!important}
 
 /* lobby: the waiting card takes the free space around it instead of pooling it at the bottom */
 #roomView > #waitCard:not(.hidden){margin-top:auto;margin-bottom:auto}
+
+/* the last row of a board screen clears the chat button instead of sliding under it */
+body.inroom #slView,body.gameroom #slView,
+body.inroom #ludoView,body.gameroom #ludoView,
+body.inroom #xoView,body.gameroom #xoView,
+body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
