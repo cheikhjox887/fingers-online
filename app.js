@@ -14494,3 +14494,26 @@ window.PG = (function () {
   function boot() { paint('home'); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* the line under the wordmark, in both languages */
+(function () {
+  var EN = 'Lebanese Game Night', AR = 'فينغرون · سهرتنا اللبنانية';
+  function setTag() {
+    var el = document.getElementById('brandTag'); if (!el) return;
+    var lang = 'en';
+    try { lang = localStorage.getItem('fingers-lang') || document.documentElement.lang || 'en'; } catch (e) {}
+    var ar = /^ar/i.test(String(lang));
+    el.textContent = ar ? AR : EN;
+    el.setAttribute('lang', ar ? 'ar' : 'en');
+    el.setAttribute('dir', ar ? 'rtl' : 'ltr');
+  }
+  window.fgBrandTag = setTag;
+  function boot() {
+    setTag();
+    var b = document.getElementById('dh-lang');
+    if (b) b.addEventListener('click', function () { setTimeout(setTag, 60); setTimeout(setTag, 400); });
+    var b2 = document.getElementById('langBtn');
+    if (b2) b2.addEventListener('click', function () { setTimeout(setTag, 60); setTimeout(setTag, 400); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
