@@ -3837,3 +3837,40 @@ html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
   background-position:50% 46%!important;background-size:cover!important}
 #fgScene::after{background:radial-gradient(95% 85% at 50% 44%,rgba(6,14,20,.42) 0%,rgba(6,14,20,.66) 58%,rgba(6,14,20,.86) 100%)!important}
 #dhPost{background-color:#0b1a24!important;border-color:rgba(217,180,91,.26)!important}
+
+/* ---- the place gives the page its colour.
+   Each place brings its own palette, taken from the real place. The accent is a thin
+   layer over a dark base: the raised button, the active tab, the level bar, the small
+   highlights, the dot under the carousel. Everything else keeps our ink and stone. ---- */
+body{--place-a:#e9a95a;--place-b:#2f9e91;--place-glow:rgba(233,169,90,.35)}
+body[data-place="cedars"]{--place-a:#cfe4f4;--place-b:#7fb2da;--place-glow:rgba(190,220,244,.35)}
+body[data-place="raouche"]{--place-a:#e9a95a;--place-b:#2f9e91;--place-glow:rgba(233,169,90,.35)}
+
+.dh-tab.on{color:var(--place-a)!important}
+.dh-orb{background:linear-gradient(160deg,var(--place-b),#0b3d2b)!important;
+  box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 0 1px var(--place-a),0 0 0 5px rgba(6,17,12,.9)!important}
+.dh-orb svg{stroke:#f7f2e6!important}
+.dh-lvl i{background:linear-gradient(90deg,var(--place-b),var(--place-a))!important}
+.dh-lvlp{color:var(--place-a)!important}
+.dh-car .dh-dots i.on{background:var(--place-a)!important}
+.dh-shield,.dh-chead .dh-shield{color:var(--place-a)!important}
+.dh-tag,.dh-bn-r em{color:var(--place-a)!important}
+.dh-card{border-color:rgba(233,169,90,.18)}
+
+/* the plates, one per place */
+body[data-place="raouche"] #fgScene{background-image:url(/scene-raouche.jpg)!important}
+body[data-place="cedars"] #fgScene{background-image:url(/scene-cedars.jpg)!important}
+body[data-place="raouche"] #dhPost{background-image:url(/band-raouche.jpg)!important}
+body[data-place="cedars"] #dhPost{background-image:url(/band-cedars.jpg)!important}
+
+/* ---- movement, slow enough that nobody sees it start, and free on a phone:
+   transform and opacity only, no filters, no repaints of the photo */
+@keyframes placeDrift{0%{transform:scale(1.03) translate3d(0,0,0)}50%{transform:scale(1.06) translate3d(-1.1%,-.7%,0)}100%{transform:scale(1.03) translate3d(0,0,0)}}
+@keyframes placeGlow{0%,100%{opacity:.55}50%{opacity:.85}}
+@keyframes placeBreathe{0%,100%{opacity:.92}50%{opacity:1}}
+#fgScene{animation:placeDrift 72s ease-in-out infinite;will-change:transform}
+#fgScene::after{animation:placeGlow 18s ease-in-out infinite}
+#dhPost{animation:placeBreathe 14s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){
+  #fgScene,#fgScene::after,#dhPost{animation:none!important}
+}

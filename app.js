@@ -14642,3 +14642,17 @@ window.PG = (function () {
   function boot() { draw(); setTimeout(draw, 1200); setTimeout(draw, 3000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* the place the page is wearing: Raouche unless the link says otherwise */
+(function () {
+  function setPlace() {
+    var p = 'raouche';
+    try {
+      var q = new URLSearchParams(location.search).get('place');
+      if (q && /^[a-z0-9-]{3,24}$/.test(q)) p = q;
+      else { var saved = localStorage.getItem('fingers-place'); if (saved && /^[a-z0-9-]{3,24}$/.test(saved)) p = saved; }
+    } catch (e) {}
+    document.body.setAttribute('data-place', p);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setPlace); else setPlace();
+})();
