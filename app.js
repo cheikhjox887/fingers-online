@@ -12293,6 +12293,44 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var p = document.getElementById('hmProfile');
     if (p) p.onclick = function () { try { if (window.dhOpenMe) return window.dhOpenMe(); } catch (e) {} var c = document.getElementById('dhChip'); if (c) c.click(); };
   })();
+  // ---- the home's new pieces: tokens, the five shortcuts, the open-rooms strip
+  (function homeExtras() {
+    function el(id) { return document.getElementById(id); }
+    // tokens: the one currency that exists today
+    fetch('/api/tokens', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { var n = el('dhTokN'); if (n && j && typeof j.tokens === 'number') n.textContent = Number(j.tokens).toLocaleString(); })
+      .catch(function () {});
+    var sRecap = el('dhSRecap'), sCount = el('dhSCount'), sLive = el('dhSLive'), sTop = el('dhSTop'), sInv = el('dhSInvite');
+    if (sRecap) sRecap.onclick = function () { try { if (window.dhOpenMe) return window.dhOpenMe(); } catch (e) {} var c = el('dhChip'); if (c) c.click(); };
+    if (sCount) sCount.onclick = function () { var b = el('dhBanner'); if (b && !b.classList.contains('hidden')) { try { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
+    if (sLive) sLive.onclick = function () { var w = el('dhStripWrap'); if (w) { try { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
+    if (sTop) sTop.onclick = function () { var tp = el('topPage'); if (tp) { tp.classList.remove('hidden'); var b = el('tpWeek'); if (b) b.click(); } };
+    if (sInv) sInv.onclick = function () { var h = el('homeShare'); if (h) h.click(); };
+    // the strip: open public rooms, newest count first, a tap joins by code
+    var strip = el('dhStrip'), wrap = el('dhStripWrap'), note = el('dhStripNote');
+    function render(rooms) {
+      if (!strip) return;
+      var open = (rooms || []).filter(function (r) { return r && r.players > 0; });
+      if (wrap) wrap.classList.toggle('hidden', !open.length);
+      if (note) note.textContent = open.length ? (open.length + ' open') : '';
+      strip.innerHTML = open.slice(0, 12).map(function (r) {
+        var cap = (window.SEATS_HINT && window.SEATS_HINT[r.game]) || 12;
+        var left = Math.max(0, cap - r.players);
+        return '<button class="rw" type="button" data-code="' + r.code + '"><span><b>' + (r.name || 'Room') + '</b>' +
+          '<i>' + (r.gameLabel || r.game || '') + ' · ' + r.players + ' in</i></span>' +
+          '<span class="seats"><span class="dot"></span>' + (left > 0 ? (left + ' seat' + (left === 1 ? '' : 's') + ' free') : 'full') + '</span></button>';
+      }).join('');
+    }
+    if (strip) strip.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.rw') : null; if (!b) return;
+      var code = b.getAttribute('data-code'); if (!code) return;
+      var cf = el('code'); if (cf) cf.value = code;
+      var jb = el('joinBtn'); if (jb) { jb.click(); }
+    });
+    function loadStrip() { fetch('/api/public', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.json(); }).then(function (j) { render(j && j.rooms); }).catch(function () { render([]); }); }
+    loadStrip();
+    setInterval(loadStrip, 20000);
+  })();
   var quick = document.getElementById('dhQuick');
   if (quick) quick.onclick = function () {
     var nf = document.getElementById('name');

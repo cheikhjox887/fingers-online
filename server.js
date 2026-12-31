@@ -6202,14 +6202,15 @@ setInterval(function () {
     let match = null;
     let best = -1;
     rooms.forEach(function (r) {
-      if (r.kind !== 'game' || !r.public) return;
+      if (r.kind === 'watch' || r.game === 'watch' || !r.public) return;
       const on = r.players.filter(function (x) { return x.connected; }).length;
       if (!on) return;
       const g = r.game || 'nhie';
       counts[g] = (counts[g] || 0) + 1;
       if (!want || g !== want || r.started) return;
-      const cap = g === 'escape' ? 2 : 12;
+      const cap = seatCap(g);
       if (on >= cap) return;
+      if (r.started && on >= cap) return;
       if (on > best) { best = on; match = r.code; }
     });
     return json(res, 200, { ok: true, counts: counts, match: match });
@@ -6406,7 +6407,7 @@ setInterval(function () {
       // a private room stays listed, with a lock: the PIN is what keeps people out
       // (Joey's call: a locked room is visible, the code and the PIN get you in)
       // watch rooms are their own thing and are listed on their own screen
-      if (r.kind !== 'game') return;
+      if (r.kind === 'watch' || r.game === 'watch') return;
       list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false, hasPin: !!r.pinHash });
     });
     list.sort(function (a, b) { return b.players - a.players; });
