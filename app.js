@@ -11861,14 +11861,17 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     // faster than the bar, the screen waits so the fade starts at least 1.2s after first paint.
     // snap the line home and light the two earlier windows now; the last window gets its own beat
     // so the three still read one after another even when the app comes up in one jump
-    paint(100);
+    // the bar goes home now; the third window is held back one beat so it is seen last
+    paint(99);
     SP.gone = true;
+    var bar = document.getElementById('spBar');
+    if (bar) bar.style.width = '100%';
     var since = nowMs() - T0;
     var wait = Math.max(500, Math.max(0, 1200 - since) + 120);
     var last = document.getElementById('spLit3');
     if (last && last.getAttribute('opacity') !== '1') {
-      setTimeout(function () { last.setAttribute('opacity', '1'); }, 220);
-      wait += 220;
+      setTimeout(function () { last.setAttribute('opacity', '1'); }, 260);
+      wait += 260;
     }
     setTimeout(leave2, wait);
   }
