@@ -5471,7 +5471,7 @@ function renderXo(st) {
   $('xoLine').textContent = x.done
     ? (x.winner === 'draw' ? 'Nobody won. The board ran out.' : (x.winner === x.mark ? 'You won.' : 'Your partner won.'))
     : (x.myPick != null ? (x.oppPicked ? ccT('Revealing…', 'عم نكشف…') : ccT('Picked. Waiting for them…', 'اخترت. ناطرينو…')) : ccT('Tap a square. You both pick at once.', 'اضغط ع مربع. انتو التنين بتختاروا بنفس الوقت.'));
-  $('xoSub').textContent = x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.');
+  $('xoSub').textContent = (x.twoPlayers ? ccT('You are ', 'انت ') + x.mark + ccT(' · they are ', ' · وهو ') + x.oppMark : ccT('Waiting for a second player.', 'ناطرين لاعب تاني.')) + (x.oppBot ? ccT(' · BOT', ' · بوت') : '');
   var end = $('xoEnd');
   end.classList.toggle('hidden', !x.done);
   if (x.done) {
@@ -8275,7 +8275,7 @@ function renderC4(st) {
       : ccT('Full board, nobody got four. A draw.', 'اللوحة امتلت، وما حدا عمل أربعة. تعادل.'))
     : (mine ? ccT('Tap a column to drop your disc.', 'دوس ع عمود تا تنزّل قرصك.') : ccT('Waiting for ' + g.turnName + '.', 'ناطرين ' + g.turnName + '.'));
   $('c4Scores').innerHTML = (g.seats || []).map(function (s) {
-    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + C4_C[s.colour] + ';display:inline-block"></span><span>' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span></div>';
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + C4_C[s.colour] + ';display:inline-block"></span><span>' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.bot ? '<span class="botmk">BOT</span>' : '') + '</span></div>';
   }).join('');
   if (g.phase === 'over' && !c4WasOver) { c4WasOver = true; if (g.winner && g.winner !== S.playerId) Sfx.lose(); else celebrate(); }
   if (g.phase !== 'over') c4WasOver = false;
@@ -8510,7 +8510,7 @@ function renderSl(st) {
     : (mine ? ccT('Roll the die. Ladders take you up, snakes take you down, and overshooting 100 bounces you back.', '\u0627\u0631\u0645\u064a \u0627\u0644\u0632\u0647\u0631. \u0627\u0644\u0633\u0644\u0627\u0644\u0645 \u0628\u062a\u0637\u0644\u0651\u0639\u0643 \u0641\u0648\u0642\u060c \u0648\u0627\u0644\u062d\u064a\u0627\u062a \u0628\u062a\u0646\u0632\u0651\u0644\u0643 \u062a\u062d\u062a\u060c \u0648\u0625\u0630\u0627 \u0632\u0627\u062f \u0639\u0646 \u0661\u0660\u0660 \u0628\u062a\u0631\u062c\u0639 \u0644\u0648\u0631\u0627.') : ccT('Waiting for ' + g.turnName + '.', '\u0646\u0627\u0637\u0631\u064a\u0646 ' + g.turnName + '.'))
       + (last && last.move === 'ladder' ? ccT(' Someone climbed a ladder.', ' \u062d\u062f\u0627 \u0637\u0644\u0639 \u0633\u0644\u0645.') : last && last.move === 'snake' ? ccT(' Someone slid down a snake.', ' \u062d\u062f\u0627 \u0646\u0632\u0644 \u062d\u064a\u0651\u0629.') : '');
   $('slScores').innerHTML = (g.players || []).map(function (p) {
-    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + SL_C[p.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(p.name) + (p.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + (p.pos || 0) + '</span></div>';
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + SL_C[p.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(p.name) + (p.pid === S.playerId ? ' (you)' : '') + (p.bot ? '<span class="botmk">BOT</span>' : '') + '</span><span style="color:#ffd166;font-weight:800">' + (p.pos || 0) + '</span></div>';
   }).join('');
   $('slRoll').disabled = !(mine && g.phase !== 'over');
   $('slRoll').textContent = g.phase === 'over' ? ccT('New game', '\u0644\u0639\u0628\u0629 \u062c\u062f\u064a\u062f\u0629') : (mine ? ccT('Roll the die', '\u0627\u0631\u0645\u064a \u0627\u0644\u0632\u0647\u0631') : ccT('Waiting…', '\u0646\u0627\u0637\u0631\u2026'));
@@ -8772,7 +8772,7 @@ function renderLudo(st) {
           : ccT('Nothing can move this turn. The turn passes.', 'ما في شي يتحرك هالدور. الدور بيمشي ع غيرك.')))
       : 'Waiting for ' + (g.turnName || 'the next player') + '.';
   $('ludoScores').innerHTML = (g.seats || []).map(function (s) {
-    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + LUDO_C[s.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(s.name) + (s.pid === S.playerId ? ' (you)' : '') + (s.bot ? '<span class="botmk">BOT</span>' : '') + '</span><span style="color:#ffd166;font-weight:800">' + s.home + '/4 home</span></div>';
   }).join('');
   var ludoBtn = $('ludoRoll');
   if (g.phase === 'over') {

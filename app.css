@@ -3643,3 +3643,6 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 /* a seat held by a bot says so, next to the name, wherever the seat is drawn */
 .botmk{display:inline-flex;align-items:center;margin-inline-start:6px;padding:1px 6px;border-radius:999px;
   border:1px solid rgba(217,180,91,.55);color:#e6c982;font-size:9.5px;font-weight:800;letter-spacing:.08em;vertical-align:middle}
+
+/* the hand keeps a margin at both ends, so no card sits against the edge of the screen */
+#ccStage #ccHandWrap{margin-left:12px!important;margin-right:12px!important}

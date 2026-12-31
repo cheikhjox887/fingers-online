@@ -809,7 +809,7 @@ function ludoState(room, pid) {
     for (let i = 0; i < 4; i++) if (ludoCanMove(g, me, i, seats)) moves.push(i);
   }
   return {
-    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
+    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!(room.players.filter(function (x) { return x.id === s.pid; })[0] || {}).bot, home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
     tokens: tokens,
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
@@ -868,7 +868,7 @@ function slState(room, pid) {
   const nameOf = function (id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
   const turnSeat = seats[g.turn] || null;
   return {
-    players: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, pos: s.pos }; }),
+    players: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, pos: s.pos, bot: !!(room.players.filter(function (x) { return x.id === s.pid; })[0] || {}).bot }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -947,7 +947,7 @@ function c4State(room, pid) {
   const turnSeat = seats[g.turn] || null;
   return {
     board: g.board,
-    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour }; }),
+    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!(room.players.filter(function (x) { return x.id === s.pid; })[0] || {}).bot }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -1757,6 +1757,7 @@ function xoState(room, pid) {
   return {
     board: x.board, round: x.round, winner: x.winner, line: x.line, done: x.done, last: x.last,
     mark: marks[me] || 'X', oppMark: marks[opp] || 'O',
+    oppBot: !!(opp && (room.players.filter(function (x) { return x.id === opp; })[0] || {}).bot),
     myWins: x.wins[me] || 0, oppWins: x.wins[opp] || 0, matchOver: !!x.matchOver,
     myPick: x.picks[me] == null ? null : x.picks[me],
     oppPicked: x.picks[opp] == null ? false : true,
