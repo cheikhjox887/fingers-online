@@ -107,3 +107,14 @@ create table if not exists played_pairs (
 alter table users add column if not exists silver int not null default 0;
 -- a free-token slot pays once per user per day per slot, so a refresh cannot farm it
 create unique index if not exists token_ledger_free_once on token_ledger(user_id, ref) where reason = 'free-token';
+
+-- what a player has bought in the store, and what they are wearing. Coins only: nothing here
+-- is bought with money.
+create table if not exists user_items (
+  user_id uuid not null references users(id) on delete cascade,
+  item_id text not null,
+  bought_at timestamptz not null default now(),
+  equipped boolean not null default false,
+  primary key (user_id, item_id)
+);
+create index if not exists user_items_user on user_items(user_id);

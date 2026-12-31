@@ -6310,6 +6310,130 @@ setInterval(function () {
       }
     })();
   }
+  // ---- store items: things you buy with the coins you earn by playing -------------------
+  // each category is a slot: you can wear one thing from it at a time
+  const STORE_CATS = [
+    { id: 'seat', slot: 'seat', name: 'Seat colours', nameAr: 'ألوان الكرسي', items: [
+      { id: 'seat-emerald', name: 'Emerald seat', nameAr: 'كرسي زمرد', price: 300, value: '#1f7a53' },
+      { id: 'seat-wine', name: 'Wine seat', nameAr: 'كرسي نبيت', price: 300, value: '#7a2340' },
+      { id: 'seat-cedar', name: 'Cedar seat', nameAr: 'كرسي أرز', price: 450, value: '#2f6b3a' },
+      { id: 'seat-brass', name: 'Brass seat', nameAr: 'كرسي نحاس', price: 600, value: '#9a7434' },
+      { id: 'seat-ink', name: 'Ink seat', nameAr: 'كرسي حبر', price: 600, value: '#2b3550' },
+      { id: 'seat-rose', name: 'Rose seat', nameAr: 'كرسي ورد', price: 800, value: '#a4456b' }
+    ] },
+    { id: 'font', slot: 'font', name: 'Font colours', nameAr: 'ألوان الاسم', items: [
+      { id: 'font-gold', name: 'Gold name', nameAr: 'اسم ذهبي', price: 250, value: '#e6c982' },
+      { id: 'font-mint', name: 'Mint name', nameAr: 'اسم نعنع', price: 250, value: '#9fe0c0' },
+      { id: 'font-sky', name: 'Sky name', nameAr: 'اسم سماوي', price: 350, value: '#9fd0ff' },
+      { id: 'font-rose', name: 'Rose name', nameAr: 'اسم وردي', price: 450, value: '#ffb3c8' },
+      { id: 'font-sand', name: 'Sand name', nameAr: 'اسم رملي', price: 500, value: '#f0e0b8' }
+    ] },
+    { id: 'emote', slot: 'emote', name: 'Emotes', nameAr: 'إيموجي', items: [
+      { id: 'emote-clap', name: 'Clap', nameAr: 'تصفيق', price: 150, value: '👏' },
+      { id: 'emote-laugh', name: 'Laugh', nameAr: 'ضحك', price: 150, value: '😂' },
+      { id: 'emote-fire', name: 'Fire', nameAr: 'نار', price: 250, value: '🔥' },
+      { id: 'emote-crown', name: 'Crown', nameAr: 'تاج', price: 300, value: '👑' },
+      { id: 'emote-cedar', name: 'Cedar', nameAr: 'أرزة', price: 350, value: '🌲' },
+      { id: 'emote-tea', name: 'Tea', nameAr: 'شاي', price: 400, value: '🫖' }
+    ] },
+    { id: 'table', slot: 'table', name: 'Game tables', nameAr: 'طاولات', items: [
+      { id: 'table-cedar', name: 'Cedar table', nameAr: 'طاولة أرز', price: 500, value: 'cedar' },
+      { id: 'table-stone', name: 'Stone table', nameAr: 'طاولة حجر', price: 700, value: 'stone' },
+      { id: 'table-night', name: 'Night table', nameAr: 'طاولة ليل', price: 900, value: 'night' },
+      { id: 'table-brass', name: 'Brass table', nameAr: 'طاولة نحاس', price: 1200, value: 'brass' }
+    ] },
+    { id: 'badge', slot: 'badge', name: 'Badges', nameAr: 'شارات', items: [
+      { id: 'badge-first', name: 'First win', nameAr: 'أول فوز', price: 200, value: 'first' },
+      { id: 'badge-streak', name: 'Three in a row', nameAr: 'ثلاثة ورا بعض', price: 400, value: 'streak' },
+      { id: 'badge-host', name: 'Table host', nameAr: 'مضيف', price: 500, value: 'host' },
+      { id: 'badge-night', name: 'Night owl', nameAr: 'سهران', price: 600, value: 'night' }
+    ] },
+    { id: 'booster', slot: 'booster', name: 'Boosters', nameAr: 'معزّزات', items: [
+      { id: 'boost-xp', name: 'Double XP, 3 games', nameAr: 'دبل خبرة، ٣ جلسات', price: 400, value: 'xp' },
+      { id: 'boost-coins', name: 'Double coins, 3 games', nameAr: 'دبل عملات، ٣ جلسات', price: 500, value: 'coins' },
+      { id: 'boost-luck', name: 'Lucky die, one game', nameAr: 'زهر محظوظ، جلسة', price: 600, value: 'luck' }
+    ] }
+  ];
+
+  function storeItem(id) {
+    for (let i = 0; i < STORE_CATS.length; i++) {
+      const c = STORE_CATS[i];
+      for (let k = 0; k < c.items.length; k++) if (c.items[k].id === id) return { cat: c, item: c.items[k] };
+    }
+    return null;
+  }
+
+  async function storeOwned(pool, uid) {
+    const rows = await pool.query('select item_id, equipped from user_items where user_id = $1', [uid]);
+    const owned = {}, equipped = {};
+    rows.rows.forEach(function (r) {
+      owned[r.item_id] = true;
+      if (r.equipped) { const hit = storeItem(r.item_id); if (hit) equipped[hit.cat.slot] = r.item_id; }
+    });
+    return { owned: owned, equipped: equipped };
+  }
+
+  if (p === '/api/store/items' && req.method === 'GET') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return (async function () {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      try {
+        const mine = await storeOwned(pool, u.id);
+        return json(res, 200, { ok: true, coins: u.tokens || 0, categories: STORE_CATS, owned: mine.owned, equipped: mine.equipped });
+      } catch (e) {
+        return json(res, 500, { error: 'the store is not ready' });
+      }
+    })();
+  }
+
+  if (p === '/api/store/buy' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const hit = storeItem(String(b.itemId || ''));
+      if (!hit) return json(res, 400, { error: 'no such item' });
+      try {
+        const already = await pool.query('select 1 from user_items where user_id = $1 and item_id = $2', [u.id, hit.item.id]);
+        if (already.rowCount) return json(res, 400, { error: 'you already own that' });
+        const paid = await pool.query('update users set tokens = tokens - $2 where id = $1 and tokens >= $2 returning tokens', [u.id, hit.item.price]);
+        if (!paid.rowCount) return json(res, 400, { error: 'not enough coins' });
+        await pool.query('insert into user_items (user_id, item_id, equipped) values ($1,$2,false) on conflict do nothing', [u.id, hit.item.id]);
+        const mine = await storeOwned(pool, u.id);
+        return json(res, 200, { ok: true, coins: paid.rows[0].tokens, owned: mine.owned, equipped: mine.equipped });
+      } catch (e) {
+        return json(res, 500, { error: 'could not buy that just now' });
+      }
+    });
+  }
+
+  if (p === '/api/store/equip' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const hit = storeItem(String(b.itemId || ''));
+      if (!hit) return json(res, 400, { error: 'no such item' });
+      const on = b.on !== false;
+      try {
+        const owns = await pool.query('select 1 from user_items where user_id = $1 and item_id = $2', [u.id, hit.item.id]);
+        if (!owns.rowCount) return json(res, 400, { error: 'you do not own that' });
+        // one thing per slot: wearing something takes the slot from whatever held it
+        const ids = hit.cat.items.map(function (x) { return x.id; });
+        if (on) await pool.query('update user_items set equipped = false where user_id = $1 and item_id = any($2)', [u.id, ids]);
+        await pool.query('update user_items set equipped = $3 where user_id = $1 and item_id = $2', [u.id, hit.item.id, !!on]);
+        const mine = await storeOwned(pool, u.id);
+        return json(res, 200, { ok: true, owned: mine.owned, equipped: mine.equipped });
+      } catch (e) {
+        return json(res, 500, { error: 'could not change that just now' });
+      }
+    });
+  }
+
   if (p === '/api/store/claim' && req.method === 'POST') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });

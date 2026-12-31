@@ -13701,10 +13701,75 @@ window.PG = (function () {
         if (!j || !j.ok) { body.innerHTML = '<div class="lb-empty">' + esc(T('The store is not ready yet.', '\u0627\u0644\u0645\u062a\u062c\u0631 \u0644\u0633\u0651\u0627\u062a \u0645\u0627 \u062c\u0627\u0647\u0632.')) + '</div>'; return; }
         storeState = j;
         paintStore();
+        storeRefresh();
       })
       .catch(function () {
         if (openName === 'store') body.innerHTML = '<div class="lb-empty">' + esc(T('Could not open the store just now.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631 \u0647\u0644\u0642.')) + '</div>';
       });
+  }
+
+  // ---- things to buy with coins: seat colours, font colours, emotes, tables, badges, boosters
+  var storeItems = null;
+  function storeRefresh() {
+    return fetch('/api/store/items', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        storeItems = j;
+        storeState = Object.assign(storeState || {}, { coins: j.coins });
+        if (!document.getElementById('stItems')) {
+          var home = document.createElement('div');
+          home.id = 'stItems';
+          home.style.cssText = 'margin:14px 0 4px';
+          body.appendChild(home);
+        }
+        paintStoreItems();
+      })
+      .catch(function () {});
+  }
+  function storeAct(path, body) {
+    return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) { storeItems = Object.assign(storeItems || {}, { owned: j.owned, equipped: j.equipped, coins: j.coins || (storeItems && storeItems.coins) }); paintStoreItems(); if (j.coins !== undefined) { var c = document.getElementById('stCoins'); if (c) c.textContent = Number(j.coins || 0).toLocaleString(); } }
+        else if (j && j.error) { alert(j.error); }
+      })
+      .catch(function () {});
+  }
+  function paintStoreItems() {
+    var wrap = document.getElementById('stItems');
+    if (!wrap || !storeItems) return;
+    wrap.innerHTML = '';
+    var equipped = storeItems.equipped || {}, owned = storeItems.owned || {};
+    (storeItems.categories || []).forEach(function (cat) {
+      var head = document.createElement('div');
+      head.className = 'st-sec';
+      head.innerHTML = '<b>' + esc(T(cat.name, cat.nameAr)) + '</b><span>' + esc(T('one at a time', 'واحد بالمرة')) + '</span>';
+      wrap.appendChild(head);
+      var grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 14px';
+      cat.items.forEach(function (it) {
+        var isOn = equipped[cat.slot] === it.id;
+        var have = !!owned[it.id];
+        var sw;
+        if (it.value && it.value.charAt(0) === '#') sw = '<i style="display:inline-block;width:16px;height:16px;border-radius:5px;background:' + it.value + ';border:1px solid rgba(255,255,255,.25)"></i>';
+        else sw = '<i style="display:inline-block;min-width:16px;font-style:normal">' + esc(it.value || '') + '</i>';
+        var label = isOn ? T('Equipped', 'متركّب') : (have ? T('Wear', 'ركّب') : T('Buy', 'اشتري') + ' \u00b7 ' + it.price);
+        var cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'st-item' + (isOn ? ' on' : '') + (have ? ' own' : '');
+        cell.style.cssText = 'display:flex;align-items:center;gap:8px;text-align:start;padding:9px 10px;border-radius:12px;border:1px solid ' +
+          (isOn ? 'rgba(217,180,91,.65)' : 'rgba(255,255,255,.10)') + ';background:' + (isOn ? 'rgba(217,180,91,.12)' : 'rgba(255,255,255,.03)') + ';color:inherit;font:inherit';
+        cell.innerHTML = sw + '<span style="flex:1;font-size:12px;line-height:1.25">' + esc(T(it.name, it.nameAr)) + '</span>' +
+          '<span style="font-size:11px;font-weight:800;color:' + (isOn ? '#e6c982' : have ? '#9fe0c0' : '#cfc7e6') + '">' + esc(label) + '</span>';
+        cell.onclick = function () {
+          if (!have) storeAct('/api/store/buy', { itemId: it.id });
+          else storeAct('/api/store/equip', { itemId: it.id, on: !isOn });
+        };
+        grid.appendChild(cell);
+      });
+      wrap.appendChild(grid);
+    });
   }
 
   function paintStore() {
