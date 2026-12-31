@@ -54,6 +54,9 @@ var NOTIFY = (function () {
 window.NOTIFY = NOTIFY;
 var S = { code: '', playerId: '', name: '', avatar: '', photo: null, es: null, state: null, pin: '' };
 var AVS = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
+// the faces a player can wear are the site's own drawn characters, the same sprites the
+// seats use. Emoji needed a font the phone might not have; a face must never be a box.
+var AVS_SPRITES = ['w1','w3','wp','wf','wr','m1','m3','mc','mb','mo'];
 var $ = function (id) { return document.getElementById(id); };
 
 function pickAvatars() {
@@ -124,6 +127,8 @@ function nameBotSeats(st) {
 function avChar(p) {
   // a bot asks for its own face
   if (p && p.face && AV_CHARS.indexOf(String(p.face)) > -1) return { char: String(p.face), angle: '' };
+  // a player who chose a face wears it: the account page stores the sprite key
+  if (p && p.avatar && AV_CHARS.indexOf(String(p.avatar)) > -1) return { char: String(p.avatar), angle: '' };
   var st = (typeof S !== 'undefined' && S.state) ? S.state : null;
   var list = st && st.players ? st.players : null;
   var seat = -1;
@@ -13105,9 +13110,10 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       var box = el('apFaces'); if (!box) return;
       editAvatar = '';
       box.innerHTML = '';
-      AVS.forEach(function (a) {
+        AVS_SPRITES.forEach(function (a) {
         var b = document.createElement('button');
-        b.type = 'button'; b.textContent = a;
+        b.type = 'button';
+        b.innerHTML = '<img src="/av/p_' + a + '_idle.webp" alt="" loading="lazy" decoding="async">';
         b.setAttribute('aria-label', 'face ' + a);
         b.setAttribute('aria-pressed', a === v ? 'true' : 'false');
         if (a === v) editAvatar = a;

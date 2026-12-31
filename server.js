@@ -2619,9 +2619,15 @@ function cleanPhoto(v) {
   return s;
 }
 function cleanName(v) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 16); }
+// the faces are the site's own drawn characters now; the old emoji are still accepted so
+// an account made before the change keeps the face it chose
+const AV_SPRITES = ['w1','w3','wp','wf','wr','m1','m3','mc','mb','mo'];
+const AV_EMOJI = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
 function cleanAvatar(v) {
-  const ok = ['🦊','🐱','🐶','🐼','🐸','🐵','🦁','🦄','🐙','🦖','🤖','👻','👽','🦉','🐻','🐧','🐨','🐯'];
-  return ok.indexOf(v) > -1 ? v : ok[Math.floor(Math.random() * ok.length)];
+  const s = String(v || '');
+  if (AV_SPRITES.indexOf(s) > -1) return s;
+  if (AV_EMOJI.indexOf(s) > -1) return s;
+  return AV_SPRITES[Math.floor(Math.random() * AV_SPRITES.length)];
 }
 
 // drop rooms nobody has touched for 12h
