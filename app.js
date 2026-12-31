@@ -14395,140 +14395,138 @@ window.PG = (function () {
 })();
 
 /* ---- design build: the drawn backdrops.
-   Real places, drawn from photographs of them, not invented scenery. The Raouche pair here
-   follows the true shape: a broad flat-topped stack with a wide arch cut through its base,
-   and the narrow leaning spire standing off to its right. Our own line work and palette;
-   nothing is traced from a photograph file and no photograph is embedded. ---- */
+   Real places, drawn from photographs of them. The Raouche pair follows the true shape:
+   a broad flat-topped stack with a wide arch cut through its base, and the narrow spire
+   standing off to its right. Our own line work; no photograph is embedded or traced. ---- */
 (function () {
   var SCENES = { home: 'beirut' };
 
-  // the two Pigeon Rocks: one broad stack with its arch, one narrow spire.
-  // x is the left edge of the big stack, baseY the waterline, W the big stack's width.
-  function stacks(x, baseY, W, fill) {
+  // the two Pigeon Rocks. x is the left edge of the big stack, baseY the waterline,
+  // W the big stack's width. The rim is moonlight caught along the top and left edge,
+  // which is what makes a dark rock read against a dark sea.
+  function stacks(x, baseY, W, fill, rim, id) {
     var H = W * 0.92;
-    var out = [];
-    // big stack, arch cut through the base on its right side
     var big = 'M' + x + ' ' + baseY +
       ' C' + (x - W * 0.04) + ' ' + (baseY - H * 0.30) + ' ' + (x + W * 0.02) + ' ' + (baseY - H * 0.62) + ' ' + (x + W * 0.13) + ' ' + (baseY - H * 0.80) +
       ' C' + (x + W * 0.22) + ' ' + (baseY - H * 0.93) + ' ' + (x + W * 0.40) + ' ' + (baseY - H * 0.99) + ' ' + (x + W * 0.56) + ' ' + (baseY - H * 0.97) +
       ' C' + (x + W * 0.74) + ' ' + (baseY - H * 0.95) + ' ' + (x + W * 0.86) + ' ' + (baseY - H * 0.80) + ' ' + (x + W * 0.90) + ' ' + (baseY - H * 0.58) +
       ' C' + (x + W * 0.95) + ' ' + (baseY - H * 0.34) + ' ' + (x + W * 1.00) + ' ' + (baseY - H * 0.12) + ' ' + (x + W * 0.97) + ' ' + baseY + ' Z';
-    // the arch: wide, from the water up into the rock, rounded at the top
     var ax0 = x + W * 0.50, ax1 = x + W * 0.86, ah = H * 0.46;
     var arch = 'M' + ax0 + ' ' + baseY +
       ' L' + ax0 + ' ' + (baseY - ah * 0.55) +
       ' C' + ax0 + ' ' + (baseY - ah * 0.92) + ' ' + (ax0 + (ax1 - ax0) * 0.22) + ' ' + (baseY - ah) + ' ' + ((ax0 + ax1) / 2) + ' ' + (baseY - ah) +
       ' C' + (ax1 - (ax1 - ax0) * 0.22) + ' ' + (baseY - ah) + ' ' + ax1 + ' ' + (baseY - ah * 0.92) + ' ' + ax1 + ' ' + (baseY - ah * 0.55) +
       ' L' + ax1 + ' ' + baseY + ' Z';
-    out.push('<path fill="' + fill + '" fill-rule="evenodd" d="' + big + ' ' + arch + '"/>');
-    // the narrow spire, set off to the right, leaning very slightly
     var sx = x + W * 1.30, sw = W * 0.40, sh = H * 0.72;
-    out.push('<path fill="' + fill + '" d="M' + sx + ' ' + baseY +
+    var small = 'M' + sx + ' ' + baseY +
       ' C' + (sx - sw * 0.06) + ' ' + (baseY - sh * 0.34) + ' ' + (sx + sw * 0.10) + ' ' + (baseY - sh * 0.66) + ' ' + (sx + sw * 0.26) + ' ' + (baseY - sh * 0.86) +
       ' C' + (sx + sw * 0.36) + ' ' + (baseY - sh * 0.98) + ' ' + (sx + sw * 0.52) + ' ' + (baseY - sh * 0.99) + ' ' + (sx + sw * 0.60) + ' ' + (baseY - sh * 0.90) +
-      ' C' + (sx + sw * 0.76) + ' ' + (baseY - sh * 0.70) + ' ' + (sx + sw * 0.88) + ' ' + (baseY - sh * 0.40) + ' ' + (sx + sw * 1.00) + ' ' + baseY + ' Z"/>');
-    return out.join('');
+      ' C' + (sx + sw * 0.76) + ' ' + (baseY - sh * 0.70) + ' ' + (sx + sw * 0.88) + ' ' + (baseY - sh * 0.40) + ' ' + (sx + sw * 1.00) + ' ' + baseY + ' Z';
+    var rw = Math.max(1.1, W * 0.022);
+    return '<defs><clipPath id="rkA' + id + '"><path clip-rule="evenodd" d="' + big + ' ' + arch + '"/></clipPath>' +
+      '<clipPath id="rkB' + id + '"><path d="' + small + '"/></clipPath></defs>' +
+      '<path fill="' + fill + '" fill-rule="evenodd" d="' + big + ' ' + arch + '"/>' +
+      '<path fill="' + fill + '" d="' + small + '"/>' +
+      '<g clip-path="url(#rkA' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 2.4).toFixed(1) + '" stroke-linecap="round" ' +
+      'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + big + '"/></g>' +
+      '<g clip-path="url(#rkB' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 2.0).toFixed(1) + '" stroke-linecap="round" ' +
+      'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + small + '"/></g>';
   }
   window.fgStacks = stacks;
 
-  // a palm, for the Corniche line: a leaning trunk and a crown of drooping fronds
-  function palm(x, baseY, hgt, fill) {
-    var tw = hgt * 0.06, top = baseY - hgt, cx = x + tw * 0.9;
-    var s = '<path fill="' + fill + '" d="M' + (x - tw) + ' ' + baseY +
-      ' C' + (x - tw * 0.4) + ' ' + (baseY - hgt * 0.45) + ' ' + (x + tw * 0.3) + ' ' + (baseY - hgt * 0.74) + ' ' + cx + ' ' + top +
-      ' L' + (cx + tw * 1.1) + ' ' + (top + hgt * 0.01) +
-      ' C' + (cx + tw * 0.5) + ' ' + (baseY - hgt * 0.70) + ' ' + (x + tw * 0.9) + ' ' + (baseY - hgt * 0.42) + ' ' + (x + tw * 1.2) + ' ' + baseY + ' Z"/>';
-    var fr = [[-1.05, -0.18], [-0.80, -0.52], [-0.38, -0.72], [0.10, -0.74], [0.56, -0.56], [0.92, -0.24], [0.30, -0.40]];
-    fr.forEach(function (f, i) {
-      var len = hgt * (0.30 + (i === 6 ? -0.06 : 0));
-      var tx = cx + f[0] * len, ty = top + f[1] * len * 0.85;
-      var mx = cx + f[0] * len * 0.5, my = top + f[1] * len * 0.5 - hgt * 0.05;
-      var wd = hgt * 0.05;
-      s += '<path fill="' + fill + '" d="M' + cx + ' ' + top +
-        ' Q' + (mx) + ' ' + (my - wd) + ' ' + tx + ' ' + ty +
-        ' Q' + (mx) + ' ' + (my + wd * 0.9) + ' ' + cx + ' ' + top + ' Z"/>';
-    });
+  // the Corniche: warm windows along the shoreline
+  function shoreLights(x0, x1, y, n, seed) {
+    var s = '';
+    for (var i = 0; i < n; i++) {
+      var t = (i + 0.5) / n;
+      var x = x0 + (x1 - x0) * t;
+      var r = 1.0 + ((Math.sin((i + seed) * 3.7) + 1) / 2) * 1.2;
+      var o = 0.35 + ((Math.sin((i + seed) * 1.9) + 1) / 2) * 0.45;
+      s += '<circle cx="' + x.toFixed(1) + '" cy="' + (y + ((Math.sin(i * 2.3 + seed) + 1) / 2) * 2).toFixed(1) +
+        '" r="' + r.toFixed(1) + '" fill="#ffcf7a" opacity="' + o.toFixed(2) + '"/>';
+    }
     return s;
   }
-  window.fgPalm = palm;
+  window.fgShoreLights = shoreLights;
 
   function rnd(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
 
-  function build(name) {
+  function build() {
     var w = Math.max(window.innerWidth || 390, 320), h = Math.max(window.innerHeight || 844, 480);
-    var moonX = w * 0.735, moonY = h * 0.105, moonR = Math.min(w, h) * 0.022;
+    var moonX = w * 0.755, moonY = h * 0.10, moonR = Math.min(w, h) * 0.020;
     var seaY = h * 0.615;
     var stars = '';
     for (var i = 0; i < 22; i++) {
-      stars += '<circle cx="' + (rnd(i + 1) * w).toFixed(1) + '" cy="' + (rnd(i + 40) * h * 0.40).toFixed(1) +
+      stars += '<circle cx="' + (rnd(i + 1) * w).toFixed(1) + '" cy="' + (rnd(i + 40) * h * 0.38).toFixed(1) +
         '" r="' + (0.7 + rnd(i + 80) * 0.9).toFixed(1) + '" fill="#e8e2cf" opacity="' + (0.10 + rnd(i + 120) * 0.20).toFixed(2) + '"/>';
     }
     var ridge = 'M0 ' + (h * 0.505) + ' L' + (w * 0.12) + ' ' + (h * 0.452) + ' L' + (w * 0.22) + ' ' + (h * 0.487) +
       ' L' + (w * 0.34) + ' ' + (h * 0.408) + ' L' + (w * 0.46) + ' ' + (h * 0.470) + ' L' + (w * 0.58) + ' ' + (h * 0.430) +
       ' L' + (w * 0.71) + ' ' + (h * 0.478) + ' L' + (w * 0.84) + ' ' + (h * 0.436) + ' L' + w + ' ' + (h * 0.482) + ' V' + seaY + ' H0 Z';
-    var W = Math.min(w * 0.20, h * 0.26);
-    var st = stacks(w * 0.10, seaY + h * 0.02, W, '#05140f');
-    var palms = palm(w * 0.86, seaY + h * 0.055, h * 0.085, '#061711') + palm(w * 0.94, seaY + h * 0.05, h * 0.070, '#061711');
+    var W = Math.min(w * 0.105, h * 0.165);
+    var st = stacks(w * 0.055, seaY + h * 0.035, W, '#04120c', 'rgba(240,226,180,0.55)', 'S');
+    var lights = shoreLights(w * 0.30, w * 0.95, seaY + h * 0.006, 14, 3);
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
       '<defs>' +
-        '<linearGradient id="fgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040c09"/><stop offset="0.52" stop-color="#081a12"/><stop offset="1" stop-color="#0d2a1d"/></linearGradient>' +
-        '<linearGradient id="fgSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123a2a"/><stop offset="1" stop-color="#05120c"/></linearGradient>' +
-        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.20"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
-        '<linearGradient id="fgGlintX" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd98a" stop-opacity="0"/><stop offset="0.5" stop-color="#ffd98a" stop-opacity="0.5"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="fgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040c09"/><stop offset="0.55" stop-color="#0b2419"/><stop offset="1" stop-color="#17452f"/></linearGradient>' +
+        '<linearGradient id="fgSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6b4e"/><stop offset="0.35" stop-color="#164734"/><stop offset="1" stop-color="#05120c"/></linearGradient>' +
+        '<radialGradient id="fgMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/><stop offset="0.55" stop-color="#ffeec2" stop-opacity="0.55"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fgRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="fgFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04100b" stop-opacity="0"/><stop offset="1" stop-color="#04100b" stop-opacity="0.92"/></linearGradient>' +
       '</defs>' +
       '<rect width="' + w + '" height="' + h + '" fill="url(#fgSky)"/>' + stars +
-      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 5) + '" fill="url(#fgHalo)"/>' +
-      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + moonR + '" fill="#ffeec2" opacity="0.55"/>' +
+      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 7) + '" fill="url(#fgHalo)"/>' +
+      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 2.2) + '" fill="url(#fgMoon)"/>' +
       '<path d="' + ridge + '" fill="#0a2118" opacity="0.9"/>' +
       '<rect x="0" y="' + seaY + '" width="' + w + '" height="' + (h - seaY) + '" fill="url(#fgSea)"/>' +
-      '<rect x="' + (moonX - w * 0.15) + '" y="' + seaY + '" width="' + (w * 0.30) + '" height="' + (h * 0.34) + '" fill="url(#fgGlintX)" opacity="0.55"/>' +
-      st + palms +
+      '<ellipse cx="' + moonX + '" cy="' + (seaY + h * 0.17) + '" rx="' + (w * 0.13) + '" ry="' + (h * 0.17) + '" fill="url(#fgRefl)"/>' +
+      st + lights +
       '<rect x="0" y="' + (h * 0.74) + '" width="' + w + '" height="' + (h * 0.26) + '" fill="url(#fgFoot)"/>' +
       '</svg>';
   }
 
-  function paint(name) {
+  function paint() {
     var box = document.getElementById('fgScene');
     if (!box) return;
-    var key = SCENES[name] ? name : 'home';
-    box.innerHTML = build(key);
-    box.setAttribute('data-scene', key);
+    box.innerHTML = build();
+    box.setAttribute('data-scene', 'home');
   }
   window.fgScene = paint;
   var t = null;
-  window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(function () { paint('home'); }, 200); });
-  function boot() { paint('home'); }
+  window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(paint, 200); });
+  function boot() { paint(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 /* ---- the postcard band under the shortcut row.
-   The same two rocks, at phone scale, so the place is visible at 390. ---- */
+   The same two rocks at phone scale: lit sky, the rock in silhouette with the moon along
+   its edge, the arch open onto lit water, and the Corniche windows along the shore. ---- */
 (function () {
   function art(w, h) {
-    var seaY = h * 0.70;
-    var moonX = w * 0.80, moonY = h * 0.24, moonR = Math.min(w, h) * 0.070;
-    var W = Math.min(h * 0.58, w * 0.17);
+    var seaY = h * 0.62;
+    var moonX = w * 0.815, moonY = h * 0.20, moonR = Math.min(w, h) * 0.075;
+    var W = Math.min(h * 0.60, w * 0.185);
     var out = [];
     out.push('<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">');
     out.push('<defs>' +
-      '<linearGradient id="poSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a231b"/><stop offset="1" stop-color="#123326"/></linearGradient>' +
-      '<linearGradient id="poSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d5340"/><stop offset="1" stop-color="#0a2019"/></linearGradient>' +
-      '<radialGradient id="poHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.26"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="poSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b20"/><stop offset="0.7" stop-color="#1c5640"/><stop offset="1" stop-color="#2b7a58"/></linearGradient>' +
+      '<linearGradient id="poSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a8f66"/><stop offset="0.45" stop-color="#1d5940"/><stop offset="1" stop-color="#0a2019"/></linearGradient>' +
+      '<radialGradient id="poMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.98"/><stop offset="0.6" stop-color="#ffeec2" stop-opacity="0.5"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="poHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="poRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.34"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
       '</defs>');
     out.push('<rect width="' + w + '" height="' + h + '" fill="url(#poSky)"/>');
-    out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + (moonR * 3.2).toFixed(1) + '" fill="url(#poHalo)"/>');
-    out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + moonR.toFixed(1) + '" fill="#ffeec2" opacity="0.5"/>');
-    out.push('<path d="M0 ' + (h * 0.50).toFixed(1) + ' L' + (w * 0.14).toFixed(1) + ' ' + (h * 0.40).toFixed(1) +
-      ' L' + (w * 0.28).toFixed(1) + ' ' + (h * 0.48).toFixed(1) + ' L' + (w * 0.44).toFixed(1) + ' ' + (h * 0.39).toFixed(1) +
-      ' L' + (w * 0.60).toFixed(1) + ' ' + (h * 0.48).toFixed(1) + ' L' + (w * 0.78).toFixed(1) + ' ' + (h * 0.42).toFixed(1) +
-      ' L' + w + ' ' + (h * 0.49).toFixed(1) + ' V' + seaY.toFixed(1) + ' H0 Z" fill="#0c2a20" opacity="0.9"/>');
+    out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + (moonR * 3.0).toFixed(1) + '" fill="url(#poHalo)"/>');
+    out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + moonR.toFixed(1) + '" fill="url(#poMoon)"/>');
+    out.push('<path d="M0 ' + (h * 0.44).toFixed(1) + ' L' + (w * 0.14).toFixed(1) + ' ' + (h * 0.34).toFixed(1) +
+      ' L' + (w * 0.28).toFixed(1) + ' ' + (h * 0.42).toFixed(1) + ' L' + (w * 0.44).toFixed(1) + ' ' + (h * 0.33).toFixed(1) +
+      ' L' + (w * 0.60).toFixed(1) + ' ' + (h * 0.42).toFixed(1) + ' L' + (w * 0.78).toFixed(1) + ' ' + (h * 0.36).toFixed(1) +
+      ' L' + w + ' ' + (h * 0.43).toFixed(1) + ' V' + seaY.toFixed(1) + ' H0 Z" fill="#123c2b" opacity="0.85"/>');
     out.push('<rect x="0" y="' + seaY.toFixed(1) + '" width="' + w + '" height="' + (h - seaY).toFixed(1) + '" fill="url(#poSea)"/>');
-    out.push('<g opacity="0.5" stroke="#ffd98a" stroke-linecap="round">' +
-      '<path d="M' + (moonX - w * 0.045).toFixed(1) + ' ' + (h * 0.82).toFixed(1) + 'h' + (w * 0.09).toFixed(1) + '"/>' +
-      '<path d="M' + (moonX - w * 0.030).toFixed(1) + ' ' + (h * 0.92).toFixed(1) + 'h' + (w * 0.06).toFixed(1) + '"/></g>');
-    out.push(window.fgStacks(w * 0.13, seaY + h * 0.02, W, '#061711'));
-    out.push(window.fgPalm(w * 0.88, seaY + h * 0.20, h * 0.42, '#061711'));
+    out.push('<ellipse cx="' + moonX.toFixed(1) + '" cy="' + (seaY + (h - seaY) * 0.55).toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + ((h - seaY) * 0.75).toFixed(1) + '" fill="url(#poRefl)"/>');
+    out.push(window.fgStacks(w * 0.10, seaY + h * 0.03, W, '#04120c', 'rgba(245,232,190,0.75)', 'P'));
+    out.push(window.fgShoreLights(w * 0.52, w * 0.98, seaY + h * 0.015, 10, 7));
     out.push('</svg>');
     return out.join('');
   }

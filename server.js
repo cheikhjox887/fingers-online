@@ -2185,6 +2185,23 @@ function tokenFrom(req) {
   return '';
 }
 function sha256(s) { return crypto.createHash('sha256').update(String(s)).digest('hex'); }
+// a recovery code a player writes down: 3 groups of 4, no characters that get misread
+function newRecoveryCode() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const b = crypto.randomBytes(12);
+  let out = '';
+  for (let i = 0; i < 12; i++) { out += A[b[i] % A.length]; if (i === 3 || i === 7) out += '-'; }
+  return out;
+}
+// recovery attempts: five tries per email and address every fifteen minutes
+const RECOVER_HITS = new Map();
+function recoverAllowed(key) {
+  const now = Date.now();
+  const h = RECOVER_HITS.get(key);
+  if (!h || now - h.ts > 15 * 60 * 1000) { RECOVER_HITS.set(key, { n: 1, ts: now }); return true; }
+  if (h.n >= 5) return false;
+  h.n++; return true;
+}
 const SESSION_COOKIE = 'fg_session';
 function cookieOf(req) {
   const raw = String(req.headers.cookie || '');
@@ -6321,16 +6338,20 @@ setInterval(function () {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: 'that email does not look right' });
       if (pass.length < 8) return json(res, 400, { error: 'use at least 8 characters for the password' });
       const dob = String(b.dob || '');
-      if (ageFromDob(dob) === null) return json(res, 403, { error: 'your age is needed to play', needAge: true });
+      const ageNow = ageFromDob(dob);
+      if (ageNow === null) return json(res, 403, { error: 'your age is needed to play', needAge: true });
+      if (ageNow < 10) return json(res, 403, { error: 'you need to be at least 10 years old to make an account', tooYoung: true });
+      const country = String(b.country || '').trim().slice(0, 40);
+      const recCode = newRecoveryCode();
       try {
         const r = await pool.query(
-          'insert into users (email, pass_hash, display_name, avatar, photo, dob, gender) values ($1,$2,$3,$4,$5,$6,$7) returning id, email, display_name',
-          [email, hashPassword(pass), name, String(b.avatar || '').slice(0, 8), b.photo ? String(b.photo).slice(0, 400000) : null, dob, (b.gender === 'm' || b.gender === 'f') ? b.gender : '']
+          'insert into users (email, pass_hash, display_name, avatar, photo, dob, gender, country, recovery_hash) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id, email, display_name',
+          [email, hashPassword(pass), name, String(b.avatar || '').slice(0, 8), b.photo ? String(b.photo).slice(0, 400000) : null, dob, (b.gender === 'm' || b.gender === 'f') ? b.gender : '', country, sha256(recCode)]
         );
         const u = r.rows[0];
         const tok = await newSession(pool, u.id, b.device);
         setSessionCookie(res, tok);
-        return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name } });
+        return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name }, recoveryCode: recCode });
       } catch (e) {
         if (String(e.code) === '23505') return json(res, 409, { error: 'that email already has an account' });
         return json(res, 500, { error: 'could not create the account', why: String(e.message || e).slice(0, 200) });

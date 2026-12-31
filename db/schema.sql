@@ -118,3 +118,6 @@ create table if not exists user_items (
   primary key (user_id, item_id)
 );
 create index if not exists user_items_user on user_items(user_id);
+
+-- added: the country a player says they are in, and the recovery code a player keeps
+alter table users add column if not exists country text not null default '';
