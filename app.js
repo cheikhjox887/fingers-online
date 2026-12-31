@@ -6402,7 +6402,8 @@ function renderCc(st) {
   var meAv = $('ccMeAv'), meNm = $('ccMeName');
   var myLook = (g.counts || []).filter(function (c) { return c.id === S.playerId; })[0] || {};
   // the room knows the name you sat down with, even when this phone did not type it again
-  var meName = (S.name || (S.me && S.me.name) || String(myLook.name || '').replace(/\s*\(you\)\s*$/, '') || 'You');
+  var typed = (S.name && S.name !== 'Player') ? S.name : '';
+  var meName = (typed || (S.me && S.me.name) || String(myLook.name || '').replace(/\s*\(you\)\s*$/, '') || 'You');
   if (meAv && (meAv.getAttribute('data-look') || '') !== (myLook.seatColour || '') && (!meAv.querySelector('.av3d') && !meAv.querySelector('img') || myLook.seatColour)) {
     try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo, colour: myLook.seatColour || '' }); meAv.setAttribute('data-look', myLook.seatColour || ''); } catch (e) {}
   }
