@@ -12306,6 +12306,23 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if (sLive) sLive.onclick = function () { var w = el('dhStripWrap'); if (w) { try { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
     if (sTop) sTop.onclick = function () { var tp = el('topPage'); if (tp) { tp.classList.remove('hidden'); var b = el('tpWeek'); if (b) b.click(); } };
     if (sInv) sInv.onclick = function () { var h = el('homeShare'); if (h) h.click(); };
+    // the carousel: three slides, rotating on their own, dots underneath
+    (function carousel() {
+      var car = el('dhCar'); if (!car) return;
+      var slides = [].slice.call(car.querySelectorAll('.dh-slide'));
+      var dots = [].slice.call(car.querySelectorAll('.dh-dots i'));
+      if (slides.length < 2) return;
+      var i = 0, timer = null;
+      function show(n) {
+        i = (n + slides.length) % slides.length;
+        slides.forEach(function (s, k) { s.classList.toggle('on', k === i); });
+        dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
+      }
+      function tick() { if (!document.hidden) show(i + 1); }
+      timer = setInterval(tick, 5000);
+      dots.forEach(function (d, k) { d.style.cursor = 'pointer'; d.onclick = function () { show(k); }; });
+      car.addEventListener('touchstart', function () { if (timer) { clearInterval(timer); timer = setInterval(tick, 5000); } }, { passive: true });
+    })();
     // the strip: open public rooms, newest count first, a tap joins by code
     var strip = el('dhStrip'), wrap = el('dhStripWrap'), note = el('dhStripNote');
     function render(rooms) {

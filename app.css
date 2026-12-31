@@ -3418,3 +3418,17 @@ body.homemenu #joinView > :not(#homeMenu){display:none!important}
 .dh-strip .rw .seats{display:flex;align-items:center;gap:4px;margin-left:6px;font-size:10.5px;font-weight:800;color:#8FBF9A}
 .dh-strip .rw .dot{width:6px;height:6px;border-radius:50%;background:#7BC08A}
 .dh-strip .empty{font-size:11.5px;color:#9a93b8;padding:4px 2px}
+/* the carousel under the player bar: slides rotate on their own, dots underneath */
+.dh-car{position:relative;margin:0 0 14px}
+.dh-car .dh-slide{display:none;align-items:center;gap:10px;border-radius:20px;padding:14px 16px;
+  background:linear-gradient(120deg,rgba(29,107,79,.85),rgba(13,38,29,.9));box-shadow:inset 0 0 0 1px rgba(217,180,91,.28);min-height:86px}
+.dh-car .dh-slide.on{display:flex}
+.dh-car .dh-bn-l{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dh-car .dh-bn-l b{font-size:16px;font-weight:900}
+.dh-car .dh-bn-l span{font-size:11.5px;color:rgba(243,236,221,.75)}
+.dh-car .dh-bn-r{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.dh-car .dh-bn-r em{font-style:normal;font-size:20px;font-weight:900;color:#f0d089;letter-spacing:.03em}
+.dh-car .dh-bn-r i{font-style:normal;font-size:9.5px;letter-spacing:.14em;color:rgba(243,236,221,.6);font-weight:800}
+.dh-car .dh-dots{display:flex;gap:5px;justify-content:center;margin-top:8px}
+.dh-car .dh-dots i{width:6px;height:6px;border-radius:50%;background:rgba(243,236,221,.25)}
+.dh-car .dh-dots i.on{background:#d9b45b;width:16px;border-radius:4px}
