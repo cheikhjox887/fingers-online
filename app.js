@@ -6036,8 +6036,8 @@ function paintMyTable() {
     'repeating-linear-gradient(91deg, rgba(0,0,0,.16) 0 2px, rgba(255,255,255,.035) 2px 3px, rgba(0,0,0,0) 3px 10px),' +
     'repeating-linear-gradient(1deg, rgba(0,0,0,.07) 0 8px, rgba(255,255,255,.025) 8px 9px, rgba(0,0,0,0) 9px 30px),' +
     'radial-gradient(120% 66% at 50% 3%, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 60%),' +
-    'radial-gradient(130% 110% at 50% 42%, rgba(0,0,0,0) 34%, rgba(0,0,0,.50) 100%),' +
-    'linear-gradient(180deg, rgba(4,12,8,.55) 0%, rgba(4,12,8,.30) 20%, rgba(4,12,8,.28) 62%, rgba(4,12,8,.60) 100%)',
+    'radial-gradient(130% 110% at 50% 42%, rgba(0,0,0,0) 30%, rgba(0,0,0,.58) 100%),' +
+    'linear-gradient(180deg, rgba(3,10,6,.62) 0%, rgba(3,10,6,.44) 20%, rgba(3,10,6,.42) 62%, rgba(3,10,6,.66) 100%)',
     'important');
   stage.style.setProperty('box-shadow', 'inset 0 0 0 7px rgba(0,0,0,.30), inset 0 0 70px rgba(0,0,0,.45)', 'important');
 }
