@@ -14938,3 +14938,27 @@ window.PG = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- the second player's door ------------------------------------------------
+   The profile page existed with nothing to open it. At a table every other player
+   sits in a row that carries their id, so tapping their seat opens their profile:
+   their face, their name, their week and all time. Your own seat does nothing. */
+(function () {
+  function boot() {
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document && t.nodeType === 1) {
+        if (t.classList && t.classList.contains('cc-ro')) {
+          var pid = t.getAttribute('data-pid');
+          var me = (typeof S !== 'undefined' && S) ? S.playerId : '';
+          if (pid && pid !== me && typeof window.dhProfile === 'function') {
+            try { window.dhProfile(pid); } catch (err) {}
+          }
+          return;
+        }
+        t = t.parentNode;
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
