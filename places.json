@@ -540,5 +540,18 @@
   "credit": "The cedar photograph by Olivier BEZES, CC BY 2.5, via Wikimedia Commons.",
   "lic": "CC BY 2.5",
   "sa": false
+ },
+ {
+  "id": "rachaya",
+  "en": "Rachaya",
+  "ar": "راشيا",
+  "a": "#e2cfa8",
+  "b": "#6a5f7a",
+  "glow": "rgba(226,207,168,.32)",
+  "band": "/band-rachaya.jpg",
+  "wide": "/scene-rachaya.jpg",
+  "credit": "Rachaya photograph by Hardscarf, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
  }
 ]

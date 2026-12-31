@@ -84,6 +84,8 @@ body[data-place="lmt"]{--place-a:#dcd8b8;--place-b:#4a6a4f;--place-glow:rgba(220
 body[data-place="lmt"] #dhPost{background-image:url(/band-lmt.jpg)!important}
 body[data-place="cedar"]{--place-a:#d8dcc0;--place-b:#4f6f52;--place-glow:rgba(216,220,192,.32)}
 body[data-place="cedar"] #dhPost{background-image:url(/band-cedar.jpg)!important}
+body[data-place="rachaya"]{--place-a:#e2cfa8;--place-b:#6a5f7a;--place-glow:rgba(226,207,168,.32)}
+body[data-place="rachaya"] #dhPost{background-image:url(/band-rachaya.jpg)!important}
 
 /* the full plate is for a wide screen. On a phone the band is the window on the
    place, and the cards keep the dark page behind them. */
@@ -130,4 +132,5 @@ body[data-place="cedar"] #dhPost{background-image:url(/band-cedar.jpg)!important
   body[data-place="ksara"] #fgScene{background-image:url(/scene-ksara.jpg)!important}
   body[data-place="lmt"] #fgScene{background-image:url(/scene-lmt.jpg)!important}
   body[data-place="cedar"] #fgScene{background-image:url(/scene-cedar.jpg)!important}
+  body[data-place="rachaya"] #fgScene{background-image:url(/scene-rachaya.jpg)!important}
 }
