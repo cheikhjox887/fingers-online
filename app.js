@@ -45,7 +45,8 @@ var NOTIFY = (function () {
     if (kind !== 'upd' && !o.sticky) setTimeout(close, o.ms || 4000);
     return el;
   }
-  return { show: show, ok: function (t, x, a) { return show({ kind: 'ok', title: t, text: x, action: a }); },
+  function clearAll() { var b = document.getElementById('ntStack'); if (b) b.innerHTML = ''; }
+  return { clear: clearAll, show: show, ok: function (t, x, a) { return show({ kind: 'ok', title: t, text: x, action: a }); },
     err: function (t, x, a) { return show({ kind: 'err', title: t, text: x, action: a }); },
     info: function (t, x, a) { return show({ kind: 'info', title: t, text: x, action: a }); },
     update: function (t, x, label, fn) { return show({ kind: 'upd', title: t, text: x, action: { label: label, onClick: fn } }); } };
@@ -268,6 +269,8 @@ document.addEventListener('visibilitychange', function () {
   if (S.code && S.playerId && Date.now() - (S.lastFrame || 0) > 25000) connect();
 });
 function connect() {
+  // a notice belongs to the screen that raised it: going into a room clears the stack
+  try { if (window.NOTIFY && NOTIFY.clear) NOTIFY.clear(); } catch (e) {}
   if (S.es) S.es.close();
   var start = function () {
     var es = new EventSource('/api/events?code=' + encodeURIComponent(S.code) + '&playerId=' + encodeURIComponent(S.playerId));

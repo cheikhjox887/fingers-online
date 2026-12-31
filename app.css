@@ -3620,3 +3620,7 @@ body.inroom #xoView,body.inroom #c4View,body.inroom #slView,body.inroom #ludoVie
 /* the connect four board keeps its own width; it is the one board whose columns must never
    be squeezed, so it stays inside the screen and the block above it takes the free space */
 #c4Board{width:100%!important;max-width:100%!important;box-sizing:border-box;margin:0 auto}
+/* a board that is limited by the width cannot fill the height, so the block sits centred
+   in the space instead of hugging the top and leaving one band at the bottom */
+body.inroom #c4View{justify-content:center}
+body.inroom #c4View #c4Board{margin:0 auto}
