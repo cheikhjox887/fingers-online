@@ -2925,7 +2925,7 @@ html[dir="rtl"] .dh-sec::after,html[dir="rtl"] .dp-sec::after{left:auto;right:0}
 .sp-tile svg{display:block;width:34px;height:34px}
 .sp-tile-core{transform-box:fill-box;transform-origin:center;animation:tileTurn 2.2s cubic-bezier(.6,.05,.35,.95) infinite}
 @keyframes tileTurn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
-.sp-load span{font-family:var(--kufi);font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--ink-dim)}
+.sp-load span{font-family:var(--kufi);font-size:13.5px;line-height:2.2;padding:5px 2px 0;letter-spacing:0;text-transform:none;color:var(--ink-dim);overflow:visible}
 @media (prefers-reduced-motion: reduce){.sp-tile-core{animation:none}}
 
 /* house pass 2: the leftovers that still read violet, and the small marks */
@@ -3114,7 +3114,7 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .nym-zero i{font-style:normal;font-size:19px;color:var(--ink);font-family:"IBM Plex Sans Arabic",Rubik,sans-serif}
 .nym-sub{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim)}
-.nym-hint{font-family:var(--kufi);font-size:13px;color:var(--ink-dim);letter-spacing:0;opacity:.8}
+.nym-hint{font-family:var(--kufi);font-size:13px;line-height:2.1;padding:4px 2px 0;color:var(--ink-dim);letter-spacing:0;opacity:.8;overflow:visible}
 .nym-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:14px;
   border:1px solid var(--line-2);background:rgba(15,23,20,.6);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion: reduce){
