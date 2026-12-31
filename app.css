@@ -3888,3 +3888,15 @@ body[data-place="cedars"] #dhPost{background-image:url(/band-cedars.jpg)!importa
   #fgScene{background-position:50% 42%!important}
 }
 .dh-short{text-shadow:0 1px 6px rgba(2,8,12,.9)}
+
+/* the plate is atmosphere, not a picture behind glass: a flat wash under a vertical
+   gradient, so nothing bright sits directly under a label */
+@media (min-width:900px){
+  #fgScene::after{background:
+    radial-gradient(125% 105% at 50% 38%,rgba(6,14,20,.34) 0%,rgba(6,14,20,.58) 62%,rgba(6,14,20,.82) 100%),
+    linear-gradient(180deg,rgba(6,14,20,.90) 0%,rgba(6,14,20,.64) 14%,rgba(6,14,20,.50) 30%,rgba(6,14,20,.54) 66%,rgba(6,14,20,.92) 100%)!important}
+  /* small labels over a photograph need light ink and a shadow, not gold */
+  .dh-short,.dh-short *{color:#f4ecda!important;text-shadow:0 1px 3px rgba(2,8,12,.95),0 0 14px rgba(2,8,12,.85)}
+  .dh-short{--nmc:#f4ecda}
+}
+.bw-col{padding-right:8px}
