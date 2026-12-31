@@ -5996,6 +5996,34 @@ function markBotSeats() {
   }
 }
 setInterval(function () { try { markBotSeats(); } catch (e) {} }, 900);
+
+// an emote you bought and put on shows up in the room's emote row
+(function () {
+  var tries = 0;
+  function put() {
+    tries++;
+    var bar = document.getElementById('reactBar');
+    if (!bar) { if (tries < 8) setTimeout(put, 1200); return; }
+    fetch('/api/store/items', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var id = j && j.ok && j.equipped ? j.equipped.emote : null;
+        if (!id) return;
+        var cat = (j.categories || []).filter(function (c) { return c.id === 'emote'; })[0];
+        var it = cat && cat.items.filter(function (x) { return x.id === id; })[0];
+        if (!it || !it.value) return;
+        if (bar.querySelector('[data-react="' + it.value + '"]')) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'reactbtn';
+        b.setAttribute('data-react', it.value);
+        b.textContent = it.value;
+        bar.appendChild(b);
+      })
+      .catch(function () {});
+  }
+  setTimeout(put, 1500);
+})();
 var ccToastT = null;
 
 // put each avatar's centre on the ring's line, whatever the seat's own column looks like
