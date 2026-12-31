@@ -3630,3 +3630,6 @@ body.inroom #c4View #c4Board{margin:0 auto}
 body.inroom #xoView,body.gameroom #xoView,
 body.inroom #slView,body.gameroom #slView,
 body.inroom #ludoView,body.gameroom #ludoView{justify-content:center!important}
+
+/* lobby: the waiting card takes the free space around it instead of pooling it at the bottom */
+#roomView > #waitCard:not(.hidden){margin-top:auto;margin-bottom:auto}
