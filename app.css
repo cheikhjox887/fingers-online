@@ -3059,3 +3059,11 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .dp-list p.dp-note{color:var(--ink-dim)}
 .sp-cedar{width:26px;height:32px;margin-top:18px;opacity:.42}
 .sp-cedar path{fill:var(--ink)}
+/* the seats wear the house, not the old gold */
+.cc-ro .av{width:56px!important;height:56px!important;border:1px solid var(--line-2)!important;background:var(--raise)!important}
+.cc-ro.pos-left .av,.cc-ro.pos-right .av{width:56px!important;height:56px!important}
+.cc-ro .av .in{color:var(--ink)!important;font-size:20px!important;font-weight:600!important;letter-spacing:0!important}
+.cc-ro.on .av{border-color:var(--green)!important;box-shadow:0 0 0 3px rgba(125,179,155,.22)!important}
+.cc-ro .cn{background:var(--raise)!important;color:var(--ink-dim)!important;border:1px solid var(--line)!important;font-weight:600!important}
+#ccTurnBig{color:var(--ink-dim)!important;text-shadow:none!important;font-weight:600!important}
+#ccTurnBig.mine{color:var(--green)!important}
