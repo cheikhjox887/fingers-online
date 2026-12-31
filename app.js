@@ -12321,7 +12321,14 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         b.setAttribute('data-cat', ({ cc: 'cards', ccp: 'cards', ludo: 'boards', sl: 'boards', c4: 'boards', xo: 'boards', prop: 'boards', bb: 'boards', escape: 'boards' })[g[0]] || 'party');
         var label = (typeof gameLabel === 'function') ? gameLabel(g[0]) : g[1];
         if (typeof LANG !== 'undefined' && LANG === 'ar') label = (typeof langLookup === 'function' && langLookup(label)) || label;
-        b.innerHTML = '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
+        // every tile wears a real Lebanese place as a band across its top: the name, the
+        // player count and Rules stay on the card body, never over the photograph
+        var placeFor = { nhie: 'gemmayze', tod: 'beaufort', xo: 'anjar', hang: 'byblos', odd: 'tripoli',
+          cc: 'hamra', ccp: 'corniche', ludo: 'nejmeh', sl: 'jezzine', c4: 'baalbek', prop: 'deirelqamar',
+          bb: 'raouche', ihj: 'shouf', escape: 'jeita' }[g[0]] || 'raouche';
+        b.setAttribute('data-place', placeFor);
+        b.innerHTML = '<span class="dh-gband" aria-hidden="true" style="background-image:url(/band-' + placeFor + '.jpg)"></span>' +
+          '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
           '<span class="dh-gname">' + label + '</span>' +
           '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', langLookup(META[g[0]] || 'on your phones') || 'on your phones') + '</span>' +
           '<span class="dh-gline"><b class="dh-gt" data-tables="' + g[0] + '"></b><span data-lead="' + g[0] + '"></span><span class="dh-gr" data-rules="' + g[0] + '">Rules</span></span>';
