@@ -3157,3 +3157,5 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .sp-load .sp-la{width:206px}
 .sp-load .sp-ar{font-size:13.5px}
 .sp-load .sp-bar{margin-top:8px}
+#splash .sp-load{position:absolute;left:0;right:0;bottom:34px;gap:6px;z-index:3}
+#splash .sp-load .sp-la{width:190px}
