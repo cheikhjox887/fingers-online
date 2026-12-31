@@ -14569,41 +14569,52 @@ window.PG = (function () {
 })();
 
 /* ---- the postcard band under the shortcut row: Beirut, drawn here.
-   A phone has no open screen area for a full backdrop, so the place gets a strip of its own. ---- */
+   A phone has no open screen area for a full backdrop, so the place gets a strip of its own.
+   The arch is a real opening: the sea shows through it. ---- */
 (function () {
   function art(w, h) {
-    var hor = h * 0.70, x = w * 0.235, top = h * 0.10, wdt = w * 0.115;
-    var sx = w * 0.365, stop = h * 0.30, swd = w * 0.048;
-    var moonX = w * 0.80, moonY = h * 0.28, moonR = h * 0.09;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">';
-    s += '<defs><linearGradient id="poSky" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#08201a"/><stop offset="1" stop-color="#0d2e20"/></linearGradient>' +
-      '<linearGradient id="poSea" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#123a2a"/><stop offset="1" stop-color="#061510"/></linearGradient></defs>';
-    s += '<rect width="' + w + '" height="' + h + '" fill="url(#poSky)"/>';
-    s += '<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + moonR.toFixed(1) + '" fill="#ffeec2" opacity="0.42"/>';
-    s += '<path d="M0 ' + (h * 0.52).toFixed(1) + ' L' + (w * 0.12).toFixed(1) + ' ' + (h * 0.40).toFixed(1) +
-      ' L' + (w * 0.26).toFixed(1) + ' ' + (h * 0.50).toFixed(1) + ' L' + (w * 0.40).toFixed(1) + ' ' + (h * 0.38).toFixed(1) +
-      ' L' + (w * 0.55).toFixed(1) + ' ' + (h * 0.49).toFixed(1) + ' L' + (w * 0.72).toFixed(1) + ' ' + (h * 0.40).toFixed(1) +
-      ' L' + (w * 0.88).toFixed(1) + ' ' + (h * 0.50).toFixed(1) + ' L' + w + ' ' + (h * 0.44).toFixed(1) + ' V' + hor.toFixed(1) + ' H0 Z" fill="#071a12" opacity="0.85"/>';
-    s += '<rect x="0" y="' + hor.toFixed(1) + '" width="' + w + '" height="' + (h - hor).toFixed(1) + '" fill="url(#poSea)"/>';
-    s += '<g fill="#04120c">';
-    s += '<path d="M' + (x - wdt * 0.5).toFixed(1) + ' ' + (h * 1.02).toFixed(1) + ' L' + (x - wdt * 0.44).toFixed(1) + ' ' + (top + h * 0.14).toFixed(1) +
-      ' Q' + (x - wdt * 0.40).toFixed(1) + ' ' + top.toFixed(1) + ' ' + (x - wdt * 0.10).toFixed(1) + ' ' + (top + h * 0.02).toFixed(1) +
-      ' Q' + (x + wdt * 0.16).toFixed(1) + ' ' + (top - h * 0.01).toFixed(1) + ' ' + (x + wdt * 0.30).toFixed(1) + ' ' + (top + h * 0.08).toFixed(1) +
-      ' Q' + (x + wdt * 0.44).toFixed(1) + ' ' + (top + h * 0.20).toFixed(1) + ' ' + (x + wdt * 0.5).toFixed(1) + ' ' + (h * 1.02).toFixed(1) + ' Z"/>';
-    s += '<path d="M' + (sx - swd * 0.5).toFixed(1) + ' ' + (h * 1.02).toFixed(1) + ' L' + (sx - swd * 0.42).toFixed(1) + ' ' + (stop + h * 0.05).toFixed(1) +
-      ' Q' + sx.toFixed(1) + ' ' + (stop - h * 0.02).toFixed(1) + ' ' + (sx + swd * 0.42).toFixed(1) + ' ' + (stop + h * 0.06).toFixed(1) +
-      ' L' + (sx + swd * 0.5).toFixed(1) + ' ' + (h * 1.02).toFixed(1) + ' Z"/>';
-    s += '</g>';
-    s += '<path d="M' + (x - wdt * 0.21).toFixed(1) + ' ' + (h * 0.78).toFixed(1) + ' L' + (x - wdt * 0.18).toFixed(1) + ' ' + (top + h * 0.30).toFixed(1) +
-      ' Q' + (x - wdt * 0.02).toFixed(1) + ' ' + (top + h * 0.17).toFixed(1) + ' ' + (x + wdt * 0.17).toFixed(1) + ' ' + (top + h * 0.28).toFixed(1) +
-      ' L' + (x + wdt * 0.19).toFixed(1) + ' ' + (h * 0.78).toFixed(1) + ' Z" fill="#123a2a"/>';
-    s += '<g stroke="#ffd98a" stroke-linecap="round" opacity="0.28">' +
-      '<path d="M' + (moonX - w * 0.05).toFixed(1) + ' ' + (h * 0.78).toFixed(1) + 'h' + (w * 0.10).toFixed(1) + '"/>' +
-      '<path d="M' + (moonX - w * 0.035).toFixed(1) + ' ' + (h * 0.88).toFixed(1) + 'h' + (w * 0.07).toFixed(1) + '"/></g>';
-    s += '</svg>';
-    return s;
+    var hor = h * 0.60;
+    var tx = w * 0.215, tw = w * 0.125, tTop = h * 0.14;
+    var sx = w * 0.375, sw = w * 0.052, sTop = h * 0.40;
+    var moonX = w * 0.775, moonY = h * 0.30, moonR = Math.min(w, h) * 0.075;
+    var out = [];
+    out.push('<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">');
+    out.push('<defs>' +
+      '<linearGradient id="poSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a231b"/><stop offset="1" stop-color="#123326"/></linearGradient>' +
+      '<linearGradient id="poSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d5340"/><stop offset="1" stop-color="#0a2019"/></linearGradient>' +
+      '<radialGradient id="poHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.26"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+      '</defs>');
+    out.push('<rect width="' + w + '" height="' + h + '" fill="url(#poSky)"/>');
+    out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + (moonR * 3.4).toFixed(1) + '" fill="url(#poHalo)"/>');
+    out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + moonR.toFixed(1) + '" fill="#ffeec2" opacity="0.5"/>');
+    // the ridge behind the city
+    out.push('<path d="M0 ' + (h * 0.52).toFixed(1) + ' L' + (w * 0.14).toFixed(1) + ' ' + (h * 0.40).toFixed(1) +
+      ' L' + (w * 0.28).toFixed(1) + ' ' + (h * 0.50).toFixed(1) + ' L' + (w * 0.44).toFixed(1) + ' ' + (h * 0.39).toFixed(1) +
+      ' L' + (w * 0.60).toFixed(1) + ' ' + (h * 0.50).toFixed(1) + ' L' + (w * 0.78).toFixed(1) + ' ' + (h * 0.42).toFixed(1) +
+      ' L' + w + ' ' + (h * 0.51).toFixed(1) + ' V' + hor.toFixed(1) + ' H0 Z" fill="#0c2a20" opacity="0.9"/>');
+    out.push('<rect x="0" y="' + hor.toFixed(1) + '" width="' + w + '" height="' + (h - hor).toFixed(1) + '" fill="url(#poSea)"/>');
+    // moonlight on the water, fading outwards
+    out.push('<g opacity="0.5" stroke="#ffd98a" stroke-linecap="round">' +
+      '<path d="M' + (moonX - w * 0.045).toFixed(1) + ' ' + (h * 0.74).toFixed(1) + 'h' + (w * 0.09).toFixed(1) + '"/>' +
+      '<path d="M' + (moonX - w * 0.030).toFixed(1) + ' ' + (h * 0.86).toFixed(1) + 'h' + (w * 0.06).toFixed(1) + '"/></g>');
+    // the tall stack, with the natural arch punched through it so the sea shows in the opening
+    var aHalf = tw * 0.20, aTop = hor - h * 0.30;
+    out.push('<path fill="#061711" fill-rule="evenodd" d="' +
+      'M' + (tx - tw * 0.5).toFixed(1) + ' ' + h + ' L' + (tx - tw * 0.44).toFixed(1) + ' ' + (tTop + h * 0.16).toFixed(1) +
+      ' Q' + (tx - tw * 0.40).toFixed(1) + ' ' + tTop.toFixed(1) + ' ' + (tx - tw * 0.10).toFixed(1) + ' ' + (tTop + h * 0.02).toFixed(1) +
+      ' Q' + (tx + tw * 0.16).toFixed(1) + ' ' + (tTop - h * 0.01).toFixed(1) + ' ' + (tx + tw * 0.30).toFixed(1) + ' ' + (tTop + h * 0.09).toFixed(1) +
+      ' Q' + (tx + tw * 0.44).toFixed(1) + ' ' + (tTop + h * 0.22).toFixed(1) + ' ' + (tx + tw * 0.5).toFixed(1) + ' ' + h +
+      ' Z ' +
+      'M' + (tx - aHalf).toFixed(1) + ' ' + h + ' L' + (tx - aHalf).toFixed(1) + ' ' + (aTop + h * 0.06).toFixed(1) +
+      ' Q' + tx.toFixed(1) + ' ' + (aTop - h * 0.03).toFixed(1) + ' ' + (tx + aHalf).toFixed(1) + ' ' + (aTop + h * 0.06).toFixed(1) +
+      ' L' + (tx + aHalf).toFixed(1) + ' ' + h + ' Z"/>');
+    // the smaller stack
+    out.push('<path fill="#061711" d="M' + (sx - sw * 0.5).toFixed(1) + ' ' + h +
+      ' L' + (sx - sw * 0.40).toFixed(1) + ' ' + (sTop + h * 0.07).toFixed(1) +
+      ' Q' + sx.toFixed(1) + ' ' + (sTop - h * 0.03).toFixed(1) + ' ' + (sx + sw * 0.40).toFixed(1) + ' ' + (sTop + h * 0.08).toFixed(1) +
+      ' L' + (sx + sw * 0.5).toFixed(1) + ' ' + h + ' Z"/>');
+    out.push('</svg>');
+    return out.join('');
   }
   function draw() {
     var box = document.getElementById('dhPost'); if (!box) return;
