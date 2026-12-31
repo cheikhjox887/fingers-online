@@ -3074,3 +3074,6 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .lc-back .lc-mark{background:rgba(201,169,97,.5)!important}
 /* the turn timer is stone green, not a gold bracelet */
 .cc-ro .tring,#ccMeTring{background:conic-gradient(var(--green) var(--p,360deg),rgba(237,230,214,.16) 0)!important;filter:none!important}
+/* the deck is a pile of our green backs, not two red ones peeking out */
+#ccDeckRow .lc-back.lc-pile{box-shadow:-6px -4px 0 -1px #1B2A24,-12px -8px 0 -2px #14201C,0 4px 10px rgba(0,0,0,.5)!important}
+#ccDraw .lc-back:before{background:radial-gradient(120% 80% at 20% 0%,rgba(237,230,214,.07),transparent 60%)!important}
