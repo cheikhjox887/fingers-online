@@ -3900,3 +3900,12 @@ body[data-place="cedars"] #dhPost{background-image:url(/band-cedars.jpg)!importa
   .dh-short{--nmc:#f4ecda}
 }
 .bw-col{padding-right:8px}
+
+/* the notch: a title must never start at y=0. Programmatic scrolls (the bottom bar
+   jumping to Games or Rooms) used to slide the heading under the status bar. */
+html{scroll-padding-top:calc(var(--sat) + 10px)}
+#dhGamesView,#dhRoomsSec,#dhCard,#dhBanner,#dhShort,#dhPost,#dhTabs{scroll-margin-top:calc(var(--sat) + 10px)}
+#dhGamesView .dh-gv-h{position:sticky;top:calc(var(--sat) + 4px);z-index:6;margin:0 -6px;padding:8px 8px 10px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(8,14,18,.94) 0%,rgba(8,14,18,.80) 72%,rgba(8,14,18,0) 100%)}
+@supports (backdrop-filter:blur(6px)){#dhGamesView .dh-gv-h{backdrop-filter:blur(7px)}}
+#myRooms,#name{scroll-margin-top:calc(var(--sat) + 10px)}
