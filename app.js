@@ -6291,8 +6291,8 @@ function renderCc(st) {
       var pass = (ccPassId === f.id && Date.now() - ccPassAt < 3200) ? '<span class="bub show">' + escText(ccT('Pass', 'باس')) + '</span>' : '<span class="bub"></span>';
       return '<div class="cc-ro ' + spots[i] + (on ? ' on' : '') + '" data-pid="' + f.id + '">' + pass +
         '<div class="fan">' + backs + '</div>' +
-        '<div class="av">' + face + '<span class="tring"></span></div>' +
-        '<div class="nm">' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
+        '<div class="av">' + face + '<span class="tring"' + (pl.seatColour ? ' style="box-shadow:0 0 0 2px ' + pl.seatColour + '"' : '') + '></span></div>' +
+        '<div class="nm"' + (pl.nameColour ? ' style="color:' + pl.nameColour + '"' : '') + '>' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
         '<div class="cn">' + f.n + (f.called ? ' \u00b7 LC' : '') + '</div></div>';
     }).join('');
   }
