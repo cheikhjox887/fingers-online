@@ -12215,7 +12215,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       box = document.createElement('div');
       box.id = 'dhLegacy';
       box.className = 'dh-legacy hidden';
-      var keepIds = { dhBanner: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1 };
+      var keepIds = { dhBanner: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1, homeMenu: 1 };
       var keepCls = { 'dh-top': 1, 'dh-banner': 1, 'dh-card': 1, 'dh-more': 1, 'dh-tabs': 1, 'dh-sec': 1, 'dh-gv': 1, brand: 1 };
       Array.prototype.slice.call(jv.children).forEach(function (el) {
         if (!el) return;
@@ -12281,9 +12281,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   // Quick match is the quick match, Room opens the room and join screens.
   (function homeMenuBoot() {
     function menuOn(on) { document.body.classList.toggle('homemenu', !!on); }
-    // OFF until the real home container is confirmed: turning this on blanked the home,
-    // so the menu is left out of the boot path rather than shipped broken.
-    // if (!document.body.classList.contains('gameroom')) menuOn(true);
+    if (!document.body.classList.contains('gameroom')) menuOn(true);
     var g = document.getElementById('hmGames');
     if (g) g.onclick = function () { menuOn(false); try { showLegacy(false); } catch (e) {} try { gamesView(true); } catch (e) {} try { window.scrollTo({ top: 0 }); } catch (e) {} };
     var q = document.getElementById('hmQuick');
