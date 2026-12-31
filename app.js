@@ -6308,7 +6308,7 @@ document.addEventListener('click', function (ev) {
   var t2 = ev.target;
   if (!t2 || !t2.closest) return;
   if (t2.closest('#ccHome')) { var hb = $('homeBtn'); if (hb) hb.click(); return; }
-  if (t2.closest('#ccSound')) { sndToggle(); return; }
+  if (t2.closest('#ccSound') || t2.closest('#ccSndBtn')) { sndToggle(); sndPaint(); return; }
   if (t2.closest('#ccMore')) { ccDrawerOpen(true); return; }
   if (t2.closest('#ccDrawerClose')) { ccDrawerOpen(false); return; }
 });
