@@ -14397,14 +14397,27 @@ window.PG = (function () {
 /* ---- design build: the drawn backdrops.
    Real places, drawn from photographs of them. The Raouche pair follows the true shape:
    a broad flat-topped stack with a wide arch cut through its base, and the narrow spire
-   standing off to its right. Our own line work; no photograph is embedded or traced. ---- */
+   standing off to its right. The form is modelled with light, not outlined: the moon side
+   warms, the far side falls to black, and the arch bounces light off the water behind it.
+   No photograph is embedded and nothing is traced off a file. ---- */
 (function () {
-  var SCENES = { home: 'beirut' };
+  var DARK = '#04120c';
 
-  // the two Pigeon Rocks. x is the left edge of the big stack, baseY the waterline,
-  // W the big stack's width. The rim is moonlight caught along the top and left edge,
-  // which is what makes a dark rock read against a dark sea.
-  function stacks(x, baseY, W, fill, rim, id, archFill) {
+  // one rock, lit from the moon side. opts: warm (moon side), dark, arch (water colour), id
+  function rock(path, archPath, id, o) {
+    var g = 'rkG' + id, cl = 'rkC' + id, m = 'rkM' + id;
+    var s = '<defs>' +
+      '<linearGradient id="' + g + '" x1="0.92" y1="0.05" x2="0.18" y2="0.95">' +
+        '<stop offset="0" stop-color="' + o.warm + '"/><stop offset="0.34" stop-color="' + o.mid + '"/>' +
+        '<stop offset="0.72" stop-color="' + o.dark + '"/><stop offset="1" stop-color="' + o.dark + '"/></linearGradient>' +
+      '<clipPath id="' + cl + '"><path clip-rule="evenodd" d="' + path + (archPath ? ' ' + archPath : '') + '"/></clipPath>' +
+      '<radialGradient id="' + m + '"><stop offset="0" stop-color="#8d8563" stop-opacity="0.16"/><stop offset="1" stop-color="#8d8563" stop-opacity="0"/></radialGradient>' +
+      '</defs>';
+    s += '<path fill="url(#' + g + ')" fill-rule="evenodd" d="' + path + (archPath ? ' ' + archPath : '') + '"/>';
+    return { svg: s, clip: cl, mottle: m };
+  }
+
+  function stacks(x, baseY, W, o) {
     var H = W * 0.92;
     var big = 'M' + x + ' ' + baseY +
       ' C' + (x - W * 0.04) + ' ' + (baseY - H * 0.30) + ' ' + (x + W * 0.02) + ' ' + (baseY - H * 0.62) + ' ' + (x + W * 0.13) + ' ' + (baseY - H * 0.80) +
@@ -14422,33 +14435,63 @@ window.PG = (function () {
       ' C' + (sx - sw * 0.08) + ' ' + (baseY - sh * 0.40) + ' ' + (sx + sw * 0.04) + ' ' + (baseY - sh * 0.70) + ' ' + (sx + sw * 0.20) + ' ' + (baseY - sh * 0.86) +
       ' C' + (sx + sw * 0.34) + ' ' + (baseY - sh * 0.98) + ' ' + (sx + sw * 0.60) + ' ' + (baseY - sh * 0.99) + ' ' + (sx + sw * 0.70) + ' ' + (baseY - sh * 0.86) +
       ' C' + (sx + sw * 0.86) + ' ' + (baseY - sh * 0.68) + ' ' + (sx + sw * 0.94) + ' ' + (baseY - sh * 0.36) + ' ' + (sx + sw * 1.00) + ' ' + baseY + ' Z';
-    var rw = Math.max(1.0, W * 0.018);
-    return '<defs><clipPath id="rkA' + id + '"><path clip-rule="evenodd" d="' + big + ' ' + arch + '"/></clipPath>' +
-      '<clipPath id="rkB' + id + '"><path d="' + small + '"/></clipPath></defs>' +
-      '<path fill="' + fill + '" fill-rule="evenodd" d="' + big + ' ' + arch + '"/>' +
-      (archFill ? '<path fill="' + archFill + '" d="' + arch + '"/>' : '') +
-      '<path fill="' + fill + '" d="' + small + '"/>' +
-      '<g clip-path="url(#rkA' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 1.7).toFixed(1) + '" stroke-linecap="round" ' +
-      'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + big + '"/></g>' +
-      '<g clip-path="url(#rkB' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 1.6).toFixed(1) + '" stroke-linecap="round" ' +
-      'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + small + '"/></g>';
+
+    var A = rock(big, arch, 'A' + o.tag, o), B = rock(small, '', 'B' + o.tag, o);
+    var out = A.svg + B.svg;
+
+    // limestone mottling, inside the silhouette only
+    var mot = '';
+    [[0.30, 0.72, 0.26], [0.58, 0.52, 0.20], [0.22, 0.40, 0.17], [0.72, 0.78, 0.22]].forEach(function (p) {
+      mot += '<ellipse cx="' + (x + W * p[0]).toFixed(1) + '" cy="' + (baseY - H * p[1]).toFixed(1) +
+        '" rx="' + (W * p[2]).toFixed(1) + '" ry="' + (W * p[2] * 0.62).toFixed(1) + '" fill="url(#' + A.mottle + ')"/>';
+    });
+    mot += '<ellipse cx="' + (sx + sw * 0.5).toFixed(1) + '" cy="' + (baseY - sh * 0.55).toFixed(1) +
+      '" rx="' + (sw * 0.34).toFixed(1) + '" ry="' + (sw * 0.26).toFixed(1) + '" fill="url(#' + B.mottle + ')"/>';
+    out += '<g clip-path="url(#' + A.clip + ')">' + mot + '</g>';
+
+    // the water seen through the arch, and the inner wall that bounces its light
+    out += '<path fill="' + o.arch + '" d="' + arch + '"/>';
+    out += '<g clip-path="url(#' + A.clip + ')"><path fill="none" stroke="' + o.bounce + '" stroke-width="' + (W * 0.05).toFixed(1) +
+      '" stroke-opacity="0.5" d="' + arch + '"/></g>';
+
+    // a broken glint on the top edge only, never a border
+    out += '<g clip-path="url(#' + A.clip + ')">' +
+      '<path fill="none" stroke="' + o.top + '" stroke-width="' + (W * 0.022).toFixed(1) + '" stroke-opacity="0.5" stroke-linecap="round" ' +
+      'd="M' + (x + W * 0.16).toFixed(1) + ' ' + (baseY - H * 0.82).toFixed(1) +
+      ' C' + (x + W * 0.26).toFixed(1) + ' ' + (baseY - H * 0.94).toFixed(1) + ' ' + (x + W * 0.42).toFixed(1) + ' ' + (baseY - H * 0.98).toFixed(1) + ' ' + (x + W * 0.56).toFixed(1) + ' ' + (baseY - H * 0.96).toFixed(1) +
+      ' M' + (x + W * 0.66).toFixed(1) + ' ' + (baseY - H * 0.94).toFixed(1) +
+      ' C' + (x + W * 0.76).toFixed(1) + ' ' + (baseY - H * 0.88).toFixed(1) + ' ' + (x + W * 0.84).toFixed(1) + ' ' + (baseY - H * 0.76).toFixed(1) + ' ' + (x + W * 0.88).toFixed(1) + ' ' + (baseY - H * 0.60).toFixed(1) + '"/></g>';
+
+    // foam where the water meets the stone
+    out += '<g stroke="' + o.foam + '" fill="none" stroke-linecap="round" opacity="0.55">' +
+      '<path stroke-width="' + (W * 0.026).toFixed(1) + '" d="M' + (x - W * 0.10).toFixed(1) + ' ' + (baseY + W * 0.02).toFixed(1) +
+      ' q' + (W * 0.30).toFixed(1) + ' ' + (-W * 0.045).toFixed(1) + ' ' + (W * 0.58).toFixed(1) + ' 0"/>' +
+      '<path stroke-width="' + (W * 0.018).toFixed(1) + '" stroke-opacity="0.6" d="M' + (x + W * 0.62).toFixed(1) + ' ' + (baseY + W * 0.03).toFixed(1) +
+      ' q' + (W * 0.20).toFixed(1) + ' ' + (-W * 0.03).toFixed(1) + ' ' + (W * 0.40).toFixed(1) + ' 0"/>' +
+      '<path stroke-width="' + (W * 0.020).toFixed(1) + '" d="M' + (sx - sw * 0.24).toFixed(1) + ' ' + (baseY + W * 0.02).toFixed(1) +
+      ' q' + (sw * 0.34).toFixed(1) + ' ' + (-W * 0.035).toFixed(1) + ' ' + (sw * 0.62).toFixed(1) + ' 0"/></g>';
+    return out;
   }
   window.fgStacks = stacks;
 
-  // the Corniche: warm windows along the shoreline
-  function shoreLights(x0, x1, y, n, seed) {
+  // the Corniche: a low cluster of warm window light, not an even dotted line
+  function shoreGlow(x0, x1, y, w, seed) {
     var s = '';
+    var n = 4;
     for (var i = 0; i < n; i++) {
       var t = (i + 0.5) / n;
       var x = x0 + (x1 - x0) * t;
-      var r = 1.0 + ((Math.sin((i + seed) * 3.7) + 1) / 2) * 1.2;
-      var o = 0.35 + ((Math.sin((i + seed) * 1.9) + 1) / 2) * 0.45;
-      s += '<circle cx="' + x.toFixed(1) + '" cy="' + (y + ((Math.sin(i * 2.3 + seed) + 1) / 2) * 2).toFixed(1) +
-        '" r="' + r.toFixed(1) + '" fill="#ffcf7a" opacity="' + o.toFixed(2) + '"/>';
+      s += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + (w * 0.045).toFixed(1) +
+        '" fill="url(#shG' + seed + ')"/>';
+    }
+    for (var j = 0; j < 7; j++) {
+      var x2 = x0 + (x1 - x0) * ((j + 0.5) / 7) + Math.sin(j * 3.1 + seed) * w * 0.012;
+      s += '<circle cx="' + x2.toFixed(1) + '" cy="' + (y + Math.sin(j * 1.7 + seed) * w * 0.006).toFixed(1) + '" r="' + (w * 0.006).toFixed(1) +
+        '" fill="#ffd79a" opacity="' + (0.45 + ((Math.sin(j * 2.3) + 1) / 2) * 0.4).toFixed(2) + '"/>';
     }
     return s;
   }
-  window.fgShoreLights = shoreLights;
+  window.fgShoreGlow = shoreGlow;
 
   function rnd(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
 
@@ -14466,16 +14509,19 @@ window.PG = (function () {
       ' L' + (w * 0.71) + ' ' + (h * 0.478) + ' L' + (w * 0.84) + ' ' + (h * 0.436) + ' L' + w + ' ' + (h * 0.482) + ' V' + seaY + ' H0 Z';
     var W = Math.min(w * 0.105, h * 0.165);
     var rockX = w * 0.055, baseY = seaY + h * 0.035;
-    var st = stacks(rockX, baseY, W, '#04120c', 'rgba(240,226,180,0.42)', 'S', '#2f7a5a');
-    var lights = shoreLights(w * 0.30, w * 0.95, seaY + h * 0.006, 14, 3);
+    var st = stacks(rockX, baseY, W, {
+      warm: '#5d5540', mid: '#1b2a1e', dark: DARK, arch: '#2f7a5a', bounce: '#8fd0ad',
+      top: '#efe2bd', foam: '#cfe6d6', tag: 'S'
+    });
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
       '<defs>' +
-        '<linearGradient id="fgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040c09"/><stop offset="0.55" stop-color="#0b2419"/><stop offset="1" stop-color="#17452f"/></linearGradient>' +
-        '<linearGradient id="fgSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6b4e"/><stop offset="0.35" stop-color="#164734"/><stop offset="1" stop-color="#05120c"/></linearGradient>' +
-        '<radialGradient id="fgMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/><stop offset="0.55" stop-color="#ffeec2" stop-opacity="0.55"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
-        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
-        '<radialGradient id="fgRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
-        '<radialGradient id="fgArchWater"><stop offset="0" stop-color="#5fb98f" stop-opacity="0.55"/><stop offset="1" stop-color="#5fb98f" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="fgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040c09"/><stop offset="0.58" stop-color="#0b2419"/><stop offset="1" stop-color="#1c5238"/></linearGradient>' +
+        '<linearGradient id="fgSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c5238"/><stop offset="0.30" stop-color="#164734"/><stop offset="1" stop-color="#05120c"/></linearGradient>' +
+        '<radialGradient id="fgMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/><stop offset="0.55" stop-color="#ffeec2" stop-opacity="0.5"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.20"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fgRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.26"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="fgCity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0"/><stop offset="0.55" stop-color="#ffcf8a" stop-opacity="0.16"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></linearGradient>' +
+        '<radialGradient id="shGS"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.30"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="fgFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04100b" stop-opacity="0"/><stop offset="1" stop-color="#04100b" stop-opacity="0.92"/></linearGradient>' +
       '</defs>' +
       '<rect width="' + w + '" height="' + h + '" fill="url(#fgSky)"/>' + stars +
@@ -14483,8 +14529,9 @@ window.PG = (function () {
       '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 2.2) + '" fill="url(#fgMoon)"/>' +
       '<path d="' + ridge + '" fill="#0a2118" opacity="0.9"/>' +
       '<rect x="0" y="' + seaY + '" width="' + w + '" height="' + (h - seaY) + '" fill="url(#fgSea)"/>' +
+      '<rect x="0" y="' + (seaY - h * 0.055) + '" width="' + w + '" height="' + (h * 0.11) + '" fill="url(#fgCity)"/>' +
       '<ellipse cx="' + moonX + '" cy="' + (seaY + h * 0.17) + '" rx="' + (w * 0.13) + '" ry="' + (h * 0.17) + '" fill="url(#fgRefl)"/>' +
-      st + lights +
+      st + shoreGlow(w * 0.42, w * 0.96, seaY + h * 0.004, w, 3) +
       '<rect x="0" y="' + (h * 0.74) + '" width="' + w + '" height="' + (h * 0.26) + '" fill="url(#fgFoot)"/>' +
       '</svg>';
   }
@@ -14502,23 +14549,23 @@ window.PG = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
-/* ---- the postcard band under the shortcut row.
-   The same two rocks at phone scale: lit sky, the rock in silhouette with the moon along
-   its edge, the arch open onto lit water, and the Corniche windows along the shore. ---- */
+/* ---- the postcard band under the shortcut row: the same rocks at phone scale ---- */
 (function () {
   function art(w, h) {
     var seaY = h * 0.62;
     var moonX = w * 0.815, moonY = h * 0.20, moonR = Math.min(w, h) * 0.075;
     var W = Math.min(h * 0.60, w * 0.185);
+    var rockX = w * 0.10, baseY = seaY + h * 0.03;
     var out = [];
     out.push('<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">');
     out.push('<defs>' +
-      '<linearGradient id="poSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b20"/><stop offset="0.7" stop-color="#1c5640"/><stop offset="1" stop-color="#2b7a58"/></linearGradient>' +
-      '<linearGradient id="poSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a8f66"/><stop offset="0.45" stop-color="#1d5940"/><stop offset="1" stop-color="#0a2019"/></linearGradient>' +
+      '<linearGradient id="poSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b20"/><stop offset="0.62" stop-color="#1b5440"/><stop offset="1" stop-color="#2a7556"/></linearGradient>' +
+      '<linearGradient id="poSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7556"/><stop offset="0.42" stop-color="#1a5238"/><stop offset="1" stop-color="#0a2019"/></linearGradient>' +
       '<radialGradient id="poMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.98"/><stop offset="0.6" stop-color="#ffeec2" stop-opacity="0.5"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="poHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="poRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.34"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="poArchWater"><stop offset="0" stop-color="#63c194" stop-opacity="0.85"/><stop offset="1" stop-color="#63c194" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="poHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.26"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="poRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="poCity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0"/><stop offset="0.5" stop-color="#ffcf8a" stop-opacity="0.18"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="shGP"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.32"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>' +
       '</defs>');
     out.push('<rect width="' + w + '" height="' + h + '" fill="url(#poSky)"/>');
     out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + (moonR * 3.0).toFixed(1) + '" fill="url(#poHalo)"/>');
@@ -14528,10 +14575,13 @@ window.PG = (function () {
       ' L' + (w * 0.60).toFixed(1) + ' ' + (h * 0.42).toFixed(1) + ' L' + (w * 0.78).toFixed(1) + ' ' + (h * 0.36).toFixed(1) +
       ' L' + w + ' ' + (h * 0.43).toFixed(1) + ' V' + seaY.toFixed(1) + ' H0 Z" fill="#123c2b" opacity="0.85"/>');
     out.push('<rect x="0" y="' + seaY.toFixed(1) + '" width="' + w + '" height="' + (h - seaY).toFixed(1) + '" fill="url(#poSea)"/>');
+    out.push('<rect x="0" y="' + (seaY - h * 0.10).toFixed(1) + '" width="' + w + '" height="' + (h * 0.20).toFixed(1) + '" fill="url(#poCity)"/>');
     out.push('<ellipse cx="' + moonX.toFixed(1) + '" cy="' + (seaY + (h - seaY) * 0.55).toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + ((h - seaY) * 0.75).toFixed(1) + '" fill="url(#poRefl)"/>');
-    var rockX = w * 0.10, baseY = seaY + h * 0.03;
-    out.push(window.fgStacks(rockX, baseY, W, '#04120c', 'rgba(245,232,190,0.55)', 'P', '#3f9a6e'));
-    out.push(window.fgShoreLights(w * 0.52, w * 0.98, seaY + h * 0.015, 10, 7));
+    out.push(window.fgShoreGlow(w * 0.55, w * 0.99, seaY + h * 0.008, w, 7));
+    out.push(window.fgStacks(rockX, baseY, W, {
+      warm: '#6b6146', mid: '#1d2d20', dark: '#04120c', arch: '#3f9a6e', bounce: '#9adcb6',
+      top: '#efe2bd', foam: '#d6ead9', tag: 'P'
+    }));
     out.push('</svg>');
     return out.join('');
   }
