@@ -30,6 +30,20 @@ body[data-place="deirelqamar"]{--place-a:#e3c49a;--place-b:#7a5a46;--place-glow:
 body[data-place="deirelqamar"] #dhPost{background-image:url(/band-deirelqamar.jpg)!important}
 body[data-place="beaufort"]{--place-a:#d9c08a;--place-b:#6b7f8f;--place-glow:rgba(217,192,138,.32)}
 body[data-place="beaufort"] #dhPost{background-image:url(/band-beaufort.jpg)!important}
+body[data-place="martyrs"]{--place-a:#d9c7a6;--place-b:#6a6f78;--place-glow:rgba(217,199,166,.32)}
+body[data-place="martyrs"] #dhPost{background-image:url(/band-martyrs.jpg)!important}
+body[data-place="nationalmuseum"]{--place-a:#e0cba4;--place-b:#4a5a6a;--place-glow:rgba(224,203,164,.32)}
+body[data-place="nationalmuseum"] #dhPost{background-image:url(/band-nationalmuseum.jpg)!important}
+body[data-place="jounieh"]{--place-a:#f0c98a;--place-b:#2a6f8f;--place-glow:rgba(240,201,138,.32)}
+body[data-place="jounieh"] #dhPost{background-image:url(/band-jounieh.jpg)!important}
+body[data-place="faqra"]{--place-a:#dcc49a;--place-b:#6d7a6a;--place-glow:rgba(220,196,154,.32)}
+body[data-place="faqra"] #dhPost{background-image:url(/band-faqra.jpg)!important}
+body[data-place="mzaar"]{--place-a:#dfe8f2;--place-b:#6f8fb0;--place-glow:rgba(223,232,242,.32)}
+body[data-place="mzaar"] #dhPost{background-image:url(/band-mzaar.jpg)!important}
+body[data-place="nahrelkalb"]{--place-a:#d8c9a0;--place-b:#4f6f5f;--place-glow:rgba(216,201,160,.32)}
+body[data-place="nahrelkalb"] #dhPost{background-image:url(/band-nahrelkalb.jpg)!important}
+body[data-place="ghazir"]{--place-a:#e2cfa4;--place-b:#5a6b7a;--place-glow:rgba(226,207,164,.32)}
+body[data-place="ghazir"] #dhPost{background-image:url(/band-ghazir.jpg)!important}
 
 /* the full plate is for a wide screen. On a phone the band is the window on the
    place, and the cards keep the dark page behind them. */
@@ -49,4 +63,11 @@ body[data-place="beaufort"] #dhPost{background-image:url(/band-beaufort.jpg)!imp
   body[data-place="anjar"] #fgScene{background-image:url(/scene-anjar.jpg)!important}
   body[data-place="deirelqamar"] #fgScene{background-image:url(/scene-deirelqamar.jpg)!important}
   body[data-place="beaufort"] #fgScene{background-image:url(/scene-beaufort.jpg)!important}
+  body[data-place="martyrs"] #fgScene{background-image:url(/scene-martyrs.jpg)!important}
+  body[data-place="nationalmuseum"] #fgScene{background-image:url(/scene-nationalmuseum.jpg)!important}
+  body[data-place="jounieh"] #fgScene{background-image:url(/scene-jounieh.jpg)!important}
+  body[data-place="faqra"] #fgScene{background-image:url(/scene-faqra.jpg)!important}
+  body[data-place="mzaar"] #fgScene{background-image:url(/scene-mzaar.jpg)!important}
+  body[data-place="nahrelkalb"] #fgScene{background-image:url(/scene-nahrelkalb.jpg)!important}
+  body[data-place="ghazir"] #fgScene{background-image:url(/scene-ghazir.jpg)!important}
 }
