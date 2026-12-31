@@ -101,3 +101,9 @@ create table if not exists played_pairs (
   first_at    timestamptz not null default now(),
   primary key (user_id, opponent_id)
 );
+
+-- silver tokens: a second, cheaper currency spent on entry fees and small items.
+-- Bought with coins that were earned by playing; never bought with money.
+alter table users add column if not exists silver int not null default 0;
+-- a free-token slot pays once per user per day per slot, so a refresh cannot farm it
+create unique index if not exists token_ledger_free_once on token_ledger(user_id, ref) where reason = 'free-token';

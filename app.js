@@ -12151,6 +12151,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         b.type = 'button';
         b.className = 'dh-gcard';
         b.setAttribute('data-gv', g[0]);
+        b.setAttribute('data-cat', ({ cc: 'cards', ccp: 'cards', ludo: 'boards', sl: 'boards', c4: 'boards', xo: 'boards', prop: 'boards', bb: 'boards', escape: 'boards' })[g[0]] || 'party');
         var label = (typeof gameLabel === 'function') ? gameLabel(g[0]) : g[1];
         if (typeof LANG !== 'undefined' && LANG === 'ar') label = (typeof langLookup === 'function' && langLookup(label)) || label;
         b.innerHTML = '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
@@ -12166,6 +12167,15 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       try { paintTables(); } catch (e) {}
     }
   }
+  window.gvFilter = function (cat) {
+    var grid = document.getElementById('dhGvGrid');
+    if (!grid) return;
+    var cards = [].slice.call(grid.querySelectorAll('.dh-gcard'));
+    cards.forEach(function (c) {
+      var on = !cat || c.getAttribute('data-cat') === cat;
+      c.classList.toggle('hidden', !on);
+    });
+  };
   // open tables and the week's board, refreshed on a slow tick so nothing jumps
   var TABLES = { counts: {}, match: null, at: 0 };
   var WEEK = { game: '', rows: [], at: 0 };
@@ -12364,7 +12374,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if (sRecap) sRecap.onclick = function () { try { if (window.dhOpenMe) return window.dhOpenMe(); } catch (e) {} var c = el('dhChip'); if (c) c.click(); };
     if (sCount) sCount.onclick = function () { var b = el('dhBanner'); if (b && !b.classList.contains('hidden')) { try { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
     if (sLive) sLive.onclick = function () { var w = el('dhStripWrap'); if (w) { try { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
-    if (sTop) sTop.onclick = function () { var tp = el('topPage'); if (tp) { tp.classList.remove('hidden'); var b = el('tpWeek'); if (b) b.click(); } };
+    if (sTop) sTop.onclick = function () { if (window.PG) return window.PG.open('leaderboard'); };
     if (sInv) sInv.onclick = function () { var h = el('homeShare'); if (h) h.click(); };
     // the carousel: three slides, rotating on their own, dots underneath
     (function carousel() {
@@ -12449,8 +12459,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   };
   var inv = document.getElementById('dhInvite');
   if (inv) inv.onclick = function () { if (typeof homeShareNow === 'function') homeShareNow(); };
-  var tw = document.getElementById('dhTWatch');
-  if (tw) tw.onclick = function () { var d = document.getElementById('watchDoorCard'); if (d) d.click(); };
+  var tw = document.getElementById('dhTStore');
+  if (tw) tw.onclick = function () { if (window.PG) window.PG.open('store'); };
   var tr = document.getElementById('dhTRooms');
   if (tr) tr.onclick = function () { showLegacy(true); var m = document.getElementById('myRooms'); if (m) { try { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
   var tm = document.getElementById('dhTMe');
@@ -13134,7 +13144,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     el('tpBack').onclick = function () { tp.classList.add('hidden'); document.body.classList.remove('dpopen'); };
     window.dhOpenTop = function () { tp.classList.remove('hidden'); document.body.classList.add('dpopen'); paintTop(); };
     var wk = document.getElementById('dhWeek');
-    if (wk) { wk.style.cursor = 'pointer'; wk.onclick = function () { window.dhOpenTop(); }; }
+    if (wk) { wk.style.cursor = 'pointer'; wk.onclick = function () { if (window.PG) return window.PG.open('leaderboard'); }; }
 
     // ---- the two friends modals
     var inv = document.getElementById('frInviteModal');
@@ -13477,4 +13487,346 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if (t.closest('#ccPlayersBtn')) { window.WHOOPEN(); }
     else if (t.closest('#whoClose') || t.closest('#whoSheet') === t) { window.WHOCLOSE(); }
   });
+})();
+
+/* ---- pages inside the site: leaderboard, rules, store, clubs -----------------
+   One full-screen panel with a header, so every page shares the same shell. */
+window.PG = (function () {
+  var host, body, titleEl, tailEl, openName = '';
+  function q(id) { return document.getElementById(id); }
+  function T(en, ar) { try { return (typeof ccT === 'function') ? ccT(en, ar) : en; } catch (e) { return en; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function coin() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#d9b45b"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#07120e" stroke-width="1.6"/></svg>'; }
+  function av(p) {
+    try { if (typeof avatarImg === 'function') return avatarImg(p); } catch (e) {}
+    var n = String((p && (p.name || p.avatar)) || 'P').slice(0, 1).toUpperCase();
+    return '<div style="width:100%;height:100%;display:grid;place-items:center;background:#17352a;color:#F3ECDD;font-weight:800">' + esc(n) + '</div>';
+  }
+  function mount(name, title) {
+    host = q('pgHost'); body = q('pgBody'); titleEl = q('pgTitle'); tailEl = q('pgTail');
+    if (!host) return false;
+    openName = name;
+    titleEl.textContent = title;
+    tailEl.textContent = '';
+    body.innerHTML = '';
+    body.scrollTop = 0;
+    host.classList.remove('hidden');
+    host.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('pgopen');
+    return true;
+  }
+  function close() {
+    if (!host) return;
+    host.classList.add('hidden');
+    host.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('pgopen');
+    openName = '';
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document) {
+        if (t.id === 'pgBack') { close(); return; }
+        t = t.parentNode;
+      }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openName) close(); });
+  }
+
+  // ---- leaderboard
+  function leaderboard(range) {
+    if (!mount('leaderboard', T('Leaderboard', '\u0645\u062a\u0635\u062f\u0631\u0648\u0646'))) return;
+    var tabs = document.createElement('div');
+    tabs.className = 'lb-tabs';
+    var bNow = document.createElement('button');
+    bNow.type = 'button'; bNow.className = 'lb-tab' + (range === 'last' ? '' : ' on');
+    bNow.textContent = T('This week', '\u0647\u0627\u0644\u0623\u0633\u0628\u0648\u0639');
+    var bLast = document.createElement('button');
+    bLast.type = 'button'; bLast.className = 'lb-tab' + (range === 'last' ? ' on' : '');
+    bLast.textContent = T('Last week', '\u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u0645\u0627\u0636\u064a');
+    bNow.onclick = function () { leaderboard('now'); };
+    bLast.onclick = function () { leaderboard('last'); };
+    tabs.appendChild(bNow); tabs.appendChild(bLast);
+    body.appendChild(tabs);
+    var list = document.createElement('div');
+    list.className = 'lb-list';
+    list.innerHTML = '<div class="lb-empty">' + esc(T('Reading the board...', '\u0639\u0645 \u0646\u0642\u0631\u0623 \u0627\u0644\u0644\u0648\u062d\u0629...')) + '</div>';
+    body.appendChild(list);
+    fetch('/api/leaderboard?range=' + (range === 'last' ? 'last' : 'now'), { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (openName !== 'leaderboard') return;
+        list.innerHTML = '';
+        var rows = (j && j.rows) || [];
+        if (!rows.length) {
+          var e = document.createElement('div');
+          e.className = 'lb-empty';
+          e.textContent = range === 'last'
+            ? T('Nobody played last week. This board fills up as games finish.', '\u0645\u0627 \u062d\u062f\u0627 \u0644\u0639\u0628 \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u0645\u0627\u0636\u064a. \u0627\u0644\u0644\u0648\u062d\u0629 \u062a\u0645\u062a\u0644\u064a \u0643\u0644 \u0645\u0627 \u062a\u062e\u0644\u0635 \u0644\u0639\u0628\u0629.')
+            : T('No games finished yet this week. Play one and you are on the board.', '\u0645\u0627 \u062e\u0644\u0635\u062a \u0644\u0639\u0628\u0629 \u0647\u0627\u0644\u0623\u0633\u0628\u0648\u0639. \u0627\u0644\u0639\u0628 \u0648\u062d\u062f\u0629 \u0648\u062a\u0646\u0632\u0644 \u0639\u0644\u0649 \u0627\u0644\u0644\u0648\u062d\u0629.');
+          list.appendChild(e);
+        }
+        rows.forEach(function (r, i) {
+          var row = document.createElement('div');
+          row.className = 'lb-row' + (r.me ? ' me' : '') + (i < 3 ? ' top' : '');
+          var ring = (range === 'last' && i < 3) ? (' g' + (i + 1)) : '';
+          row.innerHTML = '<span class="lb-rk">' + (r.rank || (i + 1)) + '</span>' +
+            '<span class="lb-av' + ring + '">' + av({ photo: r.photo, avatar: r.avatar, name: r.name }) + '</span>' +
+            '<span class="lb-nm"><b>' + esc(r.name) + (i === 0 ? '<span class="crown">\u265B</span>' : '') + '</b><i>' + esc(T('level ', '\u0645\u0633\u062a\u0648\u0649 ')) + r.level + '</i></span>' +
+            '<span class="lb-pt">' + coin() + '<b>' + Number(r.pts || 0).toLocaleString() + '</b></span>';
+          list.appendChild(row);
+        });
+        if (j && j.me) {
+          var mine = document.createElement('div');
+          mine.className = 'lb-mine';
+          mine.innerHTML = '<span class="lb-rk">' + (j.me.rank || '-') + '</span>' +
+            '<span class="lb-av">' + av({ photo: j.me.photo, avatar: j.me.avatar, name: j.me.name }) + '</span>' +
+            '<span class="lb-nm"><b>' + esc(T('You', '\u0627\u0646\u062a')) + '</b><i>' + esc(j.me.name) + '</i></span>' +
+            '<span class="lb-pt">' + coin() + '<b>' + Number(j.me.pts || 0).toLocaleString() + '</b></span>';
+          body.appendChild(mine);
+        }
+        tailEl.textContent = rows.length ? (rows.length + ' ' + T('players', '\u0644\u0627\u0639\u0628')) : '';
+      })
+      .catch(function () {
+        if (openName === 'leaderboard') list.innerHTML = '<div class="lb-empty">' + esc(T('Could not read the board just now.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0623 \u0627\u0644\u0644\u0648\u062d\u0629 \u0647\u0644\u0642.') ) + '</div>';
+      });
+  }
+
+  // ---- store: free-token slots (our own clip today, an ad network later), silver for coins
+  var storeState = null;
+  function coinSvg(size) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:' + (size || 20) + 'px;height:' + (size || 20) + 'px"><circle cx="12" cy="12" r="9" fill="#d9b45b"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="#07120e" stroke-width="1.7"/></svg>'; }
+  function silverSvg(size) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:' + (size || 20) + 'px;height:' + (size || 20) + 'px"><circle cx="12" cy="12" r="9" fill="#cfd6d2"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="#07120e" stroke-width="1.7"/></svg>'; }
+  function toast(kind, title, text) {
+    try { if (window.NOTIFY && NOTIFY[kind]) return NOTIFY[kind](title, text); } catch (e) {}
+  }
+  function playGlyph() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11l9-5.5z"/></svg>'; }
+  function lockGlyph() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'; }
+
+  function store() {
+    if (!mount('store', T('Store', '\u0627\u0644\u0645\u062a\u062c\u0631'))) return;
+    body.innerHTML = '<div class="lb-empty">' + esc(T('Opening the store...', '\u0639\u0645 \u0646\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631...')) + '</div>';
+    fetch('/api/store', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (openName !== 'store') return;
+        if (!j || !j.ok) { body.innerHTML = '<div class="lb-empty">' + esc(T('The store is not ready yet.', '\u0627\u0644\u0645\u062a\u062c\u0631 \u0644\u0633\u0651\u0627\u062a \u0645\u0627 \u062c\u0627\u0647\u0632.')) + '</div>'; return; }
+        storeState = j;
+        paintStore();
+      })
+      .catch(function () {
+        if (openName === 'store') body.innerHTML = '<div class="lb-empty">' + esc(T('Could not open the store just now.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631 \u0647\u0644\u0642.')) + '</div>';
+      });
+  }
+
+  function paintStore() {
+    var st = storeState;
+    if (!st) return;
+    body.innerHTML = '';
+    // balances
+    var bal = document.createElement('div');
+    bal.className = 'st-bal';
+    bal.innerHTML = '<div class="b">' + coinSvg(20) + '<span id="stCoins">' + Number(st.coins || 0).toLocaleString() + '</span><i>' + esc(T('coins', '\u0646\u0642\u0627\u0637')) + '</i></div>' +
+      '<div class="b">' + silverSvg(20) + '<span id="stSilver">' + Number(st.silver || 0).toLocaleString() + '</span><i>' + esc(T('silver', '\u0641\u0636\u064a')) + '</i></div>';
+    body.appendChild(bal);
+
+    // free tokens
+    var sec1 = document.createElement('div');
+    sec1.className = 'st-sec';
+    sec1.innerHTML = '<div class="st-sec-h"><b>' + esc(T('Free tokens', '\u062a\u0648\u0643\u0646\u0627\u062a \u0645\u062c\u0627\u0646\u064a\u0629')) + '</b><span>' + esc(T('three a day', '\u062a\u0644\u0627\u062a\u0629 \u0628\u0627\u0644\u0646\u0647\u0627\u0631')) + '</span></div>';
+    var grid = document.createElement('div');
+    grid.className = 'st-free';
+    (st.free || []).forEach(function (f) {
+      var c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'st-card' + (f.used ? ' done' : '');
+      c.innerHTML = '<span class="play">' + (f.used ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="#93a89c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : playGlyph()) + '</span>' +
+        '<b>+' + f.coins + '</b><i>' + (f.used ? esc(T('claimed', '\u0627\u062e\u062f\u062a\u0647\u0627')) : esc(T('watch ' + f.seconds + 's', '\u0634\u0627\u0647\u062f ' + f.seconds + ' \u062b\u0627\u0646\u064a\u0629'))) + '</i>';
+      if (!f.used) c.onclick = function () { openClip(f); };
+      grid.appendChild(c);
+    });
+    sec1.appendChild(grid);
+    body.appendChild(sec1);
+
+    // silver
+    var sec2 = document.createElement('div');
+    sec2.className = 'st-sec';
+    sec2.innerHTML = '<div class="st-sec-h"><b>' + esc(T('Silver tokens', '\u062a\u0648\u0643\u0646\u0627\u062a \u0641\u0636\u064a\u0629')) + '</b><span>' + esc(T('bought with coins', '\u062a\u0646\u062a\u0634\u0631\u0649 \u0628\u0627\u0644\u0646\u0642\u0627\u0637')) + '</span></div>';
+    (st.silverPacks || []).forEach(function (pk) {
+      var r = document.createElement('button');
+      r.type = 'button';
+      r.className = 'st-row';
+      r.innerHTML = '<span class="ic">' + silverSvg(17) + '</span><b>' + Number(pk.silver).toLocaleString() + ' ' + esc(T('silver', '\u0641\u0636\u0629')) + '</b>' +
+        '<span class="price">' + coinSvg(14) + Number(pk.coins).toLocaleString() + '</span>';
+      var armed = false, t = null;
+      r.onclick = function () {
+        if (!armed) {
+          armed = true;
+          var pr = r.querySelector('.price');
+          pr.innerHTML = '<span style="color:#F3ECDD">' + esc(T('Tap again to buy', '\u062f\u0642 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u064a\u0646')) + '</span>';
+          t = setTimeout(function () { armed = false; paintStore(); }, 3200);
+          return;
+        }
+        clearTimeout(t);
+        fetch('/api/store/silver', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: pk.id }) })
+          .then(function (x) { return x.json().then(function (d) { return { ok: x.ok, d: d }; }); })
+          .then(function (res) {
+            if (res.ok && res.d && res.d.ok) {
+              storeState.coins = res.d.coins; storeState.silver = res.d.silver;
+              paintStore();
+              toast('ok', T('Silver added', '\u0632\u0627\u062f\u062a \u0627\u0644\u0641\u0636\u0629'), '+' + Number(pk.silver).toLocaleString() + ' ' + T('silver', '\u0641\u0636\u0629'));
+            } else {
+              armed = false; paintStore();
+              toast('err', T('Not enough coins', '\u0645\u0627 \u0641\u064a \u0646\u0642\u0627\u0637 \u0643\u0627\u0641\u064a\u0629'), T('Play a game and the coins come in.', '\u0627\u0644\u0639\u0628 \u0644\u0639\u0628\u0629 \u0648\u0627\u0644\u0646\u0642\u0627\u0637 \u0628\u062a\u064a\u062c\u064a.'));
+            }
+          })
+          .catch(function () { armed = false; paintStore(); toast('err', T('Could not buy', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0634\u062a\u0631\u064a'), T('Try again in a moment.', '\u062c\u0631\u0651\u0628 \u0628\u0639\u062f \u0634\u0648\u064a.')); });
+      };
+      sec2.appendChild(r);
+    });
+    body.appendChild(sec2);
+
+    // offers
+    var sec3 = document.createElement('div');
+    sec3.className = 'st-sec';
+    sec3.innerHTML = '<div class="st-sec-h"><b>' + esc(T('Offers', '\u0639\u0631\u0648\u0636')) + '</b><span>' + esc(T('this week', '\u0647\u0627\u0644\u0623\u0633\u0628\u0648\u0639')) + '</span></div>';
+    var offs = document.createElement('div');
+    offs.className = 'st-offers';
+    [['\u062a\u062d\u062f\u064a \u0627\u0644\u0623\u0635\u062f\u0642\u0627\u0621', 'Play with a friend and both of you earn double coins', 'x2'],
+     ['\u0623\u0648\u0644 \u0641\u0648\u0632 \u0628\u0627\u0644\u0646\u0647\u0627\u0631', 'First win of the day pays a bonus', '+40'],
+     ['\u0644\u0639\u0628\u0629 \u062c\u062f\u064a\u062f\u0629', 'Try a game you have never played and take the bonus', '+25']].forEach(function (o) {
+      var d = document.createElement('div');
+      d.className = 'st-offer';
+      d.innerHTML = '<b>' + esc(T(o[0], o[0])) + '</b><i>' + esc(o[1]) + '</i><em>' + o[2] + '</em>';
+      offs.appendChild(d);
+    });
+    sec3.appendChild(offs);
+    body.appendChild(sec3);
+
+    // categories
+    var sec4 = document.createElement('div');
+    sec4.className = 'st-sec';
+    sec4.innerHTML = '<div class="st-sec-h"><b>' + esc(T('Shop by game', '\u062a\u0633\u0648\u0651\u0642 \u062d\u0633\u0628 \u0627\u0644\u0644\u0639\u0628\u0629')) + '</b></div>';
+    var cats = document.createElement('div');
+    cats.className = 'st-cats';
+    [['cards', 'Cards', '<rect x="4" y="5" width="10" height="14" rx="2"/><path d="M17.5 7.5h1.2a1.3 1.3 0 0 1 1.3 1.3v9.9"/>'],
+     ['boards', 'Boards', '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h17M12 3.5v17"/>'],
+     ['party', 'Party', '<circle cx="8" cy="9" r="2.6"/><circle cx="16" cy="9" r="2.6"/><path d="M3.5 19c.8-3 2.6-4.6 4.5-4.6S11.7 16 12.5 19M11.5 19c.8-3 2.6-4.6 4.5-4.6s3.7 1.6 4.5 4.6"/>']].forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'st-cat';
+      b.innerHTML = '<span class="r"><svg viewBox="0 0 24 24" aria-hidden="true">' + c[2] + '</svg></span><span>' + esc(T(c[1], c[1])) + '</span>';
+      b.onclick = function () {
+        close();
+        try { if (window.gvFilter) window.gvFilter(c[0]); } catch (e) {}
+        var tab = document.getElementById('tabGames'); if (tab) tab.click();
+      };
+      cats.appendChild(b);
+    });
+    sec4.appendChild(cats);
+    body.appendChild(sec4);
+
+    // clubs
+    var sec5 = document.createElement('div');
+    sec5.className = 'st-sec';
+    sec5.innerHTML = '<div class="st-sec-h"><b>' + esc(T('Clubs', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a')) + '</b></div>';
+    var cb = document.createElement('button');
+    cb.type = 'button';
+    cb.className = 'st-row';
+    cb.innerHTML = '<span class="ic" style="background:rgba(217,180,91,.16)">' + lockGlyph() + '</span><b>' + esc(T('Open the clubs', '\u0627\u0641\u062a\u062d \u0627\u0644\u0646\u0648\u0627\u062f\u064a')) + '</b>' +
+      '<span class="price" style="color:#93a89c">' + esc(T('level 7', '\u0645\u0633\u062a\u0648\u0649 7')) + '</span>';
+    cb.onclick = function () { clubs(); };
+    sec5.appendChild(cb);
+    body.appendChild(sec5);
+    tailEl.textContent = T('level ', '\u0645\u0633\u062a\u0648\u0649 ') + (st.level || 0);
+  }
+
+  // the clip in the free-token slot: ours today, one change to swap in an ad network later
+  function openClip(f) {
+    var wrap = document.createElement('div');
+    wrap.className = 'st-vid';
+    wrap.innerHTML = '<video src="' + (storeState.video || '/ad-demo.mp4') + '" playsinline preload="auto" muted></video>' +
+      '<div class="bar"><i></i></div>' +
+      '<div class="cap">' + esc(T('Watch to the end, then claim.', '\u0634\u0627\u0647\u062f \u0644\u0644\u0622\u062e\u0631 \u0648\u0628\u0639\u062f\u064a\u0646 \u0627\u0633\u062a\u0644\u0645.')) + '</div>' +
+      '<div class="row"><button class="claim" type="button" disabled>+' + f.coins + ' ' + esc(T('Claim', '\u0627\u0633\u062a\u0644\u0645')) + '</button>' +
+      '<button class="shut" type="button">' + esc(T('Close', '\u0633\u0643\u0631')) + '</button></div>';
+    document.body.appendChild(wrap);
+    var v = wrap.querySelector('video');
+    var bar = wrap.querySelector('.bar i');
+    var claim = wrap.querySelector('.claim');
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      claim.disabled = false;
+      bar.style.width = '100%';
+    }
+    v.addEventListener('timeupdate', function () {
+      var p = v.duration ? Math.min(1, v.currentTime / v.duration) : 0;
+      bar.style.width = Math.round(p * 100) + '%';
+      if (v.duration && v.currentTime >= v.duration - 0.15) finish();
+    });
+    v.addEventListener('ended', finish);
+    var guard = setTimeout(finish, (f.seconds + 3) * 1000);
+    try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    wrap.querySelector('.shut').onclick = function () { clearTimeout(guard); try { v.pause(); } catch (e) {} wrap.remove(); };
+    claim.onclick = function () {
+      if (claim.disabled) return;
+      claim.disabled = true;
+      fetch('/api/store/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slot: f.slot }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          clearTimeout(guard); try { v.pause(); } catch (e) {} wrap.remove();
+          if (res.ok && res.d && res.d.ok) {
+            storeState.coins = res.d.coins;
+            (storeState.free || []).forEach(function (x) { if (x.slot === f.slot) x.used = true; });
+            paintStore();
+            toast('ok', T('Coins added', '\u0632\u0627\u062f\u062a \u0627\u0644\u0646\u0642\u0627\u0637'), '+' + Number(res.d.amount || 0) + ' ' + T('coins', '\u0646\u0642\u0627\u0637'));
+          } else {
+            toast('info', T('Already claimed', '\u0627\u062e\u062f\u062a\u0647\u0627 \u0645\u0646 \u0642\u0628\u0644'), T('That slot is used for today.', '\u0647\u0627\u0644\u062e\u0627\u0646\u0629 \u0645\u0633\u062a\u0639\u0645\u0644\u0629 \u0644\u064a\u0648\u0645.')); 
+            paintStore();
+          }
+        })
+        .catch(function () { wrap.remove(); toast('err', T('Could not claim', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0633\u062a\u0644\u0645'), T('Try again in a moment.', '\u062c\u0631\u0651\u0628 \u0628\u0639\u062f \u0634\u0648\u064a.')); });
+    };
+  }
+
+  // ---- clubs: closed until level 7
+  function clubs() {
+    if (!mount('clubs', T('Clubs', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a'))) return;
+    var level = (storeState && storeState.level) || 0;
+    var need = 7;
+    var head = document.createElement('div');
+    head.className = 'cl-lock';
+    var pct = Math.max(0, Math.min(100, Math.round((level / need) * 100)));
+    head.innerHTML = '<span class="big">' + lockGlyph() + '</span><span style="flex:1"><b>' +
+      (level >= need ? esc(T('Clubs are open', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a \u0645\u0641\u062a\u0648\u062d\u0629')) : esc(T('Clubs open at level 7', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a \u062a\u0641\u062a\u062d \u0639\u0644\u0649 \u0645\u0633\u062a\u0648\u0649 7'))) +
+      '</b><i>' + esc(T('You are level ', '\u0627\u0646\u062a \u0628\u0645\u0633\u062a\u0648\u0649 ')) + level + '</i><span class="cl-bar"><i style="width:' + pct + '%"></i></span></span>';
+    body.appendChild(head);
+    [['Last Card club', 'Weekly tables, your own card back', 'cards'],
+     ['Tawle club', 'Backgammon nights with the regulars', 'boards'],
+     ['Party club', 'Never Have I Ever and Truth or Dare rooms', 'party']].forEach(function (c) {
+      var d = document.createElement('div');
+      d.className = 'cl-card';
+      d.innerHTML = '<span class="r"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12h8M12 8v8"/></svg></span>' +
+        '<span class="t"><b>' + esc(c[0]) + '</b><i>' + esc(c[1]) + '</i></span>' +
+        '<span class="lk">' + lockGlyph() + esc(T('level 7', '\u0645\u0633\u062a\u0648\u0649 7')) + '</span>';
+      body.appendChild(d);
+    });
+    var note = document.createElement('p');
+    note.className = 'lb-empty';
+    note.textContent = T('Clubs open when you reach level 7. Nothing here is for sale: you get there by playing.', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a \u062a\u0641\u062a\u062d \u0644\u0645\u0627 \u062a\u0648\u0635\u0644 \u0645\u0633\u062a\u0648\u0649 7. \u0645\u0627 \u0641\u064a \u0634\u064a \u0644\u0644\u0628\u064a\u0639: \u062a\u0648\u0635\u0644\u0647\u0627 \u0628\u0627\u0644\u0644\u0639\u0628.');
+    body.appendChild(note);
+    tailEl.textContent = T('level ', '\u0645\u0633\u062a\u0648\u0649 ') + level;
+  }
+
+  return {
+    open: function (name, arg) {
+      if (name === 'leaderboard') return leaderboard(arg || 'now');
+      if (name === 'store') return store();
+      if (name === 'clubs') return clubs();
+      return false;
+    },
+    close: close,
+    isOpen: function () { return !!openName; }
+  };
 })();

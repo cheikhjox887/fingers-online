@@ -6286,6 +6286,112 @@ setInterval(function () {
       return json(res, 200, { ok: true, tokens: u.tokens || 0, prices: GIFT_PRICES, earn: TOKEN_RULES, ledger: rows.rows });
     })();
   }
+  // ---- store: free-token slots (our own clip in the slot today, an ad network later),
+  // silver tokens bought with earned coins, and the offers strip. No money anywhere.
+  const STORE_FREE = [{ slot: 1, coins: 50, seconds: 12 }, { slot: 2, coins: 50, seconds: 12 }, { slot: 3, coins: 80, seconds: 12 }];
+  const STORE_SILVER = [{ id: 's1', coins: 200, silver: 500 }, { id: 's2', coins: 500, silver: 1500 }, { id: 's3', coins: 900, silver: 3000 }];
+  if (p === '/api/store' && req.method === 'GET') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return (async function () {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      try {
+        const day = await pool.query("select to_char(now() at time zone 'Asia/Beirut','YYYY-MM-DD') as d");
+        const today = day.rows[0].d;
+        const used = await pool.query("select ref from token_ledger where user_id = $1 and reason = 'free-token' and ref like $2", [u.id, 'free:' + today + ':%']);
+        const taken = used.rows.map(function (r) { return String(r.ref).split(':')[2]; });
+        const free = STORE_FREE.map(function (s) { return { slot: s.slot, coins: s.coins, seconds: s.seconds, used: taken.indexOf(String(s.slot)) > -1 }; });
+        return json(res, 200, { ok: true, coins: u.tokens || 0, silver: u.silver || 0, level: levelFor(u.xp || 0), free: free, silverPacks: STORE_SILVER, video: '/ad-demo.mp4' });
+      } catch (e) {
+        return json(res, 500, { error: 'the store is not ready' });
+      }
+    })();
+  }
+  if (p === '/api/store/claim' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const slot = Number(b.slot || 0);
+      const pick = STORE_FREE.filter(function (s) { return s.slot === slot; })[0];
+      if (!pick) return json(res, 400, { error: 'no such slot' });
+      try {
+        const day = await pool.query("select to_char(now() at time zone 'Asia/Beirut','YYYY-MM-DD') as d");
+        const ref = 'free:' + day.rows[0].d + ':' + slot;
+        const r = await pool.query(
+          "with ins as (" +
+          "  insert into token_ledger (user_id, delta, reason, game, ref) values ($1,$2,'free-token',null,$3)" +
+          "  on conflict (user_id, ref) where reason = 'free-token' do nothing returning delta" +
+          ") update users set tokens = tokens + (select coalesce(sum(delta),0) from ins) where id = $1" +
+          " returning tokens, (select count(*) from ins) as added", [u.id, pick.coins, ref]);
+        const added = Number(r.rows[0].added) > 0;
+        return json(res, 200, { ok: true, added: added, coins: r.rows[0].tokens, amount: added ? pick.coins : 0 });
+      } catch (e) {
+        return json(res, 500, { error: 'could not claim just now' });
+      }
+    });
+  }
+  if (p === '/api/store/silver' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const pack = STORE_SILVER.filter(function (x) { return x.id === String(b.pack || ''); })[0];
+      if (!pack) return json(res, 400, { error: 'no such pack' });
+      try {
+        const paid = await creditUser(pool, u.id, -pack.coins, 'silver-buy', null, pack.id + ':' + Date.now());
+        if (!paid || paid.short) return json(res, 400, { error: 'not enough coins' });
+        const r = await pool.query('update users set silver = silver + $1 where id = $2 returning silver', [pack.silver, u.id]);
+        return json(res, 200, { ok: true, coins: paid.tokens, silver: r.rows[0].silver, bought: pack.silver });
+      } catch (e) {
+        return json(res, 500, { error: 'could not buy silver just now' });
+      }
+    });
+  }
+  // ---- leaderboard: who earned the most this week, and last week. Nothing bought, only played.
+  if (p === '/api/leaderboard' && req.method === 'GET') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return (async function () {
+      let me = null;
+      try { me = await userFromToken(pool, (cookieOf(req) || tokenFrom(req))); } catch (e) { me = null; }
+      let range = 'now';
+      try { const uq = new URL(req.url, 'http://x'); range = uq.searchParams.get('range') === 'last' ? 'last' : 'now'; } catch (e) {}
+      const back = range === 'last' ? 1 : 0;
+      try {
+        const rows = await pool.query(
+          "with w as (" +
+          "  select user_id, sum(delta)::int as pts from xp_ledger" +
+          "  where created_at >= date_trunc('week', now()) - ($1::int * interval '7 days')" +
+          "    and created_at <  date_trunc('week', now()) - ($1::int * interval '7 days') + interval '7 days'" +
+          "  group by user_id" +
+          "), r as (select user_id, pts, rank() over (order by pts desc) as rk from w)" +
+          " select u.id, u.display_name, u.avatar, u.photo, u.xp, r.pts, r.rk" +
+          " from r join users u on u.id = r.user_id" +
+          " order by r.rk, u.xp desc, u.display_name limit 100", [back]);
+        const list = rows.rows.map(function (x) {
+          return { id: x.id, name: (x.display_name || 'Player'), avatar: x.avatar || '', photo: x.photo || '', pts: x.pts, level: levelFor(x.xp || 0), rank: Number(x.rk), me: !!(me && me.id === x.id) };
+        });
+        let mine = null;
+        for (let i = 0; i < list.length; i++) if (list[i].me) { mine = list[i]; break; }
+        if (!mine && me) {
+          const one = await pool.query(
+            "with w as (select user_id, sum(delta)::int as pts from xp_ledger" +
+            "  where created_at >= date_trunc('week', now()) - ($2::int * interval '7 days')" +
+            "    and created_at <  date_trunc('week', now()) - ($2::int * interval '7 days') + interval '7 days'" +
+            "  group by user_id), r as (select user_id, pts, rank() over (order by pts desc) as rk from w)" +
+            " select r.pts, r.rk from r where r.user_id = $1", [me.id, back]);
+          if (one.rows.length) mine = { id: me.id, name: me.display_name || 'Player', avatar: me.avatar || '', photo: me.photo || '', pts: one.rows[0].pts, level: levelFor(me.xp || 0), rank: Number(one.rows[0].rk), me: true };
+        }
+        return json(res, 200, { ok: true, range: range, rows: list, me: mine, players: list.length });
+      } catch (e) {
+        return json(res, 500, { error: 'leaderboard is not ready' });
+      }
+    })();
+  }
   if (p === '/api/gift/send' && req.method === 'POST') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });
