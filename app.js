@@ -5972,6 +5972,30 @@ var CC_COLOUR_INK = { cedar: '#fff', wave: '#fff', mountain: '#fff', sun: '#2a1c
 var CC_COLOUR_AR = { cedar: 'أرز', wave: 'موجة', mountain: 'جبل', sun: 'شمس' };
 // the table speaks the page's language, and names stay isolated inside Arabic
 function ccT(en, ar) { return LANG === 'ar' ? ar : en; }
+
+// a seat a bot is holding says so on the seat itself, in every game
+function botPlayer(pid) {
+  var list = (S && S.players) || [];
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === pid && list[i].bot) return list[i];
+  return null;
+}
+function markBotSeats() {
+  var els = document.querySelectorAll('[data-pid]');
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
+    var p = botPlayer(el.getAttribute('data-pid'));
+    var has = el.querySelector(':scope > .botmk');
+    if (p && !has) {
+      var b = document.createElement('span');
+      b.className = 'botmk';
+      b.textContent = (LANG === 'ar') ? 'بوت' : 'BOT';
+      el.appendChild(b);
+    } else if (!p && has) {
+      has.remove();
+    }
+  }
+}
+setInterval(function () { try { markBotSeats(); } catch (e) {} }, 900);
 var ccToastT = null;
 
 // put each avatar's centre on the ring's line, whatever the seat's own column looks like

@@ -2093,7 +2093,7 @@ function saveRooms() {
           game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null, cc: r.game === 'cc' ? (r.cc || ccInit()) : null, ludo: r.game === 'ludo' ? (r.ludo || ludoInit()) : null, sl: r.game === 'sl' ? (r.sl || slInit()) : null, c4: r.game === 'c4' ? (r.c4 || c4Init()) : null, prop: r.game === 'prop' ? (r.prop || propInit()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
-            return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
+            return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, bot: !!p.bot, botName: p.botName || '', botFace: p.botFace || '', have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
           })
         };
       });
@@ -2463,7 +2463,7 @@ function publicState(room, forPid) {
       };
     })() : null,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
+      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, bot: !!p.bot, botName: p.botName || '', botFace: p.botFace || '', have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
     }),
     done: room.game === 'nhie' && started && room.index >= room.deck.length,
     escape: room.game === 'escape' ? escState(room, forPid) : null,
@@ -3657,6 +3657,7 @@ const server = http.createServer(function (req, res) {
     res.write('retry: 2000\n\n');
     me.conns = (me.conns || 0) + 1;
     me.connected = true;
+    if (me.bot || me.botSince || me.botName) { me.bot = false; me.botSince = 0; me.botName = ''; me.botFace = ''; me.botAt = 0; }
     res.pid = pid;
     room.clients.add(res);
     res.write('data: ' + JSON.stringify(publicState(room, pid)) + '\n\n');
@@ -6961,6 +6962,114 @@ setInterval(function () {
     } else { w.hostGoneSince = 0; }
   });
 }, 5000);
+
+// ---- bot seats: the seat a player left keeps playing, by the game's own rules -------------
+const botseat = require('./botseat');
+
+function botColourOf(hand) {
+  const n = {};
+  hand.forEach(function (c) { if (c.c && c.c !== 'w') n[c.c] = (n[c.c] || 0) + 1; });
+  let best = 'r', top = -1;
+  Object.keys(n).forEach(function (k) { if (n[k] > top) { top = n[k]; best = k; } });
+  return best;
+}
+
+function c4WouldWin(g, col, colour) {
+  for (let r = C4_ROWS - 1; r >= 0; r--) {
+    if (!g.board[r][col]) {
+      g.board[r][col] = colour;
+      const line = c4WinAt(g, r, col);
+      g.board[r][col] = null;
+      return !!line;
+    }
+  }
+  return false;
+}
+
+function xoWinIf(x, cell, mark) {
+  const b = (x.board || []).slice();
+  b[cell] = mark;
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  return lines.some(function (l) { return b[l[0]] === mark && b[l[1]] === mark && b[l[2]] === mark; });
+}
+
+// what this seat would do now, or null when it is not its turn
+function botDecide(room, seatId) {
+  const game = room.game;
+  if (game === 'cc') {
+    const g = ccRoom(room);
+    if (g.phase !== 'play' || g.order[g.turn] !== seatId) return null;
+    const hand = g.hands[seatId] || [];
+    if (hand.length === 2 && !g.called[seatId]) return { path: '/api/card/call', body: {} };
+    const playable = hand.filter(function (c) { return ccPlayable(c, g, hand); });
+    if (playable.length) {
+      const pick = playable.filter(function (c) { return c.c !== 'w'; })[0] || playable[0];
+      return { path: '/api/card/play', body: { cardId: pick.id, colour: pick.c === 'w' ? botColourOf(hand) : undefined } };
+    }
+    return { path: '/api/card/draw', body: {} };
+  }
+  if (game === 'ludo') {
+    const g = ludoRoom(room);
+    if (g.winner || g.phase === 'over') return null;
+    const seats = ludoSeats(room);
+    const seat = seats[g.turn];
+    if (!seat || seat.pid !== seatId) return null;
+    if (g.phase === 'roll') return { path: '/api/ludo/roll', body: {} };
+    for (let i = 0; i < 4; i++) {
+      if (ludoCanMove(g, seat, i, seats)) return { path: '/api/ludo/move', body: { tokenIdx: i, steps: g.dice } };
+    }
+    return null;
+  }
+  if (game === 'sl') {
+    const g = slRoom(room);
+    if (g.winner || g.phase === 'over') return null;
+    const seats = slSeats(room);
+    const seat = seats[g.turn];
+    if (!seat || seat.pid !== seatId) return null;
+    return { path: '/api/sl/roll', body: {} };
+  }
+  if (game === 'c4') {
+    const g = c4Room(room);
+    if (g.phase === 'over' || g.winner) return null;
+    const seats = c4Seats(room);
+    const seat = seats[g.turn];
+    if (!seat || seat.pid !== seatId) return null;
+    const open = [];
+    for (let c = 0; c < C4_COLS; c++) if (!g.board[0][c]) open.push(c);
+    if (!open.length) return null;
+    const centre = [3, 2, 4, 1, 5, 0, 6].filter(function (c) { return open.indexOf(c) > -1; });
+    const other = seats.filter(function (s) { return s.pid !== seatId; })[0];
+    let col = centre.filter(function (c) { return c4WouldWin(g, c, seat.colour); })[0];
+    if (col === undefined && other) col = centre.filter(function (c) { return c4WouldWin(g, c, other.colour); })[0];
+    if (col === undefined) col = centre[0];
+    return { path: '/api/c4/drop', body: { col: col } };
+  }
+  if (game === 'xo') {
+    const x = xoRoom(room);
+    if (x.done || x.winner) return null;
+    if (x.picks[seatId] != null) return null;
+    const marks = xoMarks(room);
+    const mineMark = marks[seatId];
+    const otherId = room.players.filter(function (p) { return p.id !== seatId; })[0];
+    const otherMark = otherId ? marks[otherId.id] : null;
+    const open = [];
+    for (let i = 0; i < 9; i++) if (!x.board[i]) open.push(i);
+    if (!open.length) return null;
+    let cell = open.filter(function (i) { return xoWinIf(x, i, mineMark); })[0];
+    if (cell === undefined && otherMark) cell = open.filter(function (i) { return xoWinIf(x, i, otherMark); })[0];
+    if (cell === undefined) cell = [4, 0, 2, 6, 8, 1, 3, 5, 7].filter(function (i) { return open.indexOf(i) > -1; })[0];
+    if (cell === undefined) cell = open[0];
+    return { path: '/api/xo/pick', body: { cell: cell } };
+  }
+  return null;
+}
+
+const BOT_ENGINE = botseat.makeEngine({
+  base: 'http://127.0.0.1:' + PORT,
+  rooms: rooms,
+  decide: botDecide,
+  onRoom: function (room) { try { broadcast(room); } catch (e) {} }
+});
 
 server.listen(PORT, function () { console.log('fingers-online on ' + PORT); });
 // Claude, the test-room player: only the test deployment has it, and it talks to this same
