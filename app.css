@@ -3616,7 +3616,7 @@ body.pgopen .dh-tabs{display:none}
    everything that is left instead of stopping halfway down and leaving a dead band */
 body.inroom #xoView,body.inroom #c4View,body.inroom #slView,body.inroom #ludoView,
 body.gameroom #xoView,body.gameroom #c4View,body.gameroom #slView,body.gameroom #ludoView{flex:1 1 auto!important;min-height:0!important}
-#xoGrid{flex:1 1 auto;min-height:0;align-self:center;aspect-ratio:1/1;width:auto;max-width:100%;max-height:100%;margin:0 auto}
+#xoGrid{flex:0 0 auto;align-self:center;width:100%;max-width:100%;aspect-ratio:1/1;margin:0 auto}
 #xoGrid>button{min-height:0!important}
 /* the connect four board keeps its own width; it is the one board whose columns must never
    be squeezed, so it stays inside the screen and the block above it takes the free space */
