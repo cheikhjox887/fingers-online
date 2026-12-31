@@ -44,6 +44,16 @@ body[data-place="nahrelkalb"]{--place-a:#d8c9a0;--place-b:#4f6f5f;--place-glow:r
 body[data-place="nahrelkalb"] #dhPost{background-image:url(/band-nahrelkalb.jpg)!important}
 body[data-place="ghazir"]{--place-a:#e2cfa4;--place-b:#5a6b7a;--place-glow:rgba(226,207,164,.32)}
 body[data-place="ghazir"] #dhPost{background-image:url(/band-ghazir.jpg)!important}
+body[data-place="beiteddine"]{--place-a:#e6d2a8;--place-b:#7a6a52;--place-glow:rgba(230,210,168,.32)}
+body[data-place="beiteddine"] #dhPost{background-image:url(/band-beiteddine.jpg)!important}
+body[data-place="moussa"]{--place-a:#dcc9a2;--place-b:#5f6f5a;--place-glow:rgba(220,201,162,.32)}
+body[data-place="moussa"] #dhPost{background-image:url(/band-moussa.jpg)!important}
+body[data-place="aley"]{--place-a:#e8d3a6;--place-b:#4f6f8a;--place-glow:rgba(232,211,166,.32)}
+body[data-place="aley"] #dhPost{background-image:url(/band-aley.jpg)!important}
+body[data-place="sanjil"]{--place-a:#dfc79a;--place-b:#6b6f78;--place-glow:rgba(223,199,154,.32)}
+body[data-place="sanjil"] #dhPost{background-image:url(/band-sanjil.jpg)!important}
+body[data-place="batroun"]{--place-a:#e8cfa2;--place-b:#2f7f96;--place-glow:rgba(232,207,162,.32)}
+body[data-place="batroun"] #dhPost{background-image:url(/band-batroun.jpg)!important}
 
 /* the full plate is for a wide screen. On a phone the band is the window on the
    place, and the cards keep the dark page behind them. */
@@ -70,4 +80,9 @@ body[data-place="ghazir"] #dhPost{background-image:url(/band-ghazir.jpg)!importa
   body[data-place="mzaar"] #fgScene{background-image:url(/scene-mzaar.jpg)!important}
   body[data-place="nahrelkalb"] #fgScene{background-image:url(/scene-nahrelkalb.jpg)!important}
   body[data-place="ghazir"] #fgScene{background-image:url(/scene-ghazir.jpg)!important}
+  body[data-place="beiteddine"] #fgScene{background-image:url(/scene-beiteddine.jpg)!important}
+  body[data-place="moussa"] #fgScene{background-image:url(/scene-moussa.jpg)!important}
+  body[data-place="aley"] #fgScene{background-image:url(/scene-aley.jpg)!important}
+  body[data-place="sanjil"] #fgScene{background-image:url(/scene-sanjil.jpg)!important}
+  body[data-place="batroun"] #fgScene{background-image:url(/scene-batroun.jpg)!important}
 }

@@ -280,5 +280,70 @@
   "credit": "Ghazir photograph by Paul Saad, CC BY-SA 4.0, via Wikimedia Commons.",
   "lic": "CC BY-SA 4.0",
   "sa": true
+ },
+ {
+  "id": "beiteddine",
+  "en": "Beiteddine Palace",
+  "ar": "بيت الدين",
+  "a": "#e6d2a8",
+  "b": "#7a6a52",
+  "glow": "rgba(230,210,168,.32)",
+  "band": "/band-beiteddine.jpg",
+  "wide": "/scene-beiteddine.jpg",
+  "credit": "Beiteddine Palace photograph by Middle East Minorities, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "moussa",
+  "en": "Moussa Castle",
+  "ar": "قلعة موسى",
+  "a": "#dcc9a2",
+  "b": "#5f6f5a",
+  "glow": "rgba(220,201,162,.32)",
+  "band": "/band-moussa.jpg",
+  "wide": "/scene-moussa.jpg",
+  "credit": "Moussa Castle photograph by Peripitus, CC BY-SA 3.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 3.0",
+  "sa": true
+ },
+ {
+  "id": "aley",
+  "en": "Aley",
+  "ar": "عاليه",
+  "a": "#e8d3a6",
+  "b": "#4f6f8a",
+  "glow": "rgba(232,211,166,.32)",
+  "band": "/band-aley.jpg",
+  "wide": "/scene-aley.jpg",
+  "credit": "Aley photograph by Freedom's Falcon, CC BY-SA 3.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 3.0",
+  "sa": true
+ },
+ {
+  "id": "sanjil",
+  "en": "Citadel of Raymond de Saint-Gilles",
+  "ar": "قلعة سنجيل",
+  "a": "#dfc79a",
+  "b": "#6b6f78",
+  "glow": "rgba(223,199,154,.32)",
+  "band": "/band-sanjil.jpg",
+  "wide": "/scene-sanjil.jpg",
+  "credit": "Citadel of Raymond de Saint-Gilles photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "batroun",
+  "en": "Batroun",
+  "ar": "البترون",
+  "a": "#e8cfa2",
+  "b": "#2f7f96",
+  "glow": "rgba(232,207,162,.32)",
+  "band": "/band-batroun.jpg",
+  "wide": "/scene-batroun.jpg",
+  "credit": "Batroun photograph by Amalmc, CC BY-SA 3.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 3.0",
+  "sa": true
  }
 ]
