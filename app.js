@@ -14664,7 +14664,8 @@ window.PG = (function () {
     document.body.setAttribute('data-place', p.id);
     var ar = document.documentElement.getAttribute('lang') === 'ar' || document.body.getAttribute('data-lang') === 'ar';
     var c = document.getElementById('fgCredit');
-    if (c) c.textContent = (ar && p.ar ? p.ar + ' \u2014 ' : '') + p.credit + ' Everything else drawn here.';
+    var sa = p.sa ? ' Cropped and graded under the same licence as the source.' : '';
+    if (c) c.textContent = (ar && p.ar ? p.ar + ' \u2014 ' : '') + p.credit + sa + ' Everything else drawn here.';
     window.FG_PLACE = p;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
