@@ -3965,3 +3965,9 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 #profPage .pf-main{position:relative!important;z-index:3!important}
 #profPage .pf-name{display:block!important;position:static!important;width:100%!important;text-align:center!important;font-size:19px!important;line-height:1.2!important;margin:0!important;opacity:1!important;visibility:visible!important;color:#F3ECDD!important}
 #profPage .pf-band .pf-ctl{top:6px!important}
+
+/* measured fix: the band had collapsed to its padding, so the face spilled over the name.
+   The band now holds the face at a fixed height and the main block starts under it. */
+#profPage .pf-band{height:126px!important;min-height:126px!important;padding:11px 0 0!important;position:relative!important}
+#profPage .pf-face{position:absolute!important;left:50%!important;top:11px!important;transform:translateX(-50%)!important;margin:0!important;width:104px!important;height:104px!important}
+#profPage .pf-main{padding-top:10px!important;position:relative!important;z-index:3!important}
