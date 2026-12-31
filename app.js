@@ -11840,8 +11840,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   var SP = { p: 0, gone: false };
   var T0 = (window.performance && performance.now) ? performance.now() : Date.now();
   function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
-  function step(p) {
-    if (SP.gone) return;
+  function paint(p) {
     SP.p = Math.max(SP.p, Math.min(100, p));
     var b = document.getElementById('spBar');
     if (b) b.style.width = SP.p + '%';
@@ -11851,15 +11850,26 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       if (g && SP.p >= th && g.getAttribute('opacity') !== '1') g.setAttribute('opacity', '1');
     });
   }
+  function step(p) {
+    if (SP.gone) return;
+    paint(p);
+  }
   function leave() {
     if (SP.gone) return;
     // the line is driven by real load progress; it snaps home and lights the last window first,
     // then it holds a beat and fades. The third window is always seen lit: if the app came up
     // faster than the bar, the screen waits so the fade starts at least 1.2s after first paint.
-    step(100);
+    // snap the line home and light the two earlier windows now; the last window gets its own beat
+    // so the three still read one after another even when the app comes up in one jump
+    paint(100);
     SP.gone = true;
     var since = nowMs() - T0;
     var wait = Math.max(500, Math.max(0, 1200 - since) + 120);
+    var last = document.getElementById('spLit3');
+    if (last && last.getAttribute('opacity') !== '1') {
+      setTimeout(function () { last.setAttribute('opacity', '1'); }, 220);
+      wait += 220;
+    }
     setTimeout(leave2, wait);
   }
   function leave2() {
