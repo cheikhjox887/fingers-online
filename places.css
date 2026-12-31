@@ -54,6 +54,18 @@ body[data-place="sanjil"]{--place-a:#dfc79a;--place-b:#6b6f78;--place-glow:rgba(
 body[data-place="sanjil"] #dhPost{background-image:url(/band-sanjil.jpg)!important}
 body[data-place="batroun"]{--place-a:#e8cfa2;--place-b:#2f7f96;--place-glow:rgba(232,207,162,.32)}
 body[data-place="batroun"] #dhPost{background-image:url(/band-batroun.jpg)!important}
+body[data-place="mseilha"]{--place-a:#e2cfa4;--place-b:#4f6f5f;--place-glow:rgba(226,207,164,.32)}
+body[data-place="mseilha"] #dhPost{background-image:url(/band-mseilha.jpg)!important}
+body[data-place="tannourine"]{--place-a:#d9e0c4;--place-b:#3f5f4a;--place-glow:rgba(217,224,196,.32)}
+body[data-place="tannourine"] #dhPost{background-image:url(/band-tannourine.jpg)!important}
+body[data-place="baatara"]{--place-a:#cfe0d8;--place-b:#3f5f5a;--place-glow:rgba(207,224,216,.32)}
+body[data-place="baatara"] #dhPost{background-image:url(/band-baatara.jpg)!important}
+body[data-place="bcharri"]{--place-a:#e6d3a8;--place-b:#5f6f7a;--place-glow:rgba(230,211,168,.32)}
+body[data-place="bcharri"] #dhPost{background-image:url(/band-bcharri.jpg)!important}
+body[data-place="qadisha"]{--place-a:#dcd2b0;--place-b:#46604f;--place-glow:rgba(220,210,176,.32)}
+body[data-place="qadisha"] #dhPost{background-image:url(/band-qadisha.jpg)!important}
+body[data-place="ehden"]{--place-a:#e8dcc0;--place-b:#4a6a5a;--place-glow:rgba(232,220,192,.32)}
+body[data-place="ehden"] #dhPost{background-image:url(/band-ehden.jpg)!important}
 
 /* the full plate is for a wide screen. On a phone the band is the window on the
    place, and the cards keep the dark page behind them. */
@@ -85,4 +97,10 @@ body[data-place="batroun"] #dhPost{background-image:url(/band-batroun.jpg)!impor
   body[data-place="aley"] #fgScene{background-image:url(/scene-aley.jpg)!important}
   body[data-place="sanjil"] #fgScene{background-image:url(/scene-sanjil.jpg)!important}
   body[data-place="batroun"] #fgScene{background-image:url(/scene-batroun.jpg)!important}
+  body[data-place="mseilha"] #fgScene{background-image:url(/scene-mseilha.jpg)!important}
+  body[data-place="tannourine"] #fgScene{background-image:url(/scene-tannourine.jpg)!important}
+  body[data-place="baatara"] #fgScene{background-image:url(/scene-baatara.jpg)!important}
+  body[data-place="bcharri"] #fgScene{background-image:url(/scene-bcharri.jpg)!important}
+  body[data-place="qadisha"] #fgScene{background-image:url(/scene-qadisha.jpg)!important}
+  body[data-place="ehden"] #fgScene{background-image:url(/scene-ehden.jpg)!important}
 }

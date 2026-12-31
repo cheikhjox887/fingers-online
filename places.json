@@ -345,5 +345,83 @@
   "credit": "Batroun photograph by Amalmc, CC BY-SA 3.0, via Wikimedia Commons.",
   "lic": "CC BY-SA 3.0",
   "sa": true
+ },
+ {
+  "id": "mseilha",
+  "en": "Mseilha Fort",
+  "ar": "قلعة المسيلحة",
+  "a": "#e2cfa4",
+  "b": "#4f6f5f",
+  "glow": "rgba(226,207,164,.32)",
+  "band": "/band-mseilha.jpg",
+  "wide": "/scene-mseilha.jpg",
+  "credit": "Mseilha Fort photograph by Robi Ahmad, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "tannourine",
+  "en": "Tannourine cedars",
+  "ar": "أرز تنورين",
+  "a": "#d9e0c4",
+  "b": "#3f5f4a",
+  "glow": "rgba(217,224,196,.32)",
+  "band": "/band-tannourine.jpg",
+  "wide": "/scene-tannourine.jpg",
+  "credit": "Tannourine cedars photograph by Canaïma, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
+ },
+ {
+  "id": "baatara",
+  "en": "Baatara gorge",
+  "ar": "هوة بلعا",
+  "a": "#cfe0d8",
+  "b": "#3f5f5a",
+  "glow": "rgba(207,224,216,.32)",
+  "band": "/band-baatara.jpg",
+  "wide": "/scene-baatara.jpg",
+  "credit": "Baatara gorge photograph by Sami Bado, CC BY 3.0, via Wikimedia Commons.",
+  "lic": "CC BY 3.0",
+  "sa": false
+ },
+ {
+  "id": "bcharri",
+  "en": "Bcharri",
+  "ar": "بشري",
+  "a": "#e6d3a8",
+  "b": "#5f6f7a",
+  "glow": "rgba(230,211,168,.32)",
+  "band": "/band-bcharri.jpg",
+  "wide": "/scene-bcharri.jpg",
+  "credit": "Bcharri photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "qadisha",
+  "en": "Qadisha Valley",
+  "ar": "وادي قاديشا",
+  "a": "#dcd2b0",
+  "b": "#46604f",
+  "glow": "rgba(220,210,176,.32)",
+  "band": "/band-qadisha.jpg",
+  "wide": "/scene-qadisha.jpg",
+  "credit": "Qadisha Valley photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "ehden",
+  "en": "Ehden",
+  "ar": "إهدن",
+  "a": "#e8dcc0",
+  "b": "#4a6a5a",
+  "glow": "rgba(232,220,192,.32)",
+  "band": "/band-ehden.jpg",
+  "wide": "/scene-ehden.jpg",
+  "credit": "Ehden photograph by Canaïma, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
  }
 ]
