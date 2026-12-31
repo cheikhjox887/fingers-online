@@ -3277,3 +3277,10 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
    and pinned to the viewport it lands on top of the room card */
 body.inroom #homeBar,body.watchlobby #homeBar{display:none!important}
 body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+/* the change-game sheet was wider than the phone because its padding sat outside its width */
+.gp-card{box-sizing:border-box;width:min(100%,430px)}
+/* the covers and edit panels sit above the profile band, so the avatar cannot float over them */
+.pf-sub{z-index:7}
+/* the empty states need room for their own last line */
+.pf-badges{padding:11px 11px 4px}
+.pf-empty{padding:2px 12px 12px;line-height:1.5}
