@@ -3567,3 +3567,18 @@ body.pgopen .dh-tabs{display:none}
 .cl-lock i{font-style:normal;font-size:11px;color:#93a89c}
 .cl-bar{height:6px;border-radius:4px;background:rgba(243,236,221,.14);margin-top:7px;overflow:hidden}
 .cl-bar i{display:block;height:100%;background:#d9b45b}
+.dh-gr{margin-inline-start:auto;font-size:11px;font-weight:700;color:#d9b45b;border:1px solid rgba(217,180,91,.45);
+  border-radius:9px;padding:2px 8px;background:rgba(217,180,91,.1);cursor:pointer}
+/* rules page */
+.rl-top{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.rl-ico{width:46px;height:46px;border-radius:14px;background:radial-gradient(70% 70% at 50% 30%,#1f4433,#10231a);
+  border:1px solid rgba(217,180,91,.3);display:grid;place-items:center;flex:none}
+.rl-ico svg{width:24px;height:24px;fill:none;stroke:#d9b45b;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rl-top b{font-size:17px;color:#F3ECDD;display:block}
+.rl-top i{font-style:normal;font-size:12px;color:#93a89c}
+.rl-sec{padding:12px 0;border-top:1px solid rgba(217,180,91,.16)}
+.rl-sec:first-of-type{border-top:0}
+.rl-sec h3{margin:0 0 5px;font-size:13px;color:#d9b45b;letter-spacing:.02em}
+.rl-sec p{margin:0;font-size:13.5px;line-height:1.55;color:#e7e1d2}
+.rl-soon{padding:16px;border-radius:14px;background:rgba(217,180,91,.08);border:1px solid rgba(217,180,91,.25);
+  color:#93a89c;font-size:13px;line-height:1.5}

@@ -12157,7 +12157,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         b.innerHTML = '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
           '<span class="dh-gname">' + label + '</span>' +
           '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', langLookup(META[g[0]] || 'on your phones') || 'on your phones') + '</span>' +
-          '<span class="dh-gline"><b class="dh-gt" data-tables="' + g[0] + '"></b><span data-lead="' + g[0] + '"></span></span>';
+          '<span class="dh-gline"><b class="dh-gt" data-tables="' + g[0] + '"></b><span data-lead="' + g[0] + '"></span><span class="dh-gr" data-rules="' + g[0] + '">Rules</span></span>';
         grid.appendChild(b);
       });
       var note = document.getElementById('dhGvNote');
@@ -12166,6 +12166,18 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       TABLES.at = 0;
       try { paintTables(); } catch (e) {}
     }
+  }
+  var gvGridClick = document.getElementById('dhGvGrid');
+  if (gvGridClick && !gvGridClick.__rulesWired) {
+    gvGridClick.__rulesWired = true;
+    gvGridClick.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== gvGridClick) {
+        var gid = t.getAttribute && t.getAttribute('data-rules');
+        if (gid) { e.preventDefault(); e.stopPropagation(); if (window.PG) window.PG.open('rules', gid); return; }
+        t = t.parentNode;
+      }
+    }, true);
   }
   window.gvFilter = function (cat) {
     var grid = document.getElementById('dhGvGrid');
@@ -13691,12 +13703,12 @@ window.PG = (function () {
     sec3.innerHTML = '<div class="st-sec-h"><b>' + esc(T('Offers', '\u0639\u0631\u0648\u0636')) + '</b><span>' + esc(T('this week', '\u0647\u0627\u0644\u0623\u0633\u0628\u0648\u0639')) + '</span></div>';
     var offs = document.createElement('div');
     offs.className = 'st-offers';
-    [['\u062a\u062d\u062f\u064a \u0627\u0644\u0623\u0635\u062f\u0642\u0627\u0621', 'Play with a friend and both of you earn double coins', 'x2'],
-     ['\u0623\u0648\u0644 \u0641\u0648\u0632 \u0628\u0627\u0644\u0646\u0647\u0627\u0631', 'First win of the day pays a bonus', '+40'],
-     ['\u0644\u0639\u0628\u0629 \u062c\u062f\u064a\u062f\u0629', 'Try a game you have never played and take the bonus', '+25']].forEach(function (o) {
+    [['Friends challenge', 'Play with a friend and both of you earn double coins', '\u062a\u062d\u062f\u064a \u0627\u0644\u0623\u0635\u062f\u0642\u0627\u0621', '\u0627\u0644\u0639\u0628 \u0645\u0639 \u0635\u062f\u064a\u0642 \u0648\u0627\u0646\u062a \u0648\u0647\u0648 \u0628\u062a\u0627\u062e\u062f\u0648\u0627 \u0646\u0642\u0627\u0637 \u0636\u0639\u0641', 'x2'],
+     ['First win of the day', 'The first win of the day pays a bonus', '\u0623\u0648\u0644 \u0641\u0648\u0632 \u0628\u0627\u0644\u0646\u0647\u0627\u0631', '\u0623\u0648\u0644 \u0641\u0648\u0632 \u0628\u0627\u0644\u0646\u0647\u0627\u0631 \u0628\u064a\u062f\u0641\u0639 \u0628\u0648\u0646\u0635', '+40'],
+     ['Something new', 'Try a game you have never played and take the bonus', '\u0644\u0639\u0628\u0629 \u062c\u062f\u064a\u062f\u0629', '\u062c\u0631\u0651\u0628 \u0644\u0639\u0628\u0629 \u0639\u0645\u0631\u0643 \u0645\u0627 \u0644\u0639\u0628\u062a\u0647\u0627 \u0648\u062e\u0630 \u0627\u0644\u0628\u0648\u0646\u0635', '+25']].forEach(function (o) {
       var d = document.createElement('div');
       d.className = 'st-offer';
-      d.innerHTML = '<b>' + esc(T(o[0], o[0])) + '</b><i>' + esc(o[1]) + '</i><em>' + o[2] + '</em>';
+      d.innerHTML = '<b>' + esc(T(o[0], o[2])) + '</b><i>' + esc(T(o[1], o[3])) + '</i><em>' + o[4] + '</em>';
       offs.appendChild(d);
     });
     sec3.appendChild(offs);
@@ -13790,6 +13802,127 @@ window.PG = (function () {
     };
   }
 
+
+  // ---- rules: written by us, one page per game, English and Lebanese Arabic.
+  // Each section is [english heading, english body, arabic heading, arabic body].
+  var RULES = {
+    cc: { name: 'Last Card', secs: [
+      ['The deck', '108 cards in four colours: Cedar, Wave, Mountain and Sun. Each colour has 0 once and 1 to 9 twice, plus two Tannoura, two U-turn and two Jomrok. On top of that there are four Wasla and four 2at3a.', 'الورق', '١٠٨ ورقات بأربع ألوان: أرز، موجة، جبل، شمس. كل لون فيه ٠ مرة و١ لحد ٩ مرتين، مع تنورة وU-turn وجمرك مرتين. وفوقهن أربع وصلة وأربع ٢ عالطالع.'],
+      ['The deal', 'Seven cards each. One card is turned to start the pile; if it is a Wasla or a 2at3a it goes back in the deck and another is turned. The seat that opens is picked at random, not the host.', 'التوزيع', 'سبع ورقات لكل واحد. تنقلب ورقة لتبدأ الكومة؛ إذا كانت وصلة أو ٢ عالطالع ترجع عالورق وتنقلب غيرها. اللي بيبلّش بيتختار عشوائي مش الهوست.'],
+      ['The order', 'Play goes round the table. On your turn you play one card that matches the colour or the number on top of the pile, or a Wasla. If you have nothing that plays, you draw one, and you may play it if it fits.', 'الدور', 'اللعب بيمشي دور. بدورك تلعب ورقة بتطابق لون أو رقم الورقة اللي عالكومة، أو وصلة. إذا ما عندك شي تلعب، تسحب ورقة، وإذا زبطت بتقدر تلعبها.'],
+      ['The special cards', 'Tannoura skips the next player. U-turn sends play the other way. Jomrok makes the next player draw two and lose the turn. Wasla lets you name the colour. 2at3a makes the next player draw four, lose the turn, and you name the colour.', 'الأوراق الخاصة', 'التنورة بتعدّي اللاعب اللي بعدك. U-turn بيرجع اللعب بالعكس. الجمرك بيخلي اللي بعدك يسحب ورقتين ويخسر دوره. الوصلة بتخليك تسمّي اللون. ٢ عالطالع بيخلي اللي بعدك يسحب أربع ويخسر دوره وانت بتسمّي اللون.'],
+      ['Plus: stacking', 'In a Plus room the pile has to be answered. A Jomrok can be answered with a Jomrok or a 2at3a and the pile keeps growing; a 2at3a can only be answered with another 2at3a. Whoever cannot answer picks up the whole pile and loses the turn.', 'بلَس: التكديس', 'بغرفة بلَس الكومة لازم تنتجاوب. الجمرك بينتجاوب بجمرك أو ٢ عالطالع والكومة بتكبر؛ و٢ عالطالع بينتجاوب بس بـ٢ عالطالع تانية. اللي ما بيقدر يجاوب بيشيل الكومة كلها وبيخسر دوره.'],
+      ['Last card', 'When you are down to one card you must call it. If you go out without calling, you draw two and play on.', 'آخر ورقة', 'لما يبقى معك ورقة وحدة لازم تعطي "آخر ورقة". إذا خلصت بلا ما تعطي، بتسحب ورقتين وبتكمّل.'],
+      ['How a round ends', 'The first player to empty their hand takes the round. Everyone else keeps what is still in their hand against their total.', 'كيف تخلص الجولة', 'أول واحد بتخلص ورقته بياخد الجولة. الباقيين بتتحسب عليهم الورق اللي بقي بإيدهن.'],
+      ['Scoring', 'Numbers count face value, action cards count 20, wilds count 50. The game ends when someone reaches 500, and the lowest total takes it.', 'النقاط', 'الأرقام بقيمتها، الأوراق الخاصة ٢٠، والوصلة ٥٠. اللعبة بتخلص لما حدا يوصل ٥٠٠، واللي مجموعه أقل بيربح.']
+    ]},
+    ccp: { name: 'Last Card Plus', secs: [
+      ['Same cards, one change', 'The same 108 cards and the same deal as Last Card, with stacking always on: a Jomrok is answered by a Jomrok or a 2at3a, and a 2at3a only by another 2at3a.', 'نفس الورق، فرق واحد', 'نفس الـ١٠٨ ورقة ونفس التوزيع تبع آخر ورقة، بس التكديس دايماً شغّال: الجمرك بينتجاوب بجمرك أو ٢ عالطالع، و٢ عالطالع بس بـ٢ عالطالع تانية.'],
+      ['Everything else', 'Seven cards each, play matches colour or number, Tannoura skips, U-turn reverses, Wasla names a colour, and going out without calling costs you two cards. First to empty their hand takes the round.', 'الباقي', 'سبع ورقات لكل واحد، اللعب بيطابق لون أو رقم، التنورة بتعدّي، U-turn بتعكس، الوصلة بتسمّي لون، وإذا خلصت بلا ما تعطي بتسحب ورقتين. أول واحد بتخلص ورقته بياخد الجولة.'],
+      ['Scoring', 'Numbers face value, actions 20, wilds 50, and the round adds what the others still hold to their totals. Someone reaching 500 ends the game and the lowest total wins.', 'النقاط', 'الأرقام بقيمتها، الخاصة ٢٠، الوصلة ٥٠، والجولة بتزيد على الباقيين ورق اللي بإيدهن. لما حدا يوصل ٥٠٠ اللعبة بتخلص وأقل مجموع بيربح.']
+    ]},
+    xo: { name: 'XO', secs: [
+      ['The board', 'Three by three. One of you takes the cross, the other takes the circle, and the cross moves first.', 'اللوحة', 'تلاتة ب تلاتة. واحد بياخد الإكس والتاني بياخد الدائرة، والإكس بيبلّش.'],
+      ['A turn', 'Tap an empty square and your mark goes in it. There is nothing to draw and nothing to keep.', 'الدور', 'دق على مربع فاضي وعلامتك بتنزل فيه. ما في سحب ولا ورق بتضل معك.'],
+      ['How it ends', 'Three of your marks in a line, across, down or on the slant, wins. If the board fills with no line, it is a draw.', 'كيف بتخلص', 'تلاتة من علاماتك على خط، أفقي أو نازل أو مايل، بتربح. إذا امتلت اللوحة بلا خط، تعادل.'],
+      ['Scoring', 'The winner takes the round. A draw gives nobody the round.', 'النقاط', 'الرابح بياخد الجولة. التعادل ما بيعطي حدا الجولة.']
+    ]},
+    c4: { name: '4 in a Row', secs: [
+      ['The board', 'Seven columns and six rows. You drop a disc and it falls to the lowest empty place in that column.', 'اللوحة', 'سبع أعمدة وست صفوف. بتنزّل قرص وبيوقع على أول مكان فاضي بالعمود.'],
+      ['A turn', 'Pick a column that is not full and tap it. Your disc drops, then it is the other player.', 'الدور', 'اختار عمود مش معبّى ودق عليه. قرصك بينزل، وبعدها الدور عاللاعب التاني.'],
+      ['How it ends', 'Four of your discs in a line wins: across, down, or on either slant. If every column fills with no line, it is a draw.', 'كيف بتخلص', 'أربعة من أقراصك على خط بتربح: أفقي، نازل، أو بأي مايل. إذا امتلت كل الأعمدة بلا خط، تعادل.'],
+      ['Scoring', 'The winner takes the round, and a draw gives nobody the round.', 'النقاط', 'الرابح بياخد الجولة، والتعادل ما بيعطي حدا الجولة.']
+    ]},
+    ludo: { name: 'Ludo', secs: [
+      ['The board', 'Fifteen by fifteen squares, four corners, one shared loop of 52 squares and a home column of five for each colour.', 'اللوحة', 'خمستعش ب خمستعش مربع، أربع زوايا، مسار مشترك من ٥٢ مربع، وبيت من خمس مربعات لكل لون.'],
+      ['A turn', 'Roll the dice. A six brings a token out of the yard, and a six gives you another roll. Move a token by the number you rolled.', 'الدور', 'ارمي الزهر. الستة بتطلّع حجر من الدار، والستة بتعطيك رمية تانية. حرّك حجر بعدد الرمية.'],
+      ['Capturing', 'Land on a square where an opponent is standing and their token goes back to their yard. Your own tokens can share a square.', 'الأكل', 'إذا نزلت على مربع فيه حجر خصم، حجره بيرجع عالدار. أحجارك بتقدر توقف سوا.'],
+      ['How it ends', 'The first player to bring all four tokens along the loop and into their home column wins.', 'كيف بتخلص', 'أول واحد بيوصّل أحجاره الأربعة عالبيت بيربح.'],
+      ['Scoring', 'The winner takes the game. Nobody else is placed.', 'النقاط', 'الرابح بياخد اللعبة. ما في مراكز تانية.']
+    ]},
+    sl: { name: 'Snakes & Ladders', secs: [
+      ['The board', 'A hundred squares. Ladders lift you up, snakes drop you down. Roll the dice and move that many squares.', 'اللوحة', 'مية مربع. السلالم بترفعك والفخاخ بتنزّلك. ارمي الزهر وتحرّك بعدد الرمية.'],
+      ['Our extras', 'Spikes send you back one square, a bouncer pushes you one forward, and a trap box drops you to the head of the snake at or below it, so the snake does the falling.', 'إضافاتنا', 'الشوكة بترجّعك مربع لورا، والنطّاطة بتزقّك مربع لقدّام، وصندوق الفخ بينزّلك على راس الحيّة اللي تحتك، فالحيّة بتوقعك.'],
+      ['Power squares', 'Seven squares give a one-time power: Switch, Multiplier, Advancement, Red Button, Blizzard, Shield and Reverse. Each one is used on your next roll and then it is gone.', 'مربعات القوة', 'سبع مربعات بتعطي قوة لمرة وحدة: تبديل، مضاعف، تقدّم، الزر الأحمر، عاصفة، درع، وعكس. كل وحدة بتستعملها برميتك الجاية وبعدها بتروح.'],
+      ['How it ends', 'The first player to reach the last square wins. You need the exact roll to land on it.', 'كيف بتخلص', 'أول واحد بيوصل عالمربع الأخير بيربح. بدك الرمية المضبوطة لتنزل عليه.'],
+      ['Scoring', 'The winner takes the game.', 'النقاط', 'الرابح بياخد اللعبة.']
+    ]},
+    hang: { name: 'Hangman', secs: [
+      ['The word', 'One player sets a word and the room guesses it letter by letter.', 'الكلمة', 'واحد بيختار كلمة والغرفة بتخمّنها حرف حرف.'],
+      ['A turn', 'Guess a letter. A right letter turns over everywhere it appears; a wrong letter costs one of six chances.', 'الدور', 'خمّن حرف. الحرف الصح بينكشف بكل مكان فيه؛ والحرف الغلط بياخد من ست فرص.'],
+      ['How it ends', 'Guess the whole word and the room wins. Six wrong letters and the round is lost.', 'كيف بتخلص', 'إذا انكشفت الكلمة كلها الغرفة بتربح. ست حروف غلط والجولة بتخسر.'],
+      ['Scoring', 'A solved word gives the round to the room; a lost one gives it to whoever set the word.', 'النقاط', 'الكلمة اللي بتنحلّ بتروح للغرفة، واللي بتخسر بتروح لللي حطّها.']
+    ]},
+    odd: { name: 'Imposter', secs: [
+      ['The setup', 'Everyone gets the same secret word, except one player who gets nothing and has to bluff.', 'البداية', 'كل الناس بياخدوا نفس الكلمة السرية، إلا واحد ما بياخد شي وعليه يشتغل عحاله.'],
+      ['A turn', 'Going round, each player says one clue about the word, short and not too obvious.', 'الدور', 'بالدور، كل واحد بيقول كلمة دلالة عن الكلمة، قصيرة وما تكشفها كتير.'],
+      ['The vote', 'When everyone has given a clue, the room votes on who the imposter is.', 'التصويت', 'لما يعطي كل واحد دلالته، الغرفة بتصوّت مين المزيّف.'],
+      ['Scoring', 'If the imposter escapes the vote they score. If the imposter is caught but names the word, they still score. The room scores when the imposter is caught and cannot name it.', 'النقاط', 'إذا المزيّف هرب من التصويت بياخد نقاط. وإذا انكشف بس عرف يقول الكلمة، بياخد نقاط كمان. الغرفة بتاخد النقاط إذا انكشف وما عرف يقول الكلمة.']
+    ]},
+    nhie: { name: 'Never Have I Ever', secs: [
+      ['The cards', 'A deck of "never have I ever" cards. The room picks which decks are in play, and an 18+ room adds the spicy cards on top.', 'الكروت', 'كومة كروت "أنا عمري ما". الغرفة بتختار أي كومة بدها، وغرفة ١٨+ بتزيد الكروت الجريئة.'],
+      ['A turn', 'A card comes up and you answer it out loud: you have, or you have not. There is no timer and no score to chase.', 'الدور', 'بيطلع كرت وبتجاوب عليه بصوت عالي: عملتها أو ما عملتها. ما في وقت محدد ولا نقاط تلحق عليها.'],
+      ['Your own cards', 'The host can add their own cards to the deck, so a room can play with what it knows about itself.', 'كروتك', 'الهوست بيقدر يزيد كروت من عنده عالكومة، فكل غرفة بتلعب عاللي بتعرفه عن حالها.'],
+      ['How it ends', 'The deck runs out, or the room decides it has had enough.', 'كيف بتخلص', 'لما تخلص الكروت، أو لما الغرفة تقرر إنها كفّت.']
+    ]},
+    tod: { name: 'Truth or Dare', secs: [
+      ['The cards', 'A deck of truths and a deck of dares, picked by the room before the round.', 'الكروت', 'كومة أسئلة صراحة وكومة تحديات، والغرفة بتختارهن قبل الجولة.'],
+      ['A turn', 'The card goes to one player, who takes the truth or takes the dare. Refusing is allowed and it is up to the room what that costs.', 'الدور', 'الكرت بيروح لواحد، بياخد الصراحة أو التحدي. مسموح يرفض، والغرفة بتقرر شو بيكلّفه الرفض.'],
+      ['How it ends', 'The deck runs out, or the room stops.', 'كيف بتخلص', 'لما تخلص الكروت، أو الغرفة توقف.']
+    ]},
+    ihj: { name: 'Insan Hayawan Jamad', secs: [
+      ['The game', 'A letter is drawn and every player has to come up with a person, an animal, an object, a plant or a place that starts with that letter.', 'اللعبة', 'بينسحب حرف وكل لاعب لازم يجيب إنسان أو حيوان أو جماد أو نبات أو بلد بيبلّش بهالحرف.'],
+      ['A round', 'Everyone fills their answers at the same time. One player can call stop, and whatever is written at that moment is what counts.', 'الجولة', 'الكل بيكتب جوابه بنفس الوقت. واحد بيقدر يقول "ستوب"، واللي مكتوب بهاللحظة هو اللي بينحسب.'],
+      ['Scoring', 'Every answer that starts with the letter and has not been written by anyone else scores. A repeated answer scores less.', 'النقاط', 'كل جواب بيبلّش بالحرف وما حدا كتبه بياخد نقاط. الجواب المكرر بياخد أقل.']
+    ]},
+    prop: { name: 'Beyti', secs: [
+      ['The board', 'Our own Lebanese board. You roll, you move, and you buy the places you land on with the money the game gives you.', 'اللوحة', 'لوحتنا اللبنانية. بترمي، بتتحرّك، وبتشتري الأماكن اللي بتنزل عليها بالمصاري اللي بتعطيها اللعبة.'],
+      ['A turn', 'Roll the dice and move. Landing on a place nobody owns lets you buy it; landing on a place another player owns pays them rent.', 'الدور', 'ارمي الزهر وتحرّك. إذا نزلت على مكان بلا صاحب بتقدر تشتريه؛ وإذا نزلت على مكان حدا تاني بتدفعله إيجار.'],
+      ['Coffee and taxi', 'The Sobhiye square is a coffee visit: money changes hands and there is nothing to hold. The taxi square moves you across the board.', 'القهوة والتاكسي', 'مربع الصبحية زيارة قهوة: مصاري بتتبادل وما في شي بتقبضه. ومربع التاكسي بينقلك عالجهة التانية من اللوحة.'],
+      ['How it ends', 'When the money runs out for all but one player, the last one standing wins.', 'كيف بتخلص', 'لما تخلص المصاري عن الكل إلا واحد، آخر واحد واقف بيربح.']
+    ]},
+    bb: { name: 'Blast', secs: [
+      ['The board', 'Eight by eight squares, and a set of block shapes to place. You are playing against one other player.', 'اللوحة', 'تمانية ب تمانية مربعات، ومجموعة أشكال بتنزّلها. بتبلعب ضد لاعب واحد.'],
+      ['A turn', 'Drag a shape onto the board. Filling a whole row or column clears it and sends junk to the other side.', 'الدور', 'اسحب الشكل عاللوحة. إذا عبّيت صف أو عمود كامل بينمسح وبتبعت زبالة عالخصم.'],
+      ['How it ends', 'When no shape fits on your board any more, you are out and the other player takes it.', 'كيف بتخلص', 'لما ما يزبط أي شكل عاللوحتك، بتطلع والخصم بياخد اللعبة.'],
+      ['Scoring', 'Lines cleared and the win both count toward your coins at the end of the game.', 'النقاط', 'الخطوط اللي بتمسحها والفوز بينحسبوا عالنقاط آخر اللعبة.']
+    ]},
+    escape: { name: 'Escape Room', secs: [
+      ['The room', 'A set of chapters, each one a puzzle with a lock on it. The room reads it together and the answer opens the lock.', 'الغرفة', 'مجموعة فصول، كل فصل فيه لغز عليه قفل. الغرفة بتقرأه سوا والجواب بيفتح القفل.'],
+      ['A turn', 'Anyone in the room can type the answer. A wrong answer costs time off the clock, so guessing wildly costs the room.', 'الدور', 'أي واحد بالغرفة بيقدر يكتب الجواب. الجواب الغلط بياخد من الوقت، فالتخمين عالفاضي بيكلّف الغرفة.'],
+      ['How it ends', 'Open the last lock before the clock runs out and the room escapes.', 'كيف بتخلص', 'افتح آخر قفل قبل ما يخلص الوقت والغرفة بتهرب.']
+    ]}
+  };
+  function rules(gameId) {
+    var r = RULES[gameId];
+    if (!mount('rules', T('Rules', '\u0627\u0644\u0642\u0648\u0627\u0639\u062f'))) return;
+    var ar = false;
+    try { ar = (typeof LANG !== 'undefined' && LANG === 'ar'); } catch (e) {}
+    if (!r) {
+      body.innerHTML = '<div class="lb-empty">' + esc(T('The rules for this game are not written yet.', '\u0642\u0648\u0627\u0639\u062f \u0647\u0627\u0644\u0644\u0639\u0628\u0629 \u0644\u0633\u0651\u0627\u062a \u0645\u0627 \u0645\u0643\u062a\u0648\u0628\u0629.')) + '</div>';
+      return;
+    }
+    var ico = '';
+    try { ico = (typeof ICON !== 'undefined' && ICON[gameId]) || ''; } catch (e) { ico = ''; }
+    var label = r.name;
+    try { if (typeof gameLabel === 'function') label = gameLabel(gameId); } catch (e) {}
+    var head = document.createElement('div');
+    head.className = 'rl-top';
+    head.innerHTML = '<span class="rl-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ico || '<path d="M6 4h9l3 3v13H6z"/>') + '</svg></span>' +
+      '<span><b>' + esc(ar ? r.name : label) + '</b><i>' + esc(T('how this game is played', '\u0643\u064a\u0641 \u0628\u062a\u0646\u0644\u0639\u0628 \u0647\u0627\u0644\u0644\u0639\u0628\u0629')) + '</i></span>';
+    body.appendChild(head);
+    (r.secs || []).forEach(function (sec) {
+      var d = document.createElement('div');
+      d.className = 'rl-sec';
+      d.innerHTML = '<h3>' + esc(ar ? sec[2] : sec[0]) + '</h3><p>' + esc(ar ? sec[3] : sec[1]) + '</p>';
+      body.appendChild(d);
+    });
+    var note = document.createElement('p');
+    note.className = 'lb-empty';
+    note.textContent = T('These rules are ours, written for this site. Nothing is copied from anyone.', '\u0647\u0627\u0644\u0642\u0648\u0627\u0639\u062f \u062a\u0628\u0639\u062a\u0646\u0627 \u0648\u0645\u0643\u062a\u0648\u0628\u0629 \u0644\u0647\u0627\u0644\u0645\u0648\u0642\u0639. \u0645\u0627 \u0641\u064a \u0634\u064a \u0645\u0646\u0642\u0648\u0644 \u0639\u0646 \u062d\u062f\u0627.');
+    body.appendChild(note);
+  }
+
   // ---- clubs: closed until level 7
   function clubs() {
     if (!mount('clubs', T('Clubs', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a'))) return;
@@ -13824,6 +13957,7 @@ window.PG = (function () {
       if (name === 'leaderboard') return leaderboard(arg || 'now');
       if (name === 'store') return store();
       if (name === 'clubs') return clubs();
+      if (name === 'rules') return rules(arg || '');
       return false;
     },
     close: close,
