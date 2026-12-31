@@ -14431,17 +14431,22 @@ window.PG = (function () {
   }
   window.fgStacks = stacks;
 
-  // a palm, for the Corniche line
+  // a palm, for the Corniche line: a leaning trunk and a crown of drooping fronds
   function palm(x, baseY, hgt, fill) {
-    var tw = hgt * 0.055, top = baseY - hgt;
+    var tw = hgt * 0.06, top = baseY - hgt, cx = x + tw * 0.9;
     var s = '<path fill="' + fill + '" d="M' + (x - tw) + ' ' + baseY +
-      ' C' + (x - tw * 0.5) + ' ' + (baseY - hgt * 0.45) + ' ' + (x + tw * 0.2) + ' ' + (baseY - hgt * 0.75) + ' ' + (x + tw * 0.6) + ' ' + top +
-      ' L' + (x + tw * 1.6) + ' ' + top +
-      ' C' + (x + tw * 1.2) + ' ' + (baseY - hgt * 0.72) + ' ' + (x + tw * 0.6) + ' ' + (baseY - hgt * 0.42) + ' ' + (x + tw) + ' ' + baseY + ' Z"/>';
-    var fr = [[-1.0, -0.30], [-0.62, -0.62], [-0.16, -0.74], [0.34, -0.66], [0.78, -0.34]];
-    fr.forEach(function (f) {
-      var cx = x + tw * 1.1 + f[0] * hgt * 0.26, cy = top + f[1] * hgt * 0.30;
-      s += '<path fill="none" stroke="' + fill + '" stroke-width="' + (hgt * 0.045).toFixed(1) + '" stroke-linecap="round" d="M' + (x + tw * 1.1) + ' ' + (top + hgt * 0.02) + ' Q' + ((x + tw * 1.1 + cx) / 2) + ' ' + (cy - hgt * 0.10) + ' ' + cx + ' ' + cy + '"/>';
+      ' C' + (x - tw * 0.4) + ' ' + (baseY - hgt * 0.45) + ' ' + (x + tw * 0.3) + ' ' + (baseY - hgt * 0.74) + ' ' + cx + ' ' + top +
+      ' L' + (cx + tw * 1.1) + ' ' + (top + hgt * 0.01) +
+      ' C' + (cx + tw * 0.5) + ' ' + (baseY - hgt * 0.70) + ' ' + (x + tw * 0.9) + ' ' + (baseY - hgt * 0.42) + ' ' + (x + tw * 1.2) + ' ' + baseY + ' Z"/>';
+    var fr = [[-1.05, -0.18], [-0.80, -0.52], [-0.38, -0.72], [0.10, -0.74], [0.56, -0.56], [0.92, -0.24], [0.30, -0.40]];
+    fr.forEach(function (f, i) {
+      var len = hgt * (0.30 + (i === 6 ? -0.06 : 0));
+      var tx = cx + f[0] * len, ty = top + f[1] * len * 0.85;
+      var mx = cx + f[0] * len * 0.5, my = top + f[1] * len * 0.5 - hgt * 0.05;
+      var wd = hgt * 0.05;
+      s += '<path fill="' + fill + '" d="M' + cx + ' ' + top +
+        ' Q' + (mx) + ' ' + (my - wd) + ' ' + tx + ' ' + ty +
+        ' Q' + (mx) + ' ' + (my + wd * 0.9) + ' ' + cx + ' ' + top + ' Z"/>';
     });
     return s;
   }
