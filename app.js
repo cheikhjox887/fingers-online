@@ -14221,3 +14221,18 @@ window.PG = (function () {
     isOpen: function () { return !!openName; }
   };
 })();
+
+// the home's top bar: settings opens the menu, the profile icon opens the account page,
+// and each counter's plus takes you to where that currency is bought
+(function () {
+  try {
+    var gear = document.getElementById('dhGear');
+    if (gear) gear.onclick = function () { var m = document.getElementById('homeMenu'); if (m) m.classList.toggle('hidden'); };
+    var prof = document.getElementById('dhProf');
+    if (prof) prof.onclick = function () { var c = document.getElementById('dhChip'); if (c) c.click(); };
+    var coins = document.getElementById('dhCoins');
+    if (coins) coins.onclick = function () { var s = document.getElementById('dhTStore'); if (s) s.click(); };
+    var tok = document.getElementById('dhTok');
+    if (tok) tok.onclick = function () { var s = document.getElementById('dhTStore'); if (s) s.click(); };
+  } catch (e) {}
+})();
