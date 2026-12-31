@@ -6152,7 +6152,9 @@ function renderCc(st) {
     ccPrevTurn = g.turnId; ccPrevTop = topKey;
     ringOpp.innerHTML = foes.map(function (f, i) {
       var pl = (st.players || []).filter(function (x) { return x.id === f.id; })[0] || {};
-      var face = pl.photo ? '<img src="' + pl.photo + '" alt="">' : '<span class="in">' + escText((f.name || '?').slice(0, 1).toUpperCase()) + '</span>';
+      var face = '';
+      try { face = avatarImg({ id: f.id, name: pl.name || f.name, photo: pl.photo, colour: pl.colour, have: pl.have }); }
+      catch (e) { face = '<span class="in">' + escText((f.name || '?').slice(0, 1).toUpperCase()) + '</span>'; }
       var n = Math.min(f.n || 0, 4), backs = '';
       for (var k = 0; k < n; k++) {
         var a = (k - (n - 1) / 2) * 13;
@@ -6237,7 +6239,9 @@ function renderCc(st) {
   ccCb.textContent = g.called ? ccT('Called', 'منادى') : ccT('Last card!', 'آخر كرت!');
   var meAv = $('ccMeAv'), meNm = $('ccMeName');
   var meName = (S.name || (S.me && S.me.name) || 'You');
-  if (meAv) meAv.textContent = (meName.charAt(0) || '?').toUpperCase();
+  if (meAv && !meAv.querySelector('.av3d') && !meAv.querySelector('img')) {
+    try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo }); } catch (e) {}
+  }
   if (meNm) meNm.textContent = meName;
 
   var sndB = $('ccSound'); if (sndB) { sndB.classList.toggle('off', !SND.on); sndB.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off'); }
@@ -13059,6 +13063,13 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   function sync() {
     var g = ccg(); if (!g) return;
     var n = $('ccPlayersN'); if (n) n.textContent = String((g.counts || []).length || 0);
+    // people in the room who are not in the game sit beside the table as watchers
+    var watchers = ((window.S && S.state && S.state.players) || []).filter(function (p) {
+      return p && p.connected && !(g.counts || []).some(function (c) { return c.id === p.id; });
+    });
+    var wBtn = $('ccWatchBtn'), wN = $('ccWatchN');
+    if (wBtn) wBtn.classList.toggle('hidden', watchers.length === 0);
+    if (wN) wN.textContent = String(watchers.length);
     var chip = $('ccStackChip');
     if (chip) {
       var p = g.pending || 0;
@@ -13072,6 +13083,32 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   var counts = $('ccCounts');
   if (counts && window.MutationObserver) new MutationObserver(sync).observe(counts, { childList: true, subtree: true, characterData: true });
   setInterval(sync, 1500);
+
+  // the invite button in the table's top bar opens the share sheet for this room
+  function shareLink() { return location.origin + '/?room=' + ((window.S && S.code) || ''); }
+  function openShare() {
+    var sh = $('ccShare'); if (!sh) return;
+    var code = $('ccShareCode'); if (code) code.textContent = (window.S && S.code) || '----';
+    sh.classList.remove('hidden');
+  }
+  function closeShare() { var sh = $('ccShare'); if (sh) sh.classList.add('hidden'); }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target; if (!t || !t.closest) return;
+    if (t.closest('#ccInviteBtn')) { openShare(); return; }
+    if (t.closest('#ccShareClose') || t.closest('#ccShare') === t) { closeShare(); return; }
+    if (t.closest('#ccShareCopy')) {
+      var txt = shareLink();
+      try { if (navigator.clipboard) navigator.clipboard.writeText(txt); } catch (e) {}
+      var b = $('ccShareCopy'); if (b) { b.textContent = ccT('Copied', 'انتسخ'); setTimeout(function () { b.textContent = ccT('Copy link', 'انسخ الرابط'); }, 1500); }
+      return;
+    }
+    if (t.closest('#ccShareSend')) {
+      var link = shareLink();
+      var msg = ccT('Come play Last Card on Fingroon: ', 'تعا العب آخر كرت ع فينغرون: ') + link;
+      try { if (navigator.share) { navigator.share({ title: 'Fingroon', text: msg, url: link }).catch(function () {}); return; } } catch (e) {}
+      try { if (navigator.clipboard) navigator.clipboard.writeText(msg); } catch (e) {}
+    }
+  });
 
   function info() {
     var g = ccg(); if (!g) return;

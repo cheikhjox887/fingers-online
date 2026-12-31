@@ -3301,3 +3301,39 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .who-st.on{color:#8FBF9A}
 .who-st.on .who-dot{background:#7BC08A;box-shadow:0 0 0 3px rgba(123,192,138,.16)}
 .who-note{text-align:center;font-size:11px;color:rgba(237,230,214,.4)}
+
+/* ===== design build: the table's arrangement =====================================
+   Jawaker's shape, our palette: one round table centred, players on its rim with
+   name tags, the turn arrow on the rim, the hand across the full width, one large
+   action button, and a share sheet for inviting friends.                        */
+#ccRingArt path{fill:#FFC21A!important;fill-opacity:.20!important;stroke:#FFC21A!important;stroke-width:1.5!important;stroke-opacity:.75!important}
+#ccRingOpp .av,#ccMeAv{background:#171129}
+#ccRingOpp .av .av3d img,#ccMeAv .av3d img{object-position:50% 8%}
+.cc-watch{gap:2px}
+/* the share sheet */
+#ccShare .cc-share{max-width:420px;margin:0 auto;padding:18px 16px 14px;border-radius:20px}
+.cc-sh-h{font-size:16px;font-weight:800;color:#F8F7F2;margin-bottom:12px}
+.cc-sh-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;
+  background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10);margin-bottom:12px}
+.cc-sh-lbl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(237,230,214,.55);font-weight:800}
+.cc-sh-code b{font-size:22px;letter-spacing:.16em;color:#FFC21A;font-weight:900}
+.cc-sh-row{display:flex;gap:10px}
+.cc-sh-row .btn{flex:1;min-height:44px}
+.cc-sh-x{margin-top:10px;width:100%;min-height:40px;color:rgba(237,230,214,.7)}
+@media (min-width:900px){
+  /* one column, centred, so the table has a middle instead of a dead band */
+  #ccStage{align-items:center}
+  #ccStage > *{width:100%;max-width:1060px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  #ccHead{max-width:1060px}
+  #ccMid{flex:1 1 auto!important;min-height:0!important;justify-content:center!important;padding-top:8px!important}
+  #ccRing{width:min(52vh,470px)!important;margin:0 auto!important}
+  #ccHandWrap{flex:0 0 auto!important;min-height:0!important}
+  #ccHand{justify-content:center!important;padding:10px 0 6px!important}
+  #ccHand .lc{width:96px;height:140px}
+  #ccHand.many .lc{width:84px;height:124px}
+  #ccHand.lots .lc{width:72px;height:106px}
+  #ccDeckRow,#ccActions{max-width:1060px}
+  #ccActions{gap:16px!important}
+  #ccActions .btn{flex:1 1 auto!important;min-height:52px!important;font-size:15px!important}
+  #ccMe{width:64px}
+}
