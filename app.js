@@ -6431,7 +6431,8 @@ function renderCc(st) {
   // the room knows the name you sat down with, even when this phone did not type it again
   var typed = (S.name && S.name !== 'Player') ? S.name : '';
   var meName = (typed || (S.me && S.me.name) || String(myLook.name || '').replace(/\s*\(you\)\s*$/, '') || 'You');
-  if (meAv && (meAv.getAttribute('data-look') || '') !== (myLook.seatColour || '') && (!meAv.querySelector('.av3d') && !meAv.querySelector('img') || myLook.seatColour)) {
+  var meFresh = !meAv || (!meAv.querySelector('.av3d') && !meAv.querySelector('img'));
+  if (meAv && (meFresh || (meAv.getAttribute('data-look') || '') !== (myLook.seatColour || ''))) {
     try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo, colour: myLook.seatColour || '' }); meAv.setAttribute('data-look', myLook.seatColour || ''); } catch (e) {}
   }
   if (meNm) meNm.textContent = meName;
