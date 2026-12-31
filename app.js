@@ -5966,6 +5966,11 @@ function ccHexRgba(hex, a) {
 }
 
 // hand geometry: place the fan, measure what the browser actually drew, then correct until it fits
+var ccRelayoutT = null;
+window.addEventListener('resize', function () {
+  if (ccRelayoutT) clearTimeout(ccRelayoutT);
+  ccRelayoutT = setTimeout(function () { try { ccLayoutHand(); } catch (e) {} }, 120);
+});
 function ccLayoutHand() {
   var hand = $('ccHand'); if (!hand) return;
   var kids = hand.children, n = kids.length;
