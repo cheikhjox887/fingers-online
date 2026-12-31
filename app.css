@@ -2952,3 +2952,87 @@ html[dir="rtl"] .dh-sec::after,html[dir="rtl"] .dp-sec::after{left:auto;right:0}
 /* the header of a pushed page carries the arch's line weight */
 .dp-h{border-bottom:1px solid var(--line)}
 .dp-h .dp-game{letter-spacing:.06em;text-transform:none}
+
+/* ============================================================
+   THE TABLE. Last Card and Last Card Plus, to the reference
+   layout: menu and game name above, the ring in the middle,
+   the hand across the bottom, one green call button.
+   ============================================================ */
+#ccStage{background:var(--bg);gap:0;padding:0}
+#ccHead{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;
+  height:auto;min-height:56px;border-bottom:1px solid var(--line);background:var(--bg)}
+#ccHeadMid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px}
+#ccHeadMid b{font-family:var(--kufi);font-size:15px;font-weight:600;color:var(--ink);letter-spacing:0}
+#ccTurn{font-size:12px;color:var(--ink-dim);line-height:1.2}
+#ccTurn:empty{display:none}
+#ccColour{font-size:11px;color:var(--ink-dim)}
+.cc-hbtn{width:44px;height:44px;border-radius:12px;background:transparent;border:0;color:var(--ink);
+  display:grid;place-items:center;position:relative;cursor:pointer}
+.cc-hbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ccPlayersBtn{width:auto;padding:0 10px;display:flex;align-items:center;gap:5px}
+#ccPlayersBtn svg{width:20px;height:20px}
+.cc-hn{font-size:13px;font-weight:600;color:var(--ink-dim)}
+.cc-badge{position:absolute;top:3px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--terra);
+  color:#fff;font-size:10px;font-weight:600;display:grid;place-items:center;padding:0 4px;font-style:normal;line-height:1}
+.cc-badge.hidden{display:none}
+
+/* the ring: a clean disc, a hairline, two quiet arrows */
+#ccRing{background:radial-gradient(circle at 50% 40%,#1B2A25,#121E1A 72%)!important;
+  border:1px solid rgba(237,230,214,.13)!important;box-shadow:inset 0 1px 0 rgba(237,230,214,.04)!important}
+#ccHalo{display:none!important}
+#ccRingArt path,#ccRingArt use{fill:rgba(169,179,170,.20)!important}
+#ccRingArt{opacity:.9}
+/* seats: the fan is our card back, the chip is a chip */
+.cc-ro .fan i{background:#1F2F29!important;border:1px solid rgba(237,230,214,.32)!important;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.cc-ro .av{box-shadow:0 0 0 1px var(--line-2)}
+.cc-ro.on .av{box-shadow:0 0 0 2px var(--green)}
+.cc-ro .nm{background:rgba(15,23,20,.92)!important;border:1px solid var(--line-2)!important;border-radius:999px!important;
+  color:var(--ink)!important;font-size:11px!important;font-weight:600;padding:2px 9px!important;letter-spacing:0}
+.cc-ro.on .nm{border-color:rgba(125,179,155,.6)!important}
+.cc-ro .cn{font-size:10.5px;color:var(--ink-dim);letter-spacing:0}
+.cc-ro .bub{background:var(--raise);border:1px solid var(--line-2);color:var(--ink)}
+#ccStatus{padding:2px 14px 0}
+#ccLine{font-size:12px;color:var(--ink-dim);line-height:1.35;text-align:center;margin:0}
+#ccMsg{color:var(--ink);font-size:12px}
+#ccUnderHand,#ccScoreLine{display:none!important}
+#ccHandWrap{padding:0}
+#ccHand .lc{box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#ccHand .lc.playable{box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 2px var(--green)}
+#ccHand .lc.sel{box-shadow:0 12px 26px rgba(0,0,0,.6),0 0 0 2px var(--gold)}
+/* the deck on the left, the stack total on the right */
+#ccDeckRow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:2px 18px 0;background:none;border:0}
+.lc-drawbtn{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.lc-count{font-size:11px;color:var(--ink-dim);font-weight:600}
+.lc-drawlbl{display:none}
+#ccStackChip{background:var(--raise);border:1px solid rgba(201,169,97,.45);color:var(--gold);
+  font-size:15px;font-weight:600;padding:8px 14px;border-radius:12px;font-variant-numeric:tabular-nums}
+#ccStackChip.hidden{display:none}
+/* the bottom bar: you on the left, chat and gift, then the one green button */
+#ccActions{display:flex;align-items:center;gap:10px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));
+  background:var(--bg);border-top:1px solid var(--line)}
+#ccMe{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;width:52px}
+#ccMeAv{width:44px;height:44px;border-radius:50% 50% 30% 30% / 46% 46% 22% 22%;background:var(--raise);
+  border:1px solid var(--line-2);display:grid;place-items:center;font-weight:600;font-size:15px;color:var(--ink);overflow:hidden;background-size:cover;background-position:center}
+#ccMeName{font-size:10.5px;color:var(--ink-dim);max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ccBar{flex:0 0 auto;display:flex;flex-direction:column;gap:2px}
+#ccBar .cc-hbtn{width:40px;height:36px;border-radius:10px}
+#ccBar .cc-hbtn svg{width:20px;height:20px}
+#ccCall{flex:1;min-height:54px;border-radius:14px;font-size:15px;font-weight:600}
+#ccCall:disabled,#ccCall[disabled]{background:var(--raise)!important;color:var(--ink-dim)!important;border:1px solid var(--line-2)!important}
+/* the menu and the options sheet */
+.cc-menu{padding:6px;gap:0;background:var(--raise)!important}
+.cc-mi{display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;background:none;border:0;
+  color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-align:left;border-radius:12px;position:relative;cursor:pointer}
+.cc-mi:active{background:rgba(237,230,214,.06)}
+.cc-mi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.cc-mi+.cc-mi{border-top:1px solid var(--line)}
+.cc-mi .cc-badge{position:static;margin-left:auto;font-style:normal}
+.cc-rows{display:flex;flex-direction:column;gap:0}
+.cc-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.cc-row:last-child{border-bottom:0}
+.cc-row b{font-size:13.5px;font-weight:600;color:var(--ink-dim)}
+.cc-row i{font-style:normal;font-size:13.5px;color:var(--ink);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.cc-set{display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.cc-set-l{font-size:13.5px;font-weight:600;color:var(--ink)}
+.cc-audio{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-dim)}
+.cc-audio input[type=range]{flex:1;accent-color:var(--green);background:none;border:0;padding:0;height:32px}

@@ -12925,3 +12925,71 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ================= the table shell: top bar, stack total, menu, game info ================= */
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function ccg() { return (window.S && S.state && S.state.cc) || null; }
+  function show(id, on) { var e = $(id); if (e) e.classList.toggle('hidden', !on); }
+  function sync() {
+    var g = ccg(); if (!g) return;
+    var n = $('ccPlayersN'); if (n) n.textContent = String((g.counts || []).length || 0);
+    var chip = $('ccStackChip');
+    if (chip) {
+      var p = g.pending || 0;
+      if (p > 0) { chip.textContent = '+' + p; chip.classList.remove('hidden'); }
+      else chip.classList.add('hidden');
+    }
+    var t = $('ccGameName');
+    if (t) t.textContent = g.plus ? ccT('Last Card Plus', '\u0622\u062e\u0631 \u0643\u0631\u062a \u0628\u0644\u0633') : ccT('Last Card', '\u0622\u062e\u0631 \u0643\u0631\u062a');
+    var sl = $('ccScoreLine'); if (sl) sl.style.display = 'none';
+  }
+  var counts = $('ccCounts');
+  if (counts && window.MutationObserver) new MutationObserver(sync).observe(counts, { childList: true, subtree: true, characterData: true });
+  setInterval(sync, 1500);
+
+  function info() {
+    var g = ccg(); if (!g) return;
+    var room = (window.S && S.state) || {};
+    var host = (room.players || []).filter(function (p) { return p.id === room.host; })[0];
+    var rows = [
+      [ccT('Room code', '\u0631\u0645\u0632 \u0627\u0644\u063a\u0631\u0641\u0629'), room.code || (S && S.code) || ''],
+      [ccT('Game', '\u0627\u0644\u0644\u0639\u0628\u0629'), g.plus ? ccT('Last Card Plus', '\u0622\u062e\u0631 \u0643\u0631\u062a \u0628\u0644\u0633') : ccT('Last Card', '\u0622\u062e\u0631 \u0643\u0631\u062a')],
+      [ccT('Game type', '\u0646\u0648\u0639 \u0627\u0644\u0644\u0639\u0628\u0629'), room.public ? ccT('Public', '\u0639\u0627\u0645\u0629') : ccT('Private', '\u062e\u0627\u0635\u0629')],
+      [ccT('Players', '\u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646'), String((g.counts || []).length)],
+      [ccT('Cards left in the deck', '\u0643\u0631\u0627\u062a \u0628\u0627\u0644\u0643\u0648\u0645\u0629'), String(g.deckLeft || 0)],
+      [ccT('Play to', '\u0646\u0644\u0639\u0628 \u0644'), String(g.target || 0) + ' ' + ccT('points', '\u0646\u0642\u0637\u0629')]
+    ];
+    if (host && host.name) rows.splice(3, 0, [ccT('Game creator', '\u0627\u0644\u0644\u064a \u0639\u0645\u0644 \u0627\u0644\u063a\u0631\u0641\u0629'), host.name]);
+    var box = $('ccInfoRows');
+    if (box) box.innerHTML = rows.map(function (r) {
+      return '<div class="cc-row"><b>' + escText(r[0]) + '</b><i>' + escText(String(r[1])) + '</i></div>';
+    }).join('');
+    show('ccInfo', true);
+  }
+
+  var mb = $('ccMenuBtn'); if (mb) mb.onclick = function () { show('ccMenu', true); };
+  var mn = $('ccMiNotif'); if (mn) mn.onclick = function () { show('ccMenu', false); var b = $('dhBell'); if (b) b.click(); };
+  var mi = $('ccMiInfo'); if (mi) mi.onclick = function () { show('ccMenu', false); info(); };
+  var ms = $('ccMiSettings'); if (ms) ms.onclick = function () { show('ccMenu', false); show('ccSettings', true); };
+  var ml = $('ccMiLeave'); if (ml) ml.onclick = function () { show('ccMenu', false); var b = $('leaveBtn'); if (b) b.click(); };
+  var ix = $('ccInfoX'); if (ix) ix.onclick = function () { show('ccInfo', false); };
+  var sx = $('ccSetX'); if (sx) sx.onclick = function () { show('ccSettings', false); };
+  ['ccMenu', 'ccInfo', 'ccSettings'].forEach(function (id) {
+    var e = $(id);
+    if (e) e.addEventListener('click', function (ev) { if (ev.target === e) e.classList.add('hidden'); });
+  });
+  // the gift sheet needs a wallet behind it, and there is no token economy yet: no dead button in the bar
+  var gb = $('ccGift'); if (gb) gb.style.display = 'none';
+  // sound: the room's own effects, remembered on this phone
+  var au = $('ccAudio');
+  if (au) {
+    try { var v = localStorage.getItem('fingers-cc-volume'); if (v !== null) au.value = v; } catch (e) {}
+    var sv = $('ccSetSave');
+    if (sv) sv.onclick = function () {
+      try { localStorage.setItem('fingers-cc-volume', au.value); } catch (e) {}
+      var note = $('ccSetNote'); if (note) note.textContent = ccT('Saved. Sound effects at ' + au.value + '%.', '\u062a\u062d\u0641\u0637. \u0627\u0644\u0635\u0648\u062a ' + au.value + '%.');
+    };
+  }
+  sync();
+})();

@@ -773,13 +773,14 @@
     <div id="ccView" class="hidden">
       <div id="ccStage">
         <div id="ccHead">
-          <button class="cc-hbtn" id="ccHome" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20h-5.4v-5.4h-5.2V20H4z"/></svg></button>
+          <button class="cc-hbtn" id="ccMenuBtn" type="button" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="cc-badge hidden" id="ccMenuBadge">0</span></button>
           <div id="ccHeadMid">
+            <b id="ccGameName">Last Card</b>
             <div id="ccTurn">Your turn</div>
             <div id="ccColour"></div>
           </div>
-          <button class="cc-hbtn" id="ccSound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-3.5v13L7 15H4zM15.5 8.5a4.5 4.5 0 0 1 0 7M18 6a8 8 0 0 1 0 12"/></svg></button>
-          <button class="cc-hbtn" id="ccMore" type="button" aria-label="Room chat" title="Room chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20.5l1.5-4.6A7.5 7.5 0 1 1 20 12.5z"/></svg></button>
+          <button class="cc-hbtn" id="ccPlayersBtn" type="button" aria-label="Players at the table" title="Players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.4 19.5a5.6 5.6 0 0 1 11.2 0"/><path d="M16 6.6a3 3 0 0 1 0 5.6M17.4 19.5a5.6 5.6 0 0 0-1.9-4"/></svg><span class="cc-hn" id="ccPlayersN">0</span></button>
+          <button class="cc-hbtn" id="ccInviteBtn" type="button" aria-label="Invite players" title="Invite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8.6" r="3.4"/><path d="M3.6 19.4a6.4 6.4 0 0 1 12.8 0"/><path d="M18.4 7.4v5M15.9 9.9h5"/></svg></button>
         </div>
         <div id="ccOpp"></div>
         <div id="ccTurnBig"></div>
@@ -813,14 +814,45 @@
             <span class="lc-count" id="ccDrawCount">0</span>
             <span class="lc-drawlbl">Draw</span>
           </button>
-          <button class="btn ghost" data-ccdraw id="ccDrawBtn" type="button" style="flex:1;min-height:46px;font-size:14px">Draw a card</button>
+          <div id="ccStackChip" class="hidden"></div>
+          <button class="btn ghost" data-ccdraw id="ccDrawBtn" type="button" style="display:none">Draw a card</button>
         </div>
         <div id="ccActions">
-          <div id="ccMe"><span id="ccMeTring"></span><div id="ccMeAv">?</div><div id="ccMeName"></div></div><button class="btn primary" id="ccCall" type="button">Last card!</button>
+          <div id="ccMe"><span id="ccMeTring"></span><div id="ccMeAv">?</div><div id="ccMeName"></div></div>
+          <div id="ccBar">
+            <button class="cc-hbtn" id="ccMore" type="button" aria-label="Room chat" title="Room chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20.5l1.5-4.6A7.5 7.5 0 1 1 20 12.5z"/></svg></button>
+            <button class="cc-hbtn" id="ccGift" type="button" aria-label="Send a gift" title="Send a gift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16V20H4z"/><path d="M3 7.5h18v3H3z"/><path d="M12 7.5V20"/><path d="M12 7.5S10.8 3 8.4 3a2.3 2.3 0 0 0 0 4.5zM12 7.5S13.2 3 15.6 3a2.3 2.3 0 0 1 0 4.5z"/></svg></button>
+          </div>
+          <button class="btn primary" id="ccCall" type="button">Last card!</button>
         </div>
         <div id="ccPickBox" class="hidden"><div id="ccPickTitle"></div><div id="ccPickRow"></div><button id="ccPickCancel" type="button"></button></div>
         <div id="ccEnd" class="hidden"></div>
         <div id="ccCounts" style="display:none"></div>
+      </div>
+      <div id="ccMenu" class="dp-modal hidden" role="dialog" aria-label="Menu">
+        <div class="dp-sheet cc-menu">
+          <button class="cc-mi" id="ccMiNotif" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.4 5.5 1.4 5.5H4.6S6 13.5 6 9.5z"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span>Notifications</span><i class="cc-badge hidden" id="ccMiN">0</i></button>
+          <button class="cc-mi" id="ccMiInfo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.6"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg><span>Game info</span></button>
+          <button class="cc-mi" id="ccMiSettings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><path d="M12 4.4v2M12 17.6v2M4.4 12h2M17.6 12h2M6.6 6.6l1.4 1.4M16 16l1.4 1.4M17.4 6.6 16 8M8 16l-1.4 1.4"/></svg><span>Game settings</span></button>
+          <button class="cc-mi" id="ccMiLeave" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.6H6.4A1.4 1.4 0 0 0 5 6v12a1.4 1.4 0 0 0 1.4 1.4H14"/><path d="M12 12h8M17 8.6 20.4 12 17 15.4"/></svg><span>Leave the table</span></button>
+        </div>
+      </div>
+      <div id="ccInfo" class="dp-modal hidden" role="dialog" aria-label="Game info">
+        <div class="dp-sheet">
+          <div class="dp-sheet-h"><b>Game options</b><button class="dp-x" id="ccInfoX" type="button" aria-label="Close">×</button></div>
+          <div id="ccInfoRows" class="cc-rows"></div>
+        </div>
+      </div>
+      <div id="ccSettings" class="dp-modal hidden" role="dialog" aria-label="Game settings">
+        <div class="dp-sheet">
+          <div class="dp-sheet-h"><b>Game settings</b><button class="dp-x" id="ccSetX" type="button" aria-label="Close">×</button></div>
+          <div class="cc-set">
+            <label class="cc-set-l" for="ccAudio">Game audio</label>
+            <div class="cc-audio"><span>Off</span><input id="ccAudio" type="range" min="0" max="100" step="10" value="70"><span>Loud</span></div>
+          </div>
+          <p class="dp-note" id="ccSetNote">Sound effects in the room. Saved on this phone.</p>
+          <button class="dp-go" id="ccSetSave" type="button">Save</button>
+        </div>
       </div>
       <div id="ccDrawer" class="hidden">
         <div id="ccDrawerHead"><span>Room</span><button class="cc-hbtn" id="ccDrawerClose" type="button" aria-label="Close">✕</button></div>
