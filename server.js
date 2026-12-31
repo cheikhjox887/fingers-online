@@ -6329,29 +6329,29 @@ setInterval(function () {
       { id: 'font-sand', name: 'Sand name', nameAr: 'اسم رملي', price: 500, value: '#f0e0b8' }
     ] },
     { id: 'emote', slot: 'emote', name: 'Emotes', nameAr: 'إيموجي', items: [
-      { id: 'emote-clap', name: 'Clap', nameAr: 'تصفيق', price: 150, value: '👏' },
-      { id: 'emote-laugh', name: 'Laugh', nameAr: 'ضحك', price: 150, value: '😂' },
-      { id: 'emote-fire', name: 'Fire', nameAr: 'نار', price: 250, value: '🔥' },
-      { id: 'emote-crown', name: 'Crown', nameAr: 'تاج', price: 300, value: '👑' },
-      { id: 'emote-cedar', name: 'Cedar', nameAr: 'أرزة', price: 350, value: '🌲' },
-      { id: 'emote-tea', name: 'Tea', nameAr: 'شاي', price: 400, value: '🫖' }
+      { id: 'emote-clap', name: 'Clap', nameAr: 'تصفيق', price: 150, value: 'clap' },
+      { id: 'emote-laugh', name: 'Laugh', nameAr: 'ضحك', price: 150, value: 'laugh' },
+      { id: 'emote-fire', name: 'Fire', nameAr: 'نار', price: 250, value: 'fire' },
+      { id: 'emote-crown', name: 'Crown', nameAr: 'تاج', price: 300, value: 'crown' },
+      { id: 'emote-cedar', name: 'Cedar', nameAr: 'أرزة', price: 350, value: 'cedar' },
+      { id: 'emote-tea', name: 'Tea', nameAr: 'شاي', price: 400, value: 'tea' }
     ] },
     { id: 'table', slot: 'table', name: 'Game tables', nameAr: 'طاولات', items: [
-      { id: 'table-cedar', name: 'Cedar table', nameAr: 'طاولة أرز', price: 500, value: 'cedar' },
-      { id: 'table-stone', name: 'Stone table', nameAr: 'طاولة حجر', price: 700, value: 'stone' },
-      { id: 'table-night', name: 'Night table', nameAr: 'طاولة ليل', price: 900, value: 'night' },
-      { id: 'table-brass', name: 'Brass table', nameAr: 'طاولة نحاس', price: 1200, value: 'brass' }
+      { id: 'table-cedar', name: 'Cedar table', nameAr: 'طاولة أرز', price: 500, value: 'table', tint: '#3f8a52' },
+      { id: 'table-stone', name: 'Stone table', nameAr: 'طاولة حجر', price: 700, value: 'table', tint: '#8d8a80' },
+      { id: 'table-night', name: 'Night table', nameAr: 'طاولة ليل', price: 900, value: 'table', tint: '#5a6a9a' },
+      { id: 'table-brass', name: 'Brass table', nameAr: 'طاولة نحاس', price: 1200, value: 'table', tint: '#b58b3f' }
     ] },
     { id: 'badge', slot: 'badge', name: 'Badges', nameAr: 'شارات', items: [
-      { id: 'badge-first', name: 'First win', nameAr: 'أول فوز', price: 200, value: 'first' },
-      { id: 'badge-streak', name: 'Three in a row', nameAr: 'ثلاثة ورا بعض', price: 400, value: 'streak' },
-      { id: 'badge-host', name: 'Table host', nameAr: 'مضيف', price: 500, value: 'host' },
-      { id: 'badge-night', name: 'Night owl', nameAr: 'سهران', price: 600, value: 'night' }
+      { id: 'badge-first', name: 'First win', nameAr: 'أول فوز', price: 200, value: 'badge', tint: '#e6c982' },
+      { id: 'badge-streak', name: 'Three in a row', nameAr: 'ثلاثة ورا بعض', price: 400, value: 'badge', tint: '#9fe0c0' },
+      { id: 'badge-host', name: 'Table host', nameAr: 'مضيف', price: 500, value: 'badge', tint: '#9fd0ff' },
+      { id: 'badge-night', name: 'Night owl', nameAr: 'سهران', price: 600, value: 'badge', tint: '#ffb3c8' }
     ] },
     { id: 'booster', slot: 'booster', name: 'Boosters', nameAr: 'معزّزات', items: [
-      { id: 'boost-xp', name: 'Double XP, 3 games', nameAr: 'دبل خبرة، ٣ جلسات', price: 400, value: 'xp' },
-      { id: 'boost-coins', name: 'Double coins, 3 games', nameAr: 'دبل عملات، ٣ جلسات', price: 500, value: 'coins' },
-      { id: 'boost-luck', name: 'Lucky die, one game', nameAr: 'زهر محظوظ، جلسة', price: 600, value: 'luck' }
+      { id: 'boost-xp', name: 'Double XP, 3 games', nameAr: 'دبل خبرة، ٣ جلسات', price: 400, value: 'booster', tint: '#9fd0ff' },
+      { id: 'boost-coins', name: 'Double coins, 3 games', nameAr: 'دبل عملات، ٣ جلسات', price: 500, value: 'booster', tint: '#e6c982' },
+      { id: 'boost-luck', name: 'Lucky die, one game', nameAr: 'زهر محظوظ، جلسة', price: 600, value: 'booster', tint: '#9fe0c0' }
     ] }
   ];
 

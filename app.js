@@ -304,6 +304,15 @@ var LAST_REACT_N = 0;
 
 // our own reaction stickers: one drawing each, 24 grid, 2px stroke, a single accent fill, so they look the same on every phone
 var STICKERS = {
+  'clap': '<path d="M6.2 12.6l3-3a1.7 1.7 0 0 1 2.4 2.4l-2.5 2.5" fill="#ffd166" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M11.6 11.4l2.6-2.6a1.7 1.7 0 0 1 2.4 2.4l-3.2 3.2a3.4 3.4 0 0 1-4.8 0" fill="#ffd166" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M5.6 19.4h12.8" stroke="#f6f4ff" stroke-width="2" stroke-linecap="round"/>',
+  'laugh': '<circle cx="12" cy="12" r="9" fill="#ffd166" stroke="#f6f4ff" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="#2a1c02"/><circle cx="15" cy="10" r="1.4" fill="#2a1c02"/><path d="M8 13.8a4.4 4.4 0 0 0 8 0z" fill="#2a1c02" stroke="#2a1c02" stroke-width="1.2"/>',
+  'fire': '<path d="M12 3.2c2.9 3.2 4.9 5.6 4.9 8.6a4.9 4.9 0 1 1-9.8 0c0-1.9.9-3.4 2.4-4.8.3 1.3.9 2.2 1.9 2.8.2-2.4.6-4.4 2.6-6.6z" fill="#ff8a5c" stroke="#f6f4ff" stroke-width="2" stroke-linejoin="round"/>',
+  'crown': '<path d="M5.2 16.2 4 8.6l4.6 3.2L12 5.8l3.4 6 4.6-3.2-1.2 7.6z" fill="#ffd166" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M4.6 19.2h14.8" stroke="#f6f4ff" stroke-width="2" stroke-linecap="round"/>',
+  'cedar': '<path d="M12 3.6 7.8 10.4h8.4z" fill="#3f8a52" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 8.2 6.8 16.4h10.4z" fill="#3f8a52" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 16.4v4" stroke="#f6f4ff" stroke-width="2" stroke-linecap="round"/>',
+  'tea': '<path d="M5.4 9.4h9.2v4.8a4.6 4.6 0 0 1-9.2 0z" fill="#9fd0ff" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.6 10.8h1.8a2.2 2.2 0 0 1 0 4.4h-1.8" fill="none" stroke="#f6f4ff" stroke-width="1.9"/><path d="M4.4 20.4h12.4" stroke="#f6f4ff" stroke-width="2" stroke-linecap="round"/>',
+  'table': '<rect x="3.4" y="7.2" width="17.2" height="4.8" rx="1.6" fill="#3f8a52" stroke="#f6f4ff" stroke-width="1.9"/><path d="M6.2 12v8M17.8 12v8M9.6 12v4.6M14.4 12v4.6" stroke="#f6f4ff" stroke-width="1.9" stroke-linecap="round"/>',
+  'badge': '<path d="M12 3.4l6.6 2.7v5.2c0 4.1-2.7 7.1-6.6 8.8-3.9-1.7-6.6-4.7-6.6-8.8V6.1L12 3.4z" fill="#ffd166" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 12.2l2.1 2.1 3.9-4" fill="none" stroke="#2a1c02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  'booster': '<path d="M13.2 3 6.6 13.2h4.4L10 21l7-10.6h-4.2z" fill="#9fe0c0" stroke="#f6f4ff" stroke-width="1.9" stroke-linejoin="round"/>',
   'هههههه': '<circle cx="12" cy="12" r="9" fill="none" stroke="#f6f4ff" stroke-width="2"/><path d="M7.4 9.6c.9-1.2 2.1-1.2 3 0M13.6 9.6c.9-1.2 2.1-1.2 3 0" fill="none" stroke="#f6f4ff" stroke-width="2" stroke-linecap="round"/><path d="M7.8 13.4h8.4c-.3 2.6-2 4.2-4.2 4.2s-3.9-1.6-4.2-4.2z" fill="#ffd166" stroke="#f6f4ff" stroke-width="2" stroke-linejoin="round"/>',
   'ولو!': '<circle cx="12" cy="12" r="9" fill="none" stroke="#f6f4ff" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="#b9a6ff"/><circle cx="15" cy="10" r="1.6" fill="#b9a6ff"/><ellipse cx="12" cy="15.6" rx="2.6" ry="3.1" fill="#b9a6ff" stroke="#f6f4ff" stroke-width="1.6"/>',
   'نار': '<path d="M12 3.2c2.9 3.2 4.9 5.6 4.9 8.6a4.9 4.9 0 1 1-9.8 0c0-1.9.9-3.4 2.4-4.8.3 1.3.9 2.2 1.9 2.8.2-2.4.6-4.4 2.6-6.6z" fill="#ff8a5c" stroke="#f6f4ff" stroke-width="2" stroke-linejoin="round"/><path d="M12 12.6c1.3 1.4 2 2.5 2 3.6a2 2 0 1 1-4 0c0-1.1.7-2.2 2-3.6z" fill="#ffe0c9"/>',
@@ -6017,7 +6026,8 @@ setInterval(function () { try { markBotSeats(); } catch (e) {} }, 900);
         b.type = 'button';
         b.className = 'reactbtn';
         b.setAttribute('data-react', it.value);
-        b.textContent = it.value;
+        b.innerHTML = stickerSvg(it.value, 26);
+        b.style.cssText = 'flex:0 0 auto;width:38px;height:38px;padding:0;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
         bar.appendChild(b);
       })
       .catch(function () {});
@@ -13779,10 +13789,10 @@ window.PG = (function () {
       cat.items.forEach(function (it) {
         var isOn = equipped[cat.slot] === it.id;
         var have = !!owned[it.id];
-        // a colour shows as a chip and an emote as itself; a table or a badge is its name
+        // a colour shows as a chip, everything else as our own line art, never a glyph
         var sw = '';
         if (it.value && it.value.charAt(0) === '#') sw = '<i style="display:inline-block;width:16px;height:16px;border-radius:5px;background:' + it.value + ';border:1px solid rgba(255,255,255,.25)"></i>';
-        else if (cat.id === 'emote') sw = '<i style="display:inline-block;min-width:16px;font-style:normal">' + esc(it.value || '') + '</i>';
+        else sw = stickerSvg(it.value, 20);
         var label = isOn ? T('Equipped', 'متركّب') : (have ? T('Wear', 'ركّب') : T('Buy', 'اشتري') + ' \u00b7 ' + it.price);
         var cell = document.createElement('button');
         cell.type = 'button';
