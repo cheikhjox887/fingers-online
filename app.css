@@ -2733,3 +2733,197 @@ h1{font-weight:600}
 .dh-btn.p span,.dh-btn.g span{letter-spacing:.01em}
 /* the tab bar sits on stone, not on black */
 body:not(.inroom):not(.watchlobby) .wrap{padding-bottom:96px}
+@font-face{font-family:'Reem Kufi';font-style:normal;font-weight:400 700;font-display:swap;src:url(/reem-kufi-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
+@font-face{font-family:'Reem Kufi';font-style:normal;font-weight:400 700;font-display:swap;src:url(/reem-kufi-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(/ibm-plex-sans-arabic-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(/ibm-plex-sans-arabic-600-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:swap;src:url(/ibm-plex-sans-arabic-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+
+/* ============================================================
+   HOUSE SYSTEM. A Beirut house at night, not a casino.
+   Base/card/raise by tone, limestone text, stone green for
+   controls, gold earned only, terracotta for unread.
+   Arch = framing, tile = structure, cedar = honour.
+   One ornament per screen, none behind text.
+   ============================================================ */
+:root{
+  --bg:#0F1714;--card:#17231F;--raise:#1F2F29;
+  --ink:#EDE6D6;--ink-dim:#A9B3AA;--muted:#A9B3AA;--stone:#A9B3AA;--stone-dim:#8A948C;
+  --green:#7DB39B;--green-deep:#5E9A82;--on-green:#0F1714;
+  --gold:#C9A961;--gold-soft:rgba(201,169,97,.14);--terra:#D9735A;
+  --line:rgba(237,230,214,.09);--line-2:rgba(237,230,214,.16);
+  --panel:rgba(255,255,255,.035);
+  --brand:#7DB39B;--brand-press:#5E9A82;
+  --surface:#17231F;--surface-2:#1F2F29;
+  --r-card:18px;--r-lg:18px;--r-md:14px;--r-btn:14px;--h-btn:52px;
+  --t-fast:100ms;--t-mid:180ms;--t-slow:280ms;
+  --ease:cubic-bezier(.2,.7,.3,1);
+  --serif:"Reem Kufi","IBM Plex Sans Arabic",Rubik,sans-serif;
+  --kufi:"Reem Kufi","IBM Plex Sans Arabic",Rubik,sans-serif;
+  --press:none;--press-down:none;
+}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",Rubik,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  font-size:15px;line-height:1.45;
+}
+/* no wallpaper behind text: tone does the work */
+body::before{display:none!important}
+/* type: four sizes, one job each */
+h1,h2,h3,.dh-gv-h b,.dh-gtxt b,.dp-h b,.sp-word{font-family:var(--kufi);font-weight:600;letter-spacing:0}
+h1{font-size:28px;line-height:1.2}
+.dh-gv-h b{font-size:28px}
+.dh-sec-h b,.dp-sec b{font-family:var(--kufi);font-size:17px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
+.dh-gtxt b{font-size:17px}
+.dh-gname,.dp-me-txt b,.fr-t b,.tp-row b,.tp-me b,.dh-room b{font-size:15px;font-weight:600;letter-spacing:0}
+.dh-gmeta,.dh-gtxt i,.fr-t i,.dh-who i,.dh-gv-h span,.dp-note,.dh-wline,.dh-wrow i{font-size:13px;font-weight:400;color:var(--ink-dim)}
+.dh-sec-h span,.dh-gv-h span,.dp-game{font-size:13px;color:var(--ink-dim)}
+html[dir="rtl"] .dh-sec-h b,html[dir="rtl"] .dp-sec b,html[dir="rtl"] .dp-l,html[dir="rtl"] label{letter-spacing:0}
+html[dir="rtl"] body{line-height:1.7}
+
+/* surfaces: flat tone, one hairline, no glow */
+.dh-card,.dh-room,.dh-tile,.dh-ico,.dh-chip,.dh-gcard,.dp-me,.dp-sheet,.dp-room,
+.fr-row,.fr-req,.tp-row,.tp-pod,.dh-mini,.fg-photo{
+  background:var(--card)!important;border:1px solid var(--line)!important;
+  box-shadow:none!important;border-radius:var(--r-card)!important;
+}
+.dh-card{box-shadow:0 18px 40px -30px rgba(0,0,0,.9)!important}
+.dpage{background:var(--bg)!important}
+.dp-h{background:var(--bg);border-bottom:1px solid var(--line)}
+.dp-h::after{display:none}
+.dp-body{padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+.dp-modal{background:rgba(8,14,11,.78)}
+.dp-sheet{background:var(--raise)!important}
+.dh-room:active,.fr-row:active{background:var(--raise)!important}
+
+/* controls: stone green, dark ink, flat */
+.dh-btn.p,.dp-go,.dh-quick,.btn.primary{
+  background:var(--green)!important;color:var(--on-green)!important;
+  border:0!important;box-shadow:none!important;font-weight:600;border-radius:var(--r-btn)!important;
+}
+.dh-btn.p:active,.dp-go:active,.btn.primary:active{background:var(--green-deep)!important}
+.dh-btn.g,.btn.ghost,.dp-go.g2,.fr-pill,.fr-f,.dp-seg button{
+  background:transparent!important;color:var(--ink)!important;
+  border:1px solid var(--line-2)!important;box-shadow:none!important;font-weight:600;
+}
+.dp-seg button.on,.fr-f[aria-pressed="true"],.fr-pill[aria-pressed="true"]{
+  background:var(--green)!important;border-color:var(--green)!important;color:var(--on-green)!important;
+}
+.btn{background:var(--raise);color:var(--ink);border-radius:var(--r-btn);min-height:var(--h-btn);font-weight:600;box-shadow:none}
+.btn:active{background:var(--raise)}
+.dp-in,input{background:var(--raise)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:var(--r-md)!important}
+.dp-in:focus,input:focus{border-color:var(--green)!important;box-shadow:0 0 0 3px rgba(125,179,155,.18)!important}
+input::placeholder,.dp-in::placeholder{color:#6E7A73}
+.dp-back{width:44px;height:44px;border-radius:14px;border:1px solid var(--line-2);background:transparent;color:var(--ink);font-size:20px}
+.dh-ico{width:44px;height:44px;border-radius:14px!important;color:var(--ink)}
+.dh-chip{border-radius:999px!important;padding:6px 14px 6px 6px}
+.dh-av{background:var(--raise)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line-2)!important}
+.fr-av{background:var(--raise)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line-2)}
+
+/* the tab bar: quiet stone, green when it is the page you are on */
+.dh-tabs{background:rgba(15,23,20,.97)!important;border-top:1px solid var(--line)!important}
+.dh-tab{color:#6E7A73!important;font-weight:600;transition:color 140ms var(--ease)}
+.dh-tab.on{color:var(--green)!important}
+.dh-orb{background:var(--green)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.9),0 0 0 1px rgba(125,179,155,.35),0 0 0 6px var(--bg)!important}
+.dh-orb svg{stroke:var(--on-green)!important}
+
+/* gold is earned: first place, a winner, nothing else */
+.tp-row i,.tp-me i,.tp-plate em{color:var(--ink)!important;font-variant-numeric:tabular-nums}
+.tp-rank{color:var(--ink-dim)!important;font-variant-numeric:tabular-nums}
+.tp-pod.first .tp-plate em,.tp-pod.first .tp-pod-rank{color:var(--gold)!important}
+.tp-pod.first{border-color:rgba(201,169,97,.55)!important}
+.tp-pod.first .fr-av{box-shadow:0 0 0 1px var(--gold)!important}
+.tp-pod.second .tp-plate,.tp-pod.third .tp-plate{border:0}
+.tp-plate{background:none!important;border:0!important;padding:0}
+.tp-pod{padding:12px 6px 10px}
+.tp-me{background:rgba(125,179,155,.10)!important;border:1px solid rgba(125,179,155,.45)!important}
+.dh-wrow em{color:var(--ink-dim)!important}
+.dh-wrow:first-child em{color:var(--gold)!important}
+.dp-wins b{color:var(--ink)!important}
+.cedar path{fill:var(--gold)}
+.tp-pod.first .cedar{display:inline-block}
+
+/* terracotta is only for unread and urgent */
+.fr-dot{background:var(--green)!important;box-shadow:none!important}
+.fr-yes{background:var(--green)!important;color:var(--on-green)!important}
+.fr-no{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line-2)!important}
+
+/* the arch: the card's shape, not a sticker on it */
+.dh-gcard{
+  position:relative;overflow:hidden;align-items:center;text-align:center;
+  padding:24px 12px 14px!important;
+  border-radius:46% 46% 14px 14px / 24% 24% 14px 14px!important;
+}
+.dh-gcard::after{
+  content:"";position:absolute;inset:5px;border-radius:inherit;pointer-events:none;
+  border:1px solid rgba(237,230,214,.06);
+}
+.dh-gico{background:var(--raise)!important;border-radius:12px;margin-bottom:10px}
+.dh-mini{border-radius:14px!important}
+.fr-empty::before{
+  content:"";width:56px;height:66px;margin:0 auto 12px;
+  border:1px solid var(--line-2);border-radius:50% 50% 6px 6px / 34% 34% 6px 6px;
+  background:linear-gradient(180deg,rgba(125,179,155,.07),transparent 70%);
+}
+.fr-empty{border:0;background:none;padding:34px 18px}
+/* the tile: structure. One 8-point geometry as the section rule. */
+.dh-sec,.dp-sec{position:relative;border-bottom:1px solid var(--line);padding-bottom:10px}
+.dh-sec::after,.dp-sec::after{
+  content:"";position:absolute;left:0;bottom:-5px;width:10px;height:10px;
+  background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23A9B3AA' stroke-opacity='.6' stroke-width='1.3'%3E%3Crect x='5' y='5' width='10' height='10'/%3E%3Crect x='5' y='5' width='10' height='10' transform='rotate(45 10 10)'/%3E%3C/g%3E%3C/svg%3E") center/10px 10px no-repeat;
+}
+html[dir="rtl"] .dh-sec::after,html[dir="rtl"] .dp-sec::after{left:auto;right:0}
+.dh-sec-h,.dp-sec{padding-bottom:10px}
+.dh-gline b{color:var(--ink)}
+.dh-gline .dh-gt{color:var(--green)}
+.dh-return{background:var(--raise);border:1px solid var(--line-2);border-radius:var(--r-card)}
+.dh-rt i{color:var(--ink-dim)}
+.dh-week{border-top:1px solid var(--line)}
+.dh-banner{
+  background:var(--raise)!important;border:1px solid var(--line-2)!important;
+  box-shadow:none!important;border-radius:var(--r-card)!important;
+}
+.dh-banner .dh-bn-r em{color:var(--gold)!important;font-variant-numeric:tabular-nums}
+.dh-bn-l b{font-family:var(--kufi);font-weight:600}
+.dh-bn-l span,.dh-bn-r i{color:var(--ink-dim)}
+
+/* motion: press, page, sheet. Position and opacity only. */
+.dh-btn,.dh-tile,.fr-pill,.fr-f,.dh-gcard,.dp-go,.btn,.dh-tab,.dh-ico,.dp-back{
+  transition:transform var(--t-fast) var(--ease),background var(--t-fast) var(--ease),
+             border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
+}
+.dh-btn:active,.dh-tile:active,.fr-pill:active,.fr-f:active,.dh-gcard:active,
+.dp-go:active,.btn:active,.dh-ico:active,.dp-back:active{transform:scale(.97)!important}
+.dpage:not(.hidden){animation:housePage var(--t-mid) var(--ease) both}
+@keyframes housePage{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dp-modal:not(.hidden){animation:houseFade 160ms var(--ease) both}
+.dp-modal:not(.hidden) .dp-sheet{animation:houseSheet 220ms var(--ease) both}
+@keyframes houseFade{from{opacity:0}to{opacity:1}}
+@keyframes houseSheet{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+}
+
+/* the splash: the house at night, and the tile turning while it loads */
+#splash{
+  background:radial-gradient(90% 50% at 50% 0%,#152420,var(--bg) 62%)!important;
+  padding-top:132px;
+}
+.sp-glow{display:none}
+.sp-mark{width:104px;height:104px;filter:none}
+.sp-word{
+  margin-top:18px;font-size:46px;font-weight:600;letter-spacing:0;
+  background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink)!important;
+}
+.sp-tag{margin-top:8px;font-size:13px;color:var(--ink-dim)}
+.sp-ny{top:auto;bottom:150px;gap:4px}
+.sp-ny span{font-size:15px;letter-spacing:.22em;color:var(--gold);text-shadow:none;font-variant-numeric:tabular-nums}
+.sp-ny em{font-size:11px;letter-spacing:.18em;color:var(--ink-dim)}
+.sp-load{bottom:56px;gap:14px}
+.sp-bar{display:none}
+.sp-tile{display:block;width:34px;height:34px;color:rgba(169,179,170,.55)}
+.sp-tile svg{display:block;width:34px;height:34px}
+.sp-tile-core{transform-box:fill-box;transform-origin:center;animation:tileTurn 2.2s cubic-bezier(.6,.05,.35,.95) infinite}
+@keyframes tileTurn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
+.sp-load span{font-size:12px;letter-spacing:.12em;text-transform:none;color:var(--ink-dim)}
+@media (prefers-reduced-motion: reduce){.sp-tile-core{animation:none}}
