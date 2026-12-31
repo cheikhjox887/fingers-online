@@ -14607,8 +14607,8 @@ window.PG = (function () {
   }
   function draw() {
     var box = document.getElementById('dhPost'); if (!box) return;
-    var w = Math.round(box.clientWidth), h = Math.round(box.clientHeight);
-    if (!w || !h) return;
+    var w = Math.round(box.clientWidth || box.offsetWidth || 354);
+    var h = Math.round(box.clientHeight || box.offsetHeight || 88);
     box.innerHTML = art(w, h);
   }
   window.fgPost = draw;

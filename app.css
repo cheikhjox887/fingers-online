@@ -3804,4 +3804,3 @@ html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
 #dhPost{height:88px;margin:8px 0 14px;border-radius:18px;overflow:hidden;position:relative;
   border:1px solid rgba(217,180,91,.20);background:linear-gradient(180deg,#061410,#0a2418)}
 #dhPost svg{width:100%;height:100%;display:block}
-#dhPost:empty{display:none}
