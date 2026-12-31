@@ -3826,3 +3826,7 @@ html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
   border-radius:12px;padding:14px 10px;margin:10px 0 12px;user-select:all;-webkit-user-select:all}
 .dp-link{display:block;width:100%;margin:10px 0 2px;background:none;border:0;color:#cbbfa6;
   font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+
+/* the plate sits further back: smaller in the frame, under a radial scrim, so it reads
+   as the sea at night rather than a dark room */
+#fgScene::after{background:radial-gradient(92% 82% at 50% 42%,rgba(4,16,11,.58) 0%,rgba(4,16,11,.86) 62%,rgba(4,16,11,.95) 100%)!important}

@@ -7140,8 +7140,11 @@ setInterval(function () {
     if (stamped) {
       res.writeHead(200, headers);
       let page = data.toString('utf8').replace(/__BUILD__/g, BUILD).replace(/__GAMECOUNT__/g, String(GAME_COUNT));
-      // the test page carries its own release badge; the live page never does
-      if (TEST_MODE && file === '/index.html') page = page.replace('</body>', '<script src="/testbar.js?v=__TB__"></script>\n</body>');
+      // the test page carries its own release badge; the live page never does,
+      // and neither does the design page, which is the one shown to people
+      const hostNow = String(req.headers.host || '');
+      if (/^fingroon-design\./i.test(hostNow)) page = page.replace(/<script src="\/testbar\.js[^"]*"><\/script>\s*/g, '');
+      else if (TEST_MODE && file === '/index.html') page = page.replace('</body>', '<script src="/testbar.js?v=__TB__"></script>\n</body>');
       return res.end(page.replace(/__TB__/g, BUILD));
     }
     res.writeHead(200, headers);
