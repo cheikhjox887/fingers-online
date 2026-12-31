@@ -13121,3 +13121,31 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if (t - now.getTime() < 86400000 * 7) play(10);
   });
 })();
+/* profile flow wiring */
+(function(){
+  function q(id){return document.getElementById(id);}
+  var page=q('profPage'); if(!page) return;
+  function open(sub){ page.classList.remove('hidden'); show(sub||''); }
+  function show(sub){
+    ['pfCovers','pfEdit'].forEach(function(id){ var e=q(id); if(e) e.classList.toggle('hidden', id!==sub); });
+  }
+  document.addEventListener('click', function(ev){
+    var t=ev.target;
+    if(!t||!t.closest) return;
+    if(t.closest('#pfClose')){ page.classList.add('hidden'); }
+    if(t.closest('.pf-back')){ show(''); }
+    if(t.closest('[data-pf="items"]')){ show('pfCovers'); }
+    if(t.closest('[data-pf="gift"]')){ show('pfCovers'); }
+    if(t.closest('#pfSet')){ var n=q('pfInName'),b=q('pfInBio');
+      if(n&&q('pfName')) n.value=q('pfName').textContent;
+      if(b&&q('pfBio')) b.value=q('pfBio').textContent;
+      show('pfEdit'); }
+    if(t.closest('#pfSaveBtn')){ var n2=q('pfInName'),b2=q('pfInBio');
+      if(n2&&q('pfName')) q('pfName').textContent=n2.value;
+      if(b2&&q('pfBio')) q('pfBio').textContent=b2.value;
+      show(''); }
+    var cov=t.closest('.pf-cover');
+    if(cov){ var all=page.querySelectorAll('.pf-cover'); for(var i=0;i<all.length;i++) all[i].classList.remove('on'); cov.classList.add('on'); }
+  });
+  window.PFOPEN=open;
+})();
