@@ -11838,6 +11838,8 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
 /* ================= design: splash, New Year, home ================= */
 (function () {
   var SP = { p: 0, gone: false };
+  var T0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
   function step(p) {
     if (SP.gone) return;
     SP.p = Math.max(SP.p, Math.min(100, p));
@@ -11851,10 +11853,14 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   function leave() {
     if (SP.gone) return;
-    SP.gone = true;
-    // the line is driven by real load progress; it snaps home, holds a beat, then the screen fades
+    // the line is driven by real load progress; it snaps home and lights the last window first,
+    // then it holds a beat and fades. The third window is always seen lit: if the app came up
+    // faster than the bar, the screen waits so the fade starts at least 1.2s after first paint.
     step(100);
-    setTimeout(leave2, 500);
+    SP.gone = true;
+    var since = nowMs() - T0;
+    var wait = Math.max(500, Math.max(0, 1200 - since) + 120);
+    setTimeout(leave2, wait);
   }
   function leave2() {
     var sp = document.getElementById('splash');
