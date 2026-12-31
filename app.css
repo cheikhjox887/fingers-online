@@ -3050,3 +3050,12 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .cc-ro .tring{border-color:transparent!important}
 .cc-ro.on .tring{border-color:var(--green)!important}
 .cc-ro .cn{opacity:.8}
+
+/* the cedar: the emblem, where it carries meaning and nowhere as a sticker */
+.fr-empty::before{
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'><path d='M12 0c1.1 3.1 3.4 5.2 5.6 6.6-1.6.3-3 .1-4.2-.4 1.6 2.2 3.9 3.5 6 4.3-2 .5-3.8.3-5.2-.2 1.9 2.6 4.6 4 7 4.7-2.3.7-4.5.6-6.2.1 1.8 2.8 4.4 4.3 6.8 5-2.6.9-5 .7-6.8.2 1.6 2.9 3.9 4.4 6 5.2-2.9 1.1-5.6.9-7.6.3 1 2.2 2.3 3.5 3.4 4.2h-5.6c1.1-.7 2.4-2 3.4-4.2-2 .6-4.7.8-7.6-.3 2.1-.8 4.4-2.3 6-5.2-1.8.5-4.2.7-6.8-.2 2.4-.7 5-2.2 6.8-5-1.7.5-3.9.6-6.2-.1 2.4-.7 5.1-2.1 7-4.7-1.4.5-3.2.7-5.2.2 2.1-.8 4.4-2.1 6-4.3-1.2.5-2.6.7-4.2.4C8.6 5.2 10.9 3.1 12 0z' fill='%23A9B3AA' fill-opacity='.55'/></svg>");
+  background-repeat:no-repeat;background-position:center 58%;background-size:22px 27px;
+}
+.dp-list p.dp-note{color:var(--ink-dim)}
+.sp-cedar{width:26px;height:32px;margin-top:18px;opacity:.42}
+.sp-cedar path{fill:var(--ink)}
