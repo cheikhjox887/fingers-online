@@ -14948,7 +14948,8 @@ window.PG = (function () {
     document.addEventListener('click', function (e) {
       var t = e.target;
       while (t && t !== document && t.nodeType === 1) {
-        if (t.classList && t.classList.contains('cc-ro')) {
+        var inRoomStrip = t.classList && t.classList.contains('p') && t.parentNode && t.parentNode.id === 'players';
+        if (t.classList && (t.classList.contains('cc-ro') || inRoomStrip)) {
           var pid = t.getAttribute('data-pid');
           var me = (typeof S !== 'undefined' && S) ? S.playerId : '';
           if (pid && pid !== me && typeof window.dhProfile === 'function') {
