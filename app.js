@@ -12817,9 +12817,13 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var range = 'week';
     function pid() { return (typeof S !== 'undefined' && S && S.playerId) || ''; }
     function myName() {
+      var v = '';
       var n = document.getElementById('name');
-      var v = n ? String(n.value || '').trim() : '';
+      if (n) v = String(n.value || '').trim();
       if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
+      if (!v && typeof S !== 'undefined' && S && S.name) v = String(S.name);
+      if (!v) { var d = document.getElementById('dhName'); if (d) v = String(d.textContent || '').trim(); }
+      if (/^(player|set your name|tap to set your name)$/i.test(v)) v = '';
       return v;
     }
     function paintTop() {
