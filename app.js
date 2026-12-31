@@ -6385,6 +6385,11 @@ function renderCc(st) {
     try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo }); } catch (e) {}
   }
   if (meNm) meNm.textContent = meName;
+  // your own chip wears what you bought: the seat colour on the ring, the font colour on the name
+  var mySeat = (g.counts || []).filter(function (c) { return c.id === S.playerId; })[0] || {};
+  var meTring = $('ccMeTring');
+  if (meTring && mySeat.seatColour) meTring.style.boxShadow = '0 0 0 2px ' + mySeat.seatColour;
+  if (meNm && mySeat.nameColour) meNm.style.color = mySeat.nameColour;
 
   var sndB = $('ccSound'); if (sndB) { sndB.classList.toggle('off', !SND.on); sndB.setAttribute('aria-label', SND.on ? 'Sound on' : 'Sound off'); }
   var pick = $('ccPickBox');
