@@ -14411,25 +14411,25 @@ window.PG = (function () {
       ' C' + (x + W * 0.22) + ' ' + (baseY - H * 0.93) + ' ' + (x + W * 0.40) + ' ' + (baseY - H * 0.99) + ' ' + (x + W * 0.56) + ' ' + (baseY - H * 0.97) +
       ' C' + (x + W * 0.74) + ' ' + (baseY - H * 0.95) + ' ' + (x + W * 0.86) + ' ' + (baseY - H * 0.80) + ' ' + (x + W * 0.90) + ' ' + (baseY - H * 0.58) +
       ' C' + (x + W * 0.95) + ' ' + (baseY - H * 0.34) + ' ' + (x + W * 1.00) + ' ' + (baseY - H * 0.12) + ' ' + (x + W * 0.97) + ' ' + baseY + ' Z';
-    var ax0 = x + W * 0.50, ax1 = x + W * 0.86, ah = H * 0.46;
+    var ax0 = x + W * 0.48, ax1 = x + W * 0.88, ah = H * 0.34;
     var arch = 'M' + ax0 + ' ' + baseY +
       ' L' + ax0 + ' ' + (baseY - ah * 0.55) +
       ' C' + ax0 + ' ' + (baseY - ah * 0.92) + ' ' + (ax0 + (ax1 - ax0) * 0.22) + ' ' + (baseY - ah) + ' ' + ((ax0 + ax1) / 2) + ' ' + (baseY - ah) +
       ' C' + (ax1 - (ax1 - ax0) * 0.22) + ' ' + (baseY - ah) + ' ' + ax1 + ' ' + (baseY - ah * 0.92) + ' ' + ax1 + ' ' + (baseY - ah * 0.55) +
       ' L' + ax1 + ' ' + baseY + ' Z';
-    var sx = x + W * 1.30, sw = W * 0.40, sh = H * 0.72;
+    var sx = x + W * 1.26, sw = W * 0.46, sh = H * 0.70;
     var small = 'M' + sx + ' ' + baseY +
-      ' C' + (sx - sw * 0.06) + ' ' + (baseY - sh * 0.34) + ' ' + (sx + sw * 0.10) + ' ' + (baseY - sh * 0.66) + ' ' + (sx + sw * 0.26) + ' ' + (baseY - sh * 0.86) +
-      ' C' + (sx + sw * 0.36) + ' ' + (baseY - sh * 0.98) + ' ' + (sx + sw * 0.52) + ' ' + (baseY - sh * 0.99) + ' ' + (sx + sw * 0.60) + ' ' + (baseY - sh * 0.90) +
-      ' C' + (sx + sw * 0.76) + ' ' + (baseY - sh * 0.70) + ' ' + (sx + sw * 0.88) + ' ' + (baseY - sh * 0.40) + ' ' + (sx + sw * 1.00) + ' ' + baseY + ' Z';
-    var rw = Math.max(1.1, W * 0.022);
+      ' C' + (sx - sw * 0.08) + ' ' + (baseY - sh * 0.40) + ' ' + (sx + sw * 0.04) + ' ' + (baseY - sh * 0.70) + ' ' + (sx + sw * 0.20) + ' ' + (baseY - sh * 0.86) +
+      ' C' + (sx + sw * 0.34) + ' ' + (baseY - sh * 0.98) + ' ' + (sx + sw * 0.60) + ' ' + (baseY - sh * 0.99) + ' ' + (sx + sw * 0.70) + ' ' + (baseY - sh * 0.86) +
+      ' C' + (sx + sw * 0.86) + ' ' + (baseY - sh * 0.68) + ' ' + (sx + sw * 0.94) + ' ' + (baseY - sh * 0.36) + ' ' + (sx + sw * 1.00) + ' ' + baseY + ' Z';
+    var rw = Math.max(1.0, W * 0.018);
     return '<defs><clipPath id="rkA' + id + '"><path clip-rule="evenodd" d="' + big + ' ' + arch + '"/></clipPath>' +
       '<clipPath id="rkB' + id + '"><path d="' + small + '"/></clipPath></defs>' +
       '<path fill="' + fill + '" fill-rule="evenodd" d="' + big + ' ' + arch + '"/>' +
       '<path fill="' + fill + '" d="' + small + '"/>' +
-      '<g clip-path="url(#rkA' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 2.4).toFixed(1) + '" stroke-linecap="round" ' +
+      '<g clip-path="url(#rkA' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 1.7).toFixed(1) + '" stroke-linecap="round" ' +
       'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + big + '"/></g>' +
-      '<g clip-path="url(#rkB' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 2.0).toFixed(1) + '" stroke-linecap="round" ' +
+      '<g clip-path="url(#rkB' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 1.6).toFixed(1) + '" stroke-linecap="round" ' +
       'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + small + '"/></g>';
   }
   window.fgStacks = stacks;
@@ -14464,7 +14464,10 @@ window.PG = (function () {
       ' L' + (w * 0.34) + ' ' + (h * 0.408) + ' L' + (w * 0.46) + ' ' + (h * 0.470) + ' L' + (w * 0.58) + ' ' + (h * 0.430) +
       ' L' + (w * 0.71) + ' ' + (h * 0.478) + ' L' + (w * 0.84) + ' ' + (h * 0.436) + ' L' + w + ' ' + (h * 0.482) + ' V' + seaY + ' H0 Z';
     var W = Math.min(w * 0.105, h * 0.165);
-    var st = stacks(w * 0.055, seaY + h * 0.035, W, '#04120c', 'rgba(240,226,180,0.55)', 'S');
+    var rockX = w * 0.055, baseY = seaY + h * 0.035;
+    var archGlow = '<ellipse cx="' + (rockX + W * 0.68).toFixed(1) + '" cy="' + (baseY - W * 0.92 * 0.17).toFixed(1) +
+      '" rx="' + (W * 0.34).toFixed(1) + '" ry="' + (W * 0.30).toFixed(1) + '" fill="url(#fgArchWater)"/>';
+    var st = archGlow + stacks(rockX, baseY, W, '#04120c', 'rgba(240,226,180,0.42)', 'S');
     var lights = shoreLights(w * 0.30, w * 0.95, seaY + h * 0.006, 14, 3);
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
       '<defs>' +
@@ -14473,6 +14476,7 @@ window.PG = (function () {
         '<radialGradient id="fgMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/><stop offset="0.55" stop-color="#ffeec2" stop-opacity="0.55"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
         '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
         '<radialGradient id="fgRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fgArchWater"><stop offset="0" stop-color="#5fb98f" stop-opacity="0.55"/><stop offset="1" stop-color="#5fb98f" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="fgFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04100b" stop-opacity="0"/><stop offset="1" stop-color="#04100b" stop-opacity="0.92"/></linearGradient>' +
       '</defs>' +
       '<rect width="' + w + '" height="' + h + '" fill="url(#fgSky)"/>' + stars +
@@ -14515,6 +14519,7 @@ window.PG = (function () {
       '<radialGradient id="poMoon"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.98"/><stop offset="0.6" stop-color="#ffeec2" stop-opacity="0.5"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="poHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="poRefl"><stop offset="0" stop-color="#ffe0a0" stop-opacity="0.34"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="poArchWater"><stop offset="0" stop-color="#63c194" stop-opacity="0.85"/><stop offset="1" stop-color="#63c194" stop-opacity="0"/></radialGradient>' +
       '</defs>');
     out.push('<rect width="' + w + '" height="' + h + '" fill="url(#poSky)"/>');
     out.push('<circle cx="' + moonX.toFixed(1) + '" cy="' + moonY.toFixed(1) + '" r="' + (moonR * 3.0).toFixed(1) + '" fill="url(#poHalo)"/>');
@@ -14525,7 +14530,10 @@ window.PG = (function () {
       ' L' + w + ' ' + (h * 0.43).toFixed(1) + ' V' + seaY.toFixed(1) + ' H0 Z" fill="#123c2b" opacity="0.85"/>');
     out.push('<rect x="0" y="' + seaY.toFixed(1) + '" width="' + w + '" height="' + (h - seaY).toFixed(1) + '" fill="url(#poSea)"/>');
     out.push('<ellipse cx="' + moonX.toFixed(1) + '" cy="' + (seaY + (h - seaY) * 0.55).toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + ((h - seaY) * 0.75).toFixed(1) + '" fill="url(#poRefl)"/>');
-    out.push(window.fgStacks(w * 0.10, seaY + h * 0.03, W, '#04120c', 'rgba(245,232,190,0.75)', 'P'));
+    var rockX = w * 0.10, baseY = seaY + h * 0.03;
+    out.push('<ellipse cx="' + (rockX + W * 0.68).toFixed(1) + '" cy="' + (baseY - W * 0.92 * 0.17).toFixed(1) +
+      '" rx="' + (W * 0.34).toFixed(1) + '" ry="' + (W * 0.30).toFixed(1) + '" fill="url(#poArchWater)"/>');
+    out.push(window.fgStacks(rockX, baseY, W, '#04120c', 'rgba(245,232,190,0.55)', 'P'));
     out.push(window.fgShoreLights(w * 0.52, w * 0.98, seaY + h * 0.015, 10, 7));
     out.push('</svg>');
     return out.join('');
