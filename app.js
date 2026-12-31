@@ -10274,7 +10274,7 @@ function openMyRoom(r) {
   if (!r.playerId) { joinCode(r.code); return; }
   post('/api/rejoin', { code: r.code, playerId: r.playerId }).then(function (res) {
     if (res.ok && res.body && res.body.ok) {
-      S.code = r.code; S.playerId = r.playerId; S.name = r.me || 'Player';
+      S.code = r.code; S.playerId = r.playerId; S.name = r.me || r.name || 'Player';
       history.replaceState(null, '', '?room=' + S.code);
       remember(); connect();
       return;
