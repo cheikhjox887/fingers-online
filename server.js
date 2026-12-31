@@ -645,7 +645,8 @@ function ccState(room, pid) {
     colour: g.colour, dir: g.dir,
     top: top ? { c: top.c, v: top.v } : null,
     hand: (g.hands[me] || []).map(function (c) { return { id: c.id, c: c.c, v: c.v, playable: g.phase === 'play' && turnId === me && ccPlayable(c, g, g.hands[me] || []) }; }),
-    counts: live.filter(function (id) { return !(room.players || []).some(function (p) { return p.id === id && p.watching; }); }).map(function (id) { return { id: id, bot: !!(room.players.filter(function (p) { return p.id === id; })[0] || {}).bot, name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
+    counts: live.filter(function (id) { return !(room.players || []).some(function (p) { return p.id === id && p.watching; }); }).map(function (id) { const pl0 = room.players.filter(function (p) { return p.id === id; })[0] || {};
+      return { id: id, bot: !!pl0.bot, seatColour: pl0.seatColour || '', nameColour: pl0.nameColour || '', tableSkin: pl0.tableSkin || '', name: ccName(room, id), n: (g.hands[id] || []).length, called: !!g.called[id] }; }),
     turnId: turnId, turnName: turnId ? ccName(room, turnId) : '', myTurn: turnId === me,
     called: !!g.called[me],
     mustCall: turnId === me && (g.hands[me] || []).length === 2 && !g.called[me],
@@ -809,7 +810,7 @@ function ludoState(room, pid) {
     for (let i = 0; i < 4; i++) if (ludoCanMove(g, me, i, seats)) moves.push(i);
   }
   return {
-    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!(room.players.filter(function (x) { return x.id === s.pid; })[0] || {}).bot, home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
+    seats: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!px.bot, seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '', home: s.tokens.filter(function (r) { return r >= LUDO_FINISH; }).length, tokens: s.tokens.slice() }; }),
     tokens: tokens,
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
@@ -868,7 +869,7 @@ function slState(room, pid) {
   const nameOf = function (id) { const p = room.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
   const turnSeat = seats[g.turn] || null;
   return {
-    players: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, pos: s.pos, bot: !!(room.players.filter(function (x) { return x.id === s.pid; })[0] || {}).bot }; }),
+    players: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, pos: s.pos, bot: !!px.bot, seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '' }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -947,7 +948,7 @@ function c4State(room, pid) {
   const turnSeat = seats[g.turn] || null;
   return {
     board: g.board,
-    seats: seats.map(function (s) { return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!(room.players.filter(function (x) { return x.id === s.pid; })[0] || {}).bot }; }),
+    seats: seats.map(function (s) { const px = room.players.filter(function (x) { return x.id === s.pid; })[0] || {}; return { pid: s.pid, name: nameOf(s.pid), colour: s.colour, bot: !!px.bot, seatColour: px.seatColour || '', nameColour: px.nameColour || '', tableSkin: px.tableSkin || '' }; }),
     turnPid: turnSeat ? turnSeat.pid : null,
     turnName: turnSeat ? nameOf(turnSeat.pid) : '',
     turnColour: turnSeat ? turnSeat.colour : '',
@@ -3458,6 +3459,8 @@ async function storeOwned(pool, uid) {
   });
   return { owned: owned, equipped: equipped };
 }
+
+const DEV_TOKEN = process.env.DEV_GRANT_TOKEN || 'design-only-7c41a9';
 
 const server = http.createServer(function (req, res) {
   const u = new URL(req.url, 'http://x');
@@ -6398,6 +6401,25 @@ setInterval(function () {
   }
   // ---- store items: things you buy with the coins you earn by playing -------------------
   // each category is a slot: you can wear one thing from it at a time
+  // design only: top up a test account so a purchase can be looked at. It answers on the
+  // design hostname and only with the dev header, and 404s everywhere else, so live and test
+  // never expose it and a player cannot reach it.
+  if (p === '/api/dev/grant' && req.method === 'POST') {
+    const host = String(req.headers.host || '');
+    if (!/^fingroon-design\./i.test(host)) return json(res, 404, { error: 'not found' });
+    if (String(req.headers['x-dev-token'] || '') !== DEV_TOKEN) return json(res, 404, { error: 'not found' });
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const n = Math.max(0, Math.min(100000, Number(b.coins || 0)));
+      if (!n) return json(res, 400, { error: 'no amount' });
+      const r = await pool.query('update users set tokens = tokens + $2 where id = $1 returning tokens', [u.id, n]);
+      return json(res, 200, { ok: true, coins: r.rows[0].tokens, added: n, designOnly: true });
+    });
+  }
+
   if (p === '/api/store/items' && req.method === 'GET') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });

@@ -6008,6 +6008,21 @@ function markBotSeats() {
 }
 setInterval(function () { try { markBotSeats(); } catch (e) {} }, 900);
 
+// the table you bought is painted on the board, in the game you are in
+function paintMyTable() {
+  var st = (window.S && S.state) || {};
+  var list = (st.cc && st.cc.counts) || (st.ludo && st.ludo.seats) || (st.sl && st.sl.players) || (st.c4 && st.c4.seats) || [];
+  var me = null;
+  for (var i = 0; i < list.length; i++) if (list[i] && (list[i].id === S.playerId || list[i].pid === S.playerId)) me = list[i];
+  var tint = me && me.tableSkin;
+  var stage = document.getElementById('ccStage') || document.getElementById('ludoView') || document.getElementById('slView') || document.getElementById('c4View');
+  if (!tint || !stage) return;
+  if (stage.getAttribute('data-table') === tint) return;
+  stage.setAttribute('data-table', tint);
+  stage.style.setProperty('background-image', 'radial-gradient(120% 92% at 50% 16%, ' + tint + '3a 0%, #161616 55%, #0B0B0B 100%)', 'important');
+}
+setInterval(function () { try { paintMyTable(); } catch (e) {} }, 1200);
+
 // an emote you bought and put on shows up in the room's emote row
 (function () {
   var tries = 0;
@@ -6291,8 +6306,8 @@ function renderCc(st) {
       var pass = (ccPassId === f.id && Date.now() - ccPassAt < 3200) ? '<span class="bub show">' + escText(ccT('Pass', 'باس')) + '</span>' : '<span class="bub"></span>';
       return '<div class="cc-ro ' + spots[i] + (on ? ' on' : '') + '" data-pid="' + f.id + '">' + pass +
         '<div class="fan">' + backs + '</div>' +
-        '<div class="av">' + face + '<span class="tring"' + (pl.seatColour ? ' style="box-shadow:0 0 0 2px ' + pl.seatColour + '"' : '') + '></span></div>' +
-        '<div class="nm"' + (pl.nameColour ? ' style="color:' + pl.nameColour + '"' : '') + '>' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
+        '<div class="av">' + face + '<span class="tring"' + ((f.seatColour || pl.seatColour) ? ' style="box-shadow:0 0 0 2px ' + (f.seatColour || pl.seatColour) + '"' : '') + '></span></div>' +
+        '<div class="nm"' + ((f.nameColour || pl.nameColour) ? ' style="color:' + (f.nameColour || pl.nameColour) + '"' : '') + '>' + escText(f.name) + (f.bot ? '<span class="botmk">BOT</span>' : '') + (on ? ' \u25cf' : '') + '</div>' +
         '<div class="cn">' + f.n + (f.called ? ' \u00b7 LC' : '') + '</div></div>';
     }).join('');
   }
