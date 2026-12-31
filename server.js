@@ -3551,7 +3551,7 @@ const server = http.createServer(function (req, res) {
       code: room.code,
       deck: room.deck,
       index: room.index,
-      players: room.players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0 }; }),
+      players: room.players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar, have: p.have || 0, not: p.not || 0, connected: !!p.connected, bot: !!p.bot, botName: p.botName || '', botSince: p.botSince || 0 }; }),
       chat: room.chat || [],
       mode: room.mode || 'fingers',
       lang: room.lang || 'en',
