@@ -71,6 +71,7 @@ function makeEngine(opts) {
   let busy = false;
 
   function say(room, line) {
+    if (process.env.BOT_DEBUG) console.log('[bot] ' + room.code + ' ' + line);
     log.push({ t: Date.now(), code: room.code, line: line });
     if (log.length > 200) log.shift();
   }
@@ -109,7 +110,9 @@ function makeEngine(opts) {
         try { move = decide(room, seat.id); } catch (e) { move = null; }
         if (!move) continue;
         seat.botAt = Date.now();
-        await post(room, seat, move);
+        const ok = await post(room, seat, move);
+        // a move the rules refuse is not the end of the seat's turn: try the fallback
+        if (!ok && move.alt) await post(room, seat, move.alt);
       }
     } finally {
       busy = false;

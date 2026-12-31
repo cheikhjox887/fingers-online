@@ -6968,8 +6968,8 @@ const botseat = require('./botseat');
 
 function botColourOf(hand) {
   const n = {};
-  hand.forEach(function (c) { if (c.c && c.c !== 'w') n[c.c] = (n[c.c] || 0) + 1; });
-  let best = 'r', top = -1;
+  hand.forEach(function (c) { if (c.c && CC_COLOURS.indexOf(c.c) > -1) n[c.c] = (n[c.c] || 0) + 1; });
+  let best = CC_COLOURS[0], top = -1;
   Object.keys(n).forEach(function (k) { if (n[k] > top) { top = n[k]; best = k; } });
   return best;
 }
@@ -7003,8 +7003,8 @@ function botDecide(room, seatId) {
     if (hand.length === 2 && !g.called[seatId]) return { path: '/api/card/call', body: {} };
     const playable = hand.filter(function (c) { return ccPlayable(c, g, hand); });
     if (playable.length) {
-      const pick = playable.filter(function (c) { return c.c !== 'w'; })[0] || playable[0];
-      return { path: '/api/card/play', body: { cardId: pick.id, colour: pick.c === 'w' ? botColourOf(hand) : undefined } };
+      const pick = playable.filter(function (c) { return c.c !== 'wild'; })[0] || playable[0];
+      return { path: '/api/card/play', body: { cardId: pick.id, colour: pick.c === 'wild' ? botColourOf(hand) : undefined }, alt: { path: '/api/card/draw', body: {} } };
     }
     return { path: '/api/card/draw', body: {} };
   }
