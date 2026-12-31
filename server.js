@@ -6472,6 +6472,25 @@ setInterval(function () {
     });
   }
 
+  // design only: delete the throwaway accounts made while testing. Answers on the design
+  // hostname with the dev header only, so live and test can never reach it.
+  if (p === '/api/dev/wipe' && req.method === 'POST') {
+    const host = String(req.headers.host || '');
+    if (!/^fingroon-design\./i.test(host)) return json(res, 404, { error: 'not found' });
+    if (String(req.headers['x-dev-token'] || '') !== DEV_TOKEN) return json(res, 404, { error: 'not found' });
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const like = String(b.like || '').trim();
+      if (!like || like.length < 4) return json(res, 400, { error: 'name the accounts to remove' });
+      try {
+        const r = await pool.query('delete from users where email like $1 returning email', [like + '%']);
+        return json(res, 200, { ok: true, removed: r.rows.map(function (x) { return x.email; }) });
+      } catch (e) {
+        return json(res, 500, { error: 'could not wipe', why: String(e.message || e).slice(0, 160) });
+      }
+    });
+  }
   if (p === '/api/store/items' && req.method === 'GET') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });

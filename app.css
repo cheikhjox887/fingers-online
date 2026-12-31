@@ -3971,3 +3971,14 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 #profPage .pf-band{height:126px!important;min-height:126px!important;padding:11px 0 0!important;position:relative!important}
 #profPage .pf-face{position:absolute!important;left:50%!important;top:11px!important;transform:translateX(-50%)!important;margin:0!important;width:104px!important;height:104px!important}
 #profPage .pf-main{padding-top:10px!important;position:relative!important;z-index:3!important}
+
+/* the pile at desk width: one card, not a billboard. The top card kept phone sizing in
+   device pixels on a wide screen, so it ate the whole table. */
+@media (min-width:820px){
+  #ccStage .lc.lc-pile{width:150px!important;height:220px!important;max-width:150px!important;max-height:220px!important}
+  #ccStage .lc.lc-pile .lc-num{font-size:44px!important}
+  #ccStage .lc.lc-pile .lc-big{font-size:40px!important}
+  #ccStage .lc-back.lc-pile{width:150px!important;height:220px!important}
+  #ccPileWrap{max-width:150px}
+  #ccTop{box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.10)}
+}
