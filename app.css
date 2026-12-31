@@ -3238,9 +3238,19 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   #profPage .pf-save{max-width:320px;margin-left:auto;margin-right:auto;display:block}
 }
 @media (min-width:760px){
-  /* the cards keep their natural height and sit at the top of the sheet */
-  #profPage .pf-col-b{align-items:start}
-  #profPage .pf-col-b .pf-sec{display:block}
-  #profPage .pf-col-b .pf-badges{justify-content:center}
-  #profPage .pf-points{margin-top:0}
+  /* desktop: the sheet takes a real share of the screen and both columns fill their height */
+  #profPage .dp-body.pf{grid-template-columns:minmax(320px,384px) minmax(0,1fr);gap:20px 24px;max-width:min(1280px,92vw);min-height:min(640px,calc(100vh - 112px));padding:0 32px}
+  #profPage .pf-col-a{display:flex;flex-direction:column}
+  #profPage .pf-main{flex:1;display:flex;flex-direction:column}
+  #profPage .pf-bio{flex:1;min-height:96px}
+  #profPage .pf-band{height:190px}
+  #profPage .pf-face{width:132px;height:132px;top:124px}
+  #profPage .pf-col-b{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px;align-items:stretch}
+  #profPage .pf-col-b .pf-sec{display:flex;flex-direction:column;margin:0}
+  #profPage .pf-badges{flex:1;align-items:center;justify-content:center;gap:24px;padding:22px}
+  #profPage .pf-badge{width:66px;height:66px}
+  #profPage .pf-badge svg{width:30px;height:30px}
+  #profPage .pf-two{padding:12px}
+  #profPage .pf-slots{flex:1;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 12px 12px}
+  #profPage .pf-points{margin-top:auto;padding:0 12px 12px}
 }
