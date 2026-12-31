@@ -3753,3 +3753,14 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 
 /* the picture sits between the title and the numbers, so neither sits on it */
 .dh-slide .dh-art{left:26%!important;width:46%!important;max-width:190px!important;opacity:.5!important}
+
+/* one surface: the words on the left, the picture on the right, the number under the words */
+.dh-slide{display:grid!important;grid-template-columns:minmax(0,1fr) 112px;grid-template-rows:auto auto;
+  align-items:center!important;column-gap:12px;row-gap:6px;padding:14px 14px!important}
+.dh-slide .dh-bn-l{grid-column:1;grid-row:1;background:none!important;padding:0!important;border-radius:0!important;display:block!important}
+.dh-slide .dh-bn-r{grid-column:1;grid-row:2;background:none!important;padding:0!important;border-radius:0!important;
+  display:flex!important;align-items:baseline!important;gap:8px!important;justify-content:flex-start!important;text-align:left!important}
+.dh-slide .dh-bn-r em{font-size:20px!important;font-weight:800!important;color:#ffd166!important;font-style:normal}
+.dh-slide .dh-bn-r i{font-size:10px!important;letter-spacing:.08em!important;color:#cfc7b6!important;font-style:normal}
+.dh-slide .dh-art{grid-column:2;grid-row:1 / span 2;position:static!important;transform:none!important;
+  width:100%!important;max-width:112px!important;height:auto!important;opacity:.92!important;justify-self:end!important}
