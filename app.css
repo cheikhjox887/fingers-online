@@ -2545,3 +2545,33 @@ body.dpopen #tbOpen{display:none}
 .fr-yes,.fr-no{flex:1;padding:10px;border-radius:12px;border:0;font-weight:800;font-size:13px;font-family:inherit;color:#fff}
 .fr-yes{background:#16a34a}
 .fr-no{background:#e11d48}
+/* top players: podium, ranked rows, pinned own row */
+.tp-podium{display:flex;align-items:flex-end;gap:8px;margin:6px 0 10px}
+.tp-pod{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tp-pod .fr-av{width:52px;height:52px;font-size:18px}
+.tp-pod.first .fr-av{width:64px;height:64px;font-size:22px;box-shadow:0 0 0 2px #ffd166}
+.tp-pod b{font-size:12px;color:#f6f4ff;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-plate{width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tp-pod.first .tp-plate{border-color:#ffd166;background:rgba(255,209,102,.12)}
+.tp-pod.second .tp-plate{border-color:#cbd5e1}
+.tp-pod.third .tp-plate{border-color:#c2874a}
+.tp-plate em{font-style:normal;font-weight:800;font-size:16px;color:#f6f4ff}
+.tp-plate i{font-style:normal;font-size:11px;color:var(--muted,#9a93b8)}
+.tp-rows{display:flex;flex-direction:column;gap:8px}
+.tp-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:#241a3c;border:1px solid rgba(255,255,255,.08)}
+.tp-rank{width:22px;text-align:center;font-weight:800;color:var(--muted,#9a93b8);font-size:13px;flex:0 0 auto}
+.tp-row .fr-av{width:36px;height:36px;font-size:14px}
+.tp-row b{flex:1;min-width:0;font-size:14px;color:#f6f4ff;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-row i{font-style:normal;font-size:13px;color:#ffd166;font-weight:800}
+.tp-me{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(139,92,246,.14);border:1.5px solid var(--brand,#8b5cf6);margin-top:10px}
+.tp-me b{flex:1;min-width:0;font-size:14px;color:#f6f4ff;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-me i{font-style:normal;font-size:13px;color:#ffd166;font-weight:800}
+/* the two friends modals */
+.dp-modal{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,3,10,.72)}
+.dp-modal.hidden{display:none}
+.dp-sheet{width:100%;max-width:420px;border-radius:22px;background:#191228;border:1px solid rgba(255,255,255,.1);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.dp-sheet-h{display:flex;align-items:center;gap:10px}
+.dp-sheet-h b{flex:1;text-align:center;font-size:16px;color:#f6f4ff;font-weight:800}
+.dp-x{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#f6f4ff;font-size:17px;line-height:1}
+.fg-photo{width:74px;height:74px;border-radius:50%;background:#241a3c;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.fg-cam{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#191228;font-size:16px}

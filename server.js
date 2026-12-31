@@ -6168,6 +6168,39 @@ setInterval(function () {
     });
   }
 
+  // the top players board: this week or all time, with the caller's own row
+  if (req.method === 'GET' && p === '/api/top') {
+    const game = String(u.searchParams.get('game') || 'nhie').toLowerCase();
+    const range = String(u.searchParams.get('range') || 'week') === 'all' ? 'all' : 'week';
+    const pid = String(u.searchParams.get('pid') || '');
+    const nm = String(u.searchParams.get('name') || '').trim();
+    const wk = weekKey();
+    const acc = {};
+    Object.keys(weekly).forEach(function (w) {
+      if (range === 'week' && w !== wk) return;
+      const rows = (weekly[w] && weekly[w][game]) || {};
+      Object.keys(rows).forEach(function (k) {
+        const r = rows[k];
+        if (!r || !r.wins) return;
+        if (!acc[k]) acc[k] = { key: k, name: r.name, wins: 0 };
+        acc[k].wins += r.wins;
+        acc[k].name = r.name;
+      });
+    });
+    const all = Object.keys(acc).map(function (k) { return acc[k]; })
+      .sort(function (a, b) { return b.wins - a.wins || String(a.name).localeCompare(String(b.name)); });
+    let me = null;
+    for (let i = 0; i < all.length; i++) {
+      const r = all[i];
+      if ((pid && r.key === pid) || (!pid && nm && r.name === nm)) { me = { rank: i + 1, name: r.name, wins: r.wins }; break; }
+    }
+    return json(res, 200, {
+      ok: true, game: game, range: range,
+      rows: all.slice(0, 30).map(function (r, i) { return { rank: i + 1, name: r.name, wins: r.wins }; }),
+      me: me || { rank: 0, name: nm || 'You', wins: 0 }
+    });
+  }
+
   // a player's own wins: this week and everything the store still holds
   if (req.method === 'GET' && p === '/api/my-wins') {
     const pid = String(u.searchParams.get('pid') || '');

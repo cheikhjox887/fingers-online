@@ -1274,5 +1274,41 @@
   </div>
 </div>
 
+
+<div id="topPage" class="dpage hidden" role="dialog" aria-label="Top players">
+  <div class="dp-h"><button class="dp-back" id="tpBack" type="button" aria-label="Close">×</button><b>Top players</b><span class="dp-game" id="tpGame"></span></div>
+  <div class="dp-body">
+    <div class="dp-seg" role="group" aria-label="Range"><button id="tpWeek" class="on" type="button" aria-pressed="true">Current week</button><button id="tpAll" type="button" aria-pressed="false">All time</button></div>
+    <div id="tpPodium" class="tp-podium"></div>
+    <div id="tpRows" class="tp-rows"></div>
+    <div id="tpMe" class="tp-me hidden"><span class="tp-rank" id="tpMeRank">-</span><div class="fr-av" id="tpMeAv">Y</div><b id="tpMeName">You</b><i id="tpMeScore">0</i></div>
+  </div>
+</div>
+
+<div id="frInviteModal" class="dp-modal hidden" role="dialog" aria-label="Invite your friends">
+  <div class="dp-sheet">
+    <div class="dp-sheet-h"><b>Invite your friends</b><button class="dp-x" id="fimClose" type="button" aria-label="Close">×</button></div>
+    <p class="dp-note" style="text-align:center;font-size:14px">Invite and play with your friends!</p>
+    <div class="dp-row" style="gap:10px">
+      <button class="dp-go g2" id="fimShare" type="button" style="background:#2563eb;border-color:#2563eb">Share invite</button>
+      <button class="dp-go g2" id="fimWa" type="button" style="background:#22c55e;border-color:#22c55e">WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div id="frGroupModal" class="dp-modal hidden" role="dialog" aria-label="Create group">
+  <div class="dp-sheet">
+    <div class="dp-sheet-h"><b>Create group</b><button class="dp-x" id="fgmClose" type="button" aria-label="Close">×</button></div>
+    <div class="dp-row" style="gap:12px;align-items:center">
+      <div class="fg-photo" id="fgmPhoto"><button class="fg-cam" id="fgmCam" type="button" aria-label="Group photo">◉</button></div>
+      <div style="flex:1">
+        <input id="fgmName" class="dp-in" maxlength="20" placeholder="Group name" autocomplete="off">
+        <p class="dp-note" id="fgmRule" style="color:#f59e0b;margin-top:6px">Name must be between 4 and 20 characters</p>
+      </div>
+    </div>
+    <button class="dp-go" id="fgmCreate" type="button" disabled style="opacity:.5">Create</button>
+  </div>
+</div>
+
 </body>
 </html>

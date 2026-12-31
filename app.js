@@ -12805,3 +12805,118 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- design build: top players board and the two friends modals ---- */
+(function () {
+  function boot() {
+    var tp = document.getElementById('topPage');
+    if (!tp) return;
+    function el(id) { return document.getElementById(id); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+    function initials(n) { return String(n || '?').trim().slice(0, 1).toUpperCase() || '?'; }
+    var range = 'week';
+    function pid() { return (typeof S !== 'undefined' && S && S.playerId) || ''; }
+    function myName() {
+      var n = document.getElementById('name');
+      var v = n ? String(n.value || '').trim() : '';
+      if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
+      return v;
+    }
+    function paintTop() {
+      el('tpWeek').classList.toggle('on', range === 'week');
+      el('tpAll').classList.toggle('on', range === 'all');
+      el('tpWeek').setAttribute('aria-pressed', range === 'week' ? 'true' : 'false');
+      el('tpAll').setAttribute('aria-pressed', range === 'all' ? 'true' : 'false');
+      var g = window.GAME || 'nhie';
+      el('tpGame').textContent = (typeof gameLabel === 'function') ? gameLabel(g) : String(g).toUpperCase();
+      fetch('/api/top?game=' + encodeURIComponent(g) + '&range=' + range + '&pid=' + encodeURIComponent(pid()) + '&name=' + encodeURIComponent(myName()), { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.json(); }).then(function (d) {
+          var rows = (d && d.rows) || [];
+          var pod = el('tpPodium'), list = el('tpRows'), me = el('tpMe');
+          if (!rows.length) {
+            pod.innerHTML = '';
+            list.innerHTML = '<div class="fr-empty">No wins on this board yet. Win a round and you land here.</div>';
+            me.classList.add('hidden');
+            return;
+          }
+          var top3 = rows.slice(0, 3);
+          var order = [top3[1], top3[0], top3[2]];
+          var cls = ['second', 'first', 'third'];
+          pod.innerHTML = order.map(function (r, i) {
+            if (!r) return '<div class="tp-pod"></div>';
+            return '<div class="tp-pod ' + cls[i] + '"><div class="fr-av">' + esc(initials(r.name)) + '</div><b>' + esc(r.name) + '</b>' +
+              '<div class="tp-plate"><em>' + r.rank + '</em><i>' + Number(r.wins).toLocaleString() + '</i></div></div>';
+          }).join('');
+          list.innerHTML = rows.slice(3).map(function (r) {
+            return '<div class="tp-row"><span class="tp-rank">' + r.rank + '</span><div class="fr-av">' + esc(initials(r.name)) + '</div><b>' + esc(r.name) + '</b><i>' + Number(r.wins).toLocaleString() + '</i></div>';
+          }).join('');
+          var m = (d && d.me) || { rank: 0, name: myName() || 'You', wins: 0 };
+          el('tpMeRank').textContent = m.rank ? String(m.rank) : '-';
+          el('tpMeAv').textContent = initials(m.name);
+          el('tpMeName').textContent = m.name || 'You';
+          el('tpMeScore').textContent = Number(m.wins || 0).toLocaleString();
+          me.classList.remove('hidden');
+        }).catch(function () { el('tpRows').innerHTML = '<div class="fr-empty">Could not load the board.</div>'; });
+    }
+    el('tpWeek').onclick = function () { range = 'week'; paintTop(); };
+    el('tpAll').onclick = function () { range = 'all'; paintTop(); };
+    el('tpBack').onclick = function () { tp.classList.add('hidden'); document.body.classList.remove('dpopen'); };
+    window.dhOpenTop = function () { tp.classList.remove('hidden'); document.body.classList.add('dpopen'); paintTop(); };
+    var wk = document.getElementById('dhWeek');
+    if (wk) { wk.style.cursor = 'pointer'; wk.onclick = function () { window.dhOpenTop(); }; }
+
+    // ---- the two friends modals
+    var inv = document.getElementById('frInviteModal');
+    var grp = document.getElementById('frGroupModal');
+    function closeModals() { if (inv) inv.classList.add('hidden'); if (grp) grp.classList.add('hidden'); }
+    if (inv) {
+      document.getElementById('fimClose').onclick = closeModals;
+      document.getElementById('fimShare').onclick = function () {
+        var url = 'https://fingroon.onrender.com/';
+        try { if (navigator.share) { navigator.share({ title: 'Fingroon', text: 'Come play', url: url }); return; } } catch (e) {}
+        try { navigator.clipboard.writeText(url); } catch (e) {}
+        this.textContent = 'Link copied';
+      };
+      document.getElementById('fimWa').onclick = function () {
+        var msg = encodeURIComponent('Come play Fingroon with me: https://fingroon.onrender.com/');
+        window.open('https://wa.me/?text=' + msg, '_blank');
+      };
+    }
+    if (grp) {
+      document.getElementById('fgmClose').onclick = closeModals;
+      var nameIn = document.getElementById('fgmName');
+      var create = document.getElementById('fgmCreate');
+      var rule = document.getElementById('fgmRule');
+      function checkName() {
+        var v = String(nameIn.value || '').trim();
+        var ok = v.length >= 4 && v.length <= 20;
+        create.disabled = !ok;
+        create.style.opacity = ok ? '1' : '.5';
+        rule.style.color = ok ? '#34d399' : '#f59e0b';
+        rule.textContent = ok ? 'Good to go' : 'Name must be between 4 and 20 characters';
+      }
+      nameIn.oninput = checkName;
+      checkName();
+      create.onclick = function () {
+        var v = String(nameIn.value || '').trim();
+        if (v.length < 4 || v.length > 20) return;
+        try {
+          var g = JSON.parse(localStorage.getItem('fg-groups') || '[]');
+          g.push({ name: v, ts: Date.now() });
+          localStorage.setItem('fg-groups', JSON.stringify(g));
+        } catch (e) {}
+        closeModals();
+        if (window.dhOpenFriends) window.dhOpenFriends();
+      };
+      document.getElementById('fgmCam').onclick = function () {
+        var f = document.getElementById('galleryInput');
+        if (f) f.click();
+      };
+    }
+    // wire the friends screen's two buttons to the modals
+    var fi = document.getElementById('frInvite'), fg = document.getElementById('frGroup');
+    if (fi) fi.onclick = function () { if (inv) inv.classList.remove('hidden'); };
+    if (fg) fg.onclick = function () { if (grp) grp.classList.remove('hidden'); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
