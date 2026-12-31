@@ -6104,6 +6104,18 @@ setInterval(function () {
 
   // test-only: finish a Last Card game for a seat, so the weekly board can be checked end to end
   // design-build only: fill the board with a few wins so the layout can be judged
+  // design-build only: pay a finished game's seats, so the token ledger can be checked end to end
+  if (TEST_MODE && req.method === 'POST' && p === '/api/test/pay-game') {
+    return readBody(req, function (b) {
+      const room = rooms.get(String(b.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'no room with that code' });
+      const winner = String(b.winner || (room.players[0] && room.players[0].id) || '');
+      const signed = (room.players || []).filter(function (pl) { return !!pl.userId; }).length;
+      payGame(room, winner, room.game === 'ccp' ? 'cc' : (room.game || 'cc'), room.code);
+      return json(res, 200, { ok: true, seats: (room.players || []).length, signed: signed, winner: winner });
+    });
+  }
+
   if (TEST_MODE && req.method === 'POST' && p === '/api/test/seed-win') {
     return readBody(req, function (b) {
       const game = String(b.game || 'nhie');
