@@ -14236,3 +14236,96 @@ window.PG = (function () {
     if (tok) tok.onclick = function () { var s = document.getElementById('dhTStore'); if (s) s.click(); };
   } catch (e) {}
 })();
+
+// ---- the wallet: the level bar on the home, and the gift sheet in a room
+(function () {
+  var GIFT_LABEL = { manoushe: 'Manoushe', knefeh: 'Knefeh', tabbouleh: 'Tabbouleh', cedar: 'Cedar', raouche: 'Raouche', baalbek: 'Baalbek', taxi: 'Taxi', sticker: 'Sticker' };
+  var GIFT_LABEL_AR = { manoushe: 'منقوشة', knefeh: 'كنافة', tabbouleh: 'تبولة', cedar: 'أرزة', raouche: 'روشة', baalbek: 'بعلبك', taxi: 'تكسي', sticker: 'ستيكر' };
+  var wallet = null;
+  function loadWallet() {
+    return fetch('/api/tokens', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.ok) wallet = j; return wallet; })
+      .catch(function () { return null; });
+  }
+  function paintLevel() {
+    if (!wallet) return;
+    var fill = document.getElementById('dhLvlFill'), pct = document.getElementById('dhLvlPct');
+    if (fill) fill.style.width = Math.max(2, wallet.levelPct || 0) + '%';
+    if (pct) pct.textContent = 'LV ' + (wallet.level || 0) + ' · ' + (wallet.levelPct || 0) + '%';
+    var tn = document.getElementById('dhTokN');
+    if (tn) tn.textContent = String(wallet.tokens || 0);
+  }
+  loadWallet().then(paintLevel);
+  window.dhWallet = loadWallet;
+  setInterval(function () { loadWallet().then(paintLevel); }, 60000);
+
+  // the gift sheet: who is at the table, what a gift costs, and what is left after it
+  var sheet = null;
+  function close() { if (sheet) sheet.classList.add('hidden'); }
+  function seatName(p) { return (p && (p.name || p.botName)) || 'the other seat'; }
+  function others() {
+    var st = (window.S && S.state) || {};
+    var list = (st.players || []).filter(function (p) { return p && p.id !== S.playerId; });
+    return list;
+  }
+  function build() {
+    if (sheet) return sheet;
+    sheet = document.createElement('div');
+    sheet.id = 'giftSheet';
+    sheet.className = 'hidden';
+    sheet.innerHTML = '<div class="gs-card"><div class="gs-h"><b id="gsTitle">Send a gift</b><span id="gsBal"></span>' +
+      '<button class="gs-x" id="gsX" type="button" aria-label="Close">\u00d7</button></div>' +
+      '<div class="gs-grid" id="gsGrid"></div><p class="gs-note" id="gsNote"></p></div>';
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+    sheet.querySelector('#gsX').onclick = close;
+    return sheet;
+  }
+  function paint() {
+    var b = build();
+    var who = others();
+    var title = b.querySelector('#gsTitle'), bal = b.querySelector('#gsBal'), grid = b.querySelector('#gsGrid'), note = b.querySelector('#gsNote');
+    var ar = (typeof LANG !== 'undefined' && LANG === 'ar');
+    title.textContent = who.length ? ((ar ? 'أرسل هدية لـ ' : 'Send a gift to ') + seatName(who[0])) : (ar ? 'أرسل هدية' : 'Send a gift');
+    bal.textContent = (wallet ? wallet.tokens : 0) + (ar ? ' توكن' : ' tokens');
+    var prices = (wallet && wallet.prices) || {};
+    grid.innerHTML = Object.keys(GIFT_LABEL).map(function (k) {
+      var price = prices[k] || 0;
+      var off = !who.length || !wallet || wallet.tokens < price;
+      return '<button class="gs-g" type="button" data-gift="' + k + '"' + (off ? ' disabled' : '') + '>' +
+        '<span>' + (ar ? GIFT_LABEL_AR[k] : GIFT_LABEL[k]) + '</span><em>' + price + '</em></button>';
+    }).join('');
+    note.textContent = !who.length
+      ? (ar ? 'ما في حدا غيرك بالغرفة بعد.' : 'Nobody else is at the table yet.')
+      : (ar ? 'التوكن بتكسّبه باللعب. كل هدية بتنخصم من رصيدك.' : 'Tokens are earned by playing. A gift comes out of your balance.');
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-gift]'), function (el) {
+      el.onclick = function () { send(el.getAttribute('data-gift')); };
+    });
+  }
+  function send(key) {
+    var who = others();
+    if (!who.length) return;
+    var price = (wallet && wallet.prices && wallet.prices[key]) || 0;
+    if (!wallet || wallet.tokens < price) return;
+    fetch('/api/gift/send', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gift: key, to: who[0].id, game: (window.S && S.roomGame) || null })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.j && res.j.ok) {
+          wallet.tokens = res.j.tokens;
+          var note = sheet && sheet.querySelector('#gsNote');
+          if (note) note.textContent = (GIFT_LABEL[key] || key) + ' sent to ' + seatName(who[0]) + '. ' + res.j.tokens + ' tokens left.';
+          paintLevel(); paint();
+        } else {
+          var n2 = sheet && sheet.querySelector('#gsNote');
+          if (n2) n2.textContent = (res.j && res.j.error) || 'The gift did not go through.';
+        }
+      }).catch(function () {});
+  }
+  function open() { loadWallet().then(function () { paint(); sheet.classList.remove('hidden'); }); }
+  window.dhGiftSheet = open;
+  var gb = document.getElementById('ccGift');
+  if (gb) { gb.style.display = ''; gb.onclick = function (ev) { ev.preventDefault(); open(); }; }
+})();

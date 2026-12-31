@@ -6374,7 +6374,8 @@ setInterval(function () {
       const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
       if (!u) return json(res, 401, { error: 'not signed in' });
       const rows = await pool.query('select delta, reason, game, ref, created_at from token_ledger where user_id = $1 order by created_at desc limit 20', [u.id]);
-      return json(res, 200, { ok: true, tokens: u.tokens || 0, prices: GIFT_PRICES, earn: TOKEN_RULES, ledger: rows.rows });
+      const lv = xpProgress(u.xp || 0);
+      return json(res, 200, { ok: true, tokens: u.tokens || 0, xp: u.xp || 0, level: lv.level, levelPct: lv.pct, levelFrom: lv.from, levelTo: lv.to, prices: GIFT_PRICES, earn: TOKEN_RULES, ledger: rows.rows });
     })();
   }
   // ---- store: free-token slots (our own clip in the slot today, an ad network later),

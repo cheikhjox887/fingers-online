@@ -3678,3 +3678,22 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-acct .dh-curp{height:34px}
 /* the pay panel sits inside the featured card, as his prize panel does */
 .dh-card .dh-prize{margin:10px 0 0!important;width:100%!important;text-align:left}
+
+/* the level bar in the account row: a real level, from the xp the account has earned */
+.dh-who{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.dh-lvl{display:block;width:96px;height:6px;border-radius:999px;background:rgba(237,230,214,.16);overflow:hidden;margin-top:4px}
+.dh-lvl i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#2f6b3a,#7db39b)}
+.dh-lvlp{position:absolute;right:0;bottom:1px;font-style:normal;font-size:10px;font-weight:800;color:#9fe0c0}
+/* the gift sheet: tokens you earned, spent on a gift for the other seat */
+#giftSheet{position:fixed;inset:0;z-index:9999;background:rgba(4,10,7,.72);display:flex;align-items:flex-end;justify-content:center}
+#giftSheet.hidden{display:none}
+#giftSheet .gs-card{width:100%;max-width:520px;background:#0d1512;border:1px solid rgba(217,180,91,.28);border-radius:18px 18px 0 0;padding:14px 14px 18px}
+#giftSheet .gs-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#giftSheet .gs-h b{font-size:15px}
+#giftSheet .gs-h span{margin-left:auto;font-size:12px;color:#9fe0c0;font-weight:800}
+#giftSheet .gs-x{width:30px;height:30px;border-radius:999px;border:1px solid rgba(237,230,214,.22);background:transparent;color:#ede6d6;font-size:16px;line-height:1}
+#giftSheet .gs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#giftSheet .gs-g{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(237,230,214,.14);background:rgba(255,255,255,.04);color:#ede6d6;font-weight:700;font-size:13px}
+#giftSheet .gs-g em{font-style:normal;color:#e6c982;font-size:12px;font-weight:800}
+#giftSheet .gs-g[disabled]{opacity:.45}
+#giftSheet .gs-note{margin:10px 2px 0;font-size:12px;color:#9a9384;line-height:1.4}
