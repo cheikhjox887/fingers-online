@@ -12687,14 +12687,17 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   }
   var tHome = document.getElementById('tabHome');
-  if (tHome) tHome.onclick = function () { gamesView(false); showLegacy(false); window.scrollTo({ top: 0, behavior: 'smooth' }); tabTo('dhCard', tHome); };
+  if (tHome) tHome.onclick = function () { closePage(); gamesView(false); showLegacy(false); window.scrollTo({ top: 0, behavior: 'smooth' }); tabTo('dhCard', tHome); };
+  // any bar tab that goes to the page itself closes whatever page was open, or the
+  // last opened page would sit there and the tab would look dead
+  function closePage() { try { if (window.PG && window.PG.isOpen()) window.PG.close(); } catch (e) {} }
   var tGames = document.getElementById('tabGames');
-  if (tGames) tGames.onclick = function () { showLegacy(false); gamesView(true); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} tabTo('dhGamesView', tGames); };
+  if (tGames) tGames.onclick = function () { closePage(); showLegacy(false); gamesView(true); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} tabTo('dhGamesView', tGames); };
   var tPlay = document.getElementById('tabPlay');
   if (tPlay) tPlay.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
   // the middle of the bar is Home now, raised, and the plus for a room sits in Rooms
   var tRooms = document.getElementById('tabRooms');
-  if (tRooms) tRooms.onclick = function () { gamesView(false); showLegacy(true); tabTo('myRooms', tRooms); };
+  if (tRooms) tRooms.onclick = function () { closePage(); gamesView(false); showLegacy(true); tabTo('myRooms', tRooms); };
   var tStore = document.getElementById('tabStore');
   if (tStore) tStore.onclick = function () { if (window.PG) window.PG.open('store'); };
   var tClubs = document.getElementById('tabClubs');
