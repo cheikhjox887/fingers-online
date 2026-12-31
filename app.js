@@ -13113,6 +13113,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       ['apEmail', 'apPass', 'apIn', 'apUp', 'apUpFields', 'apErr'].forEach(function (id) {
         var e = el(id); if (e) e.classList.add('hidden');
       });
+      // and the labels that belong to them, or the screen keeps two orphan headings
+      var orphan = document.querySelectorAll('#authPage label[for="apEmail"], #authPage label[for="apPass"]');
+      Array.prototype.forEach.call(orphan, function (l) { l.classList.add('hidden'); });
       try { el('apTitle').textContent = 'Your recovery code'; } catch (e) {}
       setTimeout(function () {
         try { el('apCodeBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
