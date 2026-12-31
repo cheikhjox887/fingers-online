@@ -553,5 +553,44 @@
   "credit": "Rachaya photograph by Hardscarf, CC BY-SA 4.0, via Wikimedia Commons.",
   "lic": "CC BY-SA 4.0",
   "sa": true
+ },
+ {
+  "id": "enfeh",
+  "en": "Enfeh",
+  "ar": "أنفه",
+  "a": "#e8d4a6",
+  "b": "#2f7f96",
+  "glow": "rgba(232,212,166,.32)",
+  "band": "/band-enfeh.jpg",
+  "wide": "/scene-enfeh.jpg",
+  "credit": "Enfeh photograph by Canaïma, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
+ },
+ {
+  "id": "awali",
+  "en": "The Awali river mouth",
+  "ar": "مصب نهر الأوّلي",
+  "a": "#e4d6a2",
+  "b": "#4f7f4a",
+  "glow": "rgba(228,214,162,.32)",
+  "band": "/band-awali.jpg",
+  "wide": "/scene-awali.jpg",
+  "credit": "The Awali river mouth photograph by مهاالغد, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
+ },
+ {
+  "id": "bikfaya",
+  "en": "Bikfaya",
+  "ar": "بكفيا",
+  "a": "#e6c49a",
+  "b": "#6a5a6a",
+  "glow": "rgba(230,196,154,.32)",
+  "band": "/band-bikfaya.jpg",
+  "wide": "/scene-bikfaya.jpg",
+  "credit": "Bikfaya photograph by Evilscaught, CC BY 3.0, via Wikimedia Commons.",
+  "lic": "CC BY 3.0",
+  "sa": false
  }
 ]
