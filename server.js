@@ -2208,6 +2208,21 @@ async function userFromToken(pool, tok) {
 
 // ---- tokens: earned by playing, spent on gifts. One ledger row per movement.
 const TOKEN_RULES = { finish: 5, win: 15 };
+// xp is a record of play. It is never bought and never turns into tokens.
+const XP_RULES = { finish: 10, win: 15, newOpponent: 5 };
+// level 1 at 100, level 2 at 250, level 3 at 450, then each step needs 50 more than the last
+const XP_LEVELS = (function () {
+  var t = [100, 250, 450], step = 200;
+  while (t.length < 60) { step += 50; t.push(t[t.length - 1] + step); }
+  return t;
+})();
+function levelFor(xp) { var n = 0; for (var i = 0; i < XP_LEVELS.length; i++) if (xp >= XP_LEVELS[i]) n = i + 1; return n; }
+function xpProgress(xp) {
+  var lv = levelFor(xp);
+  var from = lv === 0 ? 0 : XP_LEVELS[lv - 1];
+  var to = XP_LEVELS[lv];
+  return { level: lv, xp: xp, from: from, to: to, pct: Math.max(0, Math.min(100, Math.round(((xp - from) / (to - from)) * 100))) };
+}
 const GIFT_PRICES = { manoushe: 20, knefeh: 25, tabbouleh: 30, cedar: 40, raouche: 50, baalbek: 60, taxi: 80, sticker: 100 };
 async function creditUser(pool, userId, delta, reason, game, ref) {
   if (!userId || !delta) return null;
@@ -2239,6 +2254,35 @@ function payGame(room, winnerId, game, code) {
     const delta = TOKEN_RULES.finish + (won ? TOKEN_RULES.win : 0);
     creditUser(pool, pl.userId, delta, won ? 'win' : 'finish', game, code).catch(function () {});
   });
+  // xp rides along on the same finish, once per game
+  seen.forEach(function (uid) {
+    const won = (room.players || []).some(function (p) { return p && p.userId === uid && p.id === winnerId; });
+    const others = seen.filter(function (x) { return x !== uid; });
+    awardXp(pool, uid, won, others, game, code).catch(function () {});
+  });
+}
+// xp lands next to the tokens, in its own ledger: finish, win, and a first meeting with an opponent
+async function awardXp(pool, userId, won, opponents, game, code) {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    let total = 0;
+    const give = async (delta, reason) => {
+      const r = await c.query('insert into xp_ledger (user_id, delta, reason, game, ref) values ($1,$2,$3,$4,$5) on conflict (user_id, ref, reason) do nothing returning delta', [userId, delta, reason, game || null, code || null]);
+      if (r.rows.length) total += delta;
+    };
+    await give(XP_RULES.finish, 'finish');
+    if (won) await give(XP_RULES.win, 'win');
+    for (const o of opponents) {
+      const n = await c.query('insert into played_pairs (user_id, opponent_id, first_ref) values ($1,$2,$3) on conflict do nothing returning user_id', [userId, o, code || null]);
+      if (n.rows.length) await give(XP_RULES.newOpponent, 'new-opponent');
+    }
+    if (total > 0) await c.query('update users set xp = xp + $1 where id = $2', [total, userId]);
+    await c.query('commit');
+  } catch (e) {
+    try { await c.query('rollback'); } catch (e2) {}
+    console.log('xp: could not award for ' + code + ' - ' + String(e.message || e).slice(0, 160));
+  } finally { c.release(); }
 }
 // the seat remembers which account sat in it, so a finished game knows who to pay
 function bindSeat(req, player) {
@@ -6217,7 +6261,7 @@ setInterval(function () {
       if (!u) return json(res, 401, { error: 'not signed in' });
       const wins = await pool.query('select count(*)::int as total, count(*) filter (where won_at >= date_trunc(\'week\', now()))::int as week from wins where user_id = $1', [u.id]);
       const cards = await pool.query('select count(*)::int as n from custom_cards where user_id = $1', [u.id]);
-      return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob }, wins: wins.rows[0], cards: cards.rows[0].n });
+      return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob }, xp: xpProgress(u.xp || 0), wins: wins.rows[0], cards: cards.rows[0].n });
     })();
   }
   if (p === '/api/tokens' && req.method === 'GET') {

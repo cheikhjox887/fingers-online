@@ -79,3 +79,25 @@ create table if not exists token_ledger (
   created_at  timestamptz not null default now()
 );
 create index if not exists token_ledger_user on token_ledger(user_id, created_at desc);
+
+-- xp: a record of play, never bought, never converted to tokens
+alter table users add column if not exists xp int not null default 0;
+create table if not exists xp_ledger (
+  id         bigserial primary key,
+  user_id    uuid not null references users(id) on delete cascade,
+  delta      int not null,
+  reason     text not null,                    -- finish | win | new-opponent
+  game       text,
+  ref        text,                             -- the room code; with reason, the idempotency key
+  created_at timestamptz not null default now()
+);
+create unique index if not exists xp_ledger_once on xp_ledger(user_id, ref, reason);
+create index if not exists xp_ledger_user on xp_ledger(user_id, created_at desc);
+-- who has already met whom, so a new opponent is paid once per pair
+create table if not exists played_pairs (
+  user_id     uuid not null references users(id) on delete cascade,
+  opponent_id uuid not null references users(id) on delete cascade,
+  first_ref   text,
+  first_at    timestamptz not null default now(),
+  primary key (user_id, opponent_id)
+);
