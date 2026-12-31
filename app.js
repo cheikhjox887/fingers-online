@@ -15085,9 +15085,10 @@ window.PG = (function () {
       var at = ((n % s.length) + s.length) % s.length;
       s.forEach(function (x, i) { x.classList.toggle('on', i === at); });
     }
+    // the promo card underneath opens the store, so an arrow tap must not fall through to it
     var prev = el('dhPrPrev'), next = el('dhPrNext');
-    if (prev) prev.onclick = function () { go(nowAt() - 1); };
-    if (next) next.onclick = function () { go(nowAt() + 1); };
+    if (prev) prev.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } go(nowAt() - 1); };
+    if (next) next.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } go(nowAt() + 1); };
     if (el('dhPrInfo')) el('dhPrInfo').onclick = function () {
       try {
         if (window.NOTIFY && NOTIFY.info) NOTIFY.info(
