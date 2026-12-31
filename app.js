@@ -14404,7 +14404,7 @@ window.PG = (function () {
   // the two Pigeon Rocks. x is the left edge of the big stack, baseY the waterline,
   // W the big stack's width. The rim is moonlight caught along the top and left edge,
   // which is what makes a dark rock read against a dark sea.
-  function stacks(x, baseY, W, fill, rim, id) {
+  function stacks(x, baseY, W, fill, rim, id, archFill) {
     var H = W * 0.92;
     var big = 'M' + x + ' ' + baseY +
       ' C' + (x - W * 0.04) + ' ' + (baseY - H * 0.30) + ' ' + (x + W * 0.02) + ' ' + (baseY - H * 0.62) + ' ' + (x + W * 0.13) + ' ' + (baseY - H * 0.80) +
@@ -14426,6 +14426,7 @@ window.PG = (function () {
     return '<defs><clipPath id="rkA' + id + '"><path clip-rule="evenodd" d="' + big + ' ' + arch + '"/></clipPath>' +
       '<clipPath id="rkB' + id + '"><path d="' + small + '"/></clipPath></defs>' +
       '<path fill="' + fill + '" fill-rule="evenodd" d="' + big + ' ' + arch + '"/>' +
+      (archFill ? '<path fill="' + archFill + '" d="' + arch + '"/>' : '') +
       '<path fill="' + fill + '" d="' + small + '"/>' +
       '<g clip-path="url(#rkA' + id + ')"><path fill="none" stroke="' + rim + '" stroke-width="' + (rw * 1.7).toFixed(1) + '" stroke-linecap="round" ' +
       'transform="translate(' + (-rw).toFixed(1) + ',' + (-rw).toFixed(1) + ')" d="' + big + '"/></g>' +
@@ -14465,9 +14466,7 @@ window.PG = (function () {
       ' L' + (w * 0.71) + ' ' + (h * 0.478) + ' L' + (w * 0.84) + ' ' + (h * 0.436) + ' L' + w + ' ' + (h * 0.482) + ' V' + seaY + ' H0 Z';
     var W = Math.min(w * 0.105, h * 0.165);
     var rockX = w * 0.055, baseY = seaY + h * 0.035;
-    var archGlow = '<ellipse cx="' + (rockX + W * 0.68).toFixed(1) + '" cy="' + (baseY - W * 0.92 * 0.17).toFixed(1) +
-      '" rx="' + (W * 0.34).toFixed(1) + '" ry="' + (W * 0.30).toFixed(1) + '" fill="url(#fgArchWater)"/>';
-    var st = archGlow + stacks(rockX, baseY, W, '#04120c', 'rgba(240,226,180,0.42)', 'S');
+    var st = stacks(rockX, baseY, W, '#04120c', 'rgba(240,226,180,0.42)', 'S', '#2f7a5a');
     var lights = shoreLights(w * 0.30, w * 0.95, seaY + h * 0.006, 14, 3);
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
       '<defs>' +
@@ -14531,9 +14530,7 @@ window.PG = (function () {
     out.push('<rect x="0" y="' + seaY.toFixed(1) + '" width="' + w + '" height="' + (h - seaY).toFixed(1) + '" fill="url(#poSea)"/>');
     out.push('<ellipse cx="' + moonX.toFixed(1) + '" cy="' + (seaY + (h - seaY) * 0.55).toFixed(1) + '" rx="' + (w * 0.11).toFixed(1) + '" ry="' + ((h - seaY) * 0.75).toFixed(1) + '" fill="url(#poRefl)"/>');
     var rockX = w * 0.10, baseY = seaY + h * 0.03;
-    out.push('<ellipse cx="' + (rockX + W * 0.68).toFixed(1) + '" cy="' + (baseY - W * 0.92 * 0.17).toFixed(1) +
-      '" rx="' + (W * 0.34).toFixed(1) + '" ry="' + (W * 0.30).toFixed(1) + '" fill="url(#poArchWater)"/>');
-    out.push(window.fgStacks(rockX, baseY, W, '#04120c', 'rgba(245,232,190,0.55)', 'P'));
+    out.push(window.fgStacks(rockX, baseY, W, '#04120c', 'rgba(245,232,190,0.55)', 'P', '#3f9a6e'));
     out.push(window.fgShoreLights(w * 0.52, w * 0.98, seaY + h * 0.015, 10, 7));
     out.push('</svg>');
     return out.join('');
