@@ -3216,7 +3216,9 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   #profPage{justify-content:center}
   #profPage .dp-body.pf{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:18px 22px;align-content:start;max-width:1080px;margin-inline:auto;width:100%;padding:0 28px;flex:0 1 auto;max-height:calc(100vh - 56px)}
   #profPage .pf-col-a{display:block;position:relative}
-  #profPage .pf-col-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;align-content:start}
+  #profPage .pf-col-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;align-items:stretch}
+  #profPage .pf-col-b .pf-sec{display:flex;flex-direction:column}
+  #profPage .pf-col-b .pf-badges{flex-wrap:wrap;align-content:flex-start;justify-content:flex-start}
   #profPage .pf-band{height:156px;border-radius:16px 16px 0 0}
   #profPage .pf-ctl{top:14px;right:16px}
   #profPage .pf-face{width:118px;height:118px;top:100px;box-shadow:0 0 0 6px #0B0F0D}
@@ -3229,6 +3231,7 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   #profPage .pf-badge{width:48px;height:48px}
   #profPage .pf-badge svg{width:24px;height:24px}
   #profPage .pf-slots{grid-template-columns:repeat(4,1fr);gap:9px}
+  #profPage .pf-points{margin-top:auto}
   #profPage .pf-num{margin-top:14px;justify-content:flex-start;padding:0 2px}
   #profPage .pf-sub{position:fixed;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,90vw);max-height:min(78vh,700px);border:1px solid rgba(237,230,214,.14);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:22px;background:#0B0F0D}
   #profPage .pf-grid{grid-template-columns:repeat(3,1fr)}
