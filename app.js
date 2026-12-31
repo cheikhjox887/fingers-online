@@ -13092,6 +13092,113 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         el('apGo').disabled = !(d && d.on);
       }).catch(function () { el('apNote').textContent = ''; });
       setTimeout(function () { try { el('apEmail').focus(); } catch (e) {} }, 150);
+      renderAcct();
+    };
+    // ---- the signed-in account: name, face, birthday, country, the way out, the wipe ----
+    var editAvatar = '';
+    var segAuth = document.querySelector('#authPage .dp-seg[aria-label="Sign in or sign up"]');
+    function hide(ids, on) { ids.forEach(function (id) { var e = el(id); if (e) e.classList.toggle('hidden', !!on); }); }
+    function authLabels(on) {
+      Array.prototype.forEach.call(document.querySelectorAll('#authPage label[for="apEmail"], #authPage label[for="apPass"]'), function (l) { l.classList.toggle('hidden', !!on); });
+    }
+    function faces(v) {
+      var box = el('apFaces'); if (!box) return;
+      editAvatar = '';
+      box.innerHTML = '';
+      AVS.forEach(function (a) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = a;
+        b.setAttribute('aria-label', 'face ' + a);
+        b.setAttribute('aria-pressed', a === v ? 'true' : 'false');
+        if (a === v) editAvatar = a;
+        b.onclick = function () {
+          editAvatar = a;
+          [].forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', 'false'); });
+          b.setAttribute('aria-pressed', 'true');
+        };
+        box.appendChild(b);
+      });
+    }
+    function showSignin() {
+      el('apAcct').classList.add('hidden');
+      hide(['apIn', 'apUp', 'apEmail', 'apPass', 'apGo', 'apRecover'], false);
+      if (segAuth) segAuth.classList.remove('hidden');
+      authLabels(false);
+      el('apTitle').textContent = mode === 'in' ? 'Sign in' : 'Sign up';
+    }
+    function renderAcct() {
+      fetch('/api/me', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var u = d && d.user;
+        if (!u) { showSignin(); return; }
+        hide(['apIn', 'apUp', 'apEmail', 'apPass', 'apGo', 'apRecover', 'apRecBox', 'apCodeBox', 'apUpFields'], true);
+        if (segAuth) segAuth.classList.add('hidden');
+        authLabels(true);
+        el('apTitle').textContent = 'Your account';
+        el('apEditName').value = u.name || '';
+        el('apEditDob').value = u.dob ? String(u.dob).slice(0, 10) : '';
+        el('apEditCountry').value = u.country || '';
+        el('apEditErr').textContent = '';
+        el('apEditOk').textContent = '';
+        el('apDelBox').classList.add('hidden');
+        el('apDelPass').value = '';
+        el('apDelErr').textContent = '';
+        faces(u.avatar || '');
+        el('apAcct').classList.remove('hidden');
+      }).catch(function () { showSignin(); });
+    }
+    el('apEditSave').onclick = function () {
+      var name = String(el('apEditName').value || '').trim();
+      var dob = String(el('apEditDob').value || '');
+      var country = String(el('apEditCountry').value || '').trim();
+      el('apEditErr').textContent = '';
+      el('apEditOk').textContent = '';
+      if (!name) { el('apEditErr').textContent = 'A player needs a name.'; return; }
+      var body = { name: name, country: country };
+      if (dob) body.dob = dob;
+      if (editAvatar) body.avatar = editAvatar;
+      el('apEditSave').disabled = true;
+      fetch('/api/account/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          el('apEditSave').disabled = false;
+          if (!res.ok) { el('apEditErr').textContent = (res.j && res.j.error) || 'Could not save.'; return; }
+          try { localStorage.setItem('fingers-name', name); } catch (e) {}
+          if (res.j && res.j.user && res.j.user.dob) el('apEditDob').value = String(res.j.user.dob).slice(0, 10);
+          el('apEditOk').textContent = 'Saved.';
+          if (window.refreshAcct) window.refreshAcct();
+        }).catch(function () { el('apEditSave').disabled = false; el('apEditErr').textContent = 'Could not reach the server.'; });
+    };
+    el('apSignOut').onclick = function () {
+      fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(function () {});
+      setTok('');
+      setMode('in');
+      showSignin();
+      if (window.refreshAcct) window.refreshAcct();
+      setTimeout(function () { try { el('apEmail').focus(); } catch (e) {} }, 120);
+    };
+    el('apDelete').onclick = function () {
+      el('apDelBox').classList.toggle('hidden');
+      el('apDelErr').textContent = '';
+      if (!el('apDelBox').classList.contains('hidden')) setTimeout(function () { try { el('apDelPass').focus(); } catch (e) {} }, 100);
+    };
+    el('apDelGo').onclick = function () {
+      var pw = String(el('apDelPass').value || '');
+      el('apDelErr').textContent = '';
+      if (!pw) { el('apDelErr').textContent = 'Type your password to delete the account.'; return; }
+      el('apDelGo').disabled = true;
+      fetch('/api/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          el('apDelGo').disabled = false;
+          if (!res.ok) { el('apDelErr').textContent = (res.j && res.j.error) || 'Could not delete the account.'; return; }
+          el('apDelPass').value = '';
+          el('apDelBox').classList.add('hidden');
+          setTok('');
+          setMode('in');
+          showSignin();
+          el('apErr').textContent = 'That account is gone.';
+          if (window.refreshAcct) window.refreshAcct();
+        }).catch(function () { el('apDelGo').disabled = false; el('apDelErr').textContent = 'Could not reach the server.'; });
     };
     function finishAuth() {
       ap.classList.add('hidden');

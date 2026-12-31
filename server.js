@@ -6633,6 +6633,38 @@ setInterval(function () {
       }
     });
   }
+  // the account holder edits their own name, face, birthday and country. Every field is
+  // checked here; a value the page did not send is left as it is, never blanked.
+  if (p === '/api/account/save' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, String(b.token || (cookieOf(req) || tokenFrom(req)) || ''));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const name = cleanName(b.name);
+      if (!name) return json(res, 400, { error: 'your name cannot be empty' });
+      let dob = null;
+      if (b.dob !== undefined && b.dob !== null && b.dob !== '') {
+        const d = String(b.dob);
+        const age = ageFromDob(d);
+        if (age === null) return json(res, 403, { error: 'that birthday is not a date', needAge: true });
+        if (age < 10) return json(res, 403, { error: 'you need to be at least 10 years old to play', tooYoung: true });
+        dob = d;
+      }
+      const avatar = (b.avatar === undefined || b.avatar === null || b.avatar === '') ? null : cleanAvatar(b.avatar);
+      const country = (b.country === undefined || b.country === null) ? null : String(b.country).trim().slice(0, 40);
+      try {
+        const r = await pool.query(
+          'update users set display_name = $2, avatar = coalesce($3, avatar), dob = coalesce($4::date, dob), country = coalesce($5, country), last_seen_at = now() where id = $1 returning display_name, avatar, dob, country',
+          [u.id, name, avatar, dob, country]
+        );
+        const row = r.rows[0] || {};
+        return json(res, 200, { ok: true, user: { id: u.id, name: row.display_name || name, avatar: row.avatar || u.avatar, dob: row.dob || u.dob, country: row.country || u.country || '' } });
+      } catch (e) {
+        return json(res, 500, { error: 'could not save', why: String(e.message || e).slice(0, 160) });
+      }
+    });
+  }
   if (p === '/api/signout' && req.method === 'POST') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });

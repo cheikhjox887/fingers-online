@@ -1425,6 +1425,27 @@
         <div class="dp-code" id="apCode"></div>
         <button class="dp-go" id="apCodeDone" type="button">I wrote it down</button>
       </div>
+      <div id="apAcct" class="hidden">
+        <label class="dp-l">Your face</label>
+        <div class="dp-faces" id="apFaces"></div>
+        <label class="dp-l" for="apEditName">Name</label>
+        <input id="apEditName" class="dp-in" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false">
+        <label class="dp-l" for="apEditDob">Birthday</label>
+        <input id="apEditDob" class="dp-in" type="date">
+        <label class="dp-l" for="apEditCountry">Country</label>
+        <input id="apEditCountry" class="dp-in" maxlength="40" autocomplete="country-name" placeholder="Where you play from">
+        <p class="dp-err" id="apEditErr"></p>
+        <button class="dp-go" id="apEditSave" type="button">Save</button>
+        <p class="dp-note" id="apEditOk"></p>
+        <div class="dp-row"><button class="dp-go sm g2" id="apSignOut" type="button">Sign out</button><button class="dp-go sm g2" id="apDelete" type="button">Delete account</button></div>
+        <div id="apDelBox" class="hidden">
+          <p class="dp-note">This wipes the account and everything in it. It cannot be undone.</p>
+          <label class="dp-l" for="apDelPass">Your password</label>
+          <input id="apDelPass" class="dp-in" type="password" autocomplete="current-password">
+          <p class="dp-err" id="apDelErr"></p>
+          <button class="dp-go" id="apDelGo" type="button">Delete for good</button>
+        </div>
+      </div>
       <p class="dp-note" id="apNote"></p>
     </div>
   </div>
