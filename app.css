@@ -3920,3 +3920,6 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 .dh-gband{display:block;height:66px;margin:0 -14px 10px;border-radius:15px 15px 0 0;
   background-size:cover;background-position:50% 46%;background-color:#1b142c}
 @media (max-width:380px){.dh-gband{height:58px}}
+/* the card is a flex column: the band has to stretch, or it collapses to nothing */
+.dh-gband{align-self:stretch;width:auto;flex:0 0 66px}
+@media (max-width:380px){.dh-gband{flex-basis:58px}}
