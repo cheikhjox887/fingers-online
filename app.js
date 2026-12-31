@@ -6020,35 +6020,42 @@ window.addEventListener('resize', function () {
 });
 function ccLayoutHand() {
   var hand = $('ccHand'); if (!hand) return;
+  var wrapEl = $('ccHandWrap');
   var kids = hand.children, n = kids.length;
   hand.style.position = 'relative';
   hand.style.display = 'block';
   hand.style.padding = '0'; hand.style.margin = '0';
   hand.style.overflow = 'visible';
   if (!n) { hand.style.height = '0px'; return; }
-  var availW = hand.clientWidth || (window.innerWidth || 390);
+  // the width the hand actually has: the band it sits in, never the whole screen, because
+  // the draw pile has its own column at the left of that band
+  var availW = Math.floor((wrapEl ? wrapEl.clientWidth : hand.clientWidth) || (window.innerWidth || 390));
+  if (availW < 120) availW = Math.floor(window.innerWidth || 390);
   var cardW = availW < 412 ? 88 : (availW >= 1000 ? 132 : 96);
   if (window.innerHeight < 720) cardW = 76;
   var cardH = Math.round(cardW * 134 / 96);
-  var stepCap = availW >= 1000 ? 118 : 50;   // a desktop hand spreads across the width instead of stacking tight
-  var stepOf = function (w) { return n > 1 ? Math.min(stepCap, (availW - w - 6) / (n - 1)) : 0; };
+  var stepCap = availW >= 1000 ? 118 : 50;
+  var stepOf = function (w) { return n > 1 ? Math.min(stepCap, (availW - w - 12) / (n - 1)) : 0; };
   var step = stepOf(cardW);
-  // a big hand still fits: the cards shrink down to 56 before the row is allowed to scroll
-  while (n > 1 && step < 26 && cardW > 56) { cardW -= 4; cardH = Math.round(cardW * 134 / 96); step = stepOf(cardW); }
+  // every card stays on screen: the cards shrink until the whole row fits the width
+  while (n > 1 && step < 24 && cardW > 46) { cardW -= 2; cardH = Math.round(cardW * 134 / 96); step = stepOf(cardW); }
   var zoomK = cardW / 96;
   step = Math.floor(step);
-  // the corner rank has to fit inside the strip each card shows
-  hand.style.setProperty('--ccRank', Math.max(12, Math.min(34, step - 9)) + 'px');
-  var scrolls = n > 1 && step < 26;
-  if (scrolls) step = 26;
+  var scrolls = n > 1 && step < 24;
+  if (scrolls) step = 24;
   var rowW = (n - 1) * step + cardW;
   var startX = 6;
-  if (!scrolls && rowW < availW) startX = Math.max(6, Math.round((availW - rowW) / 2));
+  if (rowW + startX > availW) startX = Math.max(2, Math.floor((availW - rowW) / 2));
+  hand.style.setProperty('--ccRank', Math.max(12, Math.min(34, step - 9)) + 'px');
   var handH = cardH + 22;
   hand.style.height = handH + 'px';
-  hand.style.width = scrolls ? (rowW + 24) + 'px' : '';
-  var wrapEl = $('ccHandWrap');
-  if (wrapEl) { wrapEl.style.overflowX = scrolls ? 'auto' : 'hidden'; wrapEl.style.paddingRight = scrolls ? '12px' : ''; wrapEl.style.boxSizing = 'border-box'; }
+  hand.style.width = (scrolls ? Math.max(rowW + 12, availW) : availW) + 'px';
+  if (wrapEl) {
+    wrapEl.style.overflowX = scrolls ? 'auto' : 'hidden';
+    wrapEl.style.overflowY = 'visible';
+    wrapEl.style.boxSizing = 'border-box';
+    wrapEl.style.paddingRight = scrolls ? '10px' : '0';
+  }
   for (var i = 0; i < n; i++) {
     var el = kids[i];
     var lift = el.classList.contains('playable') ? 16 : 0;
