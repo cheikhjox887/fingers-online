@@ -11051,6 +11051,22 @@ document.addEventListener('click', function (ev) {
   if (t) { ev.stopPropagation(); langToggle(); }
 });
 
+// ---- the line under every game's name: it says the players and the kind of game, per game
+Object.assign(AR, {
+  '2–12 players · cards': '2–12 لاعب · كارتات',
+  '2 players · quick': '2 لاعبين · سريعة',
+  '2 players · words': '2 لاعبين · كلمات',
+  '2–10 players · bluff': '2–10 لاعبين · بلف',
+  '2–6 players · about 5 min': '2–6 لاعبين · حوالي 5 دقايق',
+  '2–6 players · plus rules': '2–6 لاعبين · قوانين بلس',
+  '2–4 players · board': '2–4 لاعبين · طاولة',
+  '2 players · board': '2 لاعبين · طاولة',
+  '2 players · blocks': '2 لاعبين · مكعبات',
+  '2–10 players · words': '2–10 لاعبين · كلمات',
+  '2 players · story': '2 لاعبين · قصة',
+  'one video, both phones': 'فيديو واحد ع التلفونين',
+});
+
 // ---- the static screens in Arabic: home, rooms, account, profile, friends, notifications, top players
 Object.assign(AR, {
   'New Year room': 'غرفة رأس السنة',
