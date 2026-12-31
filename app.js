@@ -743,6 +743,7 @@ function render(st) {
   }
   if (!st.game && S.roomGame) st.game = S.roomGame;
   S.state = st;
+  try { if (window.WHORENDER) window.WHORENDER(); } catch (e) {}
   try { customReviewSync(st); } catch (e) {}
   try { if (window.SP) { window.SP.step(94); window.SP.leave(); } } catch (e) {}
   // the turn clock is the server's: keep the offset from this phone's clock so a phone that is
@@ -13268,4 +13269,38 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if(cov){ var all=page.querySelectorAll('.pf-cover'); for(var i=0;i<all.length;i++) all[i].classList.remove('on'); cov.classList.add('on'); }
   });
   window.PFOPEN=open;
+})();
+
+// ---- the participants list: who is here, who left, who is still watching. It is a live list,
+// re-rendered on every room state, not a snapshot from when the sheet opened.
+(function () {
+  function el(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function label(p) {
+    if (!p.connected) return ccT('left the room', 'طلع من الغرفة');
+    if (p.inCall) return ccT('in the room, watching', 'بالغرفة، عم يتفرج');
+    return ccT('in the room', 'بالغرفة');
+  }
+  function renderWho() {
+    var box = el('whoList'); if (!box) return;
+    var st = null; try { st = S && S.state; } catch (e) {}
+    var ps = (st && st.players) || [];
+    box.innerHTML = ps.length ? ps.map(function (p) {
+      var on = !!p.connected;
+      var initial = String(p.name || '?').trim().charAt(0).toUpperCase() || '?';
+      return '<div class="who-row' + (on ? '' : ' gone') + '">' +
+        '<span class="who-av">' + esc(initial) + '</span>' +
+        '<b>' + esc(p.name || '') + '</b>' +
+        '<i class="who-st' + (on ? ' on' : '') + '"><span class="who-dot"></span>' + esc(label(p)) + '</i></div>';
+    }).join('') : '<p class="dp-note">' + ccT('No one here yet.', 'ما في حدا هون بعد.') + '</p>';
+    var n = el('whoCount'); if (n) n.textContent = String(ps.length);
+  }
+  window.WHORENDER = renderWho;
+  window.WHOOPEN = function () { var s = el('whoSheet'); if (!s) return; s.classList.remove('hidden'); renderWho(); };
+  window.WHOCLOSE = function () { var s = el('whoSheet'); if (s) s.classList.add('hidden'); };
+  document.addEventListener('click', function (ev) {
+    var t = ev.target; if (!t || !t.closest) return;
+    if (t.closest('#ccPlayersBtn')) { window.WHOOPEN(); }
+    else if (t.closest('#whoClose') || t.closest('#whoSheet') === t) { window.WHOCLOSE(); }
+  });
 })();
