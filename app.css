@@ -3373,3 +3373,25 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   #ccRing .lc.lc-pile .lc-num,#ccTop.lc-pile .lc-num{font-size:96px!important}
   .cc-ro.pos-top{top:26px!important}
 }
+/* the home is a menu: three doors, nothing else */
+#homeMenu{display:none}
+body.homemenu #homeMenu{display:flex;flex-direction:column;flex:1;min-height:0}
+body.homemenu #joinView > :not(#homeMenu){display:none!important}
+#homeMenu .hm-top{display:flex;align-items:center;gap:12px}
+#homeMenu .hm-mark{width:40px;height:40px;flex:0 0 auto}
+#homeMenu .hm-word{font-weight:800;font-size:20px;letter-spacing:.02em;color:#f3ecdd}
+#homeMenu .hm-word i{font-style:normal;color:#d9b45b}
+#homeMenu .hm-me{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.05);
+  box-shadow:inset 0 0 0 1px rgba(217,180,91,.35);color:#d9b45b;border:0;padding:0}
+#homeMenu .hm-me svg{width:22px;height:22px}
+#homeMenu .hm-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:min(23vh,250px)}
+#homeMenu .hm-menu{display:flex;flex-direction:column;gap:14px;max-width:520px;width:100%;margin:0 auto}
+#homeMenu .hm-door{display:flex;align-items:center;gap:16px;min-height:82px;padding:0 20px;border-radius:20px;border:0;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 12px 30px rgba(0,0,0,.35);color:#f3ecdd;font-family:inherit;font-weight:800;font-size:19px;text-align:left}
+#homeMenu .hm-door .ic{width:30px;height:30px;flex:0 0 auto;color:#d9b45b}
+#homeMenu .hm-door .ch{margin-left:auto;color:rgba(243,236,221,.35);font-size:22px;line-height:1}
+#homeMenu .hm-door.pri{box-shadow:inset 0 0 0 1px rgba(217,180,91,.55),0 14px 34px rgba(0,0,0,.45);
+  background:linear-gradient(180deg,rgba(217,180,91,.16),rgba(217,180,91,.06))}
+#homeMenu .hm-cedar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);height:min(26vh,280px);width:auto;opacity:.12;pointer-events:none}
+@media (min-width:900px){#homeMenu .hm-body{padding-bottom:min(30vh,300px)}#homeMenu .hm-cedar{height:min(30vh,320px)}}

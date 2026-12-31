@@ -12277,6 +12277,20 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var th = document.getElementById('tabHome'); if (th) { var tabs = document.querySelectorAll('#dhTabs .dh-tab'); for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i] === th); }
   };
   // one tap into an open table: join the busiest open room for this game, or open one
+  // the home menu: three doors, nothing else. Pick a game opens the games page,
+  // Quick match is the quick match, Room opens the room and join screens.
+  (function homeMenuBoot() {
+    function menuOn(on) { document.body.classList.toggle('homemenu', !!on); }
+    if (!document.body.classList.contains('gameroom')) menuOn(true);
+    var g = document.getElementById('hmGames');
+    if (g) g.onclick = function () { menuOn(false); try { showLegacy(false); } catch (e) {} try { gamesView(true); } catch (e) {} try { window.scrollTo({ top: 0 }); } catch (e) {} };
+    var q = document.getElementById('hmQuick');
+    if (q) q.onclick = function () { menuOn(false); var b = document.getElementById('dhQuick'); if (b) b.click(); };
+    var r = document.getElementById('hmRoom');
+    if (r) r.onclick = function () { menuOn(false); };
+    var p = document.getElementById('hmProfile');
+    if (p) p.onclick = function () { try { if (window.dhOpenMe) return window.dhOpenMe(); } catch (e) {} var c = document.getElementById('dhChip'); if (c) c.click(); };
+  })();
   var quick = document.getElementById('dhQuick');
   if (quick) quick.onclick = function () {
     var nf = document.getElementById('name');
