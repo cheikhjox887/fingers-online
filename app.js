@@ -14456,7 +14456,10 @@ window.PG = (function () {
         '</linearGradient>' +
         '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.20"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="fgGlint" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" stop-color="#ffd98a" stop-opacity="0.30"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>' +
+          '<stop offset="0" stop-color="#ffd98a" stop-opacity="0.26"/><stop offset="0.55" stop-color="#ffd98a" stop-opacity="0.10"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="fgGlintX" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0" stop-color="#ffd98a" stop-opacity="0"/><stop offset="0.5" stop-color="#ffd98a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>' +
         '</linearGradient>' +
         '<linearGradient id="fgFoot" x1="0" y1="0" x2="0" y2="1">' +
           '<stop offset="0" stop-color="#04100b" stop-opacity="0"/><stop offset="1" stop-color="#04100b" stop-opacity="0.92"/>' +
@@ -14469,7 +14472,8 @@ window.PG = (function () {
       '<path d="' + ridgeFar + '" fill="#0a2118" opacity="0.9"/>' +
       '<path d="' + ridgeNear + '" fill="#07170f"/>' +
       '<rect x="0" y="' + (h * 0.605) + '" width="' + w + '" height="' + (h * 0.395) + '" fill="url(#fgSea)"/>' +
-      '<rect x="' + (moonX - w * 0.055) + '" y="' + (h * 0.605) + '" width="' + (w * 0.11) + '" height="' + (h * 0.33) + '" fill="url(#fgGlint)"/>' +
+      '<g opacity="0.9"><rect x="' + (moonX - w * 0.13) + '" y="' + (h * 0.605) + '" width="' + (w * 0.26) + '" height="' + (h * 0.34) + '" fill="url(#fgGlintX)"/>' +
+      '<rect x="' + (moonX - w * 0.055) + '" y="' + (h * 0.605) + '" width="' + (w * 0.11) + '" height="' + (h * 0.33) + '" fill="url(#fgGlint)"/></g>' +
       raouche(w, h, { sea: sea }) +
       '<rect x="0" y="' + (h * 0.74) + '" width="' + w + '" height="' + (h * 0.26) + '" fill="url(#fgFoot)"/>' +
       '</svg>';
@@ -14515,5 +14519,51 @@ window.PG = (function () {
     var b2 = document.getElementById('langBtn');
     if (b2) b2.addEventListener('click', function () { setTimeout(setTag, 60); setTimeout(setTag, 400); });
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* ---- the featured card carries the place on a phone.
+   At 390 the home has no open band wide enough to see a backdrop, so Beirut is drawn
+   quietly inside the card: the horizon, the two Raouche stacks and their arch. ---- */
+(function () {
+  var STONE = '#cbbfa6';
+  function art(w, h) {
+    var hor = h * 0.66, tallX = w * 0.315, tallW = w * 0.215, tallTop = h * 0.20;
+    var smX = w * 0.545, smW = w * 0.085, smTop = h * 0.335;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="' + STONE + '" stroke-opacity="0.30" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">';
+    s += '<circle cx="' + (w * 0.80).toFixed(1) + '" cy="' + (h * 0.215).toFixed(1) + '" r="' + (h * 0.052).toFixed(1) + '"/>';
+    s += '<path d="M0 ' + hor.toFixed(1) + 'H' + w + '"/>';
+    s += '<path d="M' + (tallX - tallW * 0.5).toFixed(1) + ' ' + hor.toFixed(1) +
+      'V' + (tallTop + h * 0.10).toFixed(1) +
+      'Q' + (tallX - tallW * 0.44).toFixed(1) + ' ' + tallTop.toFixed(1) + ' ' + (tallX - tallW * 0.10).toFixed(1) + ' ' + (tallTop + h * 0.012).toFixed(1) +
+      'Q' + (tallX + tallW * 0.18).toFixed(1) + ' ' + (tallTop - h * 0.008).toFixed(1) + ' ' + (tallX + tallW * 0.32).toFixed(1) + ' ' + (tallTop + h * 0.05).toFixed(1) +
+      'Q' + (tallX + tallW * 0.46).toFixed(1) + ' ' + (tallTop + h * 0.12).toFixed(1) + ' ' + (tallX + tallW * 0.5).toFixed(1) + ' ' + hor.toFixed(1) + '"/>';
+    s += '<path d="M' + (tallX - tallW * 0.21).toFixed(1) + ' ' + hor.toFixed(1) +
+      'V' + (tallTop + h * 0.175).toFixed(1) +
+      'Q' + (tallX - tallW * 0.02).toFixed(1) + ' ' + (tallTop + h * 0.105).toFixed(1) + ' ' + (tallX + tallW * 0.17).toFixed(1) + ' ' + (tallTop + h * 0.165).toFixed(1) +
+      'V' + hor.toFixed(1) + '"/>';
+    s += '<path d="M' + (smX - smW * 0.5).toFixed(1) + ' ' + hor.toFixed(1) +
+      'V' + (smTop + h * 0.03).toFixed(1) +
+      'Q' + smX.toFixed(1) + ' ' + (smTop - h * 0.012).toFixed(1) + ' ' + (smX + smW * 0.5).toFixed(1) + ' ' + (smTop + h * 0.035).toFixed(1) +
+      'V' + hor.toFixed(1) + '"/>';
+    [0.745, 0.80, 0.865].forEach(function (f, i) {
+      var len = w * (0.16 - i * 0.03), x = w * (0.62 + i * 0.03);
+      s += '<path d="M' + x.toFixed(1) + ' ' + (h * f).toFixed(1) + 'h' + len.toFixed(1) + '" stroke-opacity="' + (0.22 - i * 0.05).toFixed(2) + '"/>';
+    });
+    s += '</svg>';
+    return s;
+  }
+  function draw() {
+    var box = document.getElementById('dhCardArt');
+    var card = document.getElementById('dhCard');
+    if (!box || !card) return;
+    var w = Math.round(card.clientWidth), h = Math.round(card.clientHeight);
+    if (!w || !h) return;
+    box.innerHTML = art(w, h);
+  }
+  window.fgCardArt = draw;
+  var t = null;
+  window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(draw, 200); });
+  function boot() { draw(); setTimeout(draw, 1200); setTimeout(draw, 3000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

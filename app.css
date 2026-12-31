@@ -3793,3 +3793,9 @@ body.inroom #fgScene,body.gameroom #fgScene,body.watchroom #fgScene{display:none
 .bw-tag{display:block;margin-top:2px;font-size:11.5px;line-height:1.2;letter-spacing:.07em;
   color:#cbbfa6;font-weight:600;text-transform:none;white-space:nowrap}
 html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
+
+/* the place on a phone: the featured card carries a quiet line drawing of Beirut,
+   because at 390 the page has no open band big enough to see a backdrop in */
+#dhCard{position:relative;isolation:isolate;overflow:hidden}
+#dhCardArt{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5}
+#dhCardArt svg{width:100%;height:100%;display:block}
