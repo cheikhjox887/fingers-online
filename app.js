@@ -13108,6 +13108,16 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       el('apRecBox').classList.add('hidden');
       el('apGo').classList.add('hidden');
       el('apRecover').classList.add('hidden');
+      // the code is the whole point of this screen: put the form away and bring the code
+      // to the top, or it lands under the fold and a player never sees it
+      ['apEmail', 'apPass', 'apIn', 'apUp', 'apUpFields', 'apErr'].forEach(function (id) {
+        var e = el(id); if (e) e.classList.add('hidden');
+      });
+      try { el('apTitle').textContent = 'Your recovery code'; } catch (e) {}
+      setTimeout(function () {
+        try { el('apCodeBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        try { var h = document.querySelector('#authPage .dp-h'); if (h) h.scrollIntoView({ block: 'start' }); } catch (e) {}
+      }, 80);
     }
     el('apCodeDone').onclick = finishAuth;
     el('apRecover').onclick = function () {
