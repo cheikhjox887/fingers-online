@@ -3284,3 +3284,5 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 /* the empty states need room for their own last line */
 .pf-badges{padding:11px 11px 4px}
 .pf-empty{padding:2px 12px 12px;line-height:1.5}
+/* a card keeps its own height: the profile column must not squeeze it and clip its last line */
+#profPage .dp-body.pf > *{flex-shrink:0}
