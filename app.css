@@ -3326,9 +3326,9 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   #ccStage > *{width:100%;max-width:1060px;margin-left:auto;margin-right:auto;box-sizing:border-box}
   #ccHead{max-width:1060px}
   #ccMid{flex:1 1 auto!important;min-height:0!important;justify-content:center!important;padding-top:8px!important}
-  #ccRing{width:min(52vh,470px)!important;margin:0 auto!important}
+  #ccRing{--d:min(50vh,460px)!important;width:var(--d)!important;height:var(--d)!important;aspect-ratio:1/1!important;border-radius:50%!important;margin:0 auto!important}
   #ccHandWrap{flex:0 0 auto!important;min-height:0!important}
-  #ccHand{justify-content:center!important;padding:10px 0 6px!important}
+  #ccHand{display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:flex-end!important;margin:0 auto!important;padding:10px 0 6px!important}
   #ccHand .lc{width:96px;height:140px}
   #ccHand.many .lc{width:84px;height:124px}
   #ccHand.lots .lc{width:72px;height:106px}
