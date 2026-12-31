@@ -6033,10 +6033,11 @@ function paintMyTable() {
   // top edge and a shadowed rim, and it runs all the way down behind your hand
   stage.style.setProperty('background-color', tint, 'important');
   stage.style.setProperty('background-image',
-    'repeating-linear-gradient(91deg, rgba(0,0,0,.14) 0 2px, rgba(255,255,255,.045) 2px 3px, rgba(0,0,0,0) 3px 9px),' +
-    'repeating-linear-gradient(1deg, rgba(0,0,0,.06) 0 7px, rgba(255,255,255,.03) 7px 8px, rgba(0,0,0,0) 8px 26px),' +
-    'radial-gradient(120% 72% at 50% 4%, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 58%),' +
-    'linear-gradient(180deg, rgba(0,0,0,.34) 0%, rgba(0,0,0,0) 16%, rgba(0,0,0,0) 60%, rgba(0,0,0,.40) 100%)',
+    'repeating-linear-gradient(91deg, rgba(0,0,0,.16) 0 2px, rgba(255,255,255,.035) 2px 3px, rgba(0,0,0,0) 3px 10px),' +
+    'repeating-linear-gradient(1deg, rgba(0,0,0,.07) 0 8px, rgba(255,255,255,.025) 8px 9px, rgba(0,0,0,0) 9px 30px),' +
+    'radial-gradient(120% 66% at 50% 3%, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 60%),' +
+    'radial-gradient(130% 110% at 50% 42%, rgba(0,0,0,0) 34%, rgba(0,0,0,.50) 100%),' +
+    'linear-gradient(180deg, rgba(4,12,8,.55) 0%, rgba(4,12,8,.30) 20%, rgba(4,12,8,.28) 62%, rgba(4,12,8,.60) 100%)',
     'important');
   stage.style.setProperty('box-shadow', 'inset 0 0 0 7px rgba(0,0,0,.30), inset 0 0 70px rgba(0,0,0,.45)', 'important');
 }
@@ -6399,8 +6400,9 @@ function renderCc(st) {
   ccCb.style.borderColor = g.called ? 'rgba(34,197,94,.6)' : '';
   ccCb.textContent = g.called ? ccT('Called', 'منادى') : ccT('Last card!', 'آخر كرت!');
   var meAv = $('ccMeAv'), meNm = $('ccMeName');
-  var meName = (S.name || (S.me && S.me.name) || 'You');
   var myLook = (g.counts || []).filter(function (c) { return c.id === S.playerId; })[0] || {};
+  // the room knows the name you sat down with, even when this phone did not type it again
+  var meName = (S.name || (S.me && S.me.name) || String(myLook.name || '').replace(/\s*\(you\)\s*$/, '') || 'You');
   if (meAv && (meAv.getAttribute('data-look') || '') !== (myLook.seatColour || '') && (!meAv.querySelector('.av3d') && !meAv.querySelector('img') || myLook.seatColour)) {
     try { meAv.innerHTML = avatarImg({ id: S.playerId, name: meName, photo: S.photo, colour: myLook.seatColour || '' }); meAv.setAttribute('data-look', myLook.seatColour || ''); } catch (e) {}
   }
