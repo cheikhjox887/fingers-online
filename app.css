@@ -3137,3 +3137,5 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .sp-house{width:246px;height:auto;display:block;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
 .sp-ar{font-family:var(--kufi);font-size:14px;line-height:2.1;padding:3px 2px 0;color:var(--ink-dim);letter-spacing:0}
 .sp-win-glow,.sp-win-spill{transition:opacity .7s ease}
+.sp-ny{display:none!important}
+.sp-load{position:relative;z-index:3}
