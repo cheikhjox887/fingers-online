@@ -3254,3 +3254,13 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   #profPage .pf-slots{flex:1;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 12px 12px}
   #profPage .pf-points{margin-top:auto;padding:0 12px 12px}
 }
+/* ---------- profile: empty states, and one label per card ---------- */
+.pf-empty{margin:0;padding:2px 12px 10px;font-size:12px;line-height:1.45;color:rgba(237,230,214,.46);text-align:center}
+.pf-slot{background:#0C1210;border:1px dashed rgba(237,230,214,.2)}
+.pf-points{display:flex;gap:0;padding:0 9px 9px}
+.pf-stat{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px}
+.pf-stat+.pf-stat{border-left:1px solid rgba(237,230,214,.12)}
+.pf-stat b{font-size:15px;color:#EDE6D6;line-height:1}
+.pf-stat i{font-style:normal;font-size:10.5px;letter-spacing:.02em;color:rgba(237,230,214,.5)}
+.pf-sec-h .pf-sec-t{text-align:left;padding-left:2px;font-size:13px;color:#EDE6D6}
+@media (min-width:760px){#profPage .pf-sec-h{padding:10px 12px}#profPage .pf-empty{padding:0 12px 14px;font-size:12.5px}}
