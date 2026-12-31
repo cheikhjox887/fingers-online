@@ -8483,13 +8483,13 @@ function renderSl(st) {
   var last = g.last;
   $('slLine').textContent = g.phase === 'over'
     ? (g.winnerName ? ccT(g.winnerName + ' reached 100.', g.winnerName + ' وصل ١٠٠.') : ccT('Game over.', 'خلصنا.'))
-    : (mine ? 'Roll the die. Ladders take you up, snakes take you down, and overshooting 100 bounces you back.' : 'Waiting for ' + g.turnName + '.')
-      + (last && last.move === 'ladder' ? ' Someone climbed a ladder.' : last && last.move === 'snake' ? ' Someone slid down a snake.' : '');
+    : (mine ? ccT('Roll the die. Ladders take you up, snakes take you down, and overshooting 100 bounces you back.', '\u0627\u0631\u0645\u064a \u0627\u0644\u0632\u0647\u0631. \u0627\u0644\u0633\u0644\u0627\u0644\u0645 \u0628\u062a\u0637\u0644\u0651\u0639\u0643 \u0641\u0648\u0642\u060c \u0648\u0627\u0644\u062d\u064a\u0627\u062a \u0628\u062a\u0646\u0632\u0651\u0644\u0643 \u062a\u062d\u062a\u060c \u0648\u0625\u0630\u0627 \u0632\u0627\u062f \u0639\u0646 \u0661\u0660\u0660 \u0628\u062a\u0631\u062c\u0639 \u0644\u0648\u0631\u0627.') : ccT('Waiting for ' + g.turnName + '.', '\u0646\u0627\u0637\u0631\u064a\u0646 ' + g.turnName + '.'))
+      + (last && last.move === 'ladder' ? ccT(' Someone climbed a ladder.', ' \u062d\u062f\u0627 \u0637\u0644\u0639 \u0633\u0644\u0645.') : last && last.move === 'snake' ? ccT(' Someone slid down a snake.', ' \u062d\u062f\u0627 \u0646\u0632\u0644 \u062d\u064a\u0651\u0629.') : '');
   $('slScores').innerHTML = (g.players || []).map(function (p) {
     return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0"><span style="width:10px;height:10px;border-radius:50%;background:' + SL_C[p.colour] + ';display:inline-block"></span><span style="flex:1">' + escText(p.name) + (p.pid === S.playerId ? ' (you)' : '') + '</span><span style="color:#ffd166;font-weight:800">' + (p.pos || 0) + '</span></div>';
   }).join('');
   $('slRoll').disabled = !(mine && g.phase !== 'over');
-  $('slRoll').textContent = g.phase === 'over' ? 'New game' : (mine ? 'Roll the die' : 'Waiting…');
+  $('slRoll').textContent = g.phase === 'over' ? ccT('New game', '\u0644\u0639\u0628\u0629 \u062c\u062f\u064a\u062f\u0629') : (mine ? ccT('Roll the die', '\u0627\u0631\u0645\u064a \u0627\u0644\u0632\u0647\u0631') : ccT('Waiting…', '\u0646\u0627\u0637\u0631\u2026'));
   var held = g.held || null;
   var hn = $('slHeld');
   if (hn) hn.textContent = held ? (ccT('Holding: ', 'معك: ') + (g.heldName || held)) : ccT('No power-up held', 'ما معك قوة');
@@ -8541,9 +8541,9 @@ document.addEventListener('click', function (ev) {
       var sd = $('slDice'); if (sd) { sd.innerHTML = propDiceHTML(faces); sd.classList.remove('hot'); }
       setTimeout(diceFxStop, 520);
       if (!r.ok) $('slMsg').textContent = body.error || 'Not now.';
-      else if (body.move === 'ladder') $('slMsg').textContent = 'Ladder up to ' + body.pos + '.';
-      else if (body.move === 'snake') $('slMsg').textContent = 'Snake down to ' + body.pos + '.';
-      else if (body.move === 'bounce') $('slMsg').textContent = 'Too many. Bounced back to ' + body.pos + '.';
+      else if (body.move === 'ladder') $('slMsg').textContent = ccT('Ladder up to ' + body.pos + '.', '\u0633\u0644\u0645 \u0641\u0648\u0642 \u0644\u0640 ' + body.pos + '.');
+      else if (body.move === 'snake') $('slMsg').textContent = ccT('Snake down to ' + body.pos + '.', '\u062d\u064a\u0651\u0629 \u062a\u062d\u062a \u0644\u0640 ' + body.pos + '.');
+      else if (body.move === 'bounce') $('slMsg').textContent = ccT('Too many. Bounced back to ' + body.pos + '.', '\u0632\u0627\u062f\u062a. \u0631\u062c\u0639\u062a \u0644\u0640 ' + body.pos + '.');
       else $('slMsg').textContent = '';
     }).catch(function () { diceFxStop(); });
     return;
@@ -8754,7 +8754,7 @@ function renderLudo(st) {
   if (g.phase === 'over') {
     ludoBtn.disabled = false;
     ludoBtn.className = 'btn primary';
-    ludoBtn.textContent = 'New game';
+    ludoBtn.textContent = ccT('New game', '\u0644\u0639\u0628\u0629 \u062c\u062f\u064a\u062f\u0629');
   } else {
     // only red when the tap does something; otherwise it reads as a quiet status
     var ludoCan = !!(g.myTurn && g.phase === 'roll');
@@ -8765,7 +8765,7 @@ function renderLudo(st) {
     ludoBtn.style.background = ludoCan ? (LUDO_C[(mySeat || {}).colour] || 'var(--brand)') : 'rgba(255,255,255,.06)';
     ludoBtn.style.color = ludoCan ? '#1a1024' : '#a9a2c4';
     ludoBtn.style.boxShadow = ludoCan ? 'var(--press)' : 'none';
-    ludoBtn.textContent = g.myTurn ? (g.phase === 'roll' ? 'Roll the die' : 'Move a token') : 'Waiting for ' + (g.turnName || 'the next player');
+    ludoBtn.textContent = g.myTurn ? (g.phase === 'roll' ? ccT('Roll the die', '\u0627\u0631\u0645\u064a \u0627\u0644\u0632\u0647\u0631') : ccT('Move a token', '\u062d\u0631\u0651\u0643 \u062d\u062c\u0631')) : ccT('Waiting for ' + (g.turnName || 'the next player'), '\u0646\u0627\u0637\u0631\u064a\u0646 ' + (g.turnName || '\u0627\u0644\u0644\u0627\u0639\u0628 \u0627\u0644\u062a\u0627\u0646\u064a'));
   }
   var end = $('ludoEnd');
   end.classList.toggle('hidden', g.phase !== 'over');
