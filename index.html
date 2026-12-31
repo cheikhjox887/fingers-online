@@ -212,7 +212,7 @@
       <button class="dh-tile" id="dhTStore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 11.2H6z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/></svg><span>Store</span></button>
     </div>
     <div class="dh-sec" id="dhRoomsSec">
-      <div class="dh-sec-h"><b>Your rooms</b><span id="dhRoomsNote"></span></div>
+      <div class="dh-sec-h"><b>Your rooms</b><span id="dhRoomsNote"></span><button class="dh-sec-add" id="dhRoomsPlus" type="button" aria-label="Create a room" title="Create a room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div id="dhRooms"></div>
     </div>
     <div class="brand">
@@ -247,11 +247,11 @@
     <div id="homeToast" class="hidden"></div>
     <p class="fg-credit" id="fgCredit">Raouché photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons. Everything else drawn here.</p>
     <div class="dh-tabs" id="dhTabs">
-      <button class="dh-tab on" id="tabHome" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4.4 20 11v8.2h-5.6V14h-4.8v5.2H4z"/></svg><span>Home</span></button>
+      <button class="dh-tab" id="tabStore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-1.1 11.1H6.3z"/><path d="M9 8.4V6.8a3 3 0 0 1 6 0v1.6"/></svg><span>Store</span></button>
       <button class="dh-tab" id="tabGames" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="5.4" width="7.6" height="7.6" rx="2"/><rect x="13" y="5.4" width="7.6" height="7.6" rx="2"/><rect x="3.4" y="15" width="7.6" height="4.6" rx="2"/><rect x="13" y="15" width="7.6" height="4.6" rx="2"/></svg><span>Games</span></button>
-      <button class="dh-tab mid" id="tabPlay" type="button" aria-label="Play now"><span class="dh-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></span></button>
+      <button class="dh-tab mid on" id="tabHome" type="button" aria-label="Home"><span class="dh-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4.4 20 11v8.2h-5.6V14h-4.8v5.2H4z"/></svg></span></button>
+      <button class="dh-tab" id="tabClubs" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9.4" r="3.1"/><path d="M3.6 19.4a5.6 5.6 0 0 1 10.8 0"/><circle cx="17.4" cy="10.6" r="2.4"/><path d="M14.8 19.4a4.6 4.6 0 0 1 5.6-3.4"/></svg><span>Clubs</span></button>
       <button class="dh-tab" id="tabRooms" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="11.4" rx="2.6"/><path d="M8.4 20h7.2"/></svg><span>Rooms</span></button>
-      <button class="dh-tab" id="tabMe" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg><span>You</span></button>
     </div>
 
     <p class="sub" id="heroSub">Party games for friends &amp; couples, online and multiplayer.</p>

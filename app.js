@@ -10994,6 +10994,8 @@ var AR = {
   'Leave room': 'اطلع من الغرفة',
   'Start over': 'من جديد',
   'You': 'إنت',
+  'Store': 'المتجر',
+  'Clubs': 'النوادي',
   'Mic on': 'المايك شغّال',
   'Mic off': 'المايك مطفّي',
   'Camera on': 'الكاميرا شغّالة',
@@ -12690,10 +12692,18 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   if (tGames) tGames.onclick = function () { showLegacy(false); gamesView(true); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} tabTo('dhGamesView', tGames); };
   var tPlay = document.getElementById('tabPlay');
   if (tPlay) tPlay.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
+  // the middle of the bar is Home now, raised, and the plus for a room sits in Rooms
   var tRooms = document.getElementById('tabRooms');
   if (tRooms) tRooms.onclick = function () { gamesView(false); showLegacy(true); tabTo('myRooms', tRooms); };
+  var tStore = document.getElementById('tabStore');
+  if (tStore) tStore.onclick = function () { if (window.PG) window.PG.open('store'); };
+  var tClubs = document.getElementById('tabClubs');
+  if (tClubs) tClubs.onclick = function () { if (window.PG) window.PG.open('clubs'); };
   var tMe = document.getElementById('tabMe');
   if (tMe) tMe.onclick = function () { gamesView(false); showLegacy(true); tabTo('name', tMe); };
+  // the plus lives inside Rooms now: making a room starts from the rooms list
+  var rp = document.getElementById('dhRoomsPlus');
+  if (rp) rp.onclick = function () { var b = document.getElementById('createBtn'); if (b) b.click(); };
 })();
 
 /* ---- design build: the two pages Joey specified, Create room and Join room ---- */
