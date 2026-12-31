@@ -3139,3 +3139,5 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .sp-win-glow,.sp-win-spill{transition:opacity .7s ease}
 .sp-ny{display:none!important}
 .sp-load{position:relative;z-index:3}
+.sp-cedar{display:none}          /* the house is the emblem on this screen now */
+.sp-load .sp-house-wrap{margin-bottom:10px}
