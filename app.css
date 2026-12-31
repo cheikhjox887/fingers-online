@@ -3933,7 +3933,7 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 .dh-sec-add:active{transform:scale(.94)}
 
 /* the face picker on the account page: the same characters the join screen offers */
-.dp-faces{display:grid!important;grid-template-columns:repeat(9,1fr);gap:6px;margin:2px 0 6px}
+.dp-faces{display:grid!important;grid-template-columns:repeat(5,1fr);gap:8px;margin:2px 0 6px;max-width:340px}
 .dp-faces button{width:100%;aspect-ratio:1/1;border-radius:10px;border:1px solid rgba(201,169,97,.32);background:rgba(255,255,255,.045);font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:#EDE6D6;-webkit-appearance:none;appearance:none}
 .dp-faces button[aria-pressed="true"]{border-color:#C9A961;background:rgba(201,169,97,.2);box-shadow:inset 0 0 0 1px #C9A961}
 #apAcct .dp-row{margin-top:10px}
