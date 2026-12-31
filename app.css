@@ -3652,3 +3652,7 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 
 /* a name pill wears the font colour its player bought */
 #ccStage .cc-ro .nm{color:var(--nmc,var(--ink))!important}
+
+/* the wild card's fan of colours sits on the card face, centred like a suit */
+.lc-hand.c-wild .wildminis,.lc.c-wild .wildminis{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
+  transform:translate(-50%,-50%) scale(.92)!important;transform-origin:center center!important}

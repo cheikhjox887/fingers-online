@@ -6033,8 +6033,8 @@ function paintMyTable() {
   // top edge and a shadowed rim, and it runs all the way down behind your hand
   stage.style.setProperty('background-color', tint, 'important');
   stage.style.setProperty('background-image',
-    'repeating-linear-gradient(91deg, rgba(0,0,0,.16) 0 2px, rgba(255,255,255,.035) 2px 3px, rgba(0,0,0,0) 3px 10px),' +
-    'repeating-linear-gradient(1deg, rgba(0,0,0,.07) 0 8px, rgba(255,255,255,.025) 8px 9px, rgba(0,0,0,0) 9px 30px),' +
+    'repeating-linear-gradient(0deg, rgba(0,0,0,.15) 0 2px, rgba(255,255,255,.035) 2px 3px, rgba(0,0,0,0) 3px 11px),' +
+    'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 40px, rgba(255,255,255,.02) 40px 42px, rgba(0,0,0,0) 42px 96px),' +
     'radial-gradient(120% 66% at 50% 3%, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 60%),' +
     'radial-gradient(130% 110% at 50% 42%, rgba(0,0,0,0) 30%, rgba(0,0,0,.58) 100%),' +
     'linear-gradient(180deg, rgba(3,10,6,.62) 0%, rgba(3,10,6,.44) 20%, rgba(3,10,6,.42) 62%, rgba(3,10,6,.66) 100%)',
@@ -6146,13 +6146,14 @@ function ccLayoutHand() {
   var scrolls = n > 1 && step < 24;
   if (scrolls) step = 24;
   var rowW = (n - 1) * step + cardW;
-  var startX = 6;
+  var startX = 10;
   if (rowW + startX > availW) startX = Math.max(2, Math.floor((availW - rowW) / 2));
   hand.style.setProperty('--ccRank', Math.max(12, Math.min(34, step - 9)) + 'px');
   var handH = cardH + 22;
   hand.style.height = handH + 'px';
   hand.style.width = (scrolls ? Math.max(rowW + 12, availW) : availW) + 'px';
   if (wrapEl) {
+    wrapEl.scrollLeft = 0;
     wrapEl.style.overflowX = scrolls ? 'auto' : 'hidden';
     wrapEl.style.overflowY = 'visible';
     wrapEl.style.boxSizing = 'border-box';
