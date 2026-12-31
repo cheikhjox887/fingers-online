@@ -3764,3 +3764,10 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-slide .dh-bn-r i{font-size:10px!important;letter-spacing:.08em!important;color:#cfc7b6!important;font-style:normal}
 .dh-slide .dh-art{grid-column:2;grid-row:1 / span 2;position:static!important;transform:none!important;
   width:100%!important;max-width:112px!important;height:auto!important;opacity:.92!important;justify-self:end!important}
+
+/* the carousel keeps showing one slide, and each slide keeps its words stacked */
+.dh-slide:not(.on){display:none!important}
+.dh-slide .dh-bn-l b{display:block!important}
+.dh-slide .dh-bn-l span{display:block!important;margin-top:3px!important}
+.dh-slide .dh-bn-r em,.dh-slide .dh-bn-r i{display:inline!important}
+.dh-slide .dh-bn-r{justify-content:flex-start!important;text-align:left!important}
