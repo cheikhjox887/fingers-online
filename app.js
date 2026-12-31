@@ -8,7 +8,7 @@ var NOTIFY = (function () {
     err: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v4.8M12 16.1h.01"/>',
     info: '<circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.4M12 7.9h.01"/>'
   };
-  var MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.4" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="16.6" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="2.1"/></svg>';
+  var MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4.4" fill="currentColor" stroke="none"/><circle cx="17" cy="12" r="4.4" fill="currentColor" stroke="none"/></svg>';
   function box() {
     var b = document.getElementById('ntStack');
     if (!b) { b = document.createElement('div'); b.id = 'ntStack'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
