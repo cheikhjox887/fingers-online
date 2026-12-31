@@ -3959,3 +3959,9 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 #profPage .pf-face{position:static!important;left:auto!important;top:auto!important;transform:none!important;margin:0 auto!important;display:block!important;box-shadow:0 0 0 6px #0B0F0D!important}
 #profPage .pf-main{padding-top:16px!important}
 #profPage .pf-main .pf-name{position:static!important;z-index:auto!important}
+
+/* the face keeps one size on the profile, and the name owns the row under it */
+#profPage .pf-face{width:104px!important;height:104px!important;min-width:104px!important;min-height:104px!important}
+#profPage .pf-main{position:relative!important;z-index:3!important}
+#profPage .pf-name{display:block!important;position:static!important;width:100%!important;text-align:center!important;font-size:19px!important;line-height:1.2!important;margin:0!important;opacity:1!important;visibility:visible!important;color:#F3ECDD!important}
+#profPage .pf-band .pf-ctl{top:6px!important}
