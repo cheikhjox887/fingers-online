@@ -5830,7 +5830,7 @@ function lcSym(v) {
 function lcSuitMark(c) {
   var f = 'fill="currentColor"';
   // tall and narrow: a cedar is unmistakable next to the wide low mountain below
-  if (c === 'cedar') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 14.9 7.6h-1.4l2.5 4.2h-1.6l2.9 4.6H15l2.2 3.4H6.8L9 16.4H6.7l2.9-4.6H8l2.5-4.2H9.1z" ' + f + '/><rect x="11" y="19.6" width="2" height="2.6" rx=".5" ' + f + '/></svg>';
+  if (c === 'cedar') return '<svg viewBox="0 0 48 34" aria-hidden="true"><path d="M24,3 L34.5,5.6 L30.1,7.9 L40,9.4 L33.3,11.7 L45.2,13.2 L36.3,15.5 L44.6,17 L35.9,19.3 L39.4,20.6 L32.9,22.9 L33.6,24 L29.6,26.3 L26.3,26.4 L26.3,34 L21.7,34 L21.7,26.4 L18.4,26.3 L14.4,24 L15.1,22.9 L8.6,20.6 L12.1,19.3 L3.4,17 L11.7,15.5 L2.8,13.2 L14.7,11.7 L8,9.4 L17.9,7.9 L13.5,5.6 Z" ' + f + '/></svg>';
   if (c === 'wave') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 10.4c2.4-3.2 4.6-3.2 7 0s4.6 3.2 7 0 4-2.4 5.6-1.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M2.2 16.6c2.4-3.2 4.6-3.2 7 0s4.6 3.2 7 0 4-2.4 5.6-1.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
   // wide and low with a snow cap, so it never reads as the cedar
   if (c === 'mountain') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.4 18.6 8.4 7.4l3.9 6.2 2.2-3.4 6.1 8.4z" ' + f + '/><path d="M6.6 11.2 8.4 8.3l1.9 3z" fill="#fff" opacity=".9"/><rect x="1.4" y="18.6" width="21.2" height="1.6" rx=".8" ' + f + '/></svg>';
@@ -13064,7 +13064,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     num.classList.remove('hidden');
     num.textContent = String(seconds);
     hint.style.display = '';
-    hint.textContent = seconds > 10 ? 'countdown' : 'the last seconds of the year';
+    hint.textContent = seconds > 10 ? 'العد التنازلي' : 'آخر ثواني السنة';
     box.classList.remove('hidden', 'out');
     fit();
     var left = seconds;

@@ -2643,7 +2643,7 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .dp-h{border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(19,107,73,.18),transparent)}
 .dpage{background:radial-gradient(120% 80% at 50% 0%,rgba(15,92,63,.22),transparent 60%),var(--bg)}
 /* the cedar, small, beside the wordmark */
-.cedar{width:18px;height:22px;display:inline-block;vertical-align:-4px;margin-right:7px;opacity:.9}
+.cedar{width:22px;height:15.5px;display:inline-block;vertical-align:-1px;margin-right:7px;opacity:.9}
 .cedar path{fill:var(--gold)}
 /* considered motion: pages rise a touch, controls answer on press */
 .dpage:not(.hidden){animation:dpIn var(--t-fast) both}
@@ -2925,7 +2925,7 @@ html[dir="rtl"] .dh-sec::after,html[dir="rtl"] .dp-sec::after{left:auto;right:0}
 .sp-tile svg{display:block;width:34px;height:34px}
 .sp-tile-core{transform-box:fill-box;transform-origin:center;animation:tileTurn 2.2s cubic-bezier(.6,.05,.35,.95) infinite}
 @keyframes tileTurn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
-.sp-load span{font-size:12px;letter-spacing:.12em;text-transform:none;color:var(--ink-dim)}
+.sp-load span{font-family:var(--kufi);font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--ink-dim)}
 @media (prefers-reduced-motion: reduce){.sp-tile-core{animation:none}}
 
 /* house pass 2: the leftovers that still read violet, and the small marks */
@@ -3057,7 +3057,7 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
   background-repeat:no-repeat;background-position:center 58%;background-size:22px 27px;
 }
 .dp-list p.dp-note{color:var(--ink-dim)}
-.sp-cedar{width:26px;height:32px;margin-top:18px;opacity:.42}
+.sp-cedar{width:38px;height:27px;margin-top:18px;opacity:.5}
 .sp-cedar path{fill:var(--ink)}
 /* the seats wear the house, not the old gold */
 .cc-ro .av{width:56px!important;height:56px!important;border:1px solid var(--line-2)!important;background:var(--raise)!important}
@@ -3108,13 +3108,13 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 .nym-zero{display:flex;flex-direction:column;align-items:center;gap:6px;animation:nymZero 700ms var(--ease) both}
 .nym-zero.hidden{display:none}
 @keyframes nymZero{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-.nym-cedar{width:52px;height:64px}
+.nym-cedar{width:64px;height:45px}
 .nym-cedar path,.nym-cedar rect{fill:var(--gold)}
 .nym-zero b{font-family:var(--kufi);font-size:56px;font-weight:600;line-height:1;color:var(--gold);
   font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .nym-zero i{font-style:normal;font-size:19px;color:var(--ink);font-family:"IBM Plex Sans Arabic",Rubik,sans-serif}
 .nym-sub{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim)}
-.nym-hint{font-size:12px;color:var(--ink-dim);letter-spacing:.02em;opacity:.75}
+.nym-hint{font-family:var(--kufi);font-size:13px;color:var(--ink-dim);letter-spacing:0;opacity:.8}
 .nym-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:14px;
   border:1px solid var(--line-2);background:rgba(15,23,20,.6);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion: reduce){
