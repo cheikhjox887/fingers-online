@@ -14431,7 +14431,7 @@ window.PG = (function () {
 
   function build(name) {
     var w = Math.max(window.innerWidth || 390, 320), h = Math.max(window.innerHeight || 844, 480);
-    var sea = '#0a2118', moonX = w * 0.79, moonY = h * 0.155, moonR = Math.min(w, h) * 0.030;
+    var sea = '#0a2118', moonX = w * 0.715, moonY = h * 0.082, moonR = Math.min(w, h) * 0.022;
     var stars = '';
     for (var i = 0; i < 22; i++) {
       var sx = rnd(i + 1) * w, sy = rnd(i + 40) * h * 0.42, sr = 0.7 + rnd(i + 80) * 0.9;
@@ -14454,7 +14454,7 @@ window.PG = (function () {
         '<linearGradient id="fgSea" x1="0" y1="0" x2="0" y2="1">' +
           '<stop offset="0" stop-color="#0f3123"/><stop offset="1" stop-color="#05120c"/>' +
         '</linearGradient>' +
-        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.20"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="fgGlint" x1="0" y1="0" x2="0" y2="1">' +
           '<stop offset="0" stop-color="#ffd98a" stop-opacity="0.30"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>' +
         '</linearGradient>' +
@@ -14464,7 +14464,7 @@ window.PG = (function () {
       '</defs>' +
       '<rect width="' + w + '" height="' + h + '" fill="url(#fgSky)"/>' +
       stars +
-      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 7) + '" fill="url(#fgHalo)"/>' +
+      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 5) + '" fill="url(#fgHalo)"/>' +
       '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + moonR + '" fill="#ffeec2" opacity="0.55"/>' +
       '<path d="' + ridgeFar + '" fill="#0a2118" opacity="0.9"/>' +
       '<path d="' + ridgeNear + '" fill="#07170f"/>' +
