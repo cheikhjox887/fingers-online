@@ -423,5 +423,70 @@
   "credit": "Ehden photograph by Canaïma, CC BY-SA 4.0, via Wikimedia Commons.",
   "lic": "CC BY-SA 4.0",
   "sa": true
+ },
+ {
+  "id": "zahle",
+  "en": "Zahle and the Berdawni",
+  "ar": "زحلة ونهر البردوني",
+  "a": "#e8cf9a",
+  "b": "#4f6f5a",
+  "glow": "rgba(232,207,154,.32)",
+  "band": "/band-zahle.jpg",
+  "wide": "/scene-zahle.jpg",
+  "credit": "Zahle and the Berdawni photograph by Linaduliban (talk) (Uploads), CC BY 3.0, via Wikimedia Commons.",
+  "lic": "CC BY 3.0",
+  "sa": false
+ },
+ {
+  "id": "qaraoun",
+  "en": "Lake Qaraoun",
+  "ar": "بحيرة القرعون",
+  "a": "#dcd8b8",
+  "b": "#3f6f8a",
+  "glow": "rgba(220,216,184,.32)",
+  "band": "/band-qaraoun.jpg",
+  "wide": "/scene-qaraoun.jpg",
+  "credit": "Lake Qaraoun photograph by Hichamelzein, CC BY-SA 4.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 4.0",
+  "sa": true
+ },
+ {
+  "id": "sidon",
+  "en": "Sidon old city",
+  "ar": "صيدا",
+  "a": "#e2cfa8",
+  "b": "#5a6a72",
+  "glow": "rgba(226,207,168,.32)",
+  "band": "/band-sidon.jpg",
+  "wide": "/scene-sidon.jpg",
+  "credit": "Sidon old city photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "sidonsea",
+  "en": "Sidon Sea Castle",
+  "ar": "قلعة صيدا البحرية",
+  "a": "#e6d0a2",
+  "b": "#2f7f96",
+  "glow": "rgba(230,208,162,.32)",
+  "band": "/band-sidonsea.jpg",
+  "wide": "/scene-sidonsea.jpg",
+  "credit": "Sidon Sea Castle photograph by Vyacheslav Argenberg, CC BY 4.0, via Wikimedia Commons.",
+  "lic": "CC BY 4.0",
+  "sa": false
+ },
+ {
+  "id": "amioun",
+  "en": "Amioun and the Koura olives",
+  "ar": "أميون وكورة",
+  "a": "#dcd8b0",
+  "b": "#5f6f4a",
+  "glow": "rgba(220,216,176,.32)",
+  "band": "/band-amioun.jpg",
+  "wide": "/scene-amioun.jpg",
+  "credit": "Amioun and the Koura olives photograph by Nassim Abi Chahine at English Wikipedia, CC BY-SA 3.0, via Wikimedia Commons.",
+  "lic": "CC BY-SA 3.0",
+  "sa": true
  }
 ]

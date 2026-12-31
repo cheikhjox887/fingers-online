@@ -66,6 +66,16 @@ body[data-place="qadisha"]{--place-a:#dcd2b0;--place-b:#46604f;--place-glow:rgba
 body[data-place="qadisha"] #dhPost{background-image:url(/band-qadisha.jpg)!important}
 body[data-place="ehden"]{--place-a:#e8dcc0;--place-b:#4a6a5a;--place-glow:rgba(232,220,192,.32)}
 body[data-place="ehden"] #dhPost{background-image:url(/band-ehden.jpg)!important}
+body[data-place="zahle"]{--place-a:#e8cf9a;--place-b:#4f6f5a;--place-glow:rgba(232,207,154,.32)}
+body[data-place="zahle"] #dhPost{background-image:url(/band-zahle.jpg)!important}
+body[data-place="qaraoun"]{--place-a:#dcd8b8;--place-b:#3f6f8a;--place-glow:rgba(220,216,184,.32)}
+body[data-place="qaraoun"] #dhPost{background-image:url(/band-qaraoun.jpg)!important}
+body[data-place="sidon"]{--place-a:#e2cfa8;--place-b:#5a6a72;--place-glow:rgba(226,207,168,.32)}
+body[data-place="sidon"] #dhPost{background-image:url(/band-sidon.jpg)!important}
+body[data-place="sidonsea"]{--place-a:#e6d0a2;--place-b:#2f7f96;--place-glow:rgba(230,208,162,.32)}
+body[data-place="sidonsea"] #dhPost{background-image:url(/band-sidonsea.jpg)!important}
+body[data-place="amioun"]{--place-a:#dcd8b0;--place-b:#5f6f4a;--place-glow:rgba(220,216,176,.32)}
+body[data-place="amioun"] #dhPost{background-image:url(/band-amioun.jpg)!important}
 
 /* the full plate is for a wide screen. On a phone the band is the window on the
    place, and the cards keep the dark page behind them. */
@@ -103,4 +113,9 @@ body[data-place="ehden"] #dhPost{background-image:url(/band-ehden.jpg)!important
   body[data-place="bcharri"] #fgScene{background-image:url(/scene-bcharri.jpg)!important}
   body[data-place="qadisha"] #fgScene{background-image:url(/scene-qadisha.jpg)!important}
   body[data-place="ehden"] #fgScene{background-image:url(/scene-ehden.jpg)!important}
+  body[data-place="zahle"] #fgScene{background-image:url(/scene-zahle.jpg)!important}
+  body[data-place="qaraoun"] #fgScene{background-image:url(/scene-qaraoun.jpg)!important}
+  body[data-place="sidon"] #fgScene{background-image:url(/scene-sidon.jpg)!important}
+  body[data-place="sidonsea"] #fgScene{background-image:url(/scene-sidonsea.jpg)!important}
+  body[data-place="amioun"] #fgScene{background-image:url(/scene-amioun.jpg)!important}
 }
