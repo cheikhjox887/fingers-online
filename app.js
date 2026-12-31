@@ -12013,7 +12013,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var el = document.getElementById('dhClock');
     if (el) el.textContent = pad(h) + ':' + pad(m) + ':' + pad(sec);
-    var d = document.getElementById('dhBnDay'); if (d) d.textContent = 'to ' + i.year;
+    var d = document.getElementById('dhBnDay'); if (d) d.textContent = (LANG === 'ar' ? 'لـ ' : 'to ') + i.year;
   }
   setInterval(nyTick, 1000); nyTick();
 
