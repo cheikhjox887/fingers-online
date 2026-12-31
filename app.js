@@ -137,14 +137,16 @@ function avChar(p) {
   return { char: AV_CHARS[seat % AV_CHARS.length], angle: '' };
 }
 function avatarImg(p) {
-  var ring = avColour(p);
+  // only a bought seat colour puts a colour on a seat; a player who has not bought one has none
+  var bought = (p && p.colour && /^#/.test(String(p.colour))) ? String(p.colour) : '';
+  var ring = bought || 'transparent';
   if (p && p.photo) {
     var warm = 'filter:saturate(' + (1 + Math.min(Number(p.have) || 0, 8) * 0.03).toFixed(2) + ');';
-    return '<div style="width:100%;height:100%;aspect-ratio:1/1;border-radius:50%;box-shadow:0 0 0 2px ' + ring + ';overflow:hidden"><img src="' + p.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;' + warm + '"></div>';
+    return '<div style="width:100%;height:100%;aspect-ratio:1/1;border-radius:50%;box-shadow:' + (bought ? '0 0 0 2px ' + ring : 'none') + ';overflow:hidden"><img src="' + p.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;' + warm + '"></div>';
   }
   // no photo: one of the 3D characters, sitting on the seat's colour
   var pick = avChar(p);
-  return '<div class="av3d" style="width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(60% 60% at 50% 34%,' + ring + '33,transparent 70%),#171129;box-shadow:0 0 0 2px ' + ring + '">' +
+  return '<div class="av3d" style="width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(60% 60% at 50% 34%,' + (bought ? bought + '33' : 'transparent') + ',transparent 70%),#171129;box-shadow:0 0 0 2px ' + ring + '">' +
     '<img src="/av/p_' + pick.char + '_' + avPoseFor(p) + '.webp" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block">' +
     '</div>';
 }
@@ -6163,14 +6165,15 @@ function ccLayoutHand() {
   if (window.innerHeight < 720) cardW = 76;
   var cardH = Math.round(cardW * 134 / 96);
   var stepCap = availW >= 1000 ? 118 : 50;
+  var stepFloor = 28;
   var stepOf = function (w) { return n > 1 ? Math.min(stepCap, (availW - w - 12) / (n - 1)) : 0; };
   var step = stepOf(cardW);
   // every card stays on screen: the cards shrink until the whole row fits the width
-  while (n > 1 && step < 24 && cardW > 46) { cardW -= 2; cardH = Math.round(cardW * 134 / 96); step = stepOf(cardW); }
+  while (n > 1 && step < stepFloor && cardW > 46) { cardW -= 2; cardH = Math.round(cardW * 134 / 96); step = stepOf(cardW); }
   var zoomK = cardW / 96;
   step = Math.floor(step);
-  var scrolls = n > 1 && step < 24;
-  if (scrolls) step = 24;
+  var scrolls = n > 1 && step < stepFloor;
+  if (scrolls) step = stepFloor;
   var rowW = (n - 1) * step + cardW;
   var startX = 10;
   if (rowW + startX > availW) startX = Math.max(2, Math.floor((availW - rowW) / 2));
