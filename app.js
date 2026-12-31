@@ -11842,18 +11842,16 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     if (SP.gone) return;
     SP.p = Math.max(SP.p, Math.min(100, p));
     var b = document.getElementById('spBar');
-    if (b) b.style.width = Math.max(SP.p, window.__spLineP || 0) + '%';
+    if (b) b.style.width = SP.p + '%';
   }
   function leave() {
     if (SP.gone) return;
     SP.gone = true;
-    // the line always finishes: wait for it, then fade
-    var wait = Math.max(0, 1400 - (performance.now() - (window.__spLineT0 || 0)));
-    if (wait > 0) { setTimeout(function () { leave2(); }, wait); return; }
-    leave2();
+    // the line is driven by real load progress; it snaps home, holds a beat, then the screen fades
+    step(100);
+    setTimeout(leave2, 500);
   }
   function leave2() {
-    step(100);
     var sp = document.getElementById('splash');
     if (!sp) return;
     // the mark and the wordmark travel into the home header instead of just fading
