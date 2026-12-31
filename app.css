@@ -3344,3 +3344,9 @@ body.inroom #joinView{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   #ccDeckRow{justify-content:center!important}
   #ccActions .btn{max-width:640px;margin:0 auto}
 }
+/* the one mute, in the table's top bar: it paints from the same state as the room's */
+#ccHead .snd-toggle .slash{display:none}
+#ccHead .snd-toggle.off .slash{display:block}
+#ccHead .snd-toggle{color:#FFC21A}
+#ccHead .snd-toggle.off{color:rgba(237,230,214,.45)}
+#ccHead .snd-toggle svg{width:20px;height:20px}
