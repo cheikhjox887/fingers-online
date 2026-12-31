@@ -12084,7 +12084,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         if (typeof LANG !== 'undefined' && LANG === 'ar') label = (typeof langLookup === 'function' && langLookup(label)) || label;
         b.innerHTML = '<span class="dh-gico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[g[0]] || '') + '</svg></span>' +
           '<span class="dh-gname">' + label + '</span>' +
-          '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646') + '</span>' +
+          '<span class="dh-gmeta">' + ccT(META[g[0]] || 'on your phones', langLookup(META[g[0]] || 'on your phones') || 'on your phones') + '</span>' +
           '<span class="dh-gline"><b class="dh-gt" data-tables="' + g[0] + '"></b><span data-lead="' + g[0] + '"></span></span>';
         grid.appendChild(b);
       });
@@ -12151,7 +12151,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       nm.textContent = label;
     }
     var meta = document.getElementById('dhGameMeta');
-    if (meta) meta.textContent = ccT(META[g] || 'on your phones', '\u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0646');
+    if (meta) meta.textContent = ccT(META[g] || 'on your phones', langLookup(META[g] || 'on your phones') || 'on your phones');
     // every game wears its own icon, the same set the live page uses
     var mini = document.getElementById('dhMini');
     if (mini && !mini.firstChild) {
