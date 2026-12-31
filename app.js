@@ -12464,7 +12464,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       box = document.createElement('div');
       box.id = 'dhLegacy';
       box.className = 'dh-legacy hidden';
-      var keepIds = { dhBanner: 1, dhCar: 1, dhShort: 1, dhPost: 1, dhCur: 1, dhPrize: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1, homeMenu: 1 };
+      var keepIds = { dhBanner: 1, dhCar: 1, dhShort: 1, dhPost: 1, fgCredit: 1, dhCur: 1, dhPrize: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1, homeMenu: 1 };
       var keepCls = { 'dh-top': 1, 'dh-acct': 1, 'dh-banner': 1, 'dh-card': 1, 'dh-more': 1, 'dh-tabs': 1, 'dh-sec': 1, 'dh-gv': 1, brand: 1 };
       Array.prototype.slice.call(jv.children).forEach(function (el) {
         if (!el) return;

@@ -3804,3 +3804,11 @@ html[dir="rtl"] .bw-tag{letter-spacing:0;font-size:12px}
 #dhPost{height:88px;margin:8px 0 14px;border-radius:18px;overflow:hidden;position:relative;
   border:1px solid rgba(217,180,91,.20);background:linear-gradient(180deg,#061410,#0a2418)}
 #dhPost svg{width:100%;height:100%;display:block}
+
+/* the home plate is a real photograph of Raouché, freely licensed, graded to our night.
+   The drawn plates stay in the code as the fallback if the file ever fails to load. */
+#fgScene{background:#04120c url(/scene-raouche.jpg) center center/cover no-repeat}
+#fgScene svg{display:none}
+#dhPost{background:#06140f url(/band-raouche.jpg) center 44%/cover no-repeat;border-color:rgba(217,180,91,.24)}
+#dhPost svg{display:none}
+.fg-credit{margin:16px 6px 4px;font-size:10.5px;line-height:1.55;color:#8a9a8d;opacity:.8;text-align:center}
