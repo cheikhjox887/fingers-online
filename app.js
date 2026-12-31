@@ -14241,6 +14241,7 @@ window.PG = (function () {
 (function () {
   var GIFT_LABEL = { manoushe: 'Manoushe', knefeh: 'Knefeh', tabbouleh: 'Tabbouleh', cedar: 'Cedar', raouche: 'Raouche', baalbek: 'Baalbek', taxi: 'Taxi', sticker: 'Sticker' };
   var GIFT_LABEL_AR = { manoushe: 'منقوشة', knefeh: 'كنافة', tabbouleh: 'تبولة', cedar: 'أرزة', raouche: 'روشة', baalbek: 'بعلبك', taxi: 'تكسي', sticker: 'ستيكر' };
+  var GIFT_ART = {"manoushe": "<circle cx="12" cy="12" r="8"/><circle cx="9.6" cy="10.2" r=".7"/><circle cx="14.4" cy="10.2" r=".7"/><circle cx="12" cy="14" r=".7"/><path d="M7 16.6c3 1.6 7 1.6 10 0"/>", "knefeh": "<path d="M4.2 13.4h15.6a7.8 7.8 0 0 1-15.6 0z"/><path d="M7 13.4c1.2-1.6 2.4-1.6 3.6 0M11.2 13.4c1.2-1.6 2.4-1.6 3.6 0"/><path d="M9.4 7.6c0-1 1.2-1.4 1.2-2.4M13.4 7.6c0-1 1.2-1.4 1.2-2.4"/>", "tabbouleh": "<path d="M4 12.4h16a8 8 0 0 1-16 0z"/><path d="M8.4 9.6c.6-1.6 2-2.6 3.6-2.6s3 1 3.6 2.6"/><path d="M12 7V5"/><path d="M9.6 7.4 8.2 6M14.4 7.4 15.8 6"/>", "cedar": "<path d="M12 4.2c2.4 2.2 3.8 4.2 3.8 6 0 1.2-.7 2-1.7 2.4 1.6.6 2.6 1.7 2.6 3 0 1.7-1.9 3-4.7 3s-4.7-1.3-4.7-3c0-1.3 1-2.4 2.6-3-1-.4-1.7-1.2-1.7-2.4 0-1.8 1.4-3.8 3.8-6z"/><path d="M12 18.6V21"/>", "raouche": "<path d="M4.4 19.4V13a7.6 7.6 0 0 1 15.2 0v6.4"/><path d="M9.4 19.4v-5.2a2.6 2.6 0 0 1 5.2 0v5.2"/><path d="M3 21h18"/>", "baalbek": "<path d="M4 9.6h16"/><path d="M4.4 9.6V20M9.2 9.6V20M14.8 9.6V20M19.6 9.6V20"/><path d="M3.4 20h17.2"/><path d="M6.6 9.6c1.2-2 3-3 5.4-3s4.2 1 5.4 3"/>", "taxi": "<path d="M4.6 16.4v-3l1.8-4.2h11.2l1.8 4.2v3z"/><path d="M6.4 9.2h11.2"/><circle cx="8" cy="17.6" r="1.6"/><circle cx="16" cy="17.6" r="1.6"/><path d="M10.4 6.2h3.2"/>", "sticker": "<rect x="4.4" y="4.4" width="15.2" height="15.2" rx="4"/><path d="M12 8.2l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z"/>"};
   var wallet = null;
   function loadWallet() {
     return fetch('/api/tokens', { headers: { 'cache-control': 'no-cache' } })
@@ -14252,7 +14253,7 @@ window.PG = (function () {
     if (!wallet) return;
     var fill = document.getElementById('dhLvlFill'), pct = document.getElementById('dhLvlPct');
     if (fill) fill.style.width = Math.max(2, wallet.levelPct || 0) + '%';
-    if (pct) pct.textContent = 'LV ' + (wallet.level || 0) + ' · ' + (wallet.levelPct || 0) + '%';
+    if (pct) pct.textContent = 'LV ' + ((wallet.level || 0) + 1) + ' · ' + (wallet.levelPct || 0) + '%';
     var tn = document.getElementById('dhTokN');
     if (tn) tn.textContent = String(wallet.tokens || 0);
   }
@@ -14293,8 +14294,9 @@ window.PG = (function () {
     grid.innerHTML = Object.keys(GIFT_LABEL).map(function (k) {
       var price = prices[k] || 0;
       var off = !who.length || !wallet || wallet.tokens < price;
+      var art = '<svg class="gs-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (GIFT_ART[k] || '') + '</svg>';
       return '<button class="gs-g" type="button" data-gift="' + k + '"' + (off ? ' disabled' : '') + '>' +
-        '<span>' + (ar ? GIFT_LABEL_AR[k] : GIFT_LABEL[k]) + '</span><em>' + price + '</em></button>';
+        art + '<span>' + (ar ? GIFT_LABEL_AR[k] : GIFT_LABEL[k]) + '</span><em>' + price + '</em></button>';
     }).join('');
     note.textContent = !who.length
       ? (ar ? 'ما في حدا غيرك بالغرفة بعد.' : 'Nobody else is at the table yet.')
