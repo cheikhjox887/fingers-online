@@ -3210,10 +3210,10 @@ body.cc-lock #ccStage{top:0!important;padding-top:0!important}
 
 /* ---------- profile: phone stacks, desktop composes ---------- */
 .pf-col-a,.pf-col-b{display:contents}
-@media (min-width:900px){
-  #profPage .dp-h{max-width:1040px;margin:0 auto;width:100%;padding:20px 28px 14px;border-bottom:1px solid rgba(237,230,214,.12)}
+@media (min-width:760px){
+  #profPage .dp-h{max-width:1040px;margin-inline:auto;width:100%;padding:20px 28px 14px;border-bottom:1px solid rgba(237,230,214,.12)}
   #profPage .dp-h b{font-size:19px;letter-spacing:.01em}
-  #profPage .dp-body.pf{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:18px 22px;align-content:start;max-width:1040px;margin:0 auto;width:100%;padding:24px 28px 40px}
+  #profPage .dp-body.pf{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:18px 22px;align-content:start;max-width:1040px;margin-inline:auto;width:100%;padding:24px 28px 40px}
   #profPage .pf-col-a{display:block;position:relative}
   #profPage .pf-col-b{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}
   #profPage .pf-band{height:156px;border-radius:16px 16px 0 0}
