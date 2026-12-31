@@ -3776,3 +3776,7 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 .dh-slide .dh-bn-r{display:block!important;text-align:left!important;justify-content:flex-start!important}
 .dh-slide .dh-bn-r em{display:inline!important;text-align:left!important;margin-right:7px!important}
 .dh-slide .dh-bn-r i{display:inline!important;text-align:left!important}
+
+/* the number row starts at the same left edge as the title */
+.dh-slide .dh-bn-r{margin:0!important;width:100%!important;grid-column:1!important;grid-row:2!important;justify-self:start!important}
+.dh-slide .dh-bn-l{margin:0!important;width:100%!important;justify-self:start!important}
