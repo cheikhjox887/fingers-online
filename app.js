@@ -14393,3 +14393,104 @@ window.PG = (function () {
     }, { passive: true });
   }
 })();
+
+/* ---- design build: the drawn backdrop behind each screen.
+   Everything here is our own line work and our own palette. No photographs,
+   no logos, no artwork lifted from anywhere. One place per screen. ---- */
+(function () {
+  var SCENES = {
+    // Beirut from the Corniche at night: the two Raouche stacks and their arch,
+    // the sea under a low moon, and the mountain ridge behind the city.
+    home: 'beirut'
+  };
+  function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+  function raouche(w, h, s) {
+    // two limestone stacks on the sea line, the taller one carrying the natural arch
+    var base = h * 0.955, top = h * 0.615, ax = w * 0.135, aw = Math.min(w * 0.19, h * 0.20);
+    var bx = w * 0.345, bw = Math.min(w * 0.085, h * 0.09), btop = h * 0.735;
+    var p = [];
+    p.push('M' + (ax - aw * 0.5) + ' ' + base);
+    p.push('L' + (ax - aw * 0.46) + ' ' + (top + h * 0.10));
+    p.push('Q' + (ax - aw * 0.42) + ' ' + top + ' ' + (ax - aw * 0.10) + ' ' + (top + h * 0.012));
+    p.push('Q' + (ax + aw * 0.16) + ' ' + (top - h * 0.008) + ' ' + (ax + aw * 0.30) + ' ' + (top + h * 0.05));
+    p.push('Q' + (ax + aw * 0.44) + ' ' + (top + h * 0.12) + ' ' + (ax + aw * 0.50) + ' ' + base);
+    p.push('Z');
+    var arch = 'M' + (ax - aw * 0.20) + ' ' + base +
+      ' L' + (ax - aw * 0.17) + ' ' + (top + h * 0.175) +
+      ' Q' + (ax - aw * 0.02) + ' ' + (top + h * 0.105) + ' ' + (ax + aw * 0.16) + ' ' + (top + h * 0.165) +
+      ' L' + (ax + aw * 0.19) + ' ' + base + ' Z';
+    var small = 'M' + (bx - bw * 0.5) + ' ' + base +
+      ' L' + (bx - bw * 0.40) + ' ' + (btop + h * 0.03) +
+      ' Q' + (bx) + ' ' + (btop - h * 0.012) + ' ' + (bx + bw * 0.40) + ' ' + (btop + h * 0.035) +
+      ' L' + (bx + bw * 0.5) + ' ' + base + ' Z';
+    return '<path d="' + p.join(' ') + '" fill="#04100b"/>' +
+      '<path d="' + arch + '" fill="' + s.sea + '"/>' +
+      '<path d="' + small + '" fill="#04100b"/>';
+  }
+
+  function build(name) {
+    var w = Math.max(window.innerWidth || 390, 320), h = Math.max(window.innerHeight || 844, 480);
+    var sea = '#0a2118', moonX = w * 0.79, moonY = h * 0.155, moonR = Math.min(w, h) * 0.030;
+    var stars = '';
+    for (var i = 0; i < 22; i++) {
+      var sx = rnd(i + 1) * w, sy = rnd(i + 40) * h * 0.42, sr = 0.7 + rnd(i + 80) * 0.9;
+      stars += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + sr.toFixed(1) +
+        '" fill="#e8e2cf" opacity="' + (0.10 + rnd(i + 120) * 0.22).toFixed(2) + '"/>';
+    }
+    var ridgeFar = 'M0 ' + (h * 0.505) + ' L' + (w * 0.12) + ' ' + (h * 0.452) + ' L' + (w * 0.22) + ' ' + (h * 0.487) +
+      ' L' + (w * 0.34) + ' ' + (h * 0.408) + ' L' + (w * 0.46) + ' ' + (h * 0.470) +
+      ' L' + (w * 0.58) + ' ' + (h * 0.430) + ' L' + (w * 0.71) + ' ' + (h * 0.478) +
+      ' L' + (w * 0.84) + ' ' + (h * 0.436) + ' L' + w + ' ' + (h * 0.482) + ' L' + w + ' ' + (h * 0.62) + ' L0 ' + (h * 0.62) + ' Z';
+    var ridgeNear = 'M0 ' + (h * 0.560) + ' L' + (w * 0.16) + ' ' + (h * 0.512) + ' L' + (w * 0.30) + ' ' + (h * 0.552) +
+      ' L' + (w * 0.47) + ' ' + (h * 0.505) + ' L' + (w * 0.63) + ' ' + (h * 0.556) +
+      ' L' + (w * 0.80) + ' ' + (h * 0.518) + ' L' + w + ' ' + (h * 0.562) + ' L' + w + ' ' + (h * 0.64) + ' L0 ' + (h * 0.64) + ' Z';
+
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+        '<linearGradient id="fgSky" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#040c09"/><stop offset="0.52" stop-color="#081a12"/><stop offset="1" stop-color="#0d2a1d"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="fgSea" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#0f3123"/><stop offset="1" stop-color="#05120c"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="fgHalo"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.30"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="fgGlint" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#ffd98a" stop-opacity="0.30"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="fgFoot" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#04100b" stop-opacity="0"/><stop offset="1" stop-color="#04100b" stop-opacity="0.92"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<rect width="' + w + '" height="' + h + '" fill="url(#fgSky)"/>' +
+      stars +
+      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + (moonR * 7) + '" fill="url(#fgHalo)"/>' +
+      '<circle cx="' + moonX + '" cy="' + moonY + '" r="' + moonR + '" fill="#ffeec2" opacity="0.55"/>' +
+      '<path d="' + ridgeFar + '" fill="#0a2118" opacity="0.9"/>' +
+      '<path d="' + ridgeNear + '" fill="#07170f"/>' +
+      '<rect x="0" y="' + (h * 0.605) + '" width="' + w + '" height="' + (h * 0.395) + '" fill="url(#fgSea)"/>' +
+      '<rect x="' + (moonX - w * 0.055) + '" y="' + (h * 0.605) + '" width="' + (w * 0.11) + '" height="' + (h * 0.33) + '" fill="url(#fgGlint)"/>' +
+      raouche(w, h, { sea: sea }) +
+      '<rect x="0" y="' + (h * 0.74) + '" width="' + w + '" height="' + (h * 0.26) + '" fill="url(#fgFoot)"/>' +
+      '</svg>';
+  }
+
+  function paint(name) {
+    var box = document.getElementById('fgScene');
+    if (!box) return;
+    var key = SCENES[name] ? name : 'home';
+    if (box.getAttribute('data-scene') === key && box.firstChild) return;
+    box.innerHTML = build(key);
+    box.setAttribute('data-scene', key);
+  }
+  window.fgScene = paint;
+  var t = null;
+  window.addEventListener('resize', function () {
+    var box = document.getElementById('fgScene'); if (!box) return;
+    box.removeAttribute('data-scene');
+    if (t) clearTimeout(t);
+    t = setTimeout(function () { paint('home'); }, 180);
+  });
+  function boot() { paint('home'); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

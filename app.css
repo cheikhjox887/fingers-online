@@ -3780,3 +3780,9 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 /* the number row starts at the same left edge as the title */
 .dh-slide .dh-bn-r{margin:0!important;width:100%!important;grid-column:1!important;grid-row:2!important;justify-self:start!important}
 .dh-slide .dh-bn-l{margin:0!important;width:100%!important;justify-self:start!important}
+
+/* ---- the drawn backdrop: one layer behind every screen, art made here, never a photo */
+#fgScene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#fgScene svg{width:100%;height:100%;display:block}
+#fgScene:empty{display:none}
+body.inroom #fgScene,body.gameroom #fgScene,body.watchroom #fgScene{display:none!important}
