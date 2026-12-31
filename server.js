@@ -2094,7 +2094,7 @@ function saveRooms() {
           game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', piles: r.piles || null, turnId: r.turnId || null, current: r.current || null, esc: r.game === 'escape' ? (r.esc || escInit()) : null, xo: r.game === 'xo' ? (r.xo || xoInit()) : null, hang: r.game === 'hang' ? (r.hang || hangInit()) : null, odd: r.game === 'odd' ? (r.odd || oddInit()) : null, cc: r.game === 'cc' ? (r.cc || ccInit()) : null, ludo: r.game === 'ludo' ? (r.ludo || ludoInit()) : null, sl: r.game === 'sl' ? (r.sl || slInit()) : null, c4: r.game === 'c4' ? (r.c4 || c4Init()) : null, prop: r.game === 'prop' ? (r.prop || propInit()) : null,
           index: r.index, chat: r.chat || [], mode: 'points', answeredCards: r.answeredCards, skippedCards: r.skippedCards, stats: r.stats || {},
           players: r.players.map(function (p) {
-            return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, bot: !!p.bot, botName: p.botName || '', botFace: p.botFace || '', have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
+            return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, bot: !!p.bot, botName: p.botName || '', botFace: p.botFace || '', seatColour: p.seatColour || '', nameColour: p.nameColour || '', tableSkin: p.tableSkin || '', have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0 };
           })
         };
       });
@@ -2464,7 +2464,7 @@ function publicState(room, forPid) {
       };
     })() : null,
     players: room.players.map(function (p) {
-      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, bot: !!p.bot, botName: p.botName || '', botFace: p.botFace || '', have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
+      return { id: p.id, name: p.name, avatar: p.avatar, photo: p.photo || null, answer: p.answer, score: p.score, bot: !!p.bot, botName: p.botName || '', botFace: p.botFace || '', seatColour: p.seatColour || '', nameColour: p.nameColour || '', tableSkin: p.tableSkin || '', have: p.have || 0, not: p.not || 0, truths: p.truths || 0, dares: p.dares || 0, chicks: p.chicks || 0, td: p.tdScore || 0, connected: p.connected, inCall: !!p.inCall, cam: !!p.cam };
     }),
     done: room.game === 'nhie' && started && room.index >= room.deck.length,
     escape: room.game === 'escape' ? escState(room, forPid) : null,
@@ -3383,6 +3383,82 @@ function zipRead(buf) {
   return out;
 }
 
+const STORE_CATS = [
+  { id: 'seat', slot: 'seat', name: 'Seat colours', nameAr: 'ألوان الكرسي', items: [
+    { id: 'seat-emerald', name: 'Emerald seat', nameAr: 'كرسي زمرد', price: 300, value: '#1f7a53' },
+    { id: 'seat-wine', name: 'Wine seat', nameAr: 'كرسي نبيت', price: 300, value: '#7a2340' },
+    { id: 'seat-cedar', name: 'Cedar seat', nameAr: 'كرسي أرز', price: 450, value: '#2f6b3a' },
+    { id: 'seat-brass', name: 'Brass seat', nameAr: 'كرسي نحاس', price: 600, value: '#9a7434' },
+    { id: 'seat-ink', name: 'Ink seat', nameAr: 'كرسي حبر', price: 600, value: '#2b3550' },
+    { id: 'seat-rose', name: 'Rose seat', nameAr: 'كرسي ورد', price: 800, value: '#a4456b' }
+  ] },
+  { id: 'font', slot: 'font', name: 'Font colours', nameAr: 'ألوان الاسم', items: [
+    { id: 'font-gold', name: 'Gold name', nameAr: 'اسم ذهبي', price: 250, value: '#e6c982' },
+    { id: 'font-mint', name: 'Mint name', nameAr: 'اسم نعنع', price: 250, value: '#9fe0c0' },
+    { id: 'font-sky', name: 'Sky name', nameAr: 'اسم سماوي', price: 350, value: '#9fd0ff' },
+    { id: 'font-rose', name: 'Rose name', nameAr: 'اسم وردي', price: 450, value: '#ffb3c8' },
+    { id: 'font-sand', name: 'Sand name', nameAr: 'اسم رملي', price: 500, value: '#f0e0b8' }
+  ] },
+  { id: 'emote', slot: 'emote', name: 'Emotes', nameAr: 'إيموجي', items: [
+    { id: 'emote-clap', name: 'Clap', nameAr: 'تصفيق', price: 150, value: 'clap' },
+    { id: 'emote-laugh', name: 'Laugh', nameAr: 'ضحك', price: 150, value: 'laugh' },
+    { id: 'emote-fire', name: 'Fire', nameAr: 'نار', price: 250, value: 'fire' },
+    { id: 'emote-crown', name: 'Crown', nameAr: 'تاج', price: 300, value: 'crown' },
+    { id: 'emote-cedar', name: 'Cedar', nameAr: 'أرزة', price: 350, value: 'cedar' },
+    { id: 'emote-tea', name: 'Tea', nameAr: 'شاي', price: 400, value: 'tea' }
+  ] },
+  { id: 'table', slot: 'table', name: 'Game tables', nameAr: 'طاولات', items: [
+    { id: 'table-cedar', name: 'Cedar table', nameAr: 'طاولة أرز', price: 500, value: 'table', tint: '#3f8a52' },
+    { id: 'table-stone', name: 'Stone table', nameAr: 'طاولة حجر', price: 700, value: 'table', tint: '#8d8a80' },
+    { id: 'table-night', name: 'Night table', nameAr: 'طاولة ليل', price: 900, value: 'table', tint: '#5a6a9a' },
+    { id: 'table-brass', name: 'Brass table', nameAr: 'طاولة نحاس', price: 1200, value: 'table', tint: '#b58b3f' }
+  ] },
+  { id: 'badge', slot: 'badge', name: 'Badges', nameAr: 'شارات', items: [
+    { id: 'badge-first', name: 'First win', nameAr: 'أول فوز', price: 200, value: 'badge', tint: '#e6c982' },
+    { id: 'badge-streak', name: 'Three in a row', nameAr: 'ثلاثة ورا بعض', price: 400, value: 'badge', tint: '#9fe0c0' },
+    { id: 'badge-host', name: 'Table host', nameAr: 'مضيف', price: 500, value: 'badge', tint: '#9fd0ff' },
+    { id: 'badge-night', name: 'Night owl', nameAr: 'سهران', price: 600, value: 'badge', tint: '#ffb3c8' }
+  ] },
+  { id: 'booster', slot: 'booster', name: 'Boosters', nameAr: 'معزّزات', items: [
+    { id: 'boost-xp', name: 'Double XP, 3 games', nameAr: 'دبل خبرة، ٣ جلسات', price: 400, value: 'booster', tint: '#9fd0ff' },
+    { id: 'boost-coins', name: 'Double coins, 3 games', nameAr: 'دبل عملات، ٣ جلسات', price: 500, value: 'booster', tint: '#e6c982' },
+    { id: 'boost-luck', name: 'Lucky die, one game', nameAr: 'زهر محظوظ، جلسة', price: 600, value: 'booster', tint: '#9fe0c0' }
+  ] }
+];
+
+function storeItem(id) {
+  for (let i = 0; i < STORE_CATS.length; i++) {
+    const c = STORE_CATS[i];
+    for (let k = 0; k < c.items.length; k++) if (c.items[k].id === id) return { cat: c, item: c.items[k] };
+  }
+  return null;
+}
+
+// what this player is wearing, read once and kept on the player object
+async function attachLook(pool, uid, player) {
+  if (!pool || !player) return;
+  try {
+    const rows = await pool.query('select item_id from user_items where user_id = $1 and equipped = true', [uid]);
+    rows.rows.forEach(function (r) {
+      const hit = storeItem(r.item_id);
+      if (!hit) return;
+      if (hit.cat.slot === 'seat') player.seatColour = hit.item.value;
+      if (hit.cat.slot === 'font') player.nameColour = hit.item.value;
+      if (hit.cat.slot === 'table') player.tableSkin = hit.item.tint || '#3f8a52';
+    });
+  } catch (e) {}
+}
+
+async function storeOwned(pool, uid) {
+  const rows = await pool.query('select item_id, equipped from user_items where user_id = $1', [uid]);
+  const owned = {}, equipped = {};
+  rows.rows.forEach(function (r) {
+    owned[r.item_id] = true;
+    if (r.equipped) { const hit = storeItem(r.item_id); if (hit) equipped[hit.cat.slot] = r.item_id; }
+  });
+  return { owned: owned, equipped: equipped };
+}
+
 const server = http.createServer(function (req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -3659,6 +3735,16 @@ const server = http.createServer(function (req, res) {
     me.conns = (me.conns || 0) + 1;
     me.connected = true;
     if (me.bot || me.botSince || me.botName) { me.bot = false; me.botSince = 0; me.botName = ''; me.botFace = ''; me.botAt = 0; }
+    // what this phone wears comes from its account, so a seat colour is there next time
+    try {
+      const poolL = dbPool();
+      if (poolL) {
+        userFromToken(poolL, cookieOf(req) || tokenFrom(req)).then(function (u) {
+          if (!u) return null;
+          return attachLook(poolL, u.id, me).then(function () { broadcast(room); });
+        }).catch(function () {});
+      }
+    } catch (e) {}
     res.pid = pid;
     room.clients.add(res);
     res.write('data: ' + JSON.stringify(publicState(room, pid)) + '\n\n');
@@ -6312,67 +6398,6 @@ setInterval(function () {
   }
   // ---- store items: things you buy with the coins you earn by playing -------------------
   // each category is a slot: you can wear one thing from it at a time
-  const STORE_CATS = [
-    { id: 'seat', slot: 'seat', name: 'Seat colours', nameAr: 'ألوان الكرسي', items: [
-      { id: 'seat-emerald', name: 'Emerald seat', nameAr: 'كرسي زمرد', price: 300, value: '#1f7a53' },
-      { id: 'seat-wine', name: 'Wine seat', nameAr: 'كرسي نبيت', price: 300, value: '#7a2340' },
-      { id: 'seat-cedar', name: 'Cedar seat', nameAr: 'كرسي أرز', price: 450, value: '#2f6b3a' },
-      { id: 'seat-brass', name: 'Brass seat', nameAr: 'كرسي نحاس', price: 600, value: '#9a7434' },
-      { id: 'seat-ink', name: 'Ink seat', nameAr: 'كرسي حبر', price: 600, value: '#2b3550' },
-      { id: 'seat-rose', name: 'Rose seat', nameAr: 'كرسي ورد', price: 800, value: '#a4456b' }
-    ] },
-    { id: 'font', slot: 'font', name: 'Font colours', nameAr: 'ألوان الاسم', items: [
-      { id: 'font-gold', name: 'Gold name', nameAr: 'اسم ذهبي', price: 250, value: '#e6c982' },
-      { id: 'font-mint', name: 'Mint name', nameAr: 'اسم نعنع', price: 250, value: '#9fe0c0' },
-      { id: 'font-sky', name: 'Sky name', nameAr: 'اسم سماوي', price: 350, value: '#9fd0ff' },
-      { id: 'font-rose', name: 'Rose name', nameAr: 'اسم وردي', price: 450, value: '#ffb3c8' },
-      { id: 'font-sand', name: 'Sand name', nameAr: 'اسم رملي', price: 500, value: '#f0e0b8' }
-    ] },
-    { id: 'emote', slot: 'emote', name: 'Emotes', nameAr: 'إيموجي', items: [
-      { id: 'emote-clap', name: 'Clap', nameAr: 'تصفيق', price: 150, value: 'clap' },
-      { id: 'emote-laugh', name: 'Laugh', nameAr: 'ضحك', price: 150, value: 'laugh' },
-      { id: 'emote-fire', name: 'Fire', nameAr: 'نار', price: 250, value: 'fire' },
-      { id: 'emote-crown', name: 'Crown', nameAr: 'تاج', price: 300, value: 'crown' },
-      { id: 'emote-cedar', name: 'Cedar', nameAr: 'أرزة', price: 350, value: 'cedar' },
-      { id: 'emote-tea', name: 'Tea', nameAr: 'شاي', price: 400, value: 'tea' }
-    ] },
-    { id: 'table', slot: 'table', name: 'Game tables', nameAr: 'طاولات', items: [
-      { id: 'table-cedar', name: 'Cedar table', nameAr: 'طاولة أرز', price: 500, value: 'table', tint: '#3f8a52' },
-      { id: 'table-stone', name: 'Stone table', nameAr: 'طاولة حجر', price: 700, value: 'table', tint: '#8d8a80' },
-      { id: 'table-night', name: 'Night table', nameAr: 'طاولة ليل', price: 900, value: 'table', tint: '#5a6a9a' },
-      { id: 'table-brass', name: 'Brass table', nameAr: 'طاولة نحاس', price: 1200, value: 'table', tint: '#b58b3f' }
-    ] },
-    { id: 'badge', slot: 'badge', name: 'Badges', nameAr: 'شارات', items: [
-      { id: 'badge-first', name: 'First win', nameAr: 'أول فوز', price: 200, value: 'badge', tint: '#e6c982' },
-      { id: 'badge-streak', name: 'Three in a row', nameAr: 'ثلاثة ورا بعض', price: 400, value: 'badge', tint: '#9fe0c0' },
-      { id: 'badge-host', name: 'Table host', nameAr: 'مضيف', price: 500, value: 'badge', tint: '#9fd0ff' },
-      { id: 'badge-night', name: 'Night owl', nameAr: 'سهران', price: 600, value: 'badge', tint: '#ffb3c8' }
-    ] },
-    { id: 'booster', slot: 'booster', name: 'Boosters', nameAr: 'معزّزات', items: [
-      { id: 'boost-xp', name: 'Double XP, 3 games', nameAr: 'دبل خبرة، ٣ جلسات', price: 400, value: 'booster', tint: '#9fd0ff' },
-      { id: 'boost-coins', name: 'Double coins, 3 games', nameAr: 'دبل عملات، ٣ جلسات', price: 500, value: 'booster', tint: '#e6c982' },
-      { id: 'boost-luck', name: 'Lucky die, one game', nameAr: 'زهر محظوظ، جلسة', price: 600, value: 'booster', tint: '#9fe0c0' }
-    ] }
-  ];
-
-  function storeItem(id) {
-    for (let i = 0; i < STORE_CATS.length; i++) {
-      const c = STORE_CATS[i];
-      for (let k = 0; k < c.items.length; k++) if (c.items[k].id === id) return { cat: c, item: c.items[k] };
-    }
-    return null;
-  }
-
-  async function storeOwned(pool, uid) {
-    const rows = await pool.query('select item_id, equipped from user_items where user_id = $1', [uid]);
-    const owned = {}, equipped = {};
-    rows.rows.forEach(function (r) {
-      owned[r.item_id] = true;
-      if (r.equipped) { const hit = storeItem(r.item_id); if (hit) equipped[hit.cat.slot] = r.item_id; }
-    });
-    return { owned: owned, equipped: equipped };
-  }
-
   if (p === '/api/store/items' && req.method === 'GET') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });

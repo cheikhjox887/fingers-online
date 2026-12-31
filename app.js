@@ -1141,8 +1141,10 @@ function render(st) {
 
       (p.connected ? '<div class="ready-dot"></div>' : '');
     d.querySelector('.av2').innerHTML = avatarImg(p);
-    var seatCol = SEAT_COL[st.players.indexOf(p) % SEAT_COL.length];
+    // a seat colour you bought sits on the seat; a font colour on the name
+    var seatCol = p.seatColour || SEAT_COL[st.players.indexOf(p) % SEAT_COL.length];
     d.querySelector('.av2').style.boxShadow = '0 0 0 2px ' + seatCol;
+    if (p.nameColour) { var nmEl = d.querySelector('.nm'); if (nmEl) nmEl.style.color = p.nameColour; }
     d.style.boxShadow = 'inset ' + (LANG === 'ar' ? '-3px' : '3px') + ' 0 0 ' + seatCol;
     d.querySelector('.nm').textContent = p.name + (p.id === S.playerId ? ' (you)' : '');
     if (st.host === p.id) {
