@@ -10349,6 +10349,8 @@ if ('serviceWorker' in navigator) {
       if (busy() || told) return;
       told = true;
       showing = true;
+      // hand the notice to the single bar instead of showing a second one
+      try { if (window.__showUpd) { window.__showUpd(); return; } } catch (e) {}
       txt.textContent = ccT('A new version is ready', '\u0641\u064a \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629');
       btn.textContent = ccT('Update', '\u062a\u062d\u062f\u064a\u062b');
       strip.classList.remove('hidden');
@@ -10443,12 +10445,13 @@ function updBusy() {
   return true;
 }
 function showUpd() {
-  // a strip over the room is not an interruption: it shows wherever he is, and nothing moves
-  // until he taps it. The class alone was being lost in a room, so the strip is forced visible
-  // and the call is safe to repeat
+  // one notice only: the old purple strip is retired here, so a version poll and a service-worker
+  // update can never stack two banners on top of each other
+  try { var old = document.getElementById('upStrip'); if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) {}
   UPD_TOLD = true;
   var el = document.getElementById('updBar');
   if (!el) return;
+  if (el.classList.contains('show')) return;   // already up: never show it twice
   var t = el.querySelector('.ut'), b = el.querySelector('#updBtn');
   if (t) t.textContent = 'New version update now';
   if (b) b.textContent = ccT('Refresh', 'حدّث');
