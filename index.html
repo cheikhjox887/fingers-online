@@ -162,25 +162,30 @@
       <button class="dh-s" id="dhSInvite" type="button"><span class="r"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="9" r="3.2"/><path d="M4 19a5.5 5.5 0 0 1 11 0"/><path d="M17.5 8.5v5M15 11h5"/></svg></span><span>Invite</span></button>
     </div>
     <div class="dh-card" id="dhCard">
+      <div class="dh-chead">
+        <span class="dh-shield" id="dhBadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.2 19 6v6.2c0 4-3 7.2-7 8.6-4-1.4-7-4.6-7-8.6V6z"/><path d="m12 8.4 1.1 2.3 2.5.3-1.8 1.8.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.8 2.5-.3z"/></svg></span>
+        <em class="dh-cd" id="dhCd">--:--:--</em>
+        <b class="dh-gname" id="dhGameName">Last Card</b>
+      </div>
       <div class="dh-game">
         <span class="dh-mini" id="dhMini" aria-hidden="true"></span>
-        <span class="dh-gtxt"><b id="dhGameName">Last Card</b><i id="dhGameMeta">2–4 players · about 5 min</i></span>
+        <span class="dh-gtxt"><i id="dhGameMeta">2–4 players · about 5 min</i></span>
       </div>
       <div class="dh-actions" id="dhActions">
         <button class="dh-btn p" id="dhQuick" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 3 6 13.2h4.6L9.8 21l7.6-10.4h-4.7z"/></svg><span>Play</span></button>
         <button class="dh-btn g" id="dhJoin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h4"/></svg><span>Join</span></button>
       </div>
     <div class="dh-prize" id="dhPrize" role="group" aria-label="What this game pays">
-      <span class="dh-pr-l">
-        <b>What a game pays</b>
-        <i>Free to play. No entry fee, ever.</i>
-      </span>
-      <span class="dh-pr-r">
-        <em>+20</em><i>FOR A WIN</i>
-      </span>
-      <span class="dh-pr-r dim">
-        <em>+5</em><i>FOR FINISHING</i>
-      </span>
+      <button class="dh-pr-arrow" id="dhPrPrev" type="button" aria-label="Previous prize">‹</button>
+      <div class="dh-pr-mid">
+        <b id="dhPrTitle">For a win</b>
+        <span class="dh-pr-coins"><i class="c k"></i><em id="dhPrCoins">20</em></span>
+        <span class="dh-pr-stars" id="dhPrStars" aria-label="three stars">★★★</span>
+        <i class="dh-pr-fee" id="dhPrFee">Entry fee: free</i>
+      </div>
+      <button class="dh-pr-arrow" id="dhPrNext" type="button" aria-label="Next prize">›</button>
+      <button class="dh-pr-info" id="dhPrInfo" type="button" aria-label="How the pay works">i</button>
+      <p class="dh-pr-note hidden" id="dhPrNote"></p>
     </div>
       <div class="dh-week hidden" id="dhWeek">
         <b>This week</b>

@@ -14331,3 +14331,65 @@ window.PG = (function () {
   var gb = document.getElementById('ccGift');
   if (gb) { gb.style.display = ''; gb.onclick = function (ev) { ev.preventDefault(); open(); }; }
 })();
+
+// ---- the featured card: a header with the countdown, a prize panel you can page through,
+// and a swipe that moves to the next game, the way his page does
+(function () {
+  var ORDER = ['cc', 'ludo', 'sl', 'c4', 'xo', 'nhie', 'tod', 'hang', 'odd', 'ihj'];
+  var TIERS = [
+    { t: 'For a win', coins: 20, stars: 3, fee: 'Entry fee: free' },
+    { t: 'For finishing', coins: 5, stars: 1, fee: 'Entry fee: free' }
+  ];
+  var tier = 0;
+  function paintTier() {
+    var T = TIERS[tier] || TIERS[0];
+    var t = document.getElementById('dhPrTitle'), c = document.getElementById('dhPrCoins'),
+        s = document.getElementById('dhPrStars'), f = document.getElementById('dhPrFee');
+    if (t) t.textContent = T.t;
+    if (c) c.textContent = String(T.coins);
+    if (s) { s.textContent = '\u2605\u2605\u2605'.slice(0, T.stars); s.setAttribute('aria-label', T.stars + ' stars'); }
+    if (f) f.textContent = T.fee;
+  }
+  function note(on) {
+    var n = document.getElementById('dhPrNote');
+    if (!n) return;
+    n.textContent = 'Free to play, no entry fee ever. A win pays +20 coins and finishing pays +5. Coins are earned in games only; nothing here is bought with money.';
+    n.classList.toggle('hidden', !on);
+  }
+  var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext'), info = document.getElementById('dhPrInfo');
+  if (prev) prev.onclick = function (e) { e.stopPropagation(); tier = (tier + TIERS.length - 1) % TIERS.length; paintTier(); };
+  if (next) next.onclick = function (e) { e.stopPropagation(); tier = (tier + 1) % TIERS.length; paintTier(); };
+  if (info) info.onclick = function (e) { e.stopPropagation(); var n = document.getElementById('dhPrNote'); note(!!(n && n.classList.contains('hidden'))); };
+  paintTier();
+  // the card's own countdown, the same clock the banner carries
+  var clock = document.getElementById('dhClock'), cd = document.getElementById('dhCd');
+  if (clock && cd) {
+    var push = function () { cd.textContent = String(clock.textContent || '--:--:--'); };
+    push();
+    new MutationObserver(push).observe(clock, { childList: true, characterData: true, subtree: true });
+  }
+  // a sideways swipe on the card moves to the next game
+  var cardEl = document.getElementById('dhCard');
+  if (cardEl) {
+    var x0 = null, y0 = null;
+    cardEl.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches.length) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var t = (e.changedTouches && e.changedTouches[0]) || null;
+      if (!t) { x0 = null; return; }
+      var dx = t.clientX - x0, dy = t.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      var cur = ORDER.indexOf(window.GAME || 'nhie');
+      if (cur < 0) cur = 0;
+      var nxt = (cur + (dx < 0 ? 1 : ORDER.length - 1)) % ORDER.length;
+      window.GAME = ORDER[nxt];
+      try { if (typeof window.paintCardNow === 'function') window.paintCardNow(); } catch (e2) {}
+      try { var ev = new Event('resize'); window.dispatchEvent(ev); } catch (e3) {}
+      try { if (window.dhPaintCard) window.dhPaintCard(); } catch (e4) {}
+    }, { passive: true });
+  }
+})();

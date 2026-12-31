@@ -3697,3 +3697,22 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
 #giftSheet .gs-g em{font-style:normal;color:#e6c982;font-size:12px;font-weight:800}
 #giftSheet .gs-g[disabled]{opacity:.45}
 #giftSheet .gs-note{margin:10px 2px 0;font-size:12px;color:#9a9384;line-height:1.4}
+
+/* the featured card: a header with the game's badge and its countdown, as his card has */
+.dh-chead{display:flex;align-items:center;gap:8px;padding:6px 8px 8px;border-bottom:1px solid rgba(237,230,214,.12);margin-bottom:8px}
+.dh-shield{width:26px;height:26px;color:#e6c982;flex:0 0 auto}
+.dh-shield svg{width:26px;height:26px}
+.dh-cd{font-style:normal;font-size:11px;font-weight:800;color:#e6c982;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.dh-gname{margin-left:auto;margin-right:auto;font-size:16px;font-weight:800;letter-spacing:.02em}
+/* the prize panel inside the card, with its arrows and its info dot */
+.dh-card .dh-prize{display:grid!important;grid-template-columns:34px 1fr 34px;align-items:center;gap:6px;position:relative;padding:10px 12px!important}
+.dh-pr-mid{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.dh-pr-mid b{font-size:12px;font-weight:800;color:#ede6d6;width:100%;text-align:center}
+.dh-pr-coins{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#ffd166}
+.dh-pr-coins .c{width:14px;height:14px;border-radius:50%;background:#d9b45b;display:inline-block}
+.dh-pr-stars{color:#e6c982;letter-spacing:2px;font-size:13px}
+.dh-pr-fee{font-style:normal;font-size:11px;color:#9a9384}
+.dh-pr-arrow{width:34px;height:34px;border-radius:999px;border:1px solid rgba(237,230,214,.22);background:rgba(255,255,255,.04);color:#ede6d6;font-size:18px;line-height:1}
+.dh-pr-info{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:999px;border:1px solid rgba(237,230,214,.3);background:transparent;color:#cfc7b6;font-size:11px;font-weight:800;line-height:1;font-style:italic}
+.dh-pr-note{grid-column:1 / -1;margin:8px 2px 0;font-size:11.5px;line-height:1.45;color:#b9b2a2;text-align:left}
+.dh-pr-note.hidden{display:none}
