@@ -12295,7 +12295,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
       box = document.createElement('div');
       box.id = 'dhLegacy';
       box.className = 'dh-legacy hidden';
-      var keepIds = { dhBanner: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1, homeMenu: 1 };
+      var keepIds = { dhBanner: 1, dhCar: 1, dhShort: 1, dhCur: 1, dhPrize: 1, dhCard: 1, dhMore: 1, dhTabs: 1, homeToast: 1, dhLegacy: 1, dhRoomsSec: 1, dhGamesView: 1, homeMenu: 1 };
       var keepCls = { 'dh-top': 1, 'dh-banner': 1, 'dh-card': 1, 'dh-more': 1, 'dh-tabs': 1, 'dh-sec': 1, 'dh-gv': 1, brand: 1 };
       Array.prototype.slice.call(jv.children).forEach(function (el) {
         if (!el) return;
@@ -12428,36 +12428,54 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     loadStrip();
     setInterval(loadStrip, 20000);
   })();
+  // Play: land in a real open public room with strangers in it. If there is none, say so
+  // plainly and offer to open one, instead of quietly dropping the player in an empty room.
+  function qmName() {
+    var v = '';
+    try { v = String((window.S && S.name) || '').trim(); } catch (e) {}
+    if (!v) { try { v = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {} }
+    if (!v) {
+      var d = document.getElementById('dhName');
+      var t = d ? String(d.textContent || '').trim() : '';
+      if (t && !/^(guest|player)$/i.test(t)) v = t;
+    }
+    if (!v) { var nf = document.getElementById('name'); v = nf ? String(nf.value || '').trim() : ''; }
+    return v;
+  }
+  function qmSay(title, text, actionLabel, action) {
+    if (window.NOTIFY && NOTIFY.show) return NOTIFY.show({ kind: 'info', title: title, text: text, action: actionLabel ? { label: actionLabel, onClick: action } : null });
+    if (typeof homeToastShow === 'function') homeToastShow(text || title);
+  }
   var quick = document.getElementById('dhQuick');
   if (quick) quick.onclick = function () {
-    var nf = document.getElementById('name');
-    if (!nf || !nf.value.trim()) {
-      showLegacy(true);
-      if (typeof homeToastShow === 'function') homeToastShow(ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'));
-      try { nf && nf.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-      setTimeout(function () { try { nf && nf.focus(); } catch (e) {} }, 320);
-      return;
-    }
+    var nm = qmName();
+    if (!nm) { if (window.dhOpenMe) window.dhOpenMe(); qmSay(ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'), ccT('Your name is what the other players see at the table.', '\u0627\u0633\u0645\u0643 \u0647\u0648 \u0627\u0644\u0644\u064a \u0628\u064a\u0634\u0648\u0641\u0648\u0647 \u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646.')); return; }
+    var g = window.GAME || 'nhie';
     quick.disabled = true;
-    fetch('/api/tables?game=' + encodeURIComponent(window.GAME || 'nhie'), { headers: { 'cache-control': 'no-cache' } })
+    fetch('/api/tables?game=' + encodeURIComponent(g), { headers: { 'cache-control': 'no-cache' } })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         quick.disabled = false;
         var code = (j && j.match) || '';
-        if (code) {
-          var cf = document.getElementById('code');
-          if (cf) cf.value = code;
-          var jb = document.getElementById('joinBtn');
-          if (jb) { jb.click(); return; }
+        if (!code) {
+          var label = (typeof gameLabel === 'function') ? gameLabel(g) : g;
+          qmSay(ccT('No open tables right now', '\u0645\u0627 \u0641\u064a \u0637\u0627\u0648\u0644\u0627\u062a \u0641\u0627\u062a\u062d\u0629 \u0647\u0644\u0644\u064a\u0642'),
+            ccT('Nobody is waiting in a public ' + label + ' room. Open one and the next player who presses Play lands with you.', '\u0645\u0627 \u062d\u062f\u0627 \u0646\u0627\u0637\u0631 \u0628\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629. \u0627\u0641\u062a\u062d \u063a\u0631\u0641\u0629 \u0648\u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u064a\u062f\u0648\u0633 Play \u0628\u064a\u0648\u0635\u0644 \u0639\u0646\u062f\u0643.'),
+            ccT('Open a room', '\u0627\u0641\u062a\u062d \u063a\u0631\u0641\u0629'),
+            function () { if (window.dhOpenCreate) window.dhOpenCreate(); });
+          return;
         }
-        // nobody open to join: open a public table so the next player can be matched into it.
-        // the visibility buttons do not exist on this build, so set the flag itself as well
-        try { if (typeof setVis === 'function') setVis(true); } catch (e) {}
-        try { CREATE_PUBLIC = true; } catch (e) {}
-        var cb = document.getElementById('createBtn');
-        if (cb) cb.click();
+        // a real room with real people: join it the same way the Join page does
+        var nf = document.getElementById('name'); if (nf) nf.value = nm;
+        var cf = document.getElementById('code'); if (cf) cf.value = code;
+        var jb = document.getElementById('joinBtn');
+        if (jb) { jb.click(); return; }
+        if (window.dhOpenJoin) window.dhOpenJoin();
       })
-      .catch(function () { quick.disabled = false; try { if (typeof setVis === 'function') setVis(true); } catch (e) {} try { CREATE_PUBLIC = true; } catch (e) {} var cb = document.getElementById('createBtn'); if (cb) cb.click(); });
+      .catch(function () {
+        quick.disabled = false;
+        qmSay(ccT('Could not reach the tables', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0648\u0635\u0644 \u0644\u0644\u0637\u0627\u0648\u0644\u0627\u062a'), ccT('Check your connection and try again.', '\u062a\u0623\u0643\u062f \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0648\u062c\u0631\u0628 \u0645\u0631\u0629 \u062a\u0627\u0646\u064a\u0629.'));
+      });
   };
   var chipBtn = document.getElementById('dhChip');
   if (chipBtn) chipBtn.onclick = function () {
@@ -12472,7 +12490,13 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   var tw = document.getElementById('dhTStore');
   if (tw) tw.onclick = function () { if (window.PG) window.PG.open('store'); };
   var tr = document.getElementById('dhTRooms');
-  if (tr) tr.onclick = function () { showLegacy(true); var m = document.getElementById('myRooms'); if (m) { try { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
+  if (tr) tr.onclick = function () { if (window.dhOpenRooms) return window.dhOpenRooms(); showLegacy(true); };
+  var tru = document.getElementById('dhTRules');
+  if (tru) tru.onclick = function () { if (window.PG) window.PG.open('rules'); };
+  var ttp = document.getElementById('dhTTop');
+  if (ttp) ttp.onclick = function () { if (window.PG) window.PG.open('leaderboard'); };
+  var prz = document.getElementById('dhPrize');
+  if (prz) prz.onclick = function () { if (window.PG) window.PG.open('store'); };
   var tm = document.getElementById('dhTMe');
   if (tm) tm.onclick = function () { showLegacy(true); var n = document.getElementById('name'); if (n) { try { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } };
 

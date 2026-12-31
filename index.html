@@ -164,10 +164,9 @@
         <span class="dh-mini" id="dhMini" aria-hidden="true"></span>
         <span class="dh-gtxt"><b id="dhGameName">Last Card</b><i id="dhGameMeta">2–4 players · about 5 min</i></span>
       </div>
-      <button class="dh-btn p dh-quick" id="dhQuick" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 3 6 13.2h4.6L9.8 21l7.6-10.4h-4.7z"/></svg><span>Quick match</span></button>
       <div class="dh-actions" id="dhActions">
-        <button class="dh-btn p" id="dhPlay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg><span>Create room</span></button>
-        <button class="dh-btn g" id="dhJoin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h4"/></svg><span>Join a room</span></button>
+        <button class="dh-btn p" id="dhQuick" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 3 6 13.2h4.6L9.8 21l7.6-10.4h-4.7z"/></svg><span>Play</span></button>
+        <button class="dh-btn g" id="dhJoin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h4"/></svg><span>Join</span></button>
       </div>
       <div class="dh-week hidden" id="dhWeek">
         <b>This week</b>
@@ -182,10 +181,23 @@
       <div class="dh-sec-h"><b>Open right now</b><span id="dhStripNote"></span></div>
       <div class="dh-strip" id="dhStrip"></div>
     </div>
+    <button class="dh-prize" id="dhPrize" type="button">
+      <span class="dh-pr-l">
+        <b>What a game pays</b>
+        <i>Free to play. No entry fee, ever.</i>
+      </span>
+      <span class="dh-pr-r">
+        <em>+20</em><i>FOR A WIN</i>
+      </span>
+      <span class="dh-pr-r dim">
+        <em>+5</em><i>FOR FINISHING</i>
+      </span>
+    </button>
     <div class="dh-more" id="dhMore">
+      <button class="dh-tile" id="dhTRules" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.4 8.5h7.2M8.4 12h7.2M8.4 15.5h4.4"/></svg><span>Rules</span></button>
+      <button class="dh-tile" id="dhTTop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V9h8v11"/><path d="M5 20h14"/><path d="M12 6.2l1.2 1.8H10.8z"/></svg><span>Leaderboard</span></button>
+      <button class="dh-tile" id="dhTRooms" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="7" height="7" rx="2"/><rect x="13.5" y="5.5" width="7" height="7" rx="2"/><rect x="3.5" y="15.5" width="7" height="4" rx="2"/><rect x="13.5" y="15.5" width="7" height="4" rx="2"/></svg><span>Rooms</span></button>
       <button class="dh-tile" id="dhTStore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 11.2H6z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/></svg><span>Store</span></button>
-      <button class="dh-tile" id="dhTRooms" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="7" height="7" rx="2"/><rect x="13.5" y="5.5" width="7" height="7" rx="2"/><rect x="3.5" y="15.5" width="7" height="4" rx="2"/><rect x="13.5" y="15.5" width="7" height="4" rx="2"/></svg><span>Open rooms</span></button>
-      <button class="dh-tile" id="dhTMe" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg><span>You</span></button>
     </div>
     <div class="dh-sec" id="dhRoomsSec">
       <div class="dh-sec-h"><b>Your rooms</b><span id="dhRoomsNote"></span></div>

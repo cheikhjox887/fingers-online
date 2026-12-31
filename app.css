@@ -3582,3 +3582,19 @@ body.pgopen .dh-tabs{display:none}
 .rl-sec p{margin:0;font-size:13.5px;line-height:1.55;color:#e7e1d2}
 .rl-soon{padding:16px;border-radius:14px;background:rgba(217,180,91,.08);border:1px solid rgba(217,180,91,.25);
   color:#93a89c;font-size:13px;line-height:1.5}
+
+/* ---- the home's first screen: the prize tile and the four doors ---- */
+.dh-prize{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;border-radius:20px;
+  border:1px solid rgba(200,147,47,.34);background:linear-gradient(120deg,rgba(200,147,47,.14),rgba(27,58,44,.5));
+  font-family:inherit;text-align:left;cursor:pointer;color:#F3ECDD}
+.dh-prize .dh-pr-l{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.dh-prize .dh-pr-l b{font-size:14px;font-weight:800;letter-spacing:-.01em}
+.dh-prize .dh-pr-l i{font-style:normal;font-size:11px;color:rgba(243,236,221,.66)}
+.dh-prize .dh-pr-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+.dh-prize .dh-pr-r em{font-style:normal;font-size:18px;font-weight:900;color:#E8C87E;letter-spacing:-.01em}
+.dh-prize .dh-pr-r i{font-style:normal;font-size:8.5px;letter-spacing:.1em;font-weight:800;color:rgba(243,236,221,.55)}
+.dh-prize .dh-pr-r.dim em{color:rgba(232,200,126,.72);font-size:15px}
+.dh-prize:active{transform:scale(.99)}
+#dhMore{display:flex!important;gap:8px}
+#dhMore .dh-tile{height:70px;font-size:10.5px;padding:0 2px}
+#dhMore .dh-tile svg{width:20px;height:20px}
