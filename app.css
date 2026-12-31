@@ -3724,3 +3724,8 @@ body.inroom #c4View,body.gameroom #c4View{padding-bottom:84px}
   .dh-short{justify-content:space-between}
   .dh-card .dh-actions{gap:12px}
 }
+
+/* the level reads on one line with its bar, not over the line above it */
+.dh-who{display:block!important}
+.dh-lvl{display:inline-block;vertical-align:middle;width:74px;margin-top:5px}
+.dh-lvlp{position:static!important;display:inline-block;vertical-align:middle;margin-left:6px;bottom:auto!important;right:auto!important}
