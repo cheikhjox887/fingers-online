@@ -15737,8 +15737,7 @@ window.PG = (function () {
 
 // the You page shows the level the server works out from the xp total, the same number the strip shows
 (function () {
-  var page = document.getElementById('mePage');
-  if (!page) return;
+  var page = null;
   function fill() {
     fetch('/api/tokens', { headers: { 'cache-control': 'no-cache' } })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -15755,6 +15754,7 @@ window.PG = (function () {
   // the You page is shown by more than one path, so watch for it becoming visible
   var wasShown = false;
   setInterval(function () {
+    if (!page) { page = document.getElementById('mePage'); if (!page) return; }
     var shown = false;
     try { shown = !page.classList.contains('hidden') && page.getBoundingClientRect().height > 0; } catch (e) { shown = false; }
     if (shown && !wasShown) fill();
