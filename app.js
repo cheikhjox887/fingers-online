@@ -15932,23 +15932,43 @@ window.PG = (function () {
     if (q) { if (mine) mine.classList.add('hidden'); if (sec) sec.classList.add('hidden'); }
     else paint();
   }
+  // the account's list is the truth once there is an account; hearts saved on the phone
+  // before signing in move up the first time the account answers with nothing
+  function loadRemote() {
+    fetch('/api/favorites', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) { paint(); return; }
+        if (j.guest) { paint(); return; }
+        FAV.guest = false;
+        var server = j.games || [];
+        if (!server.length && FAV.list.length) {
+          Promise.all(FAV.list.map(function (g) {
+            return fetch('/api/favorites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: g, on: true }) })
+              .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+          })).then(function (rs) {
+            var last = rs.filter(Boolean).pop();
+            if (last && last.games) FAV.list = last.games;
+            saveLocal(); paint();
+          });
+          return;
+        }
+        FAV.list = server; saveLocal(); paint();
+      })
+      .catch(function () { paint(); });
+  }
   function boot() {
     loadLocal();
     if (el('gvSearch')) {
       el('gvSearch').addEventListener('input', filter);
       el('gvSearch').addEventListener('search', filter);
     }
-    fetch('/api/favorites', { headers: { 'cache-control': 'no-cache' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) {
-        if (j && !j.guest) { FAV.guest = false; FAV.list = j.games || []; saveLocal(); }
-        FAV.ready = true; paint();
-      })
-      .catch(function () { FAV.ready = true; paint(); });
+    loadRemote();
     paint();
-    // the grid is built the first time the tab is pressed, so paint again after that
+    // the grid is built the first time the tab is pressed, so paint again after that,
+    // and ask the account again: a player can sign in after the page has loaded
     var t = el('tabGames');
-    if (t) t.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(paint, 600); });
+    if (t) t.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(loadRemote, 300); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
