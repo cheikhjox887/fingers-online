@@ -428,3 +428,11 @@ body.dpopen #homeBar,body.pgopen #homeBar{visibility:hidden!important}
 body.pgopen .dh-tabs{display:none!important}
 .pg .pg-body{padding-bottom:58px!important}
 .dpage .dp-body{padding-bottom:58px!important}
+
+/* ---- the rules page: the game on the card, and every other game one tap away --- */
+.rl-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin:0 -2px;scrollbar-width:none}
+.rl-pick::-webkit-scrollbar{display:none}
+.rl-chip{flex:0 0 auto;padding:10px 14px;border-radius:999px;border:1px solid rgba(217,180,91,.26);
+  background:rgba(255,255,255,.04);color:#cfc7b6;font-family:inherit;font-weight:700;font-size:12.5px;
+  line-height:1;white-space:nowrap;cursor:pointer}
+.rl-chip.on{background:rgba(159,211,180,.20);border-color:rgba(159,211,180,.55);color:#eaf6ee}

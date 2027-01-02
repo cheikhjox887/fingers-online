@@ -14449,18 +14449,39 @@ window.PG = (function () {
     ]}
   };
   function rules(gameId) {
-    var r = RULES[gameId];
+    // opened from a tile with no game named, this page looked for the rules of an
+    // empty string and showed nothing. It opens on the game on the card instead, and
+    // every game's rules are one tap away from the strip at the top.
+    var gid = String(gameId || (window.GAME || 'nhie'));
+    var r = RULES[gid];
     if (!mount('rules', T('Rules', '\u0627\u0644\u0642\u0648\u0627\u0639\u062f'))) return;
     var ar = false;
     try { ar = (typeof LANG !== 'undefined' && LANG === 'ar'); } catch (e) {}
+    var pick = document.createElement('div');
+    pick.className = 'rl-pick';
+    Object.keys(RULES).forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rl-chip' + (k === gid ? ' on' : '');
+      var lbl = RULES[k].name;
+      try { if (typeof gameLabel === 'function') lbl = gameLabel(k) || lbl; } catch (e) {}
+      if (ar) { try { lbl = langLookup(lbl) || RULES[k].name; } catch (e) {} }
+      b.textContent = lbl;
+      b.onclick = function () { rules(k); };
+      pick.appendChild(b);
+    });
+    body.appendChild(pick);
     if (!r) {
-      body.innerHTML = '<div class="lb-empty">' + esc(T('The rules for this game are not written yet.', '\u0642\u0648\u0627\u0639\u062f \u0647\u0627\u0644\u0644\u0639\u0628\u0629 \u0644\u0633\u0651\u0627\u062a \u0645\u0627 \u0645\u0643\u062a\u0648\u0628\u0629.')) + '</div>';
+      var miss = document.createElement('div');
+      miss.className = 'lb-empty';
+      miss.textContent = T('The rules for this game are not written yet. Pick another game above.', '\u0642\u0648\u0627\u0639\u062f \u0647\u0627\u0644\u0644\u0639\u0628\u0629 \u0644\u0633\u0651\u0627\u062a \u0645\u0627 \u0645\u0643\u062a\u0648\u0628\u0629. \u0627\u062e\u062a\u0627\u0631 \u0644\u0639\u0628\u0629 \u062a\u0627\u0646\u064a\u0629 \u0645\u0646 \u0641\u0648\u0642.');
+      body.appendChild(miss);
       return;
     }
     var ico = '';
-    try { ico = (typeof ICON !== 'undefined' && ICON[gameId]) || ''; } catch (e) { ico = ''; }
+    try { ico = (typeof ICON !== 'undefined' && ICON[gid]) || ''; } catch (e) { ico = ''; }
     var label = r.name;
-    try { if (typeof gameLabel === 'function') label = gameLabel(gameId); } catch (e) {}
+    try { if (typeof gameLabel === 'function') label = gameLabel(gid) || r.name; } catch (e) {}
     var head = document.createElement('div');
     head.className = 'rl-top';
     head.innerHTML = '<span class="rl-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ico || '<path d="M6 4h9l3 3v13H6z"/>') + '</svg></span>' +
