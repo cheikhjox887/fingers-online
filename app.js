@@ -15761,3 +15761,194 @@ window.PG = (function () {
     wasShown = shown;
   }, 600);
 })();
+
+// the account sheet: the player's number, the level bar with its two ends and the fraction
+// under it, the photo control beside the face, and only the sign-in routes this build really has
+(function () {
+  function el(id) { return document.getElementById(id); }
+  function playerNo(id) {
+    var hex = String(id || '').replace(/-/g, '');
+    if (!hex) return '\u2014';
+    try {
+      var n = BigInt('0x' + hex);
+      var v = (n % 10000000000n).toString();
+      while (v.length < 10) v = '0' + v;
+      return v;
+    } catch (e) { return '\u2014'; }
+  }
+  function toast(m) {
+    try { if (typeof ccToast === 'function') { ccToast(m); return; } } catch (e) {}
+    var t = el('homeToast');
+    if (t) { t.textContent = m; t.classList.remove('hidden'); setTimeout(function () { t.classList.add('hidden'); }, 2200); }
+  }
+  function fillAcct() {
+    fetch('/api/tokens', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        var lv = Number(j.level || 0) + 1;
+        var pct = Math.max(0, Math.min(100, Number(j.levelPct) || 0));
+        var from = Number(j.levelFrom || 0), to = Number(j.levelTo || 100), xp = Number(j.xp || 0);
+        if (el('acFrom')) el('acFrom').textContent = String(lv);
+        if (el('acTo')) el('acTo').textContent = String(lv + 1);
+        if (el('mpXpBar')) el('mpXpBar').style.width = Math.max(2, pct) + '%';
+        if (el('acFrac')) el('acFrac').textContent = (xp - from) + ' / ' + (to - from) + ' XP';
+      }).catch(function () {});
+    fetch('/api/me', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var u = d && d.user;
+        if (el('mpNo')) el('mpNo').textContent = u ? playerNo(u.id) : '\u2014';
+        if (el('acWho')) {
+          el('acWho').textContent = u
+            ? (ccT('Signed in as ', '\u0645\u0633\u062c\u0651\u0644 \u0628\u0640 ') + (u.email || u.name || 'this phone'))
+            : ccT('Not signed in on this phone', '\u0645\u0634 \u0645\u0633\u062c\u0651\u0644 \u0639\u0644\u0649 \u0647\u0627\u0644\u062a\u064a\u0644\u0641\u0648\u0646');
+        }
+      }).catch(function () {});
+  }
+  var page = null, wasShown = false;
+  setInterval(function () {
+    if (!page) { page = el('mePage'); if (!page) return; }
+    var shown = false;
+    try { shown = !page.classList.contains('hidden') && page.getBoundingClientRect().height > 0; } catch (e) { shown = false; }
+    if (shown && !wasShown) fillAcct();
+    wasShown = shown;
+  }, 600);
+  function wire() {
+    if (el('acEmail')) el('acEmail').onclick = function () { try { window.dhOpenAuth(); } catch (e) {} };
+    if (el('acRecover')) el('acRecover').onclick = function () {
+      try { window.dhOpenAuth(); } catch (e) {}
+      setTimeout(function () { var b = el('apRecover'); if (b) b.click(); }, 220);
+    };
+    if (el('acSwitch')) el('acSwitch').onclick = function () {
+      fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+        .catch(function () {})
+        .then(function () { try { window.dhOpenAuth(); } catch (e) {} });
+    };
+    if (el('acName')) el('acName').onclick = function () {
+      var ni = el('mpNameIn');
+      if (ni) { try { ni.scrollIntoView({ block: 'center' }); ni.focus(); } catch (e) {} }
+      else { try { window.dhOpenAuth(); } catch (e) {} }
+    };
+    if (el('acPhoto')) el('acPhoto').onclick = function () {
+      var f = el('mpSelfie');
+      if (f) { try { f.scrollIntoView({ block: 'center' }); } catch (e) {} }
+    };
+    if (el('acNoCopy')) el('acNoCopy').onclick = function () {
+      var t = el('mpNo') ? String(el('mpNo').textContent || '').trim() : '';
+      if (!t || t === '\u2014') { toast(ccT('Sign in first and your number appears here.', '\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644 \u0648\u0628\u064a\u0637\u0644\u0639 \u0631\u0642\u0645\u0643 \u0647\u0648\u0646.')); return; }
+      try {
+        navigator.clipboard.writeText(t).then(function () { toast(ccT('Player number copied', '\u0646\u0633\u062e\u0646\u0627 \u0631\u0642\u0645\u0643')); },
+          function () { toast(t); });
+      } catch (e) { toast(t); }
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})();
+
+// the games screen: one search field, then the games this player saved, then all of them.
+// a heart is the only state on a row, and it stays saved on the account
+(function () {
+  var FAV = { list: [], guest: true, ready: false };
+  function el(id) { return document.getElementById(id); }
+  function loadLocal() {
+    try { FAV.list = JSON.parse(localStorage.getItem('fingers-favs') || '[]'); } catch (e) { FAV.list = []; }
+    if (!Array.isArray(FAV.list)) FAV.list = [];
+  }
+  function saveLocal() { try { localStorage.setItem('fingers-favs', JSON.stringify(FAV.list)); } catch (e) {} }
+  function has(g) { return FAV.list.indexOf(g) > -1; }
+  function label(g) {
+    var n = '';
+    try { n = (typeof gameLabel === 'function') ? gameLabel(g) : ''; } catch (e) { n = ''; }
+    return n || g;
+  }
+  function icon(g) {
+    try { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ((typeof ICON !== 'undefined' && ICON[g]) || '') + '</svg>'; } catch (e) { return ''; }
+  }
+  function toggle(g) {
+    var on = !has(g);
+    if (on) FAV.list.push(g); else FAV.list = FAV.list.filter(function (x) { return x !== g; });
+    saveLocal(); paint();
+    if (FAV.guest) return;
+    fetch('/api/favorites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: g, on: on }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.games) { FAV.list = j.games; saveLocal(); paint(); } })
+      .catch(function () {});
+  }
+  function paint() {
+    var grid = el('dhGvGrid');
+    if (grid) {
+      [].slice.call(grid.querySelectorAll('.dh-gcard')).forEach(function (c) {
+        var g = c.getAttribute('data-gv');
+        var h = c.querySelector('.dh-gheart');
+        if (!h) {
+          h = document.createElement('span');
+          h.className = 'dh-gheart';
+          h.setAttribute('role', 'button');
+          h.setAttribute('tabindex', '0');
+          h.setAttribute('aria-label', 'Save this game');
+          h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2 4.9 13.4a4.5 4.5 0 0 1 6.4-6.3l.7.7.7-.7a4.5 4.5 0 0 1 6.4 6.3z"/></svg>';
+          h.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(g); }, true);
+          h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(g); } }, true);
+          c.appendChild(h);
+        }
+        h.classList.toggle('on', has(g));
+        h.setAttribute('aria-pressed', has(g) ? 'true' : 'false');
+      });
+    }
+    var mine = el('gvMine'), sec = el('gvMySec');
+    if (mine && sec) {
+      var list = FAV.list.slice();
+      if (!list.length) { mine.innerHTML = ''; mine.classList.add('hidden'); sec.classList.add('hidden'); return; }
+      mine.classList.remove('hidden'); sec.classList.remove('hidden');
+      mine.innerHTML = '';
+      list.forEach(function (g) {
+        var row = document.createElement('div');
+        row.className = 'dh-gmine';
+        row.innerHTML = '<span class="dh-gmico">' + icon(g) + '</span><b>' + label(g) + '</b>' +
+          '<span class="dh-gmheart on" role="button" tabindex="0" aria-label="Remove from my games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2 4.9 13.4a4.5 4.5 0 0 1 6.4-6.3l.7.7.7-.7a4.5 4.5 0 0 1 6.4 6.3z"/></svg></span>';
+        row.querySelector('.dh-gmico').onclick = function () { open(g); };
+        row.querySelector('b').onclick = function () { open(g); };
+        row.querySelector('.dh-gmheart').onclick = function (e) { e.stopPropagation(); toggle(g); };
+        mine.appendChild(row);
+      });
+    }
+  }
+  function open(g) {
+    var c = document.querySelector('#dhGvGrid .dh-gcard[data-gv="' + g + '"]');
+    if (c) { c.click(); return; }
+  }
+  function filter() {
+    var q = el('gvSearch') ? String(el('gvSearch').value || '').trim().toLowerCase() : '';
+    var grid = el('dhGvGrid');
+    if (grid) {
+      [].slice.call(grid.querySelectorAll('.dh-gcard')).forEach(function (c) {
+        var g = c.getAttribute('data-gv');
+        var nm = (label(g) + ' ' + g).toLowerCase();
+        c.classList.toggle('hidden', !!q && nm.indexOf(q) === -1);
+      });
+    }
+    var mine = el('gvMine'), sec = el('gvMySec');
+    if (q) { if (mine) mine.classList.add('hidden'); if (sec) sec.classList.add('hidden'); }
+    else paint();
+  }
+  function boot() {
+    loadLocal();
+    if (el('gvSearch')) {
+      el('gvSearch').addEventListener('input', filter);
+      el('gvSearch').addEventListener('search', filter);
+    }
+    fetch('/api/favorites', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && !j.guest) { FAV.guest = false; FAV.list = j.games || []; saveLocal(); }
+        FAV.ready = true; paint();
+      })
+      .catch(function () { FAV.ready = true; paint(); });
+    paint();
+    // the grid is built the first time the tab is pressed, so paint again after that
+    var t = el('tabGames');
+    if (t) t.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(paint, 600); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

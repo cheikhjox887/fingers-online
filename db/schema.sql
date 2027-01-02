@@ -121,3 +121,10 @@ create index if not exists user_items_user on user_items(user_id);
 
 -- added: the country a player says they are in, and the recovery code a player keeps
 alter table users add column if not exists country text not null default '';
+
+create table if not exists game_favorites (
+  user_id     uuid not null references users(id) on delete cascade,
+  game        text not null,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, game)
+);

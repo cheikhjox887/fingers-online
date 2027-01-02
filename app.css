@@ -4019,3 +4019,44 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 
 /* a bet arrow with nowhere to go says so */
 .dh-pr-arrow.off{opacity:.35}
+
+/* ---- the account sheet, in the shape of the reference ---- */
+.ac-top{display:flex;align-items:flex-start;gap:12px;margin:2px 0 12px}
+.ac-top .dp-face{flex:0 0 62px;width:62px;height:62px;border-radius:50%;overflow:hidden}
+.ac-id{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px}
+.ac-line{display:flex;align-items:center;gap:8px;min-width:0}
+.ac-line b{font-size:15px;color:#F3ECDD;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-meta{font-style:normal;font-size:11.5px;color:#8fa294}
+.ac-no span{font-size:11.5px;color:#8fa294}
+.ac-no b{font-size:12.5px;letter-spacing:.04em;color:#d8e2d6;font-weight:700}
+.ac-chip{height:26px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#cfd6cc;font-weight:700;font-size:11.5px;flex:0 0 auto}
+.ac-photo{align-self:flex-start}
+.ac-lvl{display:flex;align-items:center;gap:9px;margin:2px 0 4px}
+.ac-lvl span{font-size:12px;font-weight:800;color:#9fd3b4}
+.ac-bar{flex:1 1 auto;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;display:block}
+.ac-bar u{display:block;height:100%;background:#9fd3b4;border-radius:99px;transition:width .3s}
+.ac-frac{margin:0 0 14px;font-size:11.5px;color:#8fa294;text-align:center}
+.ac-row{display:block;width:100%;height:44px;margin:0 0 8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#F3ECDD;font-weight:800;font-size:13.5px}
+.ac-email{background:#2f7d46;border-color:#2f7d46}
+.ac-who{font-size:11.5px;color:#8fa294;text-align:center;margin:2px 0 6px}
+.ac-link{display:block;width:100%;height:34px;border:0;background:transparent;color:#9fd3b4;font-weight:700;font-size:12.5px;text-decoration:underline;margin-bottom:14px}
+
+/* ---- the games screen: search, my games, all games ---- */
+.dh-gv-search{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:0 12px;height:42px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.dh-gv-search svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:#8fa294;stroke-width:1.8;stroke-linecap:round}
+.dh-gv-search input{flex:1 1 auto;min-width:0;height:100%;border:0;background:transparent;color:#F3ECDD;font-size:13.5px;outline:none}
+.dh-gv-search input::placeholder{color:#7f9187}
+.dh-gv-sec{display:flex;align-items:baseline;gap:8px;margin:6px 0 8px}
+.dh-gv-sec b{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:#c9a961}
+.dh-gv-sec span{font-size:11.5px;color:#8fa294}
+.dh-gv-mine{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.dh-gmine{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px;border-radius:12px;background:rgba(23,53,42,.92);border:1px solid rgba(255,255,255,.08)}
+.dh-gmine b{flex:1 1 auto;font-size:13.5px;color:#F3ECDD;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh-gmico{flex:0 0 26px;width:26px;height:26px}
+.dh-gmico svg{width:26px;height:26px;fill:none;stroke:#c9a961;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dh-gmheart,.dh-gheart{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;cursor:pointer}
+.dh-gmheart svg,.dh-gheart svg{width:20px;height:20px;fill:none;stroke:#9fb0a4;stroke-width:1.8;stroke-linejoin:round}
+.dh-gmheart.on svg,.dh-gheart.on svg{fill:#e0574f;stroke:#e0574f}
+.dh-gcard{position:relative}
+.dh-gheart{position:absolute;top:6px;right:6px;z-index:3;border-radius:50%;background:rgba(6,14,11,.62);border:1px solid rgba(255,255,255,.18)}
+.dh-gheart svg{width:15px;height:15px}

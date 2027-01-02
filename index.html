@@ -238,6 +238,10 @@
     </div>
     <div class="dh-gv hidden" id="dhGamesView">
       <div class="dh-gv-h"><b>Games</b><span id="dhGvNote"></span></div>
+      <div class="dh-gv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.6 15.6 20 20"/></svg><input id="gvSearch" type="search" placeholder="Search games" autocomplete="off" spellcheck="false" aria-label="Search games"></div>
+      <div class="dh-gv-sec hidden" id="gvMySec"><b>My games</b><span id="gvMyNote"></span></div>
+      <div class="dh-gv-mine hidden" id="gvMine"></div>
+      <div class="dh-gv-sec" id="gvAllSec"><b>All games</b></div>
       <div class="dh-gv-grid" id="dhGvGrid"></div>
     </div>
     <div id="homeToast" class="hidden"></div>
@@ -1367,9 +1371,22 @@
   <div class="dp-h"><button class="dp-back" id="mpBack" type="button" aria-label="Back">‹</button><b>You</b></div>
   <div class="dp-body">
     <div class="dp-me">
-      <div class="dp-me-top"><div class="dp-face" id="mpFace"></div><div class="dp-me-txt"><b id="mpName">—</b><i id="mpMeta">your account</i></div></div>
-      <label class="dp-l">Account</label>
-      <div class="dp-row"><div class="dp-val" id="mpAcct">Sign in, create an account, or use a recovery code</div><button class="dp-go sm g2" id="mpAcctBtn" type="button">Open</button></div>
+      <div class="ac-top">
+        <div class="dp-face" id="mpFace"></div>
+        <div class="ac-id">
+          <div class="ac-line"><b id="mpName">—</b><button class="ac-chip" id="acName" type="button">Change</button></div>
+          <i class="ac-meta" id="mpMeta">your account</i>
+          <div class="ac-line ac-no"><span>Player number</span><b id="mpNo">—</b><button class="ac-chip" id="acNoCopy" type="button">Copy</button></div>
+        </div>
+        <button class="ac-chip ac-photo" id="acPhoto" type="button">Change photo</button>
+      </div>
+      <div class="ac-lvl"><span id="acFrom">0</span><i class="ac-bar"><u id="mpXpBar"></u></i><span id="acTo">100</span></div>
+      <p class="ac-frac" id="acFrac">0 / 100</p>
+      <label class="dp-l">Accounts</label>
+      <button class="ac-row ac-email" id="acEmail" type="button">Email</button>
+      <button class="ac-row" id="acRecover" type="button">Recovery code</button>
+      <div class="ac-who" id="acWho">Not signed in on this phone</div>
+      <button class="ac-link" id="acSwitch" type="button">Use another account</button>
       <label class="dp-l">Name</label>
       <div class="dp-row"><div class="dp-val" id="mpNameRow">—</div></div>
       <label class="dp-l">Your face</label>

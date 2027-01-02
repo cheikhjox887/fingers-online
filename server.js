@@ -6477,6 +6477,32 @@ setInterval(function () {
       return json(res, 200, { ok: true, user: { id: u.id, email: u.email, name: u.display_name, avatar: u.avatar, photo: u.photo, dob: u.dob, country: u.country || '' }, xp: xpProgress(u.xp || 0), wins: wins.rows[0], cards: cards.rows[0].n });
     })();
   }
+  // the games a player saved with a heart, kept on the account
+  if (p === '/api/favorites' && req.method === 'GET') {
+    const pool = dbPool();
+    if (!pool) return json(res, 200, { games: [], guest: true });
+    return (async function () {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 200, { games: [], guest: true });
+      const r = await pool.query('select game from game_favorites where user_id = $1 order by created_at', [u.id]);
+      return json(res, 200, { games: r.rows.map(function (x) { return x.game; }), guest: false });
+    })();
+  }
+  if (p === '/api/favorites' && req.method === 'POST') {
+    const pool = dbPool();
+    if (!pool) return json(res, 503, { error: 'accounts are being set up' });
+    return readBody(req, async function (b) {
+      const u = await userFromToken(pool, (cookieOf(req) || tokenFrom(req)));
+      if (!u) return json(res, 401, { error: 'not signed in' });
+      const game = String(b.game || '').toLowerCase();
+      if (!ECONOMY[game] && game !== 'ccp') return json(res, 400, { error: 'unknown game' });
+      if (b.on) await pool.query('insert into game_favorites (user_id, game) values ($1,$2) on conflict do nothing', [u.id, game]);
+      else await pool.query('delete from game_favorites where user_id = $1 and game = $2', [u.id, game]);
+      const r = await pool.query('select game from game_favorites where user_id = $1 order by created_at', [u.id]);
+      return json(res, 200, { ok: true, games: r.rows.map(function (x) { return x.game; }) });
+    });
+  }
+
   if (p === '/api/tokens' && req.method === 'GET') {
     const pool = dbPool();
     if (!pool) return json(res, 503, { error: 'accounts are being set up' });
