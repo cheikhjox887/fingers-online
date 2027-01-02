@@ -14988,13 +14988,13 @@ window.PG = (function () {
     try { nm = (typeof gameLabel === 'function') ? gameLabel(gameKey()) : ''; } catch (e) { nm = ''; }
     var rw = row();
     var xp = rw.xpNow;
-    var dbl = rw.mult > 1 ? ccT(' Double XP weekend: ' + xp + ' instead of ' + rw.xp + '.', ' \u062f\u0628\u0644 \u0627\u0644\u062e\u0628\u0631\u0629: ' + xp + ' \u0628\u062f\u0644 ' + rw.xp + '.') : '';
+    var dbl = rw.mult > 1 ? ccT(' this weekend, double the usual ' + rw.xp, ' \u0647\u0627\u0644\u0623\u0633\u0628\u0648\u0639\u060c \u0636\u0639\u0641 \u0627\u0644\u0640' + rw.xp + ' \u0627\u0644\u0639\u0627\u062f\u064a\u0629') : '';
     if (!hasBet()) {
       n.textContent = ccT((nm || 'This game') + ' is played together, so there is no bet on it. Finishing it is worth ' + xp + ' XP.',
         '\u0647\u0627\u0644\u0644\u0639\u0628\u0629 \u0645\u0639 \u0628\u0639\u0636\u060c \u0641\u0645\u0627 \u0641\u064a \u0631\u0647\u0627\u0646. \u0627\u0644\u0641\u0648\u0632 \u0628\u0647\u0627 ' + xp + ' \u0646\u0642\u0637\u0629.');
       return;
     }
-    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A win in ' + (nm || 'this game') + ' is worth ' + xp + ' XP.' + dbl + ' Nothing here is bought with money.',
+    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A win in ' + (nm || 'this game') + ' is worth ' + xp + ' XP' + dbl + '. Nothing here is bought with money.',
       '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '\u060c \u0648\u0627\u0644\u0641\u0648\u0632 ' + xp + ' \u0646\u0642\u0637\u0629.' + dbl + ' \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
   }
   var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext'), info = document.getElementById('dhPrInfo');
