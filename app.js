@@ -14619,7 +14619,7 @@ window.PG = (function () {
     [['new', T('New', 'جديدة')], ['live', T('In progress', 'جارية')], ['done', T('Finished', 'انتهت')]].forEach(function (t) {
       var bt = document.createElement('button');
       bt.type = 'button'; bt.setAttribute('role', 'tab'); bt.setAttribute('data-tab', t[0]); bt.textContent = t[1];
-      bt.onclick = function () { tab = t[0]; paint(); };
+      bt.onclick = function () { tab = t[0]; load(); };
       seg.appendChild(bt);
     });
     body.appendChild(seg);
@@ -14632,6 +14632,7 @@ window.PG = (function () {
     body.appendChild(empty);
 
     function emptyLine() {
+      if (bet) return T('Nothing with a ' + bet + ' bet right now.', 'ما في ولا مسابقة برهان ' + bet + ' هلّق.');
       if (tab === 'live') return T('Nothing is being played right now.', 'ما في شي عم ينلعب هلّق.');
       if (tab === 'done') return T('No competition has finished yet.', 'ما خلصت ولا مسابقة بعد.');
       return T('Join a competition!', 'شارك بمسابقة!');
@@ -14662,8 +14663,11 @@ window.PG = (function () {
       if (tab !== 'done') {
         el2.onclick = function () {
           close();
-          var cf = document.getElementById('code'); if (cf) cf.value = r.code;
-          var jb = document.getElementById('joinBtn'); if (jb) jb.click();
+          try { if (window.dhOpenJoin) window.dhOpenJoin(); } catch (e) {}
+          var ji = document.getElementById('jpCode'); if (ji) ji.value = r.code;
+          var jb = document.getElementById('jpGo');
+          if (jb) jb.click();
+          else { var lb = document.getElementById('joinBtn'); var cf = document.getElementById('code'); if (cf) cf.value = r.code; if (lb) lb.click(); }
         };
       }
       return el2;
