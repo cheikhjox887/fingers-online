@@ -15262,3 +15262,32 @@ window.PG = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* the credit follows the place onto every page that shows it: one small line at the
+   foot of the screen, on a scrim of its own, so a licensed photograph is never shown
+   on a screen that does not name its author */
+(function () {
+  function boot() {
+    var el = document.getElementById('fgCredit');
+    if (!el) return;
+    var box = document.createElement('div');
+    box.id = 'fgCreditFloat';
+    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:8000;pointer-events:none;padding:6px 12px calc(6px + env(safe-area-inset-bottom));' +
+      'background:linear-gradient(180deg,rgba(4,10,8,0) 0%,rgba(4,10,8,.82) 55%,rgba(4,10,8,.92) 100%);' +
+      'font:400 8.5px/1.35 Rubik,system-ui,sans-serif;color:rgba(237,230,214,.6);text-align:center;display:none';
+    document.body.appendChild(box);
+    function sync() {
+      var p = window.FG_PLACE;
+      if (!p) return;
+      var sa = p.sa ? ' Cropped and graded, shared under the same licence as the source.' : '';
+      box.textContent = p.credit + sa;
+      var home = document.body.classList.contains('gameroom') || document.body.classList.contains('inroom') ||
+        document.querySelector('.dpage:not(.hidden), .pg:not(.hidden)');
+      box.style.display = home ? 'block' : 'none';
+    }
+    window.FGCreditSync = sync;
+    setInterval(sync, 1200);
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

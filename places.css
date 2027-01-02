@@ -271,3 +271,43 @@ body[data-place] #fgScene::after{
 
 /* no band on any page: the place is the page itself, or it is not shown */
 .dp-band{display:none!important}
+
+/* ---- the place is the page, everywhere --------------------------------------
+   One fixed plate sits behind the whole app. Every surface above it is now a
+   translucent scrim rather than an opaque slab, so the photograph shows through on
+   the home, the lists, the sheets, the boards and the tables, and the scrim does the
+   reading: dark at the top under the header, dark at the bottom under the bar, and
+   darkest where a dense card sits. One image per page, the same file the home
+   already loads, so nothing new is fetched per card. */
+body.inroom #fgScene,body.gameroom #fgScene,body.watchroom #fgScene{display:block!important}
+
+/* the app's own sheets and pages: translucent, with a vertical scrim */
+.dpage{
+  background:linear-gradient(180deg,
+    rgba(5,12,10,.97) 0%,
+    rgba(5,12,10,.90) 12%,
+    rgba(5,12,10,.80) 34%,
+    rgba(5,12,10,.82) 66%,
+    rgba(5,12,10,.93) 88%,
+    rgba(5,12,10,.97) 100%)!important;
+}
+.dpage .dp-h{background:rgba(6,14,11,.55)!important;backdrop-filter:blur(6px)}
+.pg{
+  background:linear-gradient(180deg,
+    rgba(5,12,10,.97) 0%,
+    rgba(5,12,10,.90) 12%,
+    rgba(5,12,10,.80) 34%,
+    rgba(5,12,10,.82) 66%,
+    rgba(5,12,10,.93) 88%,
+    rgba(5,12,10,.97) 100%)!important;
+}
+.pg .pg-top{background:rgba(6,14,11,.5)!important;backdrop-filter:blur(6px)}
+/* a card keeps its own surface so its text never sits on the photograph */
+.dp-me,.dh-card,.lb-row,.st-item,.fr-row,.tp-row{background-color:rgba(12,24,19,.86)!important}
+
+/* the table is the subject: a heavier scrim, no busy detail behind the cards */
+body.gameroom #ccStage,body.inroom #ccStage{
+  background-color:rgba(7,10,14,.90)!important;
+  background-image:linear-gradient(180deg,rgba(6,10,12,.92) 0%,rgba(6,10,12,.86) 55%,rgba(6,10,12,.94) 100%)!important;
+}
+body.gameroom #ccStage .lc,body.inroom #ccStage .lc{box-shadow:0 6px 18px rgba(0,0,0,.55)}
