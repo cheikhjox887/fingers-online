@@ -4012,3 +4012,7 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 .cx-empty b{font-size:14.5px;color:#F3ECDD;font-weight:800}
 .cx-go{height:43px;padding:0 24px;border-radius:12px;border:0;background:#2f8f4e;color:#F3ECDD;font-weight:800;font-size:13.5px}
 .cx-note{padding:28px 8px;text-align:center;color:#8fa294;font-size:13px}
+
+/* the You page reads the level the server computes, and shows it as a bar */
+.mp-xp{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 4px}
+.mp-xp i{display:block;height:100%;background:#9fd3b4;border-radius:99px;transition:width .3s}

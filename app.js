@@ -15671,3 +15671,27 @@ window.PG = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+// the You page shows the level the server works out from the xp total, the same number the strip shows
+(function () {
+  var page = document.getElementById('mePage');
+  if (!page) return;
+  function fill() {
+    fetch('/api/tokens', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        var lv = Number(j.level || 0) + 1;
+        var pct = Math.max(0, Math.min(100, Number(j.levelPct) || 0));
+        var t = document.getElementById('mpLevel');
+        if (t) t.textContent = ccT('Level ', '\u0645\u0633\u062a\u0648\u0649 ') + lv + ' \u00b7 ' + pct + '% \u00b7 ' + (Number(j.xp) || 0) + ' XP';
+        var b = document.getElementById('mpXpBar');
+        if (b) b.style.width = Math.max(2, pct) + '%';
+      }).catch(function () {});
+  }
+  try {
+    var obs = new MutationObserver(function () { if (!page.classList.contains('hidden')) fill(); });
+    obs.observe(page, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+  fill();
+})();

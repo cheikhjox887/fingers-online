@@ -2256,7 +2256,8 @@ async function userFromToken(pool, tok) {
 // ---- tokens: earned by playing, spent on gifts. One ledger row per movement.
 const TOKEN_RULES = { finish: 5, win: 15 };
 // xp is a record of play. It is never bought and never turns into tokens.
-const XP_RULES = { finish: 10, win: 15, newOpponent: 5 };
+// xp is earned by winning and by nothing else: a win is 40, a loss is 0
+const XP_RULES = { win: 40, finish: 0, newOpponent: 0 };
 // level 1 at 100, level 2 at 250, level 3 at 450, then each step needs 50 more than the last
 const XP_LEVELS = (function () {
   var t = [100, 250, 450], step = 200;
@@ -2294,6 +2295,13 @@ function payGame(room, winnerId, game, code) {
   const pool = dbPool();
   if (!pool) return;
   const stake = (Number(room.stake) === 20) ? 20 : (Number(room.stake) === 5 ? 5 : 0);
+  // a win is worth xp whether or not there is a bet on the table; a loss is worth none,
+  // so a friendly room still levels the player who wins it
+  const champ = (room.players || []).find(function (p) { return p && p.id === winnerId && p.userId; });
+  if (champ) {
+    const others = (room.players || []).filter(function (p) { return p && p.userId && p.userId !== champ.userId; }).map(function (p) { return p.userId; });
+    awardXp(pool, champ.userId, true, others, game, code).catch(function () {});
+  }
   if (!stake) return;
   const seen = [];
   (room.players || []).forEach(function (pl) {
@@ -2309,12 +2317,6 @@ function payGame(room, winnerId, game, code) {
       return null;
     }).catch(function () {});
   });
-  // xp rides along on the same finish, once per game
-  seen.forEach(function (uid) {
-    const won = (room.players || []).some(function (p) { return p && p.userId === uid && p.id === winnerId; });
-    const others = seen.filter(function (x) { return x !== uid; });
-    awardXp(pool, uid, won, others, game, code).catch(function () {});
-  });
 }
 // xp lands next to the tokens, in its own ledger: finish, win, and a first meeting with an opponent
 async function awardXp(pool, userId, won, opponents, game, code) {
@@ -2326,11 +2328,12 @@ async function awardXp(pool, userId, won, opponents, game, code) {
       const r = await c.query('insert into xp_ledger (user_id, delta, reason, game, ref) values ($1,$2,$3,$4,$5) on conflict (user_id, ref, reason) do nothing returning delta', [userId, delta, reason, game || null, code || null]);
       if (r.rows.length) total += delta;
     };
-    await give(XP_RULES.finish, 'finish');
-    if (won) await give(XP_RULES.win, 'win');
+    // losing earns nothing: no xp row is written for anyone but the winner
+    if (!won) { await c.query('commit'); return; }
+    await give(XP_RULES.win, 'win');
     for (const o of opponents) {
       const n = await c.query('insert into played_pairs (user_id, opponent_id, first_ref) values ($1,$2,$3) on conflict do nothing returning user_id', [userId, o, code || null]);
-      if (n.rows.length) await give(XP_RULES.newOpponent, 'new-opponent');
+      if (n.rows.length) { /* a first meeting is recorded, and carries no xp of its own */ }
     }
     if (total > 0) await c.query('update users set xp = xp + $1 where id = $2', [total, userId]);
     await c.query('commit');
