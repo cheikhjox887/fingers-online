@@ -15270,6 +15270,17 @@ window.PG = (function () {
     if (chip) chip.onclick = function (e) {
       if (e) e.preventDefault();
       openPage('mePage');
+      // the page must never open with an empty face: draw the same character the
+      // seats use until the account answers with its own
+      var mf = document.getElementById('mpFace');
+      if (mf && !String(mf.innerHTML).trim()) {
+        try {
+          mf.innerHTML = avatarImg({
+            id: (typeof S !== 'undefined' && S && S.playerId) || 'me',
+            name: (document.getElementById('dhName') || {}).textContent || 'You'
+          });
+        } catch (err) {}
+      }
       // the page reads a name from the phone, and a player who signed in with a
       // recovery code never had one written there: ask the account and write it
       fetch('/api/me', { headers: { 'cache-control': 'no-cache' } })
@@ -15284,6 +15295,11 @@ window.PG = (function () {
           if (dm) dm.textContent = u.email ? u.email : 'signed in';
           var mn = document.getElementById('mpName'); if (mn) mn.textContent = u.name;
           var mr = document.getElementById('mpNameRow'); if (mr) mr.textContent = u.name;
+          if (mf) {
+            try {
+              mf.innerHTML = avatarImg({ id: u.id, name: u.name, avatar: u.avatar || '', photo: u.photo || '' });
+            } catch (err) {}
+          }
         })
         .catch(function () {});
     };

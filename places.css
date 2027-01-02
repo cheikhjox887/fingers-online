@@ -422,3 +422,9 @@ body:not(.inroom) #joinView{padding-bottom:calc(136px + env(safe-area-inset-bott
    and only the place, one continuous picture, stays behind the page. */
 body.dpopen #joinView,body.pgopen #joinView,
 body.dpopen #homeBar,body.pgopen #homeBar{visibility:hidden!important}
+
+/* a page opened over the app hides the bar, and its content clears the credit
+   line, so a shelf label can never sit under the photo credit at the foot */
+body.pgopen .dh-tabs{display:none!important}
+.pg .pg-body{padding-bottom:58px!important}
+.dpage .dp-body{padding-bottom:58px!important}
