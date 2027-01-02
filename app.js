@@ -15913,7 +15913,10 @@ window.PG = (function () {
     return n || g;
   }
   function icon(g) {
-    try { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ((typeof ICON !== 'undefined' && ICON[g]) || '') + '</svg>'; } catch (e) { return ''; }
+    var path = '';
+    try { path = (typeof ICON !== 'undefined' && ICON[g]) || ''; } catch (e) { path = ''; }
+    if (!path) path = '<circle cx="12" cy="12" r="7.4"/>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
   }
   function toggle(g) {
     var on = !has(g);
