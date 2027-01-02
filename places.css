@@ -392,3 +392,27 @@ body:not(.gameroom):not(.inroom) #fgScene::after{
   #pgHost .pg-body{padding-left:18px!important;padding-right:18px!important}
   .dpage{left:50%!important;right:auto!important;width:560px!important;max-width:560px!important;transform:translateX(-50%)!important}
 }
+
+/* ---- one continuous place behind the column --------------------------------
+   The column carried its own copy of the plate, so on a wide screen the middle
+   was a second exposure with a hard edge against the sides. The photo and its
+   scrim now belong to the page: the column is transparent and the single plate
+   runs edge to edge, so the place is one picture with the app sitting on it. */
+@media (min-width:900px){
+  .dpage,#pgHost{background:transparent!important;background-image:none!important;box-shadow:none!important}
+  .dpage .dp-h,#pgHost .pg-top{background:rgba(6,14,11,.38)!important;backdrop-filter:blur(10px)!important;border-radius:14px 14px 0 0!important}
+  .dpage .dp-me,#pgHost .st-item,#pgHost .lb-row,#pgHost .cl-card,#pgHost .st-sec,#pgHost .st-row{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+/* the scrim that makes a dense page readable is the page's, across the full width */
+body.dpopen:not(.inroom):not(.gameroom) #fgScene::after,
+body.pgopen:not(.inroom):not(.gameroom) #fgScene::after{
+  background:linear-gradient(180deg,
+    rgba(4,10,8,.90) 0%,
+    rgba(4,10,8,.80) 18%,
+    rgba(4,10,8,.74) 40%,
+    rgba(4,10,8,.74) 62%,
+    rgba(4,10,8,.84) 82%,
+    rgba(4,10,8,.92) 100%)!important;
+}
+/* the last row of the home clears the bar when the page is scrolled to the end */
+body:not(.inroom) #joinView{padding-bottom:calc(136px + env(safe-area-inset-bottom))!important}
