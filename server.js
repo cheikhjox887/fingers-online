@@ -2035,6 +2035,10 @@ loadClosed();
 
 // a staked public room that closes leaves a record, so the Finished tab has something real to show
 var compLog = [];
+var COMP_STORE = path.join(DATA_DIR, 'competitions.json');
+try { compLog = JSON.parse(fs.readFileSync(COMP_STORE, 'utf8')) || []; } catch (e) { compLog = []; }
+if (!Array.isArray(compLog)) compLog = [];
+function saveComps() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(COMP_STORE, JSON.stringify(compLog.slice(-40))); } catch (e) {} }
 function noteComp(room) {
   try {
     if (!room || !room.public) return;
@@ -2043,6 +2047,7 @@ function noteComp(room) {
     if (!stake) return;
     compLog.push({ code: room.code, name: room.name || 'Competition', game: room.game || 'nhie', stake: stake, players: (room.players || []).length, started: !!room.started, endedAt: Date.now() });
     if (compLog.length > 40) compLog.splice(0, compLog.length - 40);
+    saveComps();
   } catch (e) {}
 }
 function loadRooms() {
