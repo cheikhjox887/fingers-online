@@ -516,3 +516,14 @@ body.pgopen .dh-tabs{display:none!important}
 .lb-pod-c.p1 .lb-av{width:62px;height:62px}
 .lb-pod-c.p2{order:1}
 .lb-pod-c.p3{order:3}
+
+/* the bet panel with a trophy and an (i): the numbers keep the middle and never
+   get squeezed into a sliver, and the sentence keeps the whole last line */
+.dh-prize{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important;padding:12px 14px!important}
+.dh-prize .dh-pr-arrow{flex:0 0 auto!important}
+.dh-pr-trophy{flex:0 0 auto!important}
+.dh-prize .dh-pr-mid{flex:1 1 150px!important;min-width:132px!important;display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:center!important;gap:4px 10px!important}
+.dh-prize .dh-pr-mid b{width:100%!important;font-size:13px!important;text-align:center}
+.dh-pr-info{flex:0 0 auto!important}
+.dh-prize .dh-pr-note{flex:1 0 100%!important;order:9;margin:6px 0 0!important;text-align:left}
