@@ -527,3 +527,15 @@ body.pgopen .dh-tabs{display:none!important}
 .dh-prize .dh-pr-mid b{width:100%!important;font-size:13px!important;text-align:center}
 .dh-pr-info{flex:0 0 auto!important}
 .dh-prize .dh-pr-note{flex:1 0 100%!important;order:9;margin:6px 0 0!important;text-align:left}
+
+/* the bet panel is a grid: arrow, trophy, the numbers, arrow, info, and the
+   sentence underneath on its own row. Nothing can be squeezed or clipped. */
+.dh-prize{display:grid!important;grid-template-columns:32px 32px minmax(0,1fr) 32px 22px!important;
+  align-items:center!important;gap:8px!important;padding:12px 12px!important}
+.dh-prize .dh-pr-arrow{width:32px!important;height:32px!important}
+.dh-pr-trophy{width:32px!important;height:32px!important}
+.dh-prize .dh-pr-mid{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
+  align-items:center!important;gap:2px 8px!important;min-width:0!important;flex:none!important}
+.dh-prize .dh-pr-mid b{width:100%!important;font-size:12.5px!important;text-align:center}
+.dh-prize .dh-pr-coins,.dh-prize .dh-pr-lose{font-size:13px}
+.dh-prize .dh-pr-note{grid-column:1 / -1!important;margin:4px 0 0!important;text-align:left}
