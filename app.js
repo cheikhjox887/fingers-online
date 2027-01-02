@@ -15756,7 +15756,7 @@ window.PG = (function () {
   var wasShown = false;
   setInterval(function () {
     var shown = false;
-    try { shown = !page.classList.contains('hidden') && page.offsetParent !== null; } catch (e) { shown = false; }
+    try { shown = !page.classList.contains('hidden') && page.getBoundingClientRect().height > 0; } catch (e) { shown = false; }
     if (shown && !wasShown) fill();
     wasShown = shown;
   }, 600);
