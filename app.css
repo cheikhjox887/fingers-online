@@ -4093,3 +4093,11 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
    that, so the games list ran off the right of a 390 phone. Pin the column to the phone. */
 .wrap{width:100%!important;max-width:100%!important}
 #joinView{width:auto!important;max-width:100%!important}
+
+/* Shortcut row shares the phone width: five shortcuts at a fixed 70px plus 16px gaps came to 414
+   inside a 354 column, so the row hung off both edges of a 390 phone. */
+@media (max-width:430px){
+  #dhShort{gap:6px!important}
+  #dhSLive,#dhSHigh,#dhSTop,#dhSInvite,#dhSEvents,#dhSRecap,#dhSCount{flex:1 1 0!important;min-width:0!important;max-width:100%!important}
+  #dhShort span{font-size:10px!important;line-height:1.15!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+}
