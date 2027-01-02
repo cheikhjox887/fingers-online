@@ -416,3 +416,9 @@ body.pgopen:not(.inroom):not(.gameroom) #fgScene::after{
 }
 /* the last row of the home clears the bar when the page is scrolled to the end */
 body:not(.inroom) #joinView{padding-bottom:calc(136px + env(safe-area-inset-bottom))!important}
+
+/* a page open over the home: the home is not painted behind it. With the column
+   transparent the old page showed through as ghost text, so the home steps aside
+   and only the place, one continuous picture, stays behind the page. */
+body.dpopen #joinView,body.pgopen #joinView,
+body.dpopen #homeBar,body.pgopen #homeBar{visibility:hidden!important}
