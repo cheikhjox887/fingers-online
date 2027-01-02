@@ -436,3 +436,19 @@ body.pgopen .dh-tabs{display:none!important}
   background:rgba(255,255,255,.04);color:#cfc7b6;font-family:inherit;font-weight:700;font-size:12.5px;
   line-height:1;white-space:nowrap;cursor:pointer}
 .rl-chip.on{background:rgba(159,211,180,.20);border-color:rgba(159,211,180,.55);color:#eaf6ee}
+
+/* ---- the bet on the card: both stakes, both sides, before Play is pressed ------ */
+.dh-pr-stakes{display:flex;gap:8px;width:100%}
+.dh-stake{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px;
+  border-radius:14px;border:1px solid rgba(217,180,91,.24);background:rgba(255,255,255,.035);
+  color:#cfc7b6;font-family:inherit;cursor:pointer}
+.dh-stake b{font-size:13.5px;font-weight:800;color:#e9dfc6}
+.dh-stake i{font-style:normal;font-size:10.5px;letter-spacing:.01em;color:#9fae9f;font-variant-numeric:tabular-nums}
+.dh-stake.on{background:rgba(159,211,180,.16);border-color:rgba(159,211,180,.55)}
+.dh-stake.on b{color:#eaf6ee}
+.dh-stake.on i{color:#b9d8c3}
+.dh-pr-line{width:100%;margin:8px 0 0;font-size:10.5px;line-height:1.45;color:#93a89c;text-align:center}
+/* the room header says what is at play */
+#ccStake{font-size:10.5px;font-weight:700;color:#e6c982;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* two tiles left in the row: rules and the leaderboard */
+.dh-more .dh-tile{flex:1 1 0}

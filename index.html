@@ -176,17 +176,12 @@
         <button class="dh-btn p" id="dhQuick" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 3 6 13.2h4.6L9.8 21l7.6-10.4h-4.7z"/></svg><span>Play</span></button>
         <button class="dh-btn g" id="dhJoin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h4"/></svg><span>Join</span></button>
       </div>
-    <div class="dh-prize" id="dhPrize" role="group" aria-label="What this game pays">
-      <button class="dh-pr-arrow" id="dhPrPrev" type="button" aria-label="Previous prize">‹</button>
-      <div class="dh-pr-mid">
-        <b id="dhPrTitle">For a win</b>
-        <span class="dh-pr-coins"><i class="c k"></i><em id="dhPrCoins">20</em></span>
-        <span class="dh-pr-stars" id="dhPrStars" aria-label="three stars">★★★</span>
-        <i class="dh-pr-fee" id="dhPrFee">Entry fee: free</i>
+    <div class="dh-prize" id="dhPrize" role="group" aria-label="The bet: what you win and what you lose">
+      <div class="dh-pr-stakes">
+        <button class="dh-stake" id="dhStake5" type="button" aria-pressed="false"><b>Bet 5</b><i>win +5 · lose −5</i></button>
+        <button class="dh-stake on" id="dhStake20" type="button" aria-pressed="true"><b>Bet 20</b><i>win +20 · lose −20</i></button>
       </div>
-      <button class="dh-pr-arrow" id="dhPrNext" type="button" aria-label="Next prize">›</button>
-      <button class="dh-pr-info" id="dhPrInfo" type="button" aria-label="How the pay works">i</button>
-      <p class="dh-pr-note hidden" id="dhPrNote"></p>
+      <p class="dh-pr-line">Your bet is paid both ways: win and you gain it, lose and you pay the same. Nothing here is bought with money.</p>
     </div>
       <div class="dh-week hidden" id="dhWeek">
         <b>This week</b>
@@ -204,7 +199,6 @@
     <div class="dh-more" id="dhMore">
       <button class="dh-tile" id="dhTRules" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.4 8.5h7.2M8.4 12h7.2M8.4 15.5h4.4"/></svg><span>Rules</span></button>
       <button class="dh-tile" id="dhTTop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V9h8v11"/><path d="M5 20h14"/><path d="M12 6.2l1.2 1.8H10.8z"/></svg><span>Leaderboard</span></button>
-      <button class="dh-tile" id="dhTStore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 11.2H6z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/></svg><span>Store</span></button>
     </div>
     <div class="dh-sec" id="dhRoomsSec">
       <div class="dh-sec-h"><b>Your rooms</b><span id="dhRoomsNote"></span><button class="dh-sec-add" id="dhRoomsPlus" type="button" aria-label="Create a room" title="Create a room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -893,6 +887,7 @@
           <div id="ccHeadMid">
             <b id="ccGameName">Last Card</b>
             <div id="ccTurn">Your turn</div>
+            <div id="ccStake"></div>
             <div id="ccColour"></div>
           </div>
           <button class="cc-hbtn" id="ccPlayersBtn" type="button" aria-label="Players at the table" title="Players"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.2" cy="8.6" r="3.3"/><path d="M3.6 19.4a5.6 5.6 0 0 1 11.2 0"/><path d="M15.6 5.6a3.3 3.3 0 0 1 0 6.1M16.8 14.2a5.6 5.6 0 0 1 3.6 5.2"/></svg><span class="cc-hn" id="ccPlayersN">0</span></button>

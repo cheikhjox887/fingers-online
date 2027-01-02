@@ -2076,7 +2076,8 @@ $('createBtn').onclick = function () {
   var roomName = $('roomName').value.trim();
   // a watch room started from its own lobby is listed on that lobby, so it is public by default
   var isPublic = (GAME === 'watch') ? true : CREATE_PUBLIC;
-  post('/api/create', { dob: storedDob(), device: deviceId(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: (typeof CREATE_PIN === 'string' ? CREATE_PIN : ''), roomName: roomName, public: isPublic, game: GAME, chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
+  post('/api/create', { dob: storedDob(), device: deviceId(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: (typeof CREATE_PIN === 'string' ? CREATE_PIN : ''), roomName: roomName, public: isPublic, game: GAME,
+    stake: (typeof window.dhStake === 'function' ? window.dhStake() : 5), chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needAge) { needAge(function () { $('createBtn').click(); }); return; }
       $('err').textContent = r.body.error || 'Could not create the room.'; return;
@@ -12673,7 +12674,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
   var quick = document.getElementById('dhQuick');
   if (quick) quick.onclick = function () {
     var nm = qmName();
-    if (!nm) { if (window.dhOpenMe) window.dhOpenMe(); qmSay(ccT('Type a name first.', '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0627\u0648\u0644.'), ccT('Your name is what the other players see at the table.', '\u0627\u0633\u0645\u0643 \u0647\u0648 \u0627\u0644\u0644\u064a \u0628\u064a\u0634\u0648\u0641\u0648\u0647 \u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646.')); return; }
+    // Play used to land on the account page when there was no name yet. It opens the
+    // create-room page, which is where a name is asked for and a table is opened.
+    if (!nm) { if (window.dhOpenCreate) { window.dhOpenCreate(); return; } }
     var g = window.GAME || 'nhie';
     quick.disabled = true;
     fetch('/api/tables?game=' + encodeURIComponent(g), { headers: { 'cache-control': 'no-cache' } })
@@ -12683,10 +12686,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         var code = (j && j.match) || '';
         if (!code) {
           var label = (typeof gameLabel === 'function') ? gameLabel(g) : g;
+          if (window.dhOpenCreate) { window.dhOpenCreate(); return; }
           qmSay(ccT('No open tables right now', '\u0645\u0627 \u0641\u064a \u0637\u0627\u0648\u0644\u0627\u062a \u0641\u0627\u062a\u062d\u0629 \u0647\u0644\u0644\u064a\u0642'),
-            ccT('Nobody is waiting in a public ' + label + ' room. Open one and the next player who presses Play lands with you.', '\u0645\u0627 \u062d\u062f\u0627 \u0646\u0627\u0637\u0631 \u0628\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629. \u0627\u0641\u062a\u062d \u063a\u0631\u0641\u0629 \u0648\u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u064a\u062f\u0648\u0633 Play \u0628\u064a\u0648\u0635\u0644 \u0639\u0646\u062f\u0643.'),
-            ccT('Open a room', '\u0627\u0641\u062a\u062d \u063a\u0631\u0641\u0629'),
-            function () { if (window.dhOpenCreate) window.dhOpenCreate(); });
+            ccT('Nobody is waiting in a public ' + label + ' room. Open one and the next player who presses Play lands with you.', '\u0645\u0627 \u062d\u062f\u0627 \u0646\u0627\u0637\u0631 \u0628\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629. \u0627\u0641\u062a\u062d \u063a\u0631\u0641\u0629 \u0648\u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u064a\u062f\u0648\u0633 Play \u0628\u064a\u0648\u0635\u0644 \u0639\u0646\u062f\u0643.'));
           return;
         }
         // a real room with real people: join it the same way the Join page does
@@ -14655,20 +14657,30 @@ window.PG = (function () {
 // and a swipe that moves to the next game, the way his page does
 (function () {
   var ORDER = ['cc', 'ludo', 'sl', 'c4', 'xo', 'nhie', 'tod', 'hang', 'odd', 'ihj'];
-  var TIERS = [
-    { t: 'For a win', coins: 20, stars: 3, fee: 'Entry fee: free' },
-    { t: 'For finishing', coins: 5, stars: 1, fee: 'Entry fee: free' }
-  ];
-  var tier = 0;
-  function paintTier() {
-    var T = TIERS[tier] || TIERS[0];
-    var t = document.getElementById('dhPrTitle'), c = document.getElementById('dhPrCoins'),
-        s = document.getElementById('dhPrStars'), f = document.getElementById('dhPrFee');
-    if (t) t.textContent = T.t;
-    if (c) c.textContent = String(T.coins);
-    if (s) { s.textContent = '\u2605\u2605\u2605'.slice(0, T.stars); s.setAttribute('aria-label', T.stars + ' stars'); }
-    if (f) f.textContent = T.fee;
+  // the bet is symmetric: what a win pays is exactly what a loss costs
+  var stake = 20;
+  try { stake = Number(localStorage.getItem('fingers-stake')) === 5 ? 5 : 20; } catch (e) { stake = 20; }
+  function paintStake() {
+    [5, 20].forEach(function (v) {
+      var b = document.getElementById('dhStake' + v);
+      if (!b) return;
+      b.classList.toggle('on', v === stake);
+      b.setAttribute('aria-pressed', v === stake ? 'true' : 'false');
+    });
   }
+  [5, 20].forEach(function (v) {
+    var b = document.getElementById('dhStake' + v);
+    if (!b) return;
+    b.onclick = function (e) {
+      if (e) e.stopPropagation();
+      stake = v;
+      try { localStorage.setItem('fingers-stake', String(v)); } catch (err) {}
+      paintStake();
+    };
+  });
+  paintStake();
+  window.dhStake = function () { return stake; };
+  function paintTier() { paintStake(); }
   function note(on) {
     var n = document.getElementById('dhPrNote');
     if (!n) return;
@@ -15398,6 +15410,29 @@ window.PG = (function () {
     window.FGCreditSync = sync;
     setInterval(sync, 1200);
     sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+
+/* the room says what is at play: the bet, what it pays, and what it costs to lose */
+(function () {
+  function boot() {
+    var el = document.getElementById('ccStake');
+    if (!el) return;
+    function paint() {
+      var st = (typeof S !== 'undefined' && S && S.state) ? S.state : null;
+      if (!st) { el.style.display = 'none'; return; }
+      var v = (Number(st.stake) === 20) ? 20 : 5;
+      var txt = (typeof ccT === 'function')
+        ? ccT('Bet ' + v + ' \u00b7 win +' + v + ' \u00b7 lose \u2212' + v,
+              '\u0631\u0647\u0627\u0646 ' + v + ' \u00b7 \u0628\u062a\u0631\u0628\u062d +' + v + ' \u00b7 \u0628\u062a\u062e\u0633\u0631 \u2212' + v)
+        : ('Bet ' + v);
+      if (el.textContent !== txt) el.textContent = txt;
+      el.style.display = 'block';
+    }
+    setInterval(paint, 900);
+    paint();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

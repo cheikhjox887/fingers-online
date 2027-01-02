@@ -2271,17 +2271,24 @@ async function creditUser(pool, userId, delta, reason, game, ref) {
     return null;
   } finally { c.release(); }
 }
-// a finished game pays everyone at the table, and the winner a little more
+// a finished game pays the bet to the winner and takes the same bet from everyone else
 function payGame(room, winnerId, game, code) {
   const pool = dbPool();
   if (!pool) return;
+  const stake = (Number(room.stake) === 20) ? 20 : 5;
   const seen = [];
   (room.players || []).forEach(function (pl) {
     if (!pl || !pl.userId || seen.indexOf(pl.userId) > -1) return;
     seen.push(pl.userId);
     const won = pl.id === winnerId;
-    const delta = TOKEN_RULES.finish + (won ? TOKEN_RULES.win : 0);
-    creditUser(pool, pl.userId, delta, won ? 'win' : 'finish', game, code).catch(function () {});
+    if (won) { creditUser(pool, pl.userId, stake, 'win', game, code).catch(function () {}); return; }
+    // a loss never takes the wallet below zero: it takes the bet, or what is left
+    pool.query('select tokens from users where id = $1', [pl.userId]).then(function (r) {
+      const have = r.rows.length ? Math.max(0, Number(r.rows[0].tokens) || 0) : 0;
+      const take = Math.min(stake, have);
+      if (take > 0) return creditUser(pool, pl.userId, -take, 'loss', game, code);
+      return null;
+    }).catch(function () {});
   });
   // xp rides along on the same finish, once per game
   seen.forEach(function (uid) {
@@ -2434,6 +2441,7 @@ function publicState(room, forPid) {
     host: room.host,
     name: room.name || 'Room',
     lang: room.lang || 'en',
+    stake: (Number(room.stake) === 20) ? 20 : 5,
     react: room.react || null,
     public: !!room.public,
     locked: !room.public,
@@ -3503,6 +3511,8 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
+      // the bet is symmetric: a 20 bet pays 20 and costs 20, a 5 bet pays 5 and costs 5
+      room.stake = (Number(b.stake) === 20) ? 20 : 5;
       room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : 'nhie';
       if (b.game === 'ccp') { room.ccPlus = true; room.ccStack = true; }
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
