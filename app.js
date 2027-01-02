@@ -14605,7 +14605,7 @@ window.PG = (function () {
         return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(Number(ms)));
       } catch (e) { return ''; }
     }
-    fetch('/api/events', { headers: { 'cache-control': 'no-cache' } })
+    fetch('/api/running-events', { headers: { 'cache-control': 'no-cache' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (openName !== 'events') return;

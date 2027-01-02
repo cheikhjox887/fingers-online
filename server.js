@@ -6949,7 +6949,7 @@ setInterval(function () {
     return json(res, 200, { games: games, events: activeEvents(nowE), window: weekendWindow(nowE) });
   }
 
-  if (req.method === 'GET' && p === '/api/events') {
+  if (req.method === 'GET' && p === '/api/running-events') {
     const nowV = Date.now();
     return json(res, 200, { ok: true, now: nowV, events: activeEvents(nowV), window: weekendWindow(nowV) });
   }
