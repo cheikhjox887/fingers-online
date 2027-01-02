@@ -14674,6 +14674,7 @@ window.PG = (function () {
     paintStake();
   }
   window.dhStake = function () { return stake; };
+  window.dhStakeFlip = function () { setStake(stake === 20 ? 5 : 20); };
   function paintTier() { paintStake(); }
   function note() {
     var n = document.getElementById('dhPrNote');
@@ -15160,8 +15161,8 @@ window.PG = (function () {
     }
     // the promo card underneath opens the store, so an arrow tap must not fall through to it
     var prev = el('dhPrPrev'), next = el('dhPrNext');
-    if (prev) prev.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } go(nowAt() - 1); };
-    if (next) next.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } go(nowAt() + 1); };
+    if (prev) prev.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } if (window.dhStakeFlip) window.dhStakeFlip(); };
+    if (next) next.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } if (window.dhStakeFlip) window.dhStakeFlip(); };
     if (el('dhPrInfo')) el('dhPrInfo').onclick = function () {
       try {
         if (window.NOTIFY && NOTIFY.info) NOTIFY.info(
