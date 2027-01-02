@@ -15270,7 +15270,22 @@ window.PG = (function () {
     if (chip) chip.onclick = function (e) {
       if (e) e.preventDefault();
       openPage('mePage');
-      try { if (window.refreshAcct) window.refreshAcct(); } catch (err) {}
+      // the page reads a name from the phone, and a player who signed in with a
+      // recovery code never had one written there: ask the account and write it
+      fetch('/api/me', { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var u = d && d.user;
+          if (!u || !u.name) return;
+          try { localStorage.setItem('fingers-name', u.name); } catch (err) {}
+          var n = document.getElementById('name'); if (n) n.value = u.name;
+          var dn = document.getElementById('dhName'); if (dn) dn.textContent = u.name;
+          var dm = document.getElementById('dhMeta');
+          if (dm) dm.textContent = u.email ? u.email : 'signed in';
+          var mn = document.getElementById('mpName'); if (mn) mn.textContent = u.name;
+          var mr = document.getElementById('mpNameRow'); if (mr) mr.textContent = u.name;
+        })
+        .catch(function () {});
     };
     // the gear is out of the header
     if (el('dhGear')) el('dhGear').style.display = 'none';
