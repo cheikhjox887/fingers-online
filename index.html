@@ -177,11 +177,14 @@
         <button class="dh-btn g" id="dhJoin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h4"/></svg><span>Join</span></button>
       </div>
     <div class="dh-prize" id="dhPrize" role="group" aria-label="The bet: what you win and what you lose">
-      <div class="dh-pr-stakes">
-        <button class="dh-stake" id="dhStake5" type="button" aria-pressed="false"><b>Bet 5</b><i>win +5 · lose −5</i></button>
-        <button class="dh-stake on" id="dhStake20" type="button" aria-pressed="true"><b>Bet 20</b><i>win +20 · lose −20</i></button>
+      <button class="dh-pr-arrow" id="dhPrPrev" type="button" aria-label="Smaller bet">‹</button>
+      <div class="dh-pr-mid">
+        <b id="dhPrTitle">Bet 20</b>
+        <span class="dh-pr-coins"><i class="c k"></i><em id="dhPrCoins">+20</em></span>
+        <span class="dh-pr-lose"><i class="c k"></i><em id="dhPrLose">−20</em></span>
       </div>
-      <p class="dh-pr-line">Your bet is paid both ways: win and you gain it, lose and you pay the same. Nothing here is bought with money.</p>
+      <button class="dh-pr-arrow" id="dhPrNext" type="button" aria-label="Bigger bet">›</button>
+      <p class="dh-pr-note" id="dhPrNote">A bet is paid both ways: win it and you gain it, lose it and you pay the same. Nothing here is bought with money.</p>
     </div>
       <div class="dh-week hidden" id="dhWeek">
         <b>This week</b>

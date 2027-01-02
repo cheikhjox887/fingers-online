@@ -14657,40 +14657,33 @@ window.PG = (function () {
 // and a swipe that moves to the next game, the way his page does
 (function () {
   var ORDER = ['cc', 'ludo', 'sl', 'c4', 'xo', 'nhie', 'tod', 'hang', 'odd', 'ihj'];
-  // the bet is symmetric: what a win pays is exactly what a loss costs
+  // the bet is symmetric: what a win pays is exactly what a loss costs. One bet is
+  // shown at a time, and the arrows walk between the two.
   var stake = 20;
   try { stake = Number(localStorage.getItem('fingers-stake')) === 5 ? 5 : 20; } catch (e) { stake = 20; }
   function paintStake() {
-    [5, 20].forEach(function (v) {
-      var b = document.getElementById('dhStake' + v);
-      if (!b) return;
-      b.classList.toggle('on', v === stake);
-      b.setAttribute('aria-pressed', v === stake ? 'true' : 'false');
-    });
+    var t = document.getElementById('dhPrTitle'), c = document.getElementById('dhPrCoins'), l = document.getElementById('dhPrLose');
+    if (t) t.textContent = ccT('Bet ' + stake, '\u0631\u0647\u0627\u0646 ' + stake);
+    if (c) c.textContent = '+' + stake;
+    if (l) l.textContent = '\u2212' + stake;
+    note();
   }
-  [5, 20].forEach(function (v) {
-    var b = document.getElementById('dhStake' + v);
-    if (!b) return;
-    b.onclick = function (e) {
-      if (e) e.stopPropagation();
-      stake = v;
-      try { localStorage.setItem('fingers-stake', String(v)); } catch (err) {}
-      paintStake();
-    };
-  });
-  paintStake();
+  function setStake(v) {
+    stake = (v === 5) ? 5 : 20;
+    try { localStorage.setItem('fingers-stake', String(stake)); } catch (err) {}
+    paintStake();
+  }
   window.dhStake = function () { return stake; };
   function paintTier() { paintStake(); }
-  function note(on) {
+  function note() {
     var n = document.getElementById('dhPrNote');
     if (!n) return;
-    n.textContent = 'Free to play, no entry fee ever. A win pays +20 coins and finishing pays +5. Coins are earned in games only; nothing here is bought with money.';
-    n.classList.toggle('hidden', !on);
+    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A bet is paid both ways, and nothing here is bought with money.',
+      '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '. \u0627\u0644\u0631\u0647\u0627\u0646 \u0645\u0646 \u0627\u0644\u062c\u0647\u062a\u064a\u0646\u060c \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
   }
   var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext'), info = document.getElementById('dhPrInfo');
-  if (prev) prev.onclick = function (e) { e.stopPropagation(); tier = (tier + TIERS.length - 1) % TIERS.length; paintTier(); };
-  if (next) next.onclick = function (e) { e.stopPropagation(); tier = (tier + 1) % TIERS.length; paintTier(); };
-  if (info) info.onclick = function (e) { e.stopPropagation(); var n = document.getElementById('dhPrNote'); note(!!(n && n.classList.contains('hidden'))); };
+  if (prev) prev.onclick = function (e) { e.stopPropagation(); setStake(stake === 20 ? 5 : 20); };
+  if (next) next.onclick = function (e) { e.stopPropagation(); setStake(stake === 20 ? 5 : 20); };
   paintTier();
   // the card's own countdown, the same clock the banner carries
   var clock = document.getElementById('dhClock'), cd = document.getElementById('dhCd');
