@@ -2281,6 +2281,62 @@ function economyFor(game) {
   var g = String(game || '').toLowerCase();
   return ECONOMY[g] || ECONOMY.nhie;
 }
+
+// ---- the events: real rules with a real start and a real end, in the user's own time.
+// Both of them are the same weekend window: Saturday 00:00 to Sunday 23:59 Asia/Beirut.
+// Nothing stacks: the best multiplier a game can have is the highest one running for it.
+const EV_TZ = 'Asia/Beirut';
+function tzOffsetMs(tz, date) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    .formatToParts(date).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+  return asUTC - date.getTime();
+}
+function zonedToUtc(tz, y, m, d, h, mi) {
+  let utc = Date.UTC(y, m - 1, d, h, mi, 0);
+  for (let i = 0; i < 3; i++) {
+    const off = tzOffsetMs(tz, new Date(utc));
+    const next = Date.UTC(y, m - 1, d, h, mi, 0) - off;
+    if (next === utc) break;
+    utc = next;
+  }
+  return utc;
+}
+function localDate(tz, now) {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date(now)).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
+  return { y: +p.year, m: +p.month, d: +p.day };
+}
+// the weekend window that contains (or most recently started before) this moment
+function weekendWindow(now) {
+  const t = localDate(EV_TZ, now);
+  const wd = new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay(); // 0 Sunday .. 6 Saturday
+  const back = (wd + 1) % 7;
+  const sat = new Date(Date.UTC(t.y, t.m - 1, t.d - back));
+  const sy = sat.getUTCFullYear(), sm = sat.getUTCMonth() + 1, sd = sat.getUTCDate();
+  const start = zonedToUtc(EV_TZ, sy, sm, sd, 0, 0);
+  const mon = new Date(Date.UTC(sy, sm - 1, sd + 2));
+  const end = zonedToUtc(EV_TZ, mon.getUTCFullYear(), mon.getUTCMonth() + 1, mon.getUTCDate(), 0, 0) - 1;
+  return { start: start, end: end };
+}
+function activeEvents(now) {
+  const t = now || Date.now();
+  const w = weekendWindow(t);
+  const out = [];
+  if (t >= w.start && t <= w.end) {
+    out.push({ id: 'double-xp', title: 'Double XP weekend', line: 'Every win pays twice the XP until Sunday night.', starts: w.start, ends: w.end, games: 'all', mult: 2 });
+    out.push({ id: 'lastcard-xp', title: 'Last Card weekend', line: 'Last Card and Last Card Plus pay double XP while it runs.', starts: w.start, ends: w.end, games: ['cc', 'ccp'], mult: 2 });
+  }
+  return out;
+}
+function xpMultiplier(game, now) {
+  const g = String(game || '').toLowerCase();
+  let m = 1;
+  activeEvents(now).forEach(function (e) {
+    if (e.games === 'all' || (Array.isArray(e.games) && e.games.indexOf(g) > -1)) m = Math.max(m, e.mult);
+  });
+  return m;
+}
 // level 1 at 100, level 2 at 250, level 3 at 450, then each step needs 50 more than the last
 const XP_LEVELS = (function () {
   var t = [100, 250, 450], step = 200;
@@ -2323,7 +2379,8 @@ function payGame(room, winnerId, game, code) {
   const champ = (room.players || []).find(function (p) { return p && p.id === winnerId && p.userId; });
   if (champ) {
     const others = (room.players || []).filter(function (p) { return p && p.userId && p.userId !== champ.userId; }).map(function (p) { return p.userId; });
-    awardXp(pool, champ.userId, true, others, game, code, economyFor(room.game).xp).catch(function () {});
+    const mult = xpMultiplier(room.game, Date.now());
+    awardXp(pool, champ.userId, true, others, game, code, economyFor(room.game).xp * mult).catch(function () {});
   }
   if (!stake) return;
   const seen = [];
@@ -6883,7 +6940,18 @@ setInterval(function () {
 
   // competitions are the open public rooms that carry a bet: the bet is the entry fee, the pot is the prize
   if (req.method === 'GET' && p === '/api/economy') {
-    return json(res, 200, { games: ECONOMY });
+    const nowE = Date.now();
+    const games = {};
+    Object.keys(ECONOMY).forEach(function (g) {
+      const m = xpMultiplier(g, nowE);
+      games[g] = { bets: ECONOMY[g].bets.slice(), xp: ECONOMY[g].xp, mult: m, xpNow: ECONOMY[g].xp * m };
+    });
+    return json(res, 200, { games: games, events: activeEvents(nowE), window: weekendWindow(nowE) });
+  }
+
+  if (req.method === 'GET' && p === '/api/events') {
+    const nowV = Date.now();
+    return json(res, 200, { ok: true, now: nowV, events: activeEvents(nowV), window: weekendWindow(nowV) });
   }
 
   if (req.method === 'GET' && p === '/api/competitions') {

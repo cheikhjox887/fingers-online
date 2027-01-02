@@ -14583,6 +14583,51 @@ window.PG = (function () {
       .catch(function () { if (openName === 'highstakes') list.innerHTML = '<p class="lb-empty">' + esc(T('Could not read the tables just now.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0623 \u0627\u0644\u0637\u0627\u0648\u0644\u0627\u062a \u0647\u0644\u0642.')) + '</p>'; });
   }
 
+  // ---- events: the rules that are running, each with the moment it ends
+  function events() {
+    if (!mount('events', T('Events', 'الأحداث'))) return;
+    var list = document.createElement('div');
+    list.className = 'ev-list';
+    list.innerHTML = '<p class="cx-note">' + esc(T('Looking for what is running...', 'عم ندوّر شو شغّال...')) + '</p>';
+    body.appendChild(list);
+    function endsIn(ms) {
+      var left = Number(ms) - Date.now();
+      if (!(left > 0)) return T('Ended', 'خلص');
+      var h = Math.round(left / 3600000);
+      if (h < 1) return T('ends in minutes', 'بيخلص بعد دقايق');
+      if (h < 24) return T('ends in ' + h + ' hours', 'بيخلص بعد ' + h + ' ساعة');
+      var d = Math.round(h / 24);
+      if (d === 1) return T('ends tomorrow', 'بيخلص بكرا');
+      return T('ends in ' + d + ' days', 'بيخلص بعد ' + d + ' يوم');
+    }
+    function endLabel(ms) {
+      try {
+        return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(Number(ms)));
+      } catch (e) { return ''; }
+    }
+    fetch('/api/events', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (openName !== 'events') return;
+        var evs = (j && j.events) || [];
+        list.innerHTML = '';
+        if (!evs.length) {
+          list.innerHTML = '<p class="cx-note">' + esc(T('Nothing is running right now. The next one starts Saturday at midnight.', 'ما في شي شغّال هلّق. الجاي يبلّش السبت عند نص الليل.')) + '</p>';
+          return;
+        }
+        evs.forEach(function (ev) {
+          var card = document.createElement('div');
+          card.className = 'ev-card';
+          card.innerHTML = '<div class="ev-banner"><span class="ev-spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2l1.6 4.4 4.4 1.6-4.4 1.6L12 15.2l-1.6-4.4L6 9.2l4.4-1.6z"/><path d="M18.4 15.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>' +
+            '<b>' + esc(ev.title || 'Event') + '</b></div>' +
+            '<p class="ev-line">' + esc(ev.line || '') + '</p>' +
+            '<div class="ev-strip">' + esc(T('Ends ', 'بيخلص ') + (endLabel(ev.ends) || '') + ' · ' + endsIn(ev.ends)) + '</div>';
+          list.appendChild(card);
+        });
+      })
+      .catch(function () { if (openName === 'events') list.innerHTML = '<p class="cx-note">' + esc(T('Could not read the events just now.', 'ما قدرنا نقرأ الأحداث هلّق.')) + '</p>'; });
+  }
+
   // ---- competitions: the open staked rooms, in the shape of the reference
   function competitions() {
     var gname = '';
@@ -14756,6 +14801,7 @@ window.PG = (function () {
       if (name === 'rules') return rules(arg || '');
       if (name === 'highstakes') return highstakes();
       if (name === 'competitions') return competitions();
+      if (name === 'events') return events();
       return false;
     },
     close: close,
@@ -14888,9 +14934,9 @@ window.PG = (function () {
   function row() {
     var g = gameKey();
     var r = (ECO && ECO[g]) ? ECO[g] : null;
-    if (r) return { bets: (r.bets || []).slice(), xp: Number(r.xp) || 0 };
+    if (r) return { bets: (r.bets || []).slice(), xp: Number(r.xp) || 0, mult: Number(r.mult) || 1, xpNow: Number(r.xpNow) || Number(r.xp) || 0 };
     // until the table lands, keep the two levels the build has always had
-    return { bets: [5, 20], xp: 0 };
+    return { bets: [5, 20], xp: 0, mult: 1, xpNow: 0 };
   }
   function levels() { var b = row().bets.filter(function (v) { return Number(v) > 0; }); return b.length ? b : [5, 20]; }
   function hasBet() { return row().bets.filter(function (v) { return Number(v) > 0; }).length > 0; }
@@ -14940,14 +14986,16 @@ window.PG = (function () {
     if (!n) return;
     var nm = '';
     try { nm = (typeof gameLabel === 'function') ? gameLabel(gameKey()) : ''; } catch (e) { nm = ''; }
-    var xp = row().xp;
+    var rw = row();
+    var xp = rw.xpNow;
+    var dbl = rw.mult > 1 ? ccT(' Double XP weekend: ' + xp + ' instead of ' + rw.xp + '.', ' \u062f\u0628\u0644 \u0627\u0644\u062e\u0628\u0631\u0629: ' + xp + ' \u0628\u062f\u0644 ' + rw.xp + '.') : '';
     if (!hasBet()) {
       n.textContent = ccT((nm || 'This game') + ' is played together, so there is no bet on it. Finishing it is worth ' + xp + ' XP.',
         '\u0647\u0627\u0644\u0644\u0639\u0628\u0629 \u0645\u0639 \u0628\u0639\u0636\u060c \u0641\u0645\u0627 \u0641\u064a \u0631\u0647\u0627\u0646. \u0627\u0644\u0641\u0648\u0632 \u0628\u0647\u0627 ' + xp + ' \u0646\u0642\u0637\u0629.');
       return;
     }
-    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A win in ' + (nm || 'this game') + ' is worth ' + xp + ' XP. Nothing here is bought with money.',
-      '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '\u060c \u0648\u0627\u0644\u0641\u0648\u0632 ' + xp + ' \u0646\u0642\u0637\u0629. \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
+    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A win in ' + (nm || 'this game') + ' is worth ' + xp + ' XP.' + dbl + ' Nothing here is bought with money.',
+      '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '\u060c \u0648\u0627\u0644\u0641\u0648\u0632 ' + xp + ' \u0646\u0642\u0637\u0629.' + dbl + ' \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
   }
   var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext'), info = document.getElementById('dhPrInfo');
   var info = document.getElementById('dhPrInfo');
@@ -15634,6 +15682,8 @@ window.PG = (function () {
     var hs = el('dhSHigh');
     if (hs) hs.onclick = function () { try { if (window.PG) window.PG.open('highstakes'); } catch (e) {} };
     // the games button opens the games list, the third of the three under the card
+    var evt = el('dhSEvents');
+    if (evt) evt.onclick = function () { try { if (window.PG) window.PG.open('events'); } catch (e) {} };
     var gt = el('dhTGames');
     if (gt) gt.onclick = function () { var t = el('tabGames'); if (t) t.click(); };
     // the card's two doors: a public room with the bet, a private room with none
