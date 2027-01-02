@@ -340,3 +340,55 @@ body.gameroom #ccStage,body.inroom #ccStage{
 }
 /* three shortcuts left, spread evenly */
 #dhShort{display:flex!important;justify-content:space-around!important;align-items:flex-start!important;gap:6px!important}
+
+/* ---- the home is a place at night, not a photo with labels on it -------------
+   The plate is graded down, and the scrim is deep where the wordmark, the chip
+   and the shortcut row sit, so a lamp post or a bright sky never reads through a
+   label. The photograph still reads as a place: darker, at dusk, behind the app. */
+body:not(.gameroom):not(.inroom) #fgScene{
+  filter:brightness(.74) saturate(.88) contrast(1.06)!important;
+  background-position:50% 36%!important;
+}
+body:not(.gameroom):not(.inroom) #fgScene::after{
+  background:linear-gradient(180deg,
+    rgba(4,10,8,.985) 0%,
+    rgba(4,10,8,.978) 7%,
+    rgba(4,10,8,.955) 15%,
+    rgba(4,10,8,.905) 24%,
+    rgba(4,10,8,.84) 33%,
+    rgba(4,10,8,.77) 44%,
+    rgba(4,10,8,.70) 56%,
+    rgba(4,10,8,.74) 68%,
+    rgba(4,10,8,.88) 82%,
+    rgba(4,10,8,.955) 93%,
+    rgba(4,10,8,.985) 100%)!important;
+}
+/* three shortcuts, centred as one group rather than spread as if there were five */
+#dhShort{display:flex!important;justify-content:center!important;align-items:flex-start!important;gap:34px!important}
+#dhShort .dh-s{flex:0 0 auto!important;width:66px!important}
+
+/* the last row of a page must be reachable, not half-drawn at the edge */
+.dpage .dp-body{padding-bottom:28px!important}
+
+/* the age dialog: a fixed panel whose content can be taller than the screen it
+   opens on, so the panel scrolls inside the screen instead of running off it */
+#ageGate{align-items:center!important;padding:14px!important}
+#ageGate > .card{max-height:calc(100dvh - 28px)!important;overflow-y:auto!important;overscroll-behavior:contain}
+
+/* the game card has no countdown behind it any more: the clock came out with the
+   New Year card, so the empty clock goes too rather than sitting at --:--:-- */
+.dh-cd{display:none!important}
+
+/* ---- one desktop behaviour ------------------------------------------------
+   On a wide screen the app is one centred 560px column: the home, the sheets and
+   the store all keep the same width and the same edges. A room is the one thing
+   that takes the whole width, because the table is the game. */
+@media (min-width:900px){
+  #pgHost{
+    left:50%!important;right:auto!important;width:560px!important;max-width:560px!important;
+    transform:translateX(-50%)!important;border-radius:18px 18px 0 0!important;
+    box-shadow:0 0 0 1px rgba(217,180,91,.14),0 -18px 60px rgba(0,0,0,.45)!important;
+  }
+  #pgHost .pg-body{padding-left:18px!important;padding-right:18px!important}
+  .dpage{left:50%!important;right:auto!important;width:560px!important;max-width:560px!important;transform:translateX(-50%)!important}
+}

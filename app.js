@@ -13040,7 +13040,21 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     function tap(id) { var b = document.getElementById(id); if (b) b.click(); }
     el('mpSelfie').onclick = function () { tap('selfieBtn'); setTimeout(fillMe, 2500); };
     el('mpGallery').onclick = function () { tap('galleryBtn'); setTimeout(fillMe, 2500); };
-    el('mpHand').onclick = function () { tap('selfieClear'); setTimeout(fillMe, 800); };
+    el('mpHand').onclick = function () {
+      // the old button it clicked is hidden unless a photo is set, so for a guest
+      // with no photo "Use the hand" did nothing at all. Clear the photo and take
+      // the hand here, then save it to the account when there is one.
+      try { S.photo = null; } catch (e) {}
+      try { localStorage.removeItem('fingers-photo'); } catch (e) {}
+      try { S.avatar = 'wp'; } catch (e) {}
+      try { if (typeof showSelfie === 'function') showSelfie(); } catch (e) {}
+      var done = function () { try { if (window.refreshAcct) window.refreshAcct(); } catch (e) {} fillMe(); };
+      fetch('/api/account/save', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ avatar: 'wp' }) })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function () { done(); })
+        .catch(function () { done(); });
+    };
     el('mpAgeBtn').onclick = function () { tap('ageEdit'); setTimeout(fillMe, 2500); };
     el('mpCardsClear').onclick = function () {
       try { localStorage.removeItem('fingers-custom'); } catch (e) {}
@@ -14001,7 +14015,7 @@ window.PG = (function () {
           var ring = (range === 'last' && i < 3) ? (' g' + (i + 1)) : '';
           row.innerHTML = '<span class="lb-rk">' + (r.rank || (i + 1)) + '</span>' +
             '<span class="lb-av' + ring + '">' + av({ photo: r.photo, avatar: r.avatar, name: r.name }) + '</span>' +
-            '<span class="lb-nm"><b>' + esc(r.name) + (i === 0 ? '<span class="crown">\u265B</span>' : '') + '</b><i>' + esc(T('level ', '\u0645\u0633\u062a\u0648\u0649 ')) + r.level + '</i></span>' +
+            '<span class="lb-nm"><b>' + esc(r.name) + (i === 0 ? '<span class="crown">\u265B</span>' : '') + '</b><i>' + esc(T('level ', '\u0645\u0633\u062a\u0648\u0649 ')) + ((r.level || 0) + 1) + '</i></span>' +
             '<span class="lb-pt">' + coin() + '<b>' + Number(r.pts || 0).toLocaleString() + '</b></span>';
           list.appendChild(row);
         });
@@ -14253,7 +14267,7 @@ window.PG = (function () {
     cb.onclick = function () { clubs(); };
     sec5.appendChild(cb);
     body.appendChild(sec5);
-    tailEl.textContent = T('level ', '\u0645\u0633\u062a\u0648\u0649 ') + (st.level || 0);
+    tailEl.textContent = T('level ', '\u0645\u0633\u062a\u0648\u0649 ') + ((st.level || 0) + 1);
   }
 
   // the clip in the free-token slot: ours today, one change to swap in an ad network later
@@ -14430,7 +14444,7 @@ window.PG = (function () {
   // ---- clubs: closed until level 7
   function clubs() {
     if (!mount('clubs', T('Clubs', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a'))) return;
-    var level = (storeState && storeState.level) || 0;
+    var level = ((storeState && storeState.level) || 0) + 1;
     var need = 7;
     var head = document.createElement('div');
     head.className = 'cl-lock';
@@ -15268,18 +15282,25 @@ window.PG = (function () {
     if (!el) return;
     var box = document.createElement('div');
     box.id = 'fgCreditFloat';
-    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:8000;pointer-events:none;padding:6px 12px calc(6px + env(safe-area-inset-bottom));' +
-      'background:linear-gradient(180deg,rgba(4,10,8,0) 0%,rgba(4,10,8,.82) 55%,rgba(4,10,8,.92) 100%);' +
-      'font:400 8.5px/1.35 Rubik,system-ui,sans-serif;color:rgba(237,230,214,.6);text-align:center;display:none';
+    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:8000;pointer-events:none;padding:7px 14px calc(9px + env(safe-area-inset-bottom));' +
+      'background:linear-gradient(180deg,rgba(4,10,8,0) 0%,rgba(4,10,8,.86) 50%,rgba(4,10,8,.95) 100%);' +
+      'font:400 9.5px/1.4 Rubik,system-ui,sans-serif;color:rgba(244,238,226,.92);' +
+      'text-shadow:0 1px 3px rgba(2,8,6,.95);text-align:center;display:none';
     document.body.appendChild(box);
+    // a room has a chat bar at the foot, so there the line drops the place name and
+    // keeps the author, the licence and the source, which is what the licence asks for
+    function shortCredit(p) {
+      var m = /^(.*?)\s+photograph by\s+(.+)$/.exec(String(p.credit || ''));
+      return m ? ('Photograph by ' + m[2]) : String(p.credit || '');
+    }
     function sync() {
       var p = window.FG_PLACE;
       if (!p) return;
       var sa = p.sa ? ' Cropped and graded, shared under the same licence as the source.' : '';
-      box.textContent = p.credit + sa;
-      var home = document.body.classList.contains('gameroom') || document.body.classList.contains('inroom') ||
-        document.querySelector('.dpage:not(.hidden), .pg:not(.hidden)');
-      box.style.display = home ? 'block' : 'none';
+      var room = document.body.classList.contains('gameroom') || document.body.classList.contains('inroom');
+      box.textContent = room ? shortCredit(p) : (p.credit + sa);
+      var show = room || document.querySelector('.dpage:not(.hidden), .pg:not(.hidden)');
+      box.style.display = show ? 'block' : 'none';
     }
     window.FGCreditSync = sync;
     setInterval(sync, 1200);
