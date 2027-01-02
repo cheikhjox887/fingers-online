@@ -4078,3 +4078,7 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 .dh-gv-search,.dh-gmine,.dh-gv-mine,.dh-gv-sec,.ac-row,.ac-top{box-sizing:border-box;max-width:100%}
 .dh-gv-search input{min-width:0}
 .dh-gv-mine{width:100%}
+
+/* the games screen was authored at a wider frame: pin it to the phone */
+#dhGvGrid,.dh-gv-search,.dh-gmine,.dh-gv-sec{width:auto!important;max-width:100%!important;box-sizing:border-box!important}
+.dh-gv-search{margin-right:20px}
