@@ -4110,3 +4110,11 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
   #dhShort .dh-s *{max-width:100%!important}
   #dhShort .dh-s span,#dhShort .dh-s b{font-size:10px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important}
 }
+
+/* places.css (loaded after this file) pins each shortcut to 70px with !important, which is why the
+   row kept hanging off a 390 phone. Beat it on specificity, not order. */
+@media (max-width:430px){
+  #dhShort.dh-short{gap:6px!important;justify-content:space-between!important;overflow-x:visible!important}
+  #dhShort.dh-short .dh-s{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:19.5%!important}
+  #dhShort.dh-short .dh-s span,#dhShort.dh-short .dh-s b{font-size:10px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important;max-width:100%!important}
+}
