@@ -311,3 +311,32 @@ body.gameroom #ccStage,body.inroom #ccStage{
   background-image:linear-gradient(180deg,rgba(6,10,12,.92) 0%,rgba(6,10,12,.86) 55%,rgba(6,10,12,.94) 100%)!important;
 }
 body.gameroom #ccStage .lc,body.inroom #ccStage .lc{box-shadow:0 6px 18px rgba(0,0,0,.55)}
+
+/* ---- each surface paints the plate itself -----------------------------------
+   A translucent sheet let the page underneath show through, which is wrong: the
+   sheet must be opaque to the page and still show the place. So every surface
+   paints the same one file as its own background, with its own scrim on top. */
+.dpage,.pg{
+  background-color:#08120e!important;
+  background-image:linear-gradient(180deg,
+    rgba(5,12,10,.97) 0%,
+    rgba(5,12,10,.92) 14%,
+    rgba(5,12,10,.86) 38%,
+    rgba(5,12,10,.88) 68%,
+    rgba(5,12,10,.95) 90%,
+    rgba(5,12,10,.98) 100%),var(--place-scene,none)!important;
+  background-size:cover,cover!important;
+  background-position:50% 42%,50% 42%!important;
+  background-repeat:no-repeat,no-repeat!important;
+}
+/* a card keeps its own solid surface so its text never sits on the photograph */
+.dp-me,.dh-card,.lb-row,.st-item,.fr-row,.tp-row,.dp-sheet{background-color:#0c1813!important}
+/* the table is the subject: the plate stays, behind a much heavier scrim */
+body.gameroom #ccStage,body.inroom #ccStage{
+  background-color:#070a0e!important;
+  background-image:linear-gradient(180deg,rgba(6,10,12,.94) 0%,rgba(6,10,12,.90) 55%,rgba(6,10,12,.95) 100%),var(--place-scene,none)!important;
+  background-size:cover,cover!important;
+  background-position:50% 42%,50% 42%!important;
+}
+/* three shortcuts left, spread evenly */
+#dhShort{display:flex!important;justify-content:space-around!important;align-items:flex-start!important;gap:6px!important}

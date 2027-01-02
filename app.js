@@ -14871,6 +14871,9 @@ window.PG = (function () {
   function apply() {
     var p = pick();
     document.body.setAttribute('data-place', p.id);
+    // every surface paints this same file as its own background: one image per page,
+    // and nothing from the page underneath can ever show through a sheet
+    try { document.documentElement.style.setProperty('--place-scene', 'url(/scene-' + p.id + '.jpg)'); } catch (e) {}
     var ar = document.documentElement.getAttribute('lang') === 'ar' || document.body.getAttribute('data-lang') === 'ar';
     var c = document.getElementById('fgCredit');
     var sa = p.sa ? ' Cropped and graded under the same licence as the source.' : '';
