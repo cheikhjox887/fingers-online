@@ -14583,6 +14583,138 @@ window.PG = (function () {
       .catch(function () { if (openName === 'highstakes') list.innerHTML = '<p class="lb-empty">' + esc(T('Could not read the tables just now.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0623 \u0627\u0644\u0637\u0627\u0648\u0644\u0627\u062a \u0647\u0644\u0642.')) + '</p>'; });
   }
 
+  // ---- competitions: the open staked rooms, in the shape of the reference
+  function competitions() {
+    var gname = '';
+    try { var gEl = document.getElementById('dhGameName'); gname = gEl ? String(gEl.textContent || '').trim() : ''; } catch (e) {}
+    if (!gname) { try { gname = (typeof gameLabel === 'function') ? gameLabel(window.GAME || 'nhie') : ''; } catch (e) { gname = ''; } }
+    if (!gname) gname = T('Competitions', 'المسابقات');
+    if (!mount('competitions', gname)) return;
+    var G = window.GAME || 'nhie';
+    try { if (G === 'cc' && S && S.state && S.state.cc && S.state.cc.plus) G = 'ccp'; } catch (e) {}
+    var tab = 'new', allGames = false, bet = 0, filterOpen = false, loading = true, failed = false;
+    var data = { open: [], live: [], done: [] };
+    var CUP = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4.6h14v5.9a7 7 0 0 1-14 0z" fill="#e8c46a"/><path d="M9 6H5.6v2.1A4.3 4.3 0 0 0 10 12.4M23 6h3.4v2.1A4.3 4.3 0 0 1 22 12.4" fill="none" stroke="#e8c46a" stroke-width="1.8" stroke-linecap="round"/><path d="M16 17.7v4.4M11.4 26.4h9.2M13.5 26.4c0-2.7 1.1-4.3 2.5-4.3s2.5 1.6 2.5 4.3" fill="none" stroke="#e8c46a" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+    var bar = document.createElement('div');
+    bar.className = 'cx-bar';
+    bar.innerHTML = '<button type="button" class="cx-create" id="cxCreate">' + esc(T('Create', 'أنشئ')) + '<span aria-hidden="true">+</span></button>' +
+      '<button type="button" class="cx-chip" id="cxAll" aria-pressed="false">' + esc(T('All games', 'كل الألعاب')) + '</button>' +
+      '<button type="button" class="cx-chip cx-filter" id="cxFilter" aria-expanded="false">' + esc(T('Filter', 'فلتر')) + '</button>';
+    body.appendChild(bar);
+
+    var bets = document.createElement('div');
+    bets.className = 'cx-bets hidden';
+    [['0', T('Any bet', 'أي رهان')], ['5', '5'], ['20', '20']].forEach(function (b) {
+      var bt = document.createElement('button');
+      bt.type = 'button'; bt.setAttribute('data-bet', b[0]); bt.textContent = b[1];
+      bt.onclick = function () { bet = Number(b[0]); filterOpen = true; paint(); };
+      bets.appendChild(bt);
+    });
+    body.appendChild(bets);
+
+    var seg = document.createElement('div');
+    seg.className = 'cx-seg';
+    seg.setAttribute('role', 'tablist');
+    [['new', T('New', 'جديدة')], ['live', T('In progress', 'جارية')], ['done', T('Finished', 'انتهت')]].forEach(function (t) {
+      var bt = document.createElement('button');
+      bt.type = 'button'; bt.setAttribute('role', 'tab'); bt.setAttribute('data-tab', t[0]); bt.textContent = t[1];
+      bt.onclick = function () { tab = t[0]; paint(); };
+      seg.appendChild(bt);
+    });
+    body.appendChild(seg);
+
+    var list = document.createElement('div');
+    list.className = 'cx-list';
+    body.appendChild(list);
+    var empty = document.createElement('div');
+    empty.className = 'cx-empty hidden';
+    body.appendChild(empty);
+
+    function emptyLine() {
+      if (tab === 'live') return T('Nothing is being played right now.', 'ما في شي عم ينلعب هلّق.');
+      if (tab === 'done') return T('No competition has finished yet.', 'ما خلصت ولا مسابقة بعد.');
+      return T('Join a competition!', 'شارك بمسابقة!');
+    }
+    function emptyBtn() {
+      if (tab === 'live') return T('Open a table', 'افتح طاولة');
+      return T('Create a competition', 'افتح مسابقة');
+    }
+    function when(m) {
+      m = Number(m) || 0;
+      if (m < 1) return T('just now', 'هلّق');
+      if (m < 60) return m + T(' min ago', ' د');
+      return Math.round(m / 60) + T(' h ago', ' س');
+    }
+    function rowFor(r) {
+      var lbl = '';
+      try { lbl = (typeof gameLabel === 'function') ? gameLabel(r.game) : (r.game || ''); } catch (e) { lbl = r.game || ''; }
+      var el2 = document.createElement(tab === 'done' ? 'div' : 'button');
+      if (tab !== 'done') el2.type = 'button';
+      el2.className = 'cx-row' + (tab === 'done' ? ' cx-done' : '');
+      el2.innerHTML = '<span class="cx-cup">' + CUP + '</span>' +
+        '<span class="cx-main">' +
+          '<b>' + esc(r.name || 'Competition') + '</b>' +
+          '<span class="cx-kv"><i>' + esc(T('Entry fee', 'رسم الدخول')) + '</i>' + coin() + '<em>' + (Number(r.stake) || 0) + '</em></span>' +
+          '<span class="cx-kv"><i>' + esc(T('Prize', 'الجائزة')) + '</i>' + coin() + '<em>' + (Number(r.pot) || 0) + '</em></span>' +
+          '<span class="cx-meta">' + esc(lbl) + ' \u00b7 ' + (Number(r.players) || 0) + ' ' + esc(T('in', 'داخلين')) + ' \u00b7 ' + esc(when(r.mins)) + '</span>' +
+        '</span>';
+      if (tab !== 'done') {
+        el2.onclick = function () {
+          close();
+          var cf = document.getElementById('code'); if (cf) cf.value = r.code;
+          var jb = document.getElementById('joinBtn'); if (jb) jb.click();
+        };
+      }
+      return el2;
+    }
+    function paint() {
+      var i;
+      var tabs = seg.querySelectorAll('button');
+      for (i = 0; i < tabs.length; i++) {
+        var on = tabs[i].getAttribute('data-tab') === tab;
+        tabs[i].classList.toggle('on', on);
+        tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+      var allBtn = document.getElementById('cxAll');
+      if (allBtn) { allBtn.classList.toggle('on', allGames); allBtn.setAttribute('aria-pressed', allGames ? 'true' : 'false'); }
+      var fb = document.getElementById('cxFilter');
+      if (fb) { fb.classList.toggle('on', !!bet); fb.setAttribute('aria-expanded', filterOpen ? 'true' : 'false'); }
+      bets.classList.toggle('hidden', !filterOpen);
+      var bs = bets.querySelectorAll('button');
+      for (i = 0; i < bs.length; i++) bs[i].classList.toggle('on', Number(bs[i].getAttribute('data-bet')) === bet);
+      list.innerHTML = '';
+      if (loading) { list.innerHTML = '<p class="cx-note">' + esc(T('Looking for competitions...', 'عم ندوّر على مسابقات...')) + '</p>'; empty.classList.add('hidden'); return; }
+      if (failed) { list.innerHTML = '<p class="cx-note">' + esc(T('Could not read the competitions just now.', 'ما قدرنا نقرأ المسابقات هلّق.')) + '</p>'; empty.classList.add('hidden'); return; }
+      var rows = tab === 'new' ? data.open : (tab === 'live' ? data.live : data.done);
+      if (bet) rows = rows.filter(function (r) { return Number(r.stake) === bet; });
+      if (!rows.length) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        empty.innerHTML = '<span class="cx-bigcup">' + CUP + '</span><b>' + esc(emptyLine()) + '</b><button type="button" class="cx-go" id="cxGo">' + esc(emptyBtn()) + '</button>';
+        empty.querySelector('#cxGo').onclick = function () { close(); if (window.dhOpenCreateAs) window.dhOpenCreateAs('competition'); };
+        return;
+      }
+      empty.classList.add('hidden');
+      rows.forEach(function (r) { list.appendChild(rowFor(r)); });
+    }
+    function load() {
+      loading = true; failed = false; paint();
+      fetch('/api/competitions?game=' + encodeURIComponent(allGames ? 'all' : G), { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (openName !== 'competitions') return;
+          data = { open: (j && j.open) || [], live: (j && j.live) || [], done: (j && j.done) || [] };
+          loading = false; failed = !j; paint();
+        })
+        .catch(function () { if (openName !== 'competitions') return; loading = false; failed = true; paint(); });
+    }
+    document.getElementById('cxCreate').onclick = function () { close(); if (window.dhOpenCreateAs) window.dhOpenCreateAs('competition'); };
+    document.getElementById('cxAll').onclick = function () { allGames = !allGames; load(); };
+    document.getElementById('cxFilter').onclick = function () { filterOpen = !filterOpen; if (!filterOpen) bet = 0; paint(); };
+    load();
+  }
+
   // ---- clubs: closed until level 7
   function clubs() {
     if (!mount('clubs', T('Clubs', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a'))) return;
@@ -14619,6 +14751,7 @@ window.PG = (function () {
       if (name === 'clubs') return clubs();
       if (name === 'rules') return rules(arg || '');
       if (name === 'highstakes') return highstakes();
+      if (name === 'competitions') return competitions();
       return false;
     },
     close: close,
@@ -15438,7 +15571,8 @@ window.PG = (function () {
     if (gt) gt.onclick = function () { var t = el('tabGames'); if (t) t.click(); };
     // the card's two doors: a public room with the bet, a private room with none
     var cbtn = el('dhQuick'), fbtn = el('dhJoin');
-    if (cbtn) cbtn.onclick = function () { if (window.dhOpenCreateAs) window.dhOpenCreateAs('competition'); };
+    // Competition opens the competitions page; the create page is reached from there
+    if (cbtn) cbtn.onclick = function () { try { if (window.PG) { window.PG.open('competitions'); return; } } catch (e) {} if (window.dhOpenCreateAs) window.dhOpenCreateAs('competition'); };
     if (fbtn) fbtn.onclick = function () { if (window.dhOpenCreateAs) window.dhOpenCreateAs('friendly'); };
     // invite shows the link, in a sheet, not a silent copy
     function shareSheet() {

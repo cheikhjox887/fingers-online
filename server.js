@@ -2032,6 +2032,19 @@ function markClosed(code) {
 }
 
 loadClosed();
+
+// a staked public room that closes leaves a record, so the Finished tab has something real to show
+var compLog = [];
+function noteComp(room) {
+  try {
+    if (!room || !room.public) return;
+    if (room.kind === 'watch' || room.game === 'watch') return;
+    var stake = Number(room.stake) === 20 ? 20 : (Number(room.stake) === 5 ? 5 : 0);
+    if (!stake) return;
+    compLog.push({ code: room.code, name: room.name || 'Competition', game: room.game || 'nhie', stake: stake, players: (room.players || []).length, started: !!room.started, endedAt: Date.now() });
+    if (compLog.length > 40) compLog.splice(0, compLog.length - 40);
+  } catch (e) {}
+}
 function loadRooms() {
   try {
     const raw = fs.readFileSync(STORE, 'utf8');
@@ -2644,7 +2657,7 @@ setInterval(function () {
   const cutoff = Date.now() - 12 * 60 * 60 * 1000;
   let changed = false;
   rooms.forEach(function (r, code) {
-    if (!r.clients.size && (r.lastActive || 0) < cutoff) { r.oddCustom = []; r.custom = []; rooms.delete(code); changed = true; }
+    if (!r.clients.size && (r.lastActive || 0) < cutoff) { r.oddCustom = []; r.custom = []; noteComp(r); rooms.delete(code); changed = true; }
   });
   if (changed) saveRooms();
 }, 60 * 60 * 1000);
@@ -6803,10 +6816,37 @@ setInterval(function () {
       // (Joey's call: a locked room is visible, the code and the PIN get you in)
       // watch rooms are their own thing and are listed on their own screen
       if (r.kind === 'watch' || r.game === 'watch') return;
-      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false, hasPin: !!r.pinHash });
+      list.push({ code: r.code, name: r.name || 'Room', players: on, decks: r.decks || DECKS.slice(), started: !!r.started, game: r.game || 'nhie', mature: !!r.mature, category: r.category || 'popular', categoryLabel: categoryOf(r.category).label, locked: false, hasPin: !!r.pinHash, stake: (Number(r.stake) === 20 ? 20 : (Number(r.stake) === 5 ? 5 : 0)), createdAt: r.createdAt || 0 });
     });
     list.sort(function (a, b) { return b.players - a.players; });
     return json(res, 200, { rooms: list.slice(0, 40) });
+  }
+
+  // competitions are the open public rooms that carry a bet: the bet is the entry fee, the pot is the prize
+  if (req.method === 'GET' && p === '/api/competitions') {
+    var wantGame = String(u.searchParams.get('game') || '').toLowerCase();
+    if (wantGame === 'ccp') wantGame = 'cc';
+    if (wantGame === 'all') wantGame = '';
+    var nowC = Date.now();
+    var cOpen = [], cLive = [];
+    rooms.forEach(function (r) {
+      if (r.kind === 'watch' || r.game === 'watch') return;
+      if (!r.public) return;
+      var st = Number(r.stake) === 20 ? 20 : (Number(r.stake) === 5 ? 5 : 0);
+      if (!st) return;
+      if (wantGame && (r.game || 'nhie') !== wantGame) return;
+      var n = r.players.filter(function (x) { return x.connected; }).length;
+      if (!n) return;
+      var row = { code: r.code, name: r.name || 'Competition', game: r.game || 'nhie', stake: st, players: n, pot: st * n, createdAt: r.createdAt || 0, mins: Math.max(0, Math.round((nowC - (r.createdAt || nowC)) / 60000)) };
+      if (r.started) cLive.push(row); else cOpen.push(row);
+    });
+    cOpen.sort(function (a, b) { return (b.players - a.players) || (a.createdAt - b.createdAt); });
+    cLive.sort(function (a, b) { return b.createdAt - a.createdAt; });
+    var cDone = compLog.filter(function (c) { return (!wantGame || c.game === wantGame) && (nowC - c.endedAt) < 24 * 60 * 60 * 1000; })
+      .slice(-20).reverse().map(function (c) {
+        return { code: c.code, name: c.name, game: c.game, stake: c.stake, players: c.players, pot: c.stake * c.players, endedAt: c.endedAt, mins: Math.round((nowC - c.endedAt) / 60000) };
+      });
+    return json(res, 200, { open: cOpen, live: cLive, done: cDone });
   }
 
   if (req.method === 'GET' && p === '/api/watch/list') {
@@ -6949,6 +6989,7 @@ setInterval(function () {
       room.clients.forEach(function (res) { try { res.write(payload); } catch (e) {} });
       room.oddCustom = [];
       room.custom = [];
+      noteComp(room);
       rooms.delete(code);
       markClosed(code);
       saveRooms();
@@ -6972,6 +7013,7 @@ setInterval(function () {
         room.clients.forEach(function (cres) { try { cres.write(payload); } catch (e) {} });
         room.oddCustom = [];
         room.custom = [];
+        noteComp(room);
         rooms.delete(code);
         markClosed(code);
         closed++;

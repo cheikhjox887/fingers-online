@@ -3982,3 +3982,33 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
   #ccPileWrap{max-width:150px}
   #ccTop{box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.10)}
 }
+
+/* ---- competitions page: Create / All games / Filter, three tabs, then the rows ---- */
+.cx-bar{display:flex;gap:8px;align-items:center;margin:2px 0 10px;flex-wrap:wrap}
+.cx-create{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;border:0;background:#9fd3b4;color:#0d1a14;font-weight:800;font-size:13px}
+.cx-create span{font-size:15px;line-height:1}
+.cx-chip{height:34px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#d8e2d6;font-weight:700;font-size:12.5px}
+.cx-chip.on{border-color:rgba(159,211,180,.7);background:rgba(159,211,180,.16);color:#eaf4ea}
+.cx-filter{margin-left:auto}
+.cx-bets{display:flex;gap:8px;margin:0 0 10px}
+.cx-bets button{height:32px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cfd6cc;font-weight:700;font-size:12.5px}
+.cx-bets button.on{background:#9fd3b4;border-color:#9fd3b4;color:#0d1a14}
+.cx-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.055);margin:0 0 12px}
+.cx-seg button{height:34px;border-radius:10px;border:0;background:transparent;color:#b9c2b8;font-weight:700;font-size:12.5px}
+.cx-seg button.on{background:#9fd3b4;color:#0d1a14}
+.cx-row{display:flex;gap:11px;width:100%;text-align:left;padding:12px;margin:0 0 10px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(23,53,42,.94),rgba(14,30,25,.94));color:inherit;font:inherit}
+.cx-row.cx-done{opacity:.72}
+.cx-cup{flex:0 0 34px;width:34px;height:34px;display:block}
+.cx-cup svg{width:34px;height:34px;display:block}
+.cx-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.cx-main b{font-size:13.5px;color:#F3ECDD;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-kv{display:flex;align-items:center;gap:5px;font-size:12px;color:#b9c2b8;line-height:1.3}
+.cx-kv i{font-style:normal}
+.cx-kv svg{width:13px;height:13px;flex:0 0 13px;display:block}
+.cx-kv em{font-style:normal;font-weight:800;color:#F3ECDD}
+.cx-meta{font-size:11.5px;color:#8fa294;line-height:1.3}
+.cx-empty{display:flex;flex-direction:column;align-items:center;gap:15px;padding:46px 16px 0;text-align:center}
+.cx-bigcup svg{width:88px;height:88px;display:block}
+.cx-empty b{font-size:14.5px;color:#F3ECDD;font-weight:800}
+.cx-go{height:43px;padding:0 24px;border-radius:12px;border:0;background:#2f8f4e;color:#F3ECDD;font-weight:800;font-size:13.5px}
+.cx-note{padding:28px 8px;text-align:center;color:#8fa294;font-size:13px}
