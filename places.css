@@ -256,3 +256,18 @@ body[data-place] #fgScene::after{
     rgba(5,12,10,.95) 94%,
     rgba(5,12,10,.98) 100%)!important;
 }
+
+/* ---- the dialog bodies scroll inside the dialog -----------------------------
+   A flex child with overflow:auto still refuses to shrink without min-height:0,
+   so the sign-up form's own button and the You page's sign-out row were pushed
+   outside the card and clipped by the dialog. This is the fix that makes them
+   reachable by scrolling, not by shrinking the content. */
+.dpage .dp-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+.dp-me{overflow:visible!important}
+/* a row keeps its text and its button apart, at any width */
+.dp-row{flex-wrap:wrap!important;align-items:center!important}
+.dp-val{min-width:0!important;flex:1 1 150px!important}
+.dp-row .dp-go,.dp-row .dp-go.sm{flex:0 0 auto!important;white-space:nowrap}
+
+/* no band on any page: the place is the page itself, or it is not shown */
+.dp-band{display:none!important}

@@ -15180,13 +15180,85 @@ window.PG = (function () {
         row.id = 'mpProfileRow';
         row.className = 'dp-me';
         row.style.marginTop = '10px';
-        row.innerHTML = '<div class="dp-row"><div class="dp-val">Your profile<small style="display:block;opacity:.6;font-size:11.5px">your face, your name, your wins</small></div>' +
+        row.innerHTML = '<div class="dp-row"><div class="dp-val" style="flex-direction:column;align-items:flex-start;gap:2px">' +
+          '<b style="display:block;font-size:14px;line-height:1.3">Your profile</b>' +
+          '<small style="display:block;opacity:.6;font-size:11.5px;line-height:1.3">your face, your name, your wins</small></div>' +
           '<button class="dp-go sm" id="mpProfileGo" type="button">Open</button></div>';
         body.appendChild(row);
         var go = el('mpProfileGo');
         if (go) go.onclick = function () { try { window.FGOpenProfile(); } catch (e) {} };
       }
     }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* ---- header and home shortcuts, the last round ------------------------------
+   The gear is gone from the header, so the account bar is the door to the account
+   page (face, age, account, sign out) for a guest and for a signed-in player alike.
+   The person icon opens the friends list, the bell the notifications. A bar tab
+   pressed while a page overlay is open closes that overlay first, so the old page
+   can never stay painted on top of the new one. Year recap and Countdown had no
+   screen left behind them, so they are gone rather than dead; Top players opens the
+   board; Invite shows the link in a sheet you can copy from. */
+(function () {
+  function boot() {
+    function el(id) { return document.getElementById(id); }
+    function hidePages() {
+      document.querySelectorAll('.dpage').forEach(function (e) { e.classList.add('hidden'); });
+      document.body.classList.remove('dpopen');
+    }
+    function openPage(id) {
+      var p = el(id);
+      if (!p) return;
+      hidePages();
+      p.classList.remove('hidden');
+      document.body.classList.add('dpopen');
+    }
+    // a tab press closes whatever page is open, then does its own job
+    var tabs = el('dhTabs');
+    if (tabs) tabs.addEventListener('click', function () { hidePages(); }, true);
+    // the account bar is the account door
+    var chip = el('dhChip');
+    if (chip) chip.onclick = function (e) { if (e) e.preventDefault(); openPage('mePage'); };
+    // the gear is out of the header
+    if (el('dhGear')) el('dhGear').style.display = 'none';
+    // the two tiles with no screen behind them
+    ['dhSRecap', 'dhSCount'].forEach(function (id) { var t = el(id); if (t) t.style.display = 'none'; });
+    // top players opens the board
+    var top = el('dhSTop');
+    if (top) top.onclick = function () { try { if (window.PG) window.PG.open('leaderboard'); } catch (e) {} };
+    // invite shows the link, in a sheet, not a silent copy
+    function shareSheet() {
+      var link = location.origin + '/';
+      var old = el('fgShareSheet');
+      if (old) old.parentNode.removeChild(old);
+      var wrap = document.createElement('div');
+      wrap.id = 'fgShareSheet';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(3,8,6,.72);display:flex;align-items:center;justify-content:center;padding:18px';
+      wrap.innerHTML = '<div style="width:100%;max-width:330px;background:#101b16;border:1px solid rgba(201,169,97,.35);border-radius:18px;padding:18px 16px">' +
+        '<b style="display:block;font-size:16px;color:#F3ECDD;margin-bottom:6px">Invite to Qasr El Laab</b>' +
+        '<p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#b9c2b8">Send this link. Whoever opens it lands on the home and can join your table.</p>' +
+        '<div id="fgShareLink" style="font-size:12.5px;color:#F3ECDD;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;word-break:break-all;margin-bottom:12px">' + link + '</div>' +
+        '<div style="display:flex;gap:8px">' +
+        '<button id="fgShareCopy" type="button" style="flex:1;padding:11px;border-radius:12px;border:0;background:#9fd3b4;color:#0d1a14;font-weight:800;font-size:13.5px">Copy link</button>' +
+        '<button id="fgShareClose" type="button" style="flex:0 0 auto;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#cfd6cc;font-weight:700;font-size:13.5px">Close</button>' +
+        '</div></div>';
+      document.body.appendChild(wrap);
+      var copy = el('fgShareCopy');
+      if (copy) copy.onclick = function () {
+        var done = function () { copy.textContent = 'Copied'; };
+        try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(link).then(done).catch(function () { done(); }); return; } } catch (e) {}
+        done();
+      };
+      var close = el('fgShareClose');
+      if (close) close.onclick = function () { wrap.parentNode.removeChild(wrap); };
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.parentNode.removeChild(wrap); });
+    }
+    var invite = el('dhSInvite');
+    if (invite) invite.onclick = shareSheet;
+    var share = el('homeShare');
+    if (share) share.onclick = shareSheet;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
