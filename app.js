@@ -12488,7 +12488,9 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         box.appendChild(row);
       });
       var note = document.getElementById('dhRoomsNote');
-      if (note) note.textContent = rooms.length ? (rooms.length + (rooms.length === 1 ? ' room' : ' rooms')) : ccT('nothing yet', '\u0644\u0633\u0651\u0627\u062a \u0641\u064a\u0648\u0644\u0627');
+      if (note) note.textContent = rooms.length
+        ? (rooms.length === 1 ? ccT('1 room', '\u063a\u0631\u0641\u0629 \u0648\u062d\u062f\u0629') : (rooms.length + ccT(' rooms', ' \u063a\u0631\u0641')))
+        : ccT('nothing yet', '\u0644\u0633\u0651\u0627\u062a \u0641\u064a\u0648\u0644\u0627');
       var sec = document.getElementById('dhRoomsSec');
       if (sec) sec.classList.toggle('hidden', !rooms.length);
     }
@@ -14279,7 +14281,7 @@ window.PG = (function () {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'st-cat';
-      b.innerHTML = '<span class="r"><svg viewBox="0 0 24 24" aria-hidden="true">' + c[2] + '</svg></span><span>' + esc(T(c[1], c[1])) + '</span>';
+      b.innerHTML = '<span class="r"><svg viewBox="0 0 24 24" aria-hidden="true">' + c[2] + '</svg></span><span>' + esc(T(c[1], ({ Cards: '\u0643\u0631\u0648\u062a', Boards: '\u0623\u0644\u0639\u0627\u0628 \u0627\u0644\u0644\u0648\u062d', Party: '\u0633\u0647\u0631\u0627\u062a' })[c[1]] || c[1])) + '</span>';
       b.onclick = function () {
         close();
         try { if (window.gvFilter) window.gvFilter(c[0]); } catch (e) {}
@@ -14549,7 +14551,7 @@ window.PG = (function () {
     if (!wallet) return;
     var fill = document.getElementById('dhLvlFill'), pct = document.getElementById('dhLvlPct');
     if (fill) fill.style.width = Math.max(2, wallet.levelPct || 0) + '%';
-    if (pct) pct.textContent = 'LV ' + ((wallet.level || 0) + 1) + ' · ' + (wallet.levelPct || 0) + '%';
+    if (pct) pct.textContent = ccT('LV ', '\u0645\u0633\u062a\u0648\u0649 ') + ((wallet.level || 0) + 1) + ' · ' + (wallet.levelPct || 0) + '%';
     var tn = document.getElementById('dhTokN');
     if (tn) tn.textContent = String(wallet.tokens || 0);
   }
@@ -15265,7 +15267,11 @@ window.PG = (function () {
     if (tabs) tabs.addEventListener('click', function () { hidePages(); }, true);
     // the account bar is the account door
     var chip = el('dhChip');
-    if (chip) chip.onclick = function (e) { if (e) e.preventDefault(); openPage('mePage'); };
+    if (chip) chip.onclick = function (e) {
+      if (e) e.preventDefault();
+      openPage('mePage');
+      try { if (window.refreshAcct) window.refreshAcct(); } catch (err) {}
+    };
     // the gear is out of the header
     if (el('dhGear')) el('dhGear').style.display = 'none';
     // the two tiles with no screen behind them
