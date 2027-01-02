@@ -4088,3 +4088,8 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 #dhGvGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #dhGvGrid>*{min-width:0!important}
 .dh-gmine,.dh-gv-mine{min-width:0!important}
+
+/* the join screen's frame was a fixed 450px design width and every screen inside it inherited
+   that, so the games list ran off the right of a 390 phone. Pin the column to the phone. */
+.wrap{width:100%!important;max-width:100%!important}
+#joinView{width:auto!important;max-width:100%!important}
