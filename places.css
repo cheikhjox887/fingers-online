@@ -183,3 +183,76 @@ body[data-place="bikfaya"] #dhPost{background-image:url(/band-bikfaya.jpg)!impor
 .dh-who b,.dh-who i,.dh-name,.fg-credit{text-shadow:0 1px 5px rgba(3,8,6,.85)}
 /* the Countdown tile had nothing left to count once the New Year card went */
 #dhSCount{display:none!important}
+
+/* the phone rule in app.css kills the plate with body[data-place] #fgScene, which outranks
+   a bare #fgScene. Same specificity here, later in the cascade, so the plate really shows
+   on a phone too. */
+body[data-place] #fgScene{
+  display:block!important;
+  background-image:url(/scene-raouche.jpg)!important;
+  background-size:cover!important;
+  background-position:50% 42%!important;
+  background-color:#08120e!important;
+}
+body[data-place="raouche"] #fgScene{background-image:url(/scene-raouche.jpg)!important}
+body[data-place="cedars"] #fgScene{background-image:url(/scene-cedars.jpg)!important}
+body[data-place="gemmayze"] #fgScene{background-image:url(/scene-gemmayze.jpg)!important}
+body[data-place="byblos"] #fgScene{background-image:url(/scene-byblos.jpg)!important}
+body[data-place="baalbek"] #fgScene{background-image:url(/scene-baalbek.jpg)!important}
+body[data-place="jeita"] #fgScene{background-image:url(/scene-jeita.jpg)!important}
+body[data-place="tripoli"] #fgScene{background-image:url(/scene-tripoli.jpg)!important}
+body[data-place="hamra"] #fgScene{background-image:url(/scene-hamra.jpg)!important}
+body[data-place="corniche"] #fgScene{background-image:url(/scene-corniche.jpg)!important}
+body[data-place="nejmeh"] #fgScene{background-image:url(/scene-nejmeh.jpg)!important}
+body[data-place="jezzine"] #fgScene{background-image:url(/scene-jezzine.jpg)!important}
+body[data-place="shouf"] #fgScene{background-image:url(/scene-shouf.jpg)!important}
+body[data-place="anjar"] #fgScene{background-image:url(/scene-anjar.jpg)!important}
+body[data-place="deirelqamar"] #fgScene{background-image:url(/scene-deirelqamar.jpg)!important}
+body[data-place="beaufort"] #fgScene{background-image:url(/scene-beaufort.jpg)!important}
+body[data-place="martyrs"] #fgScene{background-image:url(/scene-martyrs.jpg)!important}
+body[data-place="nationalmuseum"] #fgScene{background-image:url(/scene-nationalmuseum.jpg)!important}
+body[data-place="jounieh"] #fgScene{background-image:url(/scene-jounieh.jpg)!important}
+body[data-place="faqra"] #fgScene{background-image:url(/scene-faqra.jpg)!important}
+body[data-place="mzaar"] #fgScene{background-image:url(/scene-mzaar.jpg)!important}
+body[data-place="nahrelkalb"] #fgScene{background-image:url(/scene-nahrelkalb.jpg)!important}
+body[data-place="ghazir"] #fgScene{background-image:url(/scene-ghazir.jpg)!important}
+body[data-place="beiteddine"] #fgScene{background-image:url(/scene-beiteddine.jpg)!important}
+body[data-place="moussa"] #fgScene{background-image:url(/scene-moussa.jpg)!important}
+body[data-place="aley"] #fgScene{background-image:url(/scene-aley.jpg)!important}
+body[data-place="sanjil"] #fgScene{background-image:url(/scene-sanjil.jpg)!important}
+body[data-place="batroun"] #fgScene{background-image:url(/scene-batroun.jpg)!important}
+body[data-place="mseilha"] #fgScene{background-image:url(/scene-mseilha.jpg)!important}
+body[data-place="tannourine"] #fgScene{background-image:url(/scene-tannourine.jpg)!important}
+body[data-place="baatara"] #fgScene{background-image:url(/scene-baatara.jpg)!important}
+body[data-place="bcharri"] #fgScene{background-image:url(/scene-bcharri.jpg)!important}
+body[data-place="qadisha"] #fgScene{background-image:url(/scene-qadisha.jpg)!important}
+body[data-place="ehden"] #fgScene{background-image:url(/scene-ehden.jpg)!important}
+body[data-place="zahle"] #fgScene{background-image:url(/scene-zahle.jpg)!important}
+body[data-place="qaraoun"] #fgScene{background-image:url(/scene-qaraoun.jpg)!important}
+body[data-place="sidon"] #fgScene{background-image:url(/scene-sidon.jpg)!important}
+body[data-place="sidonsea"] #fgScene{background-image:url(/scene-sidonsea.jpg)!important}
+body[data-place="amioun"] #fgScene{background-image:url(/scene-amioun.jpg)!important}
+body[data-place="tyre"] #fgScene{background-image:url(/scene-tyre.jpg)!important}
+body[data-place="ksara"] #fgScene{background-image:url(/scene-ksara.jpg)!important}
+body[data-place="lmt"] #fgScene{background-image:url(/scene-lmt.jpg)!important}
+body[data-place="cedar"] #fgScene{background-image:url(/scene-cedar.jpg)!important}
+body[data-place="rachaya"] #fgScene{background-image:url(/scene-rachaya.jpg)!important}
+body[data-place="enfeh"] #fgScene{background-image:url(/scene-enfeh.jpg)!important}
+body[data-place="awali"] #fgScene{background-image:url(/scene-awali.jpg)!important}
+body[data-place="bikfaya"] #fgScene{background-image:url(/scene-bikfaya.jpg)!important}
+body[data-place] #fgScene::after{
+  display:block!important;
+  content:""!important;
+  position:absolute!important;inset:0!important;pointer-events:none!important;
+  background:linear-gradient(180deg,
+    rgba(5,12,10,.97) 0%,
+    rgba(5,12,10,.93) 9%,
+    rgba(5,12,10,.78) 18%,
+    rgba(5,12,10,.52) 30%,
+    rgba(5,12,10,.34) 42%,
+    rgba(5,12,10,.30) 56%,
+    rgba(5,12,10,.52) 70%,
+    rgba(5,12,10,.82) 84%,
+    rgba(5,12,10,.95) 94%,
+    rgba(5,12,10,.98) 100%)!important;
+}
