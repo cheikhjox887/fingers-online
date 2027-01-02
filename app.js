@@ -11110,6 +11110,20 @@ Object.assign(AR, {
 });
 var LANG = 'en';
 try { LANG = localStorage.getItem('fingers-lang') === 'ar' ? 'ar' : 'en'; } catch (e) { LANG = 'en'; }
+// the labels that stayed English on an Arabic page: the tagline, the store's board
+// shelf, and the level pill. A tagline is a name, so it is translated as a name.
+try {
+  AR['Lebanese Game Night'] = 'ليلة لعب لبنانية';
+  AR['Boards'] = 'ألعاب اللوح';
+  AR['New games'] = 'ألعاب جديدة';
+  AR['what just landed on Qasr El Laab'] = 'آخر اللي نزل ع قصر اللعب';
+  AR['Live now'] = 'هلا عالطاولة';
+  AR['Top players'] = 'أحسن لاعبين';
+  AR['Invite'] = 'عزيمة';
+  AR['Guest'] = 'زائر';
+  AR['tap to set your name'] = 'دوس تا تكتب اسمك';
+  AR['Everything else drawn here.'] = 'والباقي مرسوم هون.';
+} catch (e) {}
 var LANG_EN = new WeakMap(), LANG_AR = new WeakMap(), LANG_APPLYING = false, LANG_QUEUE = null;
 function langIsolate(v) {
   var t = v.trim();
@@ -11848,6 +11862,14 @@ Object.assign(AR, {
 });
 // lines the game assembles at render time: [pattern, arabic with $1..$9]
 var LANG_PATS = [
+  [/^1 room$/, 'غرفة وحدة'],
+  [/^(\d+) rooms$/, '$1 غرف'],
+  [/^LV (\d+) \u00b7 (\d+)%$/, 'مستوى $1 · \u2066$2%\u2067'],
+  // a licensed photo is credited in Arabic, with the author and the licence left
+  // exactly as the licence writes them
+  [/^(.*?) photograph by (.+)\. Everything else drawn here\.$/, 'صورة $1: $2. والباقي مرسوم هون.'],
+  [/^(.*?) photograph by (.+)\. Cropped and graded, shared under the same licence as the source\.$/, 'صورة $1: $2. مقصوصة ومتدرّجة، ومنشورة تحت نفس الترخيص.'],
+  [/^Photograph by (.+)$/, 'صورة: $1'],
   [/^Waiting for (.+) to call it\.$/, 'ناطرين $1 يقرّر.'],
   [/^(.+) deck$/i, 'كروت $1'],
   [/^Room (.+) · (\d+) decks? · Points mode$/, 'غرفة $1 · \u202a$2\u202c كروت · نقاط'],
@@ -13340,10 +13362,23 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     }
     function refreshAcct() {
       var row2 = el('mpAcctRow');
-      if (!row2) return;
+      // signing in with a recovery code used to leave this page saying Guest while
+      // the home already showed the name: the name only lived on the chip. Read the
+      // account back and write it everywhere the page reads a name from.
       fetch('/api/me', { headers: { 'cache-control': 'no-cache' } })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { row2.classList.toggle('hidden', !(d && d.user)); })
+        .then(function (d) {
+          var u = d && d.user;
+          if (row2) row2.classList.toggle('hidden', !u);
+          if (u && u.name) {
+            try { localStorage.setItem('fingers-name', u.name); } catch (e) {}
+            var n = document.getElementById('name'); if (n) n.value = u.name;
+            var dn = document.getElementById('dhName'); if (dn) dn.textContent = u.name;
+            var meta = document.getElementById('dhMeta');
+            if (meta) meta.textContent = u.email ? u.email : 'signed in';
+            try { fillMe(); } catch (e) {}
+          }
+        })
         .catch(function () {});
     }
     var origOpen = window.dhOpenMe;
