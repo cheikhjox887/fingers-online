@@ -143,3 +143,43 @@ body[data-place="bikfaya"] #dhPost{background-image:url(/band-bikfaya.jpg)!impor
   body[data-place="awali"] #fgScene{background-image:url(/scene-awali.jpg)!important}
   body[data-place="bikfaya"] #fgScene{background-image:url(/scene-bikfaya.jpg)!important}
 }
+
+/* ---- the place is the page now -------------------------------------------------
+   Joey asked for the strip to go: on a phone he wants the photograph itself behind
+   everything, full bleed, at 390 as well as 1440. The strip is gone and the plate
+   fills the window. What the strip solved was the wordmark washing out, so that is
+   solved with a scrim instead: dark at the top where the wordmark and the account
+   row sit, dark again at the bottom under the bar, and clear through the middle so
+   the place is actually visible. Every label keeps a shadow so it reads on any
+   photograph. */
+#dhPost{display:none!important}
+
+#fgScene{
+  display:block!important;
+  background-image:url(/scene-raouche.jpg)!important;
+  background-size:cover!important;
+  background-position:50% 42%!important;
+  background-color:#08120e!important;
+}
+#fgScene::after{
+  display:block!important;
+  content:""!important;
+  position:absolute!important;inset:0!important;pointer-events:none!important;
+  background:linear-gradient(180deg,
+    rgba(5,12,10,.97) 0%,
+    rgba(5,12,10,.93) 9%,
+    rgba(5,12,10,.78) 18%,
+    rgba(5,12,10,.52) 30%,
+    rgba(5,12,10,.34) 42%,
+    rgba(5,12,10,.30) 56%,
+    rgba(5,12,10,.52) 70%,
+    rgba(5,12,10,.82) 84%,
+    rgba(5,12,10,.95) 94%,
+    rgba(5,12,10,.98) 100%)!important;
+}
+/* the shortcut labels sit in the clear part of the plate, so they carry their own shadow */
+.dh-s{text-shadow:0 1px 6px rgba(3,8,6,.9),0 0 14px rgba(3,8,6,.7)!important}
+.dh-s .r{background:rgba(6,14,11,.55)!important;backdrop-filter:blur(3px)}
+.dh-who b,.dh-who i,.dh-name,.fg-credit{text-shadow:0 1px 5px rgba(3,8,6,.85)}
+/* the Countdown tile had nothing left to count once the New Year card went */
+#dhSCount{display:none!important}
