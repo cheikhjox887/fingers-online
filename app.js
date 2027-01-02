@@ -15252,7 +15252,11 @@ window.PG = (function () {
     var prev = el('dhPrPrev'), next = el('dhPrNext');
     if (prev) prev.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } if (window.dhStakeFlip) window.dhStakeFlip(); };
     if (next) next.onclick = function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } if (window.dhStakeFlip) window.dhStakeFlip(); };
-    if (el('dhPrInfo')) el('dhPrInfo').onclick = function () {
+    if (el('dhPrInfo')) el('dhPrInfo').onclick = function (e) {
+      // the (i) opens the same sentence that sits under the bet, not a second copy of it
+      if (e) { e.stopPropagation(); e.preventDefault(); }
+      var nb = document.getElementById('dhPrNote');
+      if (nb) { nb.classList.toggle('hidden'); return; }
       try {
         if (window.NOTIFY && NOTIFY.info) NOTIFY.info(
           T('How the coins work', '\u0643\u064a\u0641 \u062a\u0634\u062a\u063a\u0644 \u0627\u0644\u0643\u0631\u0645\u0628\u0627\u062a'),
