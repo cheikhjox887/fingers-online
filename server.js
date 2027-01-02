@@ -2258,6 +2258,29 @@ const TOKEN_RULES = { finish: 5, win: 15 };
 // xp is a record of play. It is never bought and never turns into tokens.
 // xp is earned by winning and by nothing else: a win is 40, a loss is 0
 const XP_RULES = { win: 40, finish: 0, newOpponent: 0 };
+// one economy per game: the bets that game offers and what a win is worth in it.
+// quick games offer 5, mid-length games 5 and 20, the two long grind games only 20,
+// and the co-op room carries no bet at all. xp follows how long a game runs.
+const ECONOMY = {
+  nhie: { bets: [5], xp: 15 },
+  tod: { bets: [5], xp: 15 },
+  xo: { bets: [5], xp: 15 },
+  ihj: { bets: [5, 20], xp: 20 },
+  hang: { bets: [5, 20], xp: 25 },
+  c4: { bets: [5, 20], xp: 25 },
+  odd: { bets: [5, 20], xp: 30 },
+  cc: { bets: [5, 20], xp: 35 },
+  ccp: { bets: [5, 20], xp: 40 },
+  bb: { bets: [5, 20], xp: 40 },
+  sl: { bets: [20], xp: 45 },
+  ludo: { bets: [20], xp: 50 },
+  prop: { bets: [20], xp: 50 },
+  escape: { bets: [], xp: 60 }
+};
+function economyFor(game) {
+  var g = String(game || '').toLowerCase();
+  return ECONOMY[g] || ECONOMY.nhie;
+}
 // level 1 at 100, level 2 at 250, level 3 at 450, then each step needs 50 more than the last
 const XP_LEVELS = (function () {
   var t = [100, 250, 450], step = 200;
@@ -2300,7 +2323,7 @@ function payGame(room, winnerId, game, code) {
   const champ = (room.players || []).find(function (p) { return p && p.id === winnerId && p.userId; });
   if (champ) {
     const others = (room.players || []).filter(function (p) { return p && p.userId && p.userId !== champ.userId; }).map(function (p) { return p.userId; });
-    awardXp(pool, champ.userId, true, others, game, code).catch(function () {});
+    awardXp(pool, champ.userId, true, others, game, code, economyFor(room.game).xp).catch(function () {});
   }
   if (!stake) return;
   const seen = [];
@@ -2319,7 +2342,7 @@ function payGame(room, winnerId, game, code) {
   });
 }
 // xp lands next to the tokens, in its own ledger: finish, win, and a first meeting with an opponent
-async function awardXp(pool, userId, won, opponents, game, code) {
+async function awardXp(pool, userId, won, opponents, game, code, amount) {
   const c = await pool.connect();
   try {
     await c.query('begin');
@@ -2330,7 +2353,7 @@ async function awardXp(pool, userId, won, opponents, game, code) {
     };
     // losing earns nothing: no xp row is written for anyone but the winner
     if (!won) { await c.query('commit'); return; }
-    await give(XP_RULES.win, 'win');
+    await give(Number(amount) > 0 ? Number(amount) : XP_RULES.win, 'win');
     for (const o of opponents) {
       const n = await c.query('insert into played_pairs (user_id, opponent_id, first_ref) values ($1,$2,$3) on conflict do nothing returning user_id', [userId, o, code || null]);
       if (n.rows.length) { /* a first meeting is recorded, and carries no xp of its own */ }
@@ -3535,8 +3558,10 @@ const server = http.createServer(function (req, res) {
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
       // the bet is symmetric: a 20 bet pays 20 and costs 20, a 5 bet pays 5 and costs 5.
       // a friendly room carries no bet at all, so nothing is paid and nothing is taken.
+      const eco = economyFor(b.game);
       const asked = Number(b.stake);
-      room.stake = (asked === 0 || asked === 5 || asked === 20) ? asked : 5;
+      // a friendly room is always allowed; otherwise the bet has to be one this game offers
+      room.stake = (asked === 0) ? 0 : (eco.bets.indexOf(asked) > -1 ? asked : (eco.bets.length ? eco.bets[0] : 0));
       room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : 'nhie';
       if (b.game === 'ccp') { room.ccPlus = true; room.ccStack = true; }
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
@@ -6831,6 +6856,10 @@ setInterval(function () {
   }
 
   // competitions are the open public rooms that carry a bet: the bet is the entry fee, the pot is the prize
+  if (req.method === 'GET' && p === '/api/economy') {
+    return json(res, 200, { games: ECONOMY });
+  }
+
   if (req.method === 'GET' && p === '/api/competitions') {
     var wantGame = String(u.searchParams.get('game') || '').toLowerCase();
     if (wantGame === 'ccp') wantGame = 'cc';

@@ -14879,28 +14879,75 @@ window.PG = (function () {
   var ORDER = ['cc', 'ludo', 'sl', 'c4', 'xo', 'nhie', 'tod', 'hang', 'odd', 'ihj'];
   // the bet is symmetric: what a win pays is exactly what a loss costs. One bet is
   // shown at a time, and the arrows walk between the two.
+  // the bets and the xp come from one table per game, fetched from the server, so the card
+  // can never offer a level its own game does not run or promise xp its game does not pay
+  var ECO = null;
   var stake = 20;
   try { stake = Number(localStorage.getItem('fingers-stake')) === 5 ? 5 : 20; } catch (e) { stake = 20; }
+  function gameKey() { return String(window.GAME || 'nhie').toLowerCase(); }
+  function row() {
+    var g = gameKey();
+    var r = (ECO && ECO[g]) ? ECO[g] : null;
+    if (r) return { bets: (r.bets || []).slice(), xp: Number(r.xp) || 0 };
+    // until the table lands, keep the two levels the build has always had
+    return { bets: [5, 20], xp: 0 };
+  }
+  function levels() { var b = row().bets.filter(function (v) { return Number(v) > 0; }); return b.length ? b : [5, 20]; }
+  function hasBet() { return row().bets.filter(function (v) { return Number(v) > 0; }).length > 0; }
   function paintStake() {
     var t = document.getElementById('dhPrTitle'), c = document.getElementById('dhPrCoins'), l = document.getElementById('dhPrLose');
-    if (t) t.textContent = ccT('Bet ' + stake, '\u0631\u0647\u0627\u0646 ' + stake);
-    if (c) c.textContent = '+' + stake;
-    if (l) l.textContent = '\u2212' + stake;
+    var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext');
+    if (!hasBet()) {
+      if (t) t.textContent = ccT('No bet', '\u0628\u0644\u0627 \u0631\u0647\u0627\u0646');
+      if (c) c.textContent = '\u2014';
+      if (l) l.textContent = '\u2014';
+    } else {
+      if (t) t.textContent = ccT('Bet ' + stake, '\u0631\u0647\u0627\u0646 ' + stake);
+      if (c) c.textContent = '+' + stake;
+      if (l) l.textContent = '\u2212' + stake;
+    }
+    var many = hasBet() && levels().length > 1;
+    if (prev) { prev.classList.toggle('off', !many); prev.setAttribute('aria-disabled', many ? 'false' : 'true'); }
+    if (next) { next.classList.toggle('off', !many); next.setAttribute('aria-disabled', many ? 'false' : 'true'); }
     note();
   }
   function setStake(v) {
-    stake = (v === 5) ? 5 : 20;
+    var lv = levels();
+    if (!hasBet()) { stake = 0; }
+    else if (lv.indexOf(Number(v)) > -1) stake = Number(v);
+    else stake = lv[0];
     try { localStorage.setItem('fingers-stake', String(stake)); } catch (err) {}
     paintStake();
   }
-  window.dhStake = function () { return stake; };
-  window.dhStakeFlip = function () { setStake(stake === 20 ? 5 : 20); };
+  // the card moved to another game: the levels it offers move with it
+  function syncGame() {
+    var lv = levels();
+    if (!hasBet()) stake = 0;
+    else if (lv.indexOf(stake) === -1) stake = lv[0];
+    paintStake();
+  }
+  window.dhStake = function () { return hasBet() ? stake : 0; };
+  window.dhStakeFlip = function () {
+    var lv = levels();
+    if (lv.length < 2) return;
+    var at = lv.indexOf(stake);
+    setStake(lv[(at + 1) % lv.length]);
+  };
+  window.dhStakeSync = syncGame;
   function paintTier() { paintStake(); }
   function note() {
     var n = document.getElementById('dhPrNote');
     if (!n) return;
-    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A bet is paid both ways, and nothing here is bought with money.',
-      '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '. \u0627\u0644\u0631\u0647\u0627\u0646 \u0645\u0646 \u0627\u0644\u062c\u0647\u062a\u064a\u0646\u060c \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
+    var nm = '';
+    try { nm = (typeof gameLabel === 'function') ? gameLabel(gameKey()) : ''; } catch (e) { nm = ''; }
+    var xp = row().xp;
+    if (!hasBet()) {
+      n.textContent = ccT((nm || 'This game') + ' is played together, so there is no bet on it. Finishing it is worth ' + xp + ' XP.',
+        '\u0647\u0627\u0644\u0644\u0639\u0628\u0629 \u0645\u0639 \u0628\u0639\u0636\u060c \u0641\u0645\u0627 \u0641\u064a \u0631\u0647\u0627\u0646. \u0627\u0644\u0641\u0648\u0632 \u0628\u0647\u0627 ' + xp + ' \u0646\u0642\u0637\u0629.');
+      return;
+    }
+    n.textContent = ccT('Win +' + stake + ' or lose \u2212' + stake + '. A win in ' + (nm || 'this game') + ' is worth ' + xp + ' XP. Nothing here is bought with money.',
+      '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '\u060c \u0648\u0627\u0644\u0641\u0648\u0632 ' + xp + ' \u0646\u0642\u0637\u0629. \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
   }
   var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext'), info = document.getElementById('dhPrInfo');
   var info = document.getElementById('dhPrInfo');
@@ -14909,9 +14956,25 @@ window.PG = (function () {
     var n = document.getElementById('dhPrNote');
     if (n) n.classList.toggle('hidden');
   };
-  if (prev) prev.onclick = function (e) { e.stopPropagation(); setStake(stake === 20 ? 5 : 20); };
-  if (next) next.onclick = function (e) { e.stopPropagation(); setStake(stake === 20 ? 5 : 20); };
+  if (prev) prev.onclick = function (e) { e.stopPropagation(); if (window.dhStakeFlip) window.dhStakeFlip(); };
+  if (next) next.onclick = function (e) { e.stopPropagation(); if (window.dhStakeFlip) window.dhStakeFlip(); };
   paintTier();
+  fetch('/api/economy', { headers: { 'cache-control': 'no-cache' } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j && j.games) { ECO = j.games; try { syncGame(); } catch (e) {} } })
+    .catch(function () {});
+  ['dhPaintCard', 'paintCardNow'].forEach(function (n) {
+    var f = window[n];
+    if (typeof f === 'function') {
+      window[n] = function () { var r = f.apply(this, arguments); try { syncGame(); } catch (e) {} return r; };
+    }
+  });
+  try {
+    var cardTitle = document.getElementById('dhGameName');
+    if (cardTitle && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () { try { syncGame(); } catch (e) {} }).observe(cardTitle, { childList: true, characterData: true, subtree: true });
+    }
+  } catch (e) {}
   // the card's own countdown, the same clock the banner carries
   var clock = document.getElementById('dhClock'), cd = document.getElementById('dhCd');
   if (clock && cd) {
@@ -15689,9 +15752,12 @@ window.PG = (function () {
         if (b) b.style.width = Math.max(2, pct) + '%';
       }).catch(function () {});
   }
-  try {
-    var obs = new MutationObserver(function () { if (!page.classList.contains('hidden')) fill(); });
-    obs.observe(page, { attributes: true, attributeFilter: ['class'] });
-  } catch (e) {}
-  fill();
+  // the You page is shown by more than one path, so watch for it becoming visible
+  var wasShown = false;
+  setInterval(function () {
+    var shown = false;
+    try { shown = !page.classList.contains('hidden') && page.offsetParent !== null; } catch (e) { shown = false; }
+    if (shown && !wasShown) fill();
+    wasShown = shown;
+  }, 600);
 })();

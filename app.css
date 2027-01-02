@@ -4016,3 +4016,6 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
 /* the You page reads the level the server computes, and shows it as a bar */
 .mp-xp{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 4px}
 .mp-xp i{display:block;height:100%;background:#9fd3b4;border-radius:99px;transition:width .3s}
+
+/* a bet arrow with nowhere to go says so */
+.dh-pr-arrow.off{opacity:.35}
