@@ -15123,3 +15123,70 @@ window.PG = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ---- the header's person, the friends list, and where the profile lives now ----
+   Joey asked for the person icon to open the friends list, and the friends page had
+   no door at all until now: it was built and unreachable. The profile keeps a door
+   inside settings (the gear), so nothing is orphaned: the You page carries a row
+   that opens your own profile, with your face, your name and your wins. */
+(function () {
+  function boot() {
+    function el(id) { return document.getElementById(id); }
+    function openPage(id) {
+      var p = el(id);
+      if (!p) return false;
+      try { if (window.PG && window.PG.isOpen()) window.PG.close(); } catch (e) {}
+      document.querySelectorAll('.dpage').forEach(function (x) { if (x !== p) x.classList.add('hidden'); });
+      p.classList.remove('hidden');
+      document.body.classList.add('dpopen');
+      return true;
+    }
+    var prof = el('dhProf');
+    if (prof) prof.onclick = function (e) { if (e) e.preventDefault(); openPage('friendsPage'); };
+
+    // your own profile, opened from settings
+    window.FGOpenProfile = function () {
+      var page = el('profPage');
+      if (!page) return;
+      var nm = '';
+      try { nm = String(localStorage.getItem('fingers-name') || '').trim(); } catch (e) {}
+      var set = function (id, v) { var x = el(id); if (x) x.textContent = v; };
+      set('pfName', nm || 'You');
+      var face = el('pfFace');
+      if (face) { try { face.innerHTML = avatarImg({ name: nm || 'You' }); } catch (e) {} }
+      page.classList.remove('hidden');
+      document.body.classList.add('dpopen');
+      fetch('/api/me', { headers: { 'cache-control': 'no-cache' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var u = d && d.user;
+        if (!u) return;
+        set('pfName', u.name || nm || 'You');
+        if (face) { try { face.innerHTML = avatarImg({ name: u.name, avatar: u.avatar, photo: u.photo }); } catch (e) {} }
+        return fetch('/api/my-wins?pid=' + encodeURIComponent(u.id) + '&name=' + encodeURIComponent(u.name || ''), { headers: { 'cache-control': 'no-cache' } })
+          .then(function (r) { return r.json(); }).then(function (w) {
+            set('pfWeek', String((w && w.week) || 0));
+            set('pfTotal', String((w && w.total) || 0));
+            var pg = (w && w.perGame) || {};
+            var parts = Object.keys(pg).map(function (g) { return g.toUpperCase() + ' ' + pg[g]; });
+            set('pfGames', parts.length ? ('Won this week: ' + parts.join(' \u00b7 ')) : 'No wins counted this week.');
+          });
+      }).catch(function () {});
+    };
+    // the row inside settings
+    var me = el('mePage');
+    if (me && !el('mpProfileRow')) {
+      var body = me.querySelector('.dp-body');
+      if (body) {
+        var row = document.createElement('div');
+        row.id = 'mpProfileRow';
+        row.className = 'dp-me';
+        row.style.marginTop = '10px';
+        row.innerHTML = '<div class="dp-row"><div class="dp-val">Your profile<small style="display:block;opacity:.6;font-size:11.5px">your face, your name, your wins</small></div>' +
+          '<button class="dp-go sm" id="mpProfileGo" type="button">Open</button></div>';
+        body.appendChild(row);
+        var go = el('mpProfileGo');
+        if (go) go.onclick = function () { try { window.FGOpenProfile(); } catch (e) {} };
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
