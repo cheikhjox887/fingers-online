@@ -2077,7 +2077,7 @@ $('createBtn').onclick = function () {
   // a watch room started from its own lobby is listed on that lobby, so it is public by default
   var isPublic = (GAME === 'watch') ? true : CREATE_PUBLIC;
   post('/api/create', { dob: storedDob(), device: deviceId(), name: n, avatar: S.avatar, photo: S.photo, lang: LANG, pin: (typeof CREATE_PIN === 'string' ? CREATE_PIN : ''), roomName: roomName, public: isPublic, game: GAME,
-    stake: (typeof window.dhStake === 'function' ? window.dhStake() : 5), chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
+    stake: (typeof window.dhRoomStake === 'number' ? window.dhRoomStake : (typeof window.dhStake === 'function' ? window.dhStake() : 5)), chapter: GAME === 'escape' ? CHAPTER : '', mature: GAME === 'tod' ? MATURE : false, category: GAME === 'tod' ? 'popular' : CATEGORY, custom: savedFor(GAME) }).then(function (r) {
     if (!r.ok) {
       if (r.body && r.body.needAge) { needAge(function () { $('createBtn').click(); }); return; }
       $('err').textContent = r.body.error || 'Could not create the room.'; return;
@@ -12676,7 +12676,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     var nm = qmName();
     // Play used to land on the account page when there was no name yet. It opens the
     // create-room page, which is where a name is asked for and a table is opened.
-    if (!nm) { if (window.dhOpenCreate) { window.dhOpenCreate(); return; } }
+    if (!nm) { if (window.dhOpenCreateAs) { window.dhOpenCreateAs('competition'); return; } }
     var g = window.GAME || 'nhie';
     quick.disabled = true;
     fetch('/api/tables?game=' + encodeURIComponent(g), { headers: { 'cache-control': 'no-cache' } })
@@ -12686,7 +12686,7 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
         var code = (j && j.match) || '';
         if (!code) {
           var label = (typeof gameLabel === 'function') ? gameLabel(g) : g;
-          if (window.dhOpenCreate) { window.dhOpenCreate(); return; }
+          if (window.dhOpenCreateAs) { window.dhOpenCreateAs('competition'); return; }
           qmSay(ccT('No open tables right now', '\u0645\u0627 \u0641\u064a \u0637\u0627\u0648\u0644\u0627\u062a \u0641\u0627\u062a\u062d\u0629 \u0647\u0644\u0644\u064a\u0642'),
             ccT('Nobody is waiting in a public ' + label + ' room. Open one and the next player who presses Play lands with you.', '\u0645\u0627 \u062d\u062f\u0627 \u0646\u0627\u0637\u0631 \u0628\u063a\u0631\u0641\u0629 \u0639\u0627\u0645\u0629. \u0627\u0641\u062a\u062d \u063a\u0631\u0641\u0629 \u0648\u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u064a\u062f\u0648\u0633 Play \u0628\u064a\u0648\u0635\u0644 \u0639\u0646\u062f\u0643.'));
           return;
@@ -12808,6 +12808,16 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
     document.body.classList.remove('dpopen');
   }
   window.dhOpenCreate = function () { openPage('create'); };
+  // Competition: a public room carrying the bet chosen on the card.
+  // Friendly game: a private room with no bet, so losing costs nothing.
+  window.dhOpenCreateAs = function (mode) {
+    var pub = (mode !== 'friendly');
+    isPublic = pub;
+    try { CREATE_PUBLIC = pub; } catch (e) {}
+    try { window.dhRoomStake = pub ? (window.dhStake ? window.dhStake() : 20) : 0; } catch (e) {}
+    openPage('create');
+    try { setPub(pub); } catch (e) {}
+  };
   window.dhOpenJoin = function () { openPage('join'); };
 
   el('cpBack').onclick = closePage;
@@ -14048,7 +14058,21 @@ window.PG = (function () {
             : T('No games finished yet this week. Play one and you are on the board.', '\u0645\u0627 \u062e\u0644\u0635\u062a \u0644\u0639\u0628\u0629 \u0647\u0627\u0644\u0623\u0633\u0628\u0648\u0639. \u0627\u0644\u0639\u0628 \u0648\u062d\u062f\u0629 \u0648\u062a\u0646\u0632\u0644 \u0639\u0644\u0649 \u0627\u0644\u0644\u0648\u062d\u0629.');
           list.appendChild(e);
         }
+        if (rows.length > 2) {
+          var pod = document.createElement('div');
+          pod.className = 'lb-pod';
+          rows.slice(0, 3).forEach(function (r, i) {
+            var c = document.createElement('div');
+            c.className = 'lb-pod-c p' + (i + 1);
+            c.innerHTML = '<span class="lb-av">' + av({ photo: r.photo, avatar: r.avatar, name: r.name }) + '</span>' +
+              '<b>' + esc(r.name) + '</b>' +
+              '<span class="lb-pod-pt">' + coin() + '<b>' + Number(r.pts || 0).toLocaleString() + '</b></span>';
+            pod.appendChild(c);
+          });
+          list.appendChild(pod);
+        }
         rows.forEach(function (r, i) {
+          if (rows.length > 2 && i < 3) return;
           var row = document.createElement('div');
           row.className = 'lb-row' + (r.me ? ' me' : '') + (i < 3 ? ' top' : '');
           var ring = (range === 'last' && i < 3) ? (' g' + (i + 1)) : '';
@@ -14501,6 +14525,64 @@ window.PG = (function () {
     body.appendChild(note);
   }
 
+  // ---- high stakes: the tables with a bet on them, and an honest empty state
+  function highstakes() {
+    if (!mount('highstakes', T('High stakes', '\u0627\u0644\u0631\u0647\u0627\u0646 \u0627\u0644\u0639\u0627\u0644\u064a'))) return;
+    var head = document.createElement('div');
+    head.className = 'hs-head';
+    head.innerHTML = '<span class="hs-trophy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3.2a4 4 0 0 1-8 0z"/><path d="M8 5H5.6v1.4A3.4 3.4 0 0 0 9 9.8M16 5h2.4v1.4A3.4 3.4 0 0 1 15 9.8"/><path d="M12 11.4V15M8.6 20h6.8M10 20c0-2.2.8-3.4 2-3.4s2 1.2 2 3.4"/></svg></span>' +
+      '<b>' + esc(T('High stakes tables', '\u0637\u0627\u0648\u0644\u0627\u062a \u0627\u0644\u0631\u0647\u0627\u0646 \u0627\u0644\u0639\u0627\u0644\u064a')) + '</b>';
+    body.appendChild(head);
+    var list = document.createElement('div');
+    list.className = 'hs-list';
+    list.innerHTML = '<p class="lb-empty">' + esc(T('Looking for the tables with a bet on them...', '\u0639\u0645 \u0646\u062f\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0637\u0627\u0648\u0644\u0627\u062a \u0627\u0644\u0644\u064a \u0639\u0644\u064a\u0647\u0627 \u0631\u0647\u0627\u0646...')) + '</p>';
+    body.appendChild(list);
+    fetch('/api/public', { headers: { 'cache-control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (openName !== 'highstakes') return;
+        var rooms = ((j && j.rooms) || []).filter(function (r) { return Number(r.stake) === 20; });
+        list.innerHTML = '';
+        if (rooms.length) {
+          rooms.slice(0, 6).forEach(function (r) {
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'hs-row';
+            row.innerHTML = '<b>' + esc(r.name || 'Room') + '</b><i>' + esc(r.gameLabel || r.game || '') + ' \u00b7 ' + Number(r.players || 0) + ' ' + esc(T('in', '\u062c\u0648\u0627')) + '</i>' +
+              '<span class="hs-bet">' + esc(T('Bet', '\u0631\u0647\u0627\u0646')) + ' 20</span>';
+            row.onclick = function () { close(); var cf = document.getElementById('code'); if (cf) cf.value = r.code; var jb = document.getElementById('joinBtn'); if (jb) jb.click(); };
+            list.appendChild(row);
+          });
+          return;
+        }
+        var none = document.createElement('p');
+        none.className = 'hs-none';
+        none.textContent = T('No high stakes tables are running right now. Open one, or try these games instead.',
+          '\u0645\u0627 \u0641\u064a \u0637\u0627\u0648\u0644\u0627\u062a \u0631\u0647\u0627\u0646 \u0639\u0627\u0644\u064a \u0647\u0644\u0644\u064a\u0642. \u0627\u0641\u062a\u062d \u0648\u062d\u062f\u0629\u060c \u0623\u0648 \u062c\u0631\u0651\u0628 \u0647\u0627\u0644\u0623\u0644\u0639\u0627\u0628.');
+        list.appendChild(none);
+        var three = document.createElement('div');
+        three.className = 'hs-games';
+        [['cc', 'Last Card'], ['xo', 'XO'], ['c4', '4 in a Row']].forEach(function (g) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hs-game';
+          var lbl = g[1];
+          try { if (typeof gameLabel === 'function') lbl = gameLabel(g[0]) || lbl; } catch (e) {}
+          b.innerHTML = '<span class="r"><svg viewBox="0 0 24 24" aria-hidden="true">' + ((typeof ICON !== 'undefined' && ICON[g[0]]) || '<path d="M6 4h9l3 3v13H6z"/>') + '</svg></span><b>' + esc(lbl) + '</b>';
+          b.onclick = function () { close(); try { setGame(g[0]); } catch (e) {} try { window.scrollTo({ top: 0 }); } catch (e) {} };
+          three.appendChild(b);
+        });
+        list.appendChild(three);
+        var all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'hs-all';
+        all.textContent = T('Open a table', '\u0627\u0641\u062a\u062d \u0637\u0627\u0648\u0644\u0629');
+        all.onclick = function () { close(); if (window.dhOpenCreateAs) window.dhOpenCreateAs('competition'); };
+        body.appendChild(all);
+      })
+      .catch(function () { if (openName === 'highstakes') list.innerHTML = '<p class="lb-empty">' + esc(T('Could not read the tables just now.', '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0642\u0631\u0623 \u0627\u0644\u0637\u0627\u0648\u0644\u0627\u062a \u0647\u0644\u0642.')) + '</p>'; });
+  }
+
   // ---- clubs: closed until level 7
   function clubs() {
     if (!mount('clubs', T('Clubs', '\u0627\u0644\u0646\u0648\u0627\u062f\u064a'))) return;
@@ -14536,6 +14618,7 @@ window.PG = (function () {
       if (name === 'store') return store();
       if (name === 'clubs') return clubs();
       if (name === 'rules') return rules(arg || '');
+      if (name === 'highstakes') return highstakes();
       return false;
     },
     close: close,
@@ -14683,6 +14766,12 @@ window.PG = (function () {
       '\u0628\u062a\u0631\u0628\u062d +' + stake + ' \u0623\u0648 \u0628\u062a\u062e\u0633\u0631 \u2212' + stake + '. \u0627\u0644\u0631\u0647\u0627\u0646 \u0645\u0646 \u0627\u0644\u062c\u0647\u062a\u064a\u0646\u060c \u0648\u0645\u0627 \u0641\u064a \u0634\u064a \u0647\u0648\u0646 \u0645\u0628\u064a\u0639 \u0628\u0645\u0635\u0627\u0631\u064a.');
   }
   var prev = document.getElementById('dhPrPrev'), next = document.getElementById('dhPrNext'), info = document.getElementById('dhPrInfo');
+  var info = document.getElementById('dhPrInfo');
+  if (info) info.onclick = function (e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    var n = document.getElementById('dhPrNote');
+    if (n) n.classList.toggle('hidden');
+  };
   if (prev) prev.onclick = function (e) { e.stopPropagation(); setStake(stake === 20 ? 5 : 20); };
   if (next) next.onclick = function (e) { e.stopPropagation(); setStake(stake === 20 ? 5 : 20); };
   paintTier();
@@ -15337,6 +15426,16 @@ window.PG = (function () {
     // top players opens the board
     var top = el('dhSTop');
     if (top) top.onclick = function () { try { if (window.PG) window.PG.open('leaderboard'); } catch (e) {} };
+    // high stakes opens the staked tables, with an honest empty state
+    var hs = el('dhSHigh');
+    if (hs) hs.onclick = function () { try { if (window.PG) window.PG.open('highstakes'); } catch (e) {} };
+    // the games button opens the games list, the third of the three under the card
+    var gt = el('dhTGames');
+    if (gt) gt.onclick = function () { var t = el('tabGames'); if (t) t.click(); };
+    // the card's two doors: a public room with the bet, a private room with none
+    var cbtn = el('dhQuick'), fbtn = el('dhJoin');
+    if (cbtn) cbtn.onclick = function () { if (window.dhOpenCreateAs) window.dhOpenCreateAs('competition'); };
+    if (fbtn) fbtn.onclick = function () { if (window.dhOpenCreateAs) window.dhOpenCreateAs('friendly'); };
     // invite shows the link, in a sheet, not a silent copy
     function shareSheet() {
       var link = location.origin + '/';

@@ -2275,7 +2275,8 @@ async function creditUser(pool, userId, delta, reason, game, ref) {
 function payGame(room, winnerId, game, code) {
   const pool = dbPool();
   if (!pool) return;
-  const stake = (Number(room.stake) === 20) ? 20 : 5;
+  const stake = (Number(room.stake) === 20) ? 20 : (Number(room.stake) === 5 ? 5 : 0);
+  if (!stake) return;
   const seen = [];
   (room.players || []).forEach(function (pl) {
     if (!pl || !pl.userId || seen.indexOf(pl.userId) > -1) return;
@@ -2441,7 +2442,7 @@ function publicState(room, forPid) {
     host: room.host,
     name: room.name || 'Room',
     lang: room.lang || 'en',
-    stake: (Number(room.stake) === 20) ? 20 : 5,
+    stake: (Number(room.stake) === 20) ? 20 : (Number(room.stake) === 5 ? 5 : 0),
     react: room.react || null,
     public: !!room.public,
     locked: !room.public,
@@ -3511,8 +3512,10 @@ const server = http.createServer(function (req, res) {
       room.public = isPublic;
       room.age = ageFromDob(b.dob);
       room.lang = String(b.lang || 'en').toLowerCase() === 'ar' ? 'ar' : 'en';
-      // the bet is symmetric: a 20 bet pays 20 and costs 20, a 5 bet pays 5 and costs 5
-      room.stake = (Number(b.stake) === 20) ? 20 : 5;
+      // the bet is symmetric: a 20 bet pays 20 and costs 20, a 5 bet pays 5 and costs 5.
+      // a friendly room carries no bet at all, so nothing is paid and nothing is taken.
+      const asked = Number(b.stake);
+      room.stake = (asked === 0 || asked === 5 || asked === 20) ? asked : 5;
       room.game = b.game === 'watch' ? 'watch' : b.game === 'tod' ? 'tod' : b.game === 'escape' ? 'escape' : b.game === 'xo' ? 'xo' : b.game === 'hang' ? 'hang' : b.game === 'odd' ? 'odd' : (b.game === 'cc' || b.game === 'ccp') ? 'cc' : b.game === 'ludo' ? 'ludo' : b.game === 'sl' ? 'sl' : b.game === 'c4' ? 'c4' : b.game === 'prop' ? 'prop' : b.game === 'bb' ? 'bb' : b.game === 'ihj' ? 'ihj' : 'nhie';
       if (b.game === 'ccp') { room.ccPlus = true; room.ccStack = true; }
       room.mature = (room.game === 'tod' && b.mature && room.age !== null && room.age >= 18 && (b.category || room.category || 'popular') !== 'teens');
