@@ -4101,3 +4101,12 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
   #dhSLive,#dhSHigh,#dhSTop,#dhSInvite,#dhSEvents,#dhSRecap,#dhSCount{flex:1 1 0!important;min-width:0!important;max-width:100%!important}
   #dhShort span{font-size:10px!important;line-height:1.15!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 }
+
+/* the shortcut items carry .dh-s, which sets a fixed 66/70px width; five of those plus gaps do not
+   fit 354, so the row hung off both edges of a 390 phone. Equalise them inside the row. */
+@media (max-width:430px){
+  #dhShort{gap:6px!important;justify-content:space-between!important;overflow-x:visible!important}
+  #dhShort .dh-s{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:20%!important}
+  #dhShort .dh-s *{max-width:100%!important}
+  #dhShort .dh-s span,#dhShort .dh-s b{font-size:10px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important}
+}
