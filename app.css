@@ -4118,3 +4118,30 @@ html{scroll-padding-top:calc(var(--sat) + 10px)}
   #dhShort.dh-short .dh-s{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:19.5%!important}
   #dhShort.dh-short .dh-s span,#dhShort.dh-short .dh-s b{font-size:10px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important;max-width:100%!important}
 }
+
+/* GAMES LIST AS ROWS (Jawaker's row shape, our art): one full-width coloured row per game,
+   the place photograph as a square thumb at the left, our game icon breaking its corner,
+   name and player count in white, the real table count under it, heart at the right. */
+#dhGvGrid{display:flex!important;flex-direction:column!important;gap:10px!important;grid-template-columns:none!important}
+#dhGvGrid .dh-gcard{
+  display:grid!important;grid-template-columns:66px 1fr 30px!important;
+  grid-template-areas:"thumb name heart" "thumb meta heart" "thumb line heart"!important;
+  align-items:center!important;column-gap:14px!important;row-gap:1px!important;
+  min-height:0!important;padding:12px 14px!important;border-radius:18px!important;overflow:visible!important;
+  background:linear-gradient(135deg,#1d2b26 0%,#16211d 100%)!important;border:1px solid rgba(255,255,255,.08)!important}
+#dhGvGrid .dh-gcard[data-cat="cards"]{background:linear-gradient(135deg,#2a2130 0%,#1b1622 100%)!important}
+#dhGvGrid .dh-gcard[data-cat="boards"]{background:linear-gradient(135deg,#1b2a2f 0%,#131e22 100%)!important}
+#dhGvGrid .dh-gcard[data-cat="party"]{background:linear-gradient(135deg,#2b2620 0%,#1c1914 100%)!important}
+#dhGvGrid .dh-gband{grid-area:thumb!important;width:66px!important;height:66px!important;border-radius:16px!important;
+  background-size:cover!important;background-position:center!important;margin:0!important;position:relative!important}
+#dhGvGrid .dh-gico{grid-area:thumb!important;align-self:end!important;justify-self:start!important;position:relative!important;
+  left:44px!important;top:20px!important;width:34px!important;height:34px!important;margin:0!important;border-radius:11px!important;
+  background:#0f1714!important;border:1px solid rgba(255,255,255,.14)!important;z-index:2!important}
+#dhGvGrid .dh-gico svg{width:19px!important;height:19px!important}
+#dhGvGrid .dh-gname{grid-area:name!important;font-size:15px!important;font-weight:700!important;margin:0!important;color:#fff!important;letter-spacing:0!important}
+#dhGvGrid .dh-gmeta{grid-area:meta!important;font-size:11.5px!important;opacity:.66!important;margin:0!important}
+#dhGvGrid .dh-gline{grid-area:line!important;display:flex!important;align-items:center!important;gap:8px!important;margin:0!important;font-size:11px!important}
+#dhGvGrid .dh-gheart{grid-area:heart!important;position:static!important;align-self:center!important;justify-self:end!important}
+#dhGvGrid .dh-gname,#dhGvGrid .dh-gmeta,#dhGvGrid .dh-gline{text-align:left!important;justify-content:flex-start!important;width:100%!important}
+#dhGvGrid .dh-gline .dh-gr{margin-left:auto!important}
+#dhGvGrid .dh-gline b.dh-gt{font-weight:600!important}
