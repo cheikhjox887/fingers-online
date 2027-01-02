@@ -460,11 +460,3 @@ body.pgopen .dh-tabs{display:none!important}
 .dh-prize{flex-wrap:wrap!important}
 .dh-prize .dh-pr-mid{flex:1 1 auto!important;min-width:0}
 
-/* ---- the phone's clock and notch: every screen keeps its top clear -------------
-   Joey's clock was printed over "New games", because the home started at the very
-   top of the screen. The safe area is respected on the home, on the pages and on
-   the sheets, and on a phone with no notch it adds nothing. */
-body:not(.inroom) #joinView{padding-top:calc(10px + var(--sat,0px))!important}
-.dpage .dp-h{padding-top:calc(14px + var(--sat,0px))!important}
-#pgHost .pg-top{padding-top:calc(14px + var(--sat,0px))!important}
-#homeMenu .hm-top,#ageGate{padding-top:calc(14px + var(--sat,0px))!important}
