@@ -13297,47 +13297,40 @@ try { if (window.SP) window.SP.step(72); } catch (e) {}
           finishAuth();
         }).catch(function () { el('apGo').disabled = false; el('apErr').textContent = 'Could not reach the server.'; });
     };
-    // the You page carries the account row
+    // the You page carries the account door (the built-in Account row) and, when a
+    // player is signed in, the way out. The old duplicate card printed the account
+    // email, collided its label with its button and pushed sign-out off the screen.
     var me = document.getElementById('mePage');
     if (me && !document.getElementById('mpAccount')) {
-      var row = document.createElement('div');
-      row.id = 'mpAccount';
-      row.className = 'dp-me';
-      row.style.marginTop = '10px';
-      row.innerHTML = '<div class="dp-sec" style="margin:0"><b>Account</b><span id="mpAcctState"></span></div>' +
-        '<div class="dp-row"><div class="dp-val" id="mpAcctWho">Not signed in</div><button class="dp-go sm" id="mpAcctGo" type="button">Sign in</button></div>' +
-        '<div class="dp-row hidden" id="mpAcctRow"><button class="dp-go sm g2" id="mpSignOut" type="button">Sign out</button><button class="dp-go sm g2" id="mpDelete" type="button">Delete account</button></div>';
-      me.querySelector('.dp-body').appendChild(row);
-      el('mpAcctGo').onclick = function () { if (window.dhOpenAuth) window.dhOpenAuth(); };
-      el('mpSignOut').onclick = function () {
-        fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(function () {});
-        setTok('');
-        refreshAcct();
-      };
-      el('mpDelete').onclick = function () {
-        var pw = window.prompt('Type your password to delete the account. Everything you made goes with it.');
-        if (!pw) return;
-        fetch('/api/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }) })
-          .then(function (r) { return r.json(); }).then(function (j) {
-            if (j && j.ok) { setTok(''); try { localStorage.removeItem('fingers-custom'); } catch (e) {} refreshAcct(); }
-            else el('mpAcctState').textContent = (j && j.error) || '';
-          }).catch(function () {});
-      };
+      var meBody = me.querySelector('.dp-body');
+      if (meBody) {
+        var row = document.createElement('div');
+        row.id = 'mpAccount';
+        row.style.marginTop = '4px';
+        row.innerHTML = '<div class="dp-row hidden" id="mpAcctRow">' +
+          '<button class="dp-go sm g2" id="mpSignOut" type="button">Sign out</button>' +
+          '<button class="dp-go sm g2" id="mpDelete" type="button">Delete account</button></div>';
+        meBody.appendChild(row);
+        el('mpSignOut').onclick = function () {
+          fetch('/api/signout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(function () {});
+          setTok('');
+          refreshAcct();
+        };
+        el('mpDelete').onclick = function () {
+          // the account page owns the delete: password box, then the wipe
+          if (window.dhOpenAuth) window.dhOpenAuth();
+          setTimeout(function () { var d = el('apDelete'); if (d) d.click(); }, 400);
+        };
+      }
       window.refreshAcct = refreshAcct;
     }
     function refreshAcct() {
-      var who = el('mpAcctWho'), st = el('mpAcctState'), row2 = el('mpAcctRow'), go = el('mpAcctGo');
-      if (!who) return;
-      var t = '1';
-      if (!t) { who.textContent = 'Not signed in'; st.textContent = ''; if (row2) row2.classList.add('hidden'); if (go) go.classList.remove('hidden'); return; }
-      fetch('/api/me').then(function (r) { return r.json(); }).then(function (d) {
-        if (d && d.user) {
-          who.textContent = d.user.email;
-          st.textContent = (d.wins ? d.wins.week + ' this week \u00b7 ' + d.wins.total + ' all time' : '');
-          if (row2) row2.classList.remove('hidden');
-          if (go) go.classList.add('hidden');
-        } else { who.textContent = 'Not signed in'; setTok(''); }
-      }).catch(function () {});
+      var row2 = el('mpAcctRow');
+      if (!row2) return;
+      fetch('/api/me', { headers: { 'cache-control': 'no-cache' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { row2.classList.toggle('hidden', !(d && d.user)); })
+        .catch(function () {});
     }
     var origOpen = window.dhOpenMe;
     window.dhOpenMe = function () { if (origOpen) origOpen(); setTimeout(refreshAcct, 60); };
